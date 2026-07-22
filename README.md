@@ -92,4 +92,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] First vertical slice implemented and externally verified
 - [ ] G3 first deterministic growth path verified
 - [x] G3 Blinkseed → Pollen slice externally verified
-- [x] G3 care evidence slice locally and on Maincloud verified
+- [x] G3 care evidence slice externally verified

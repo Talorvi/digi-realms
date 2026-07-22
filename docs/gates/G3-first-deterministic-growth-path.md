@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: FIRST SLICE EXTERNALLY VERIFIED — PHASE CONTINUES
+STATUS: CARE EVIDENCE EXTERNALLY VERIFIED — PHASE CONTINUES
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
@@ -71,7 +71,21 @@ summary; raw events and future route interpretation remain private.
 - `my_care_evidence_summary` created as a caller-scoped view;
 - existing partner, form-history, command-ledger, Egg, and player tables were preserved;
 - committed generated bindings match the published Maincloud schema;
-- matching Vercel client verification remains pending for DR-0330 external closure.
+- matching Vercel client verification passed.
+
+## Vercel → Maincloud care-evidence evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrweciia`;
+- active partner remained `019f8b0d-9fa0-7000-8000-000065204748` across Blinkseed and Pollen;
+- Blinkseed feed created one event at `form_sequence = 0` with revision `1 → 2`;
+- the lifetime summary remained `1` after evolution while the Pollen current-form count reset to `0`;
+- Pollen training created one event at `form_sequence = 1` with revision `4 → 5`;
+- the final summary reported lifetime count `2`, Pollen current-form count `1`, and one training action;
+- reload restored Pollen, both form-history rows, and the same evidence summary;
+- Maincloud SQL confirmed exactly two evidence rows with distinct command IDs and correct action keys.
 
 The local cross-stack smoke uses a temporary module copy that changes both onboarding timers to zero.
 Tracked content and production builds retain 600 seconds for Egg incubation and 600 seconds for
@@ -110,5 +124,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0323 are externally verified. G3 remains open because the phase gate also
-requires Pollen evidence foundations and deterministic Cinderlyn/Mirebit route evaluation.
+DR-0300 through DR-0330 are externally verified. G3 remains open because the phase gate also
+requires bond, personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit
+route evaluation.

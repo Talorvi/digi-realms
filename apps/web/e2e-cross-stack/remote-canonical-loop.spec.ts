@@ -49,11 +49,17 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-state-revision')).toHaveText(
     String(beforeCareRevision + 1),
   );
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-last-action')).toHaveText('food.balanced_meal');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   expect(Number(await page.getByTestId('partner-state-revision').textContent())).toBeGreaterThan(
     beforeCareRevision,
   );
@@ -78,10 +84,21 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
     String(beforeEvolutionRevision + 1),
   );
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');
+
+  await page.getByTestId('train-training.pulse_focus').click();
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training.pulse_focus');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
 });

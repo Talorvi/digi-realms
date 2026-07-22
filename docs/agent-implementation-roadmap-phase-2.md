@@ -84,5 +84,5 @@ before either Rookie route becomes executable.
 - DR-0321: completed — idempotent `evolve_partner` reducer added.
 - DR-0322: completed — caller-scoped readiness and form-history projections added.
 - DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
-- DR-0330: local + Maincloud pass — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, and schema-4 migration verified; matching Vercel verification pending.
+- DR-0330: completed — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, schema-4 migration, and canonical Vercel → Maincloud form-scoped evidence flow verified.
 - DR-0331 through DR-0351: pending.
