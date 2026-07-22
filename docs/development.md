@@ -77,13 +77,19 @@ The token is a credential:
 - never use it as a domain player ID;
 - replace this temporary persistence boundary with OIDC account linking before production account recovery is promised.
 
-The identity smoke test is included in:
+The complete first-loop smoke test is included in:
 
 ```bash
 corepack pnpm smoke:web:spacetime
 ```
 
-It verifies registration, private projection isolation, username uniqueness, repeated-registration rejection, profile update, identity persistence after reload, and backend-unavailable behavior.
+It verifies registration, private projection isolation, username uniqueness, profile update, identity
+persistence, starter selection, acknowledgement, hatch, active-partner creation, every care action,
+command idempotency, reconnect reconciliation, and backend-unavailable behavior.
+
+The cross-stack smoke publishes a temporary copy of the module with a zero-second incubation override
+so the full loop can finish quickly. It never modifies the tracked module or generated runtime
+content. Local development, staging, and production retain the canonical 600-second hatch window.
 
 ## Verified shared staging targets
 
@@ -93,7 +99,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- schema version: `1`.
+- module version: `0.2.0-partner-loop`;
+- schema version: `2`.
 
 Run the remote browser smoke test with:
 

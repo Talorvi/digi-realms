@@ -1,4 +1,20 @@
+import { Timestamp } from 'spacetimedb';
 import { schema, SenderError, table, t } from 'spacetimedb/server';
+
+import {
+  pulseglassCareRuleset,
+  pulseglassFoundationStarterCatalog,
+  pulseglassHatchPolicy,
+} from '@digital-realms/content/generated';
+import {
+  advancePartnerCareState,
+  applyCareAction,
+  applyCleaning,
+  calculateIncubationReadyAt,
+  CareActionError,
+  evaluateHatchReadiness,
+  setPartnerSleepState,
+} from '@digital-realms/domain/lifecycle';
 
 import {
   normalizePlayerProfileUpdate,
@@ -7,8 +23,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.1.0-foundation';
-const SCHEMA_VERSION = 1;
+const MODULE_VERSION = '0.2.0-partner-loop';
+const SCHEMA_VERSION = 2;
 
 const player = table(
   {},
@@ -39,6 +55,117 @@ const myPlayerRow = t.row('MyPlayerProfileRow', {
   updatedAt: t.timestamp(),
 });
 
+const starterSelection = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    eggId: t.uuid().unique(),
+    starterKey: t.string(),
+    selectedAt: t.timestamp(),
+  },
+);
+
+const ownedEgg = table(
+  {},
+  {
+    id: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    starterKey: t.string(),
+    eggKey: t.string(),
+    targetSpeciesKey: t.string(),
+    requirementSetKey: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+    status: t.string(),
+    incubationStartedAt: t.timestamp(),
+    readyAt: t.timestamp(),
+    acknowledgementCompletedAt: t.option(t.timestamp()),
+    hatchedAt: t.option(t.timestamp()),
+  },
+);
+
+const myEggRow = t.row('MyOwnedEggRow', {
+  eggId: t.uuid().primaryKey(),
+  starterKey: t.string(),
+  eggKey: t.string(),
+  targetSpeciesKey: t.string(),
+  requirementSetKey: t.string(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+  status: t.string(),
+  incubationStartedAt: t.timestamp(),
+  readyAt: t.timestamp(),
+  acknowledgementCompletedAt: t.option(t.timestamp()),
+  hatchedAt: t.option(t.timestamp()),
+});
+
+const pet = table(
+  {},
+  {
+    id: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    originEggId: t.uuid().unique(),
+    speciesKey: t.string(),
+    stage: t.string(),
+    status: t.string(),
+    nickname: t.option(t.string()),
+    bornAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+    lastStateAt: t.timestamp(),
+    stateRevision: t.u32(),
+    satietyMilli: t.u32(),
+    energyMilli: t.u32(),
+    hygieneMilli: t.u32(),
+    moodMilli: t.u32(),
+    satietyRemainder: t.i64(),
+    energyRemainder: t.i64(),
+    hygieneRemainder: t.i64(),
+    moodRemainder: t.i64(),
+    asleep: t.bool(),
+  },
+);
+
+const processedCommand = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    reducerName: t.string(),
+    resultRef: t.string(),
+    processedAt: t.timestamp(),
+  },
+);
+
+const activePartner = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    petId: t.uuid().unique(),
+    selectedAt: t.timestamp(),
+  },
+);
+
+const myActivePartnerRow = t.row('MyActivePartnerRow', {
+  petId: t.uuid().primaryKey(),
+  originEggId: t.uuid(),
+  speciesKey: t.string(),
+  stage: t.string(),
+  status: t.string(),
+  nickname: t.option(t.string()),
+  bornAt: t.timestamp(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+  lastStateAt: t.timestamp(),
+  stateRevision: t.u32(),
+  satiety: t.u16(),
+  energy: t.u16(),
+  hygiene: t.u16(),
+  mood: t.u16(),
+  asleep: t.bool(),
+});
+
 const spacetimedb = schema({
   moduleInfo: table(
     { public: true },
@@ -52,6 +179,11 @@ const spacetimedb = schema({
     },
   ),
   player,
+  starterSelection,
+  ownedEgg,
+  pet,
+  activePartner,
+  processedCommand,
 });
 
 export default spacetimedb;
@@ -77,6 +209,9 @@ export const developmentPing = spacetimedb.reducer(
 
     ctx.db.moduleInfo.id.update({
       ...current,
+      moduleName: MODULE_NAME,
+      moduleVersion: MODULE_VERSION,
+      schemaVersion: SCHEMA_VERSION,
       pingCount: current.pingCount + 1,
       lastPingRequestId: requestId,
     });
@@ -85,6 +220,132 @@ export const developmentPing = spacetimedb.reducer(
 
 function reducerError(code: string, message: string): never {
   throw new SenderError(`${code}: ${message}`);
+}
+
+type GameReducerContext = Parameters<typeof developmentPing>[0];
+type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['identity']['find']>>;
+type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
+
+const careRates = Object.freeze({
+  awake: pulseglassCareRuleset.awakeRatesPerHour,
+  asleep: pulseglassCareRuleset.asleepRatesPerHour,
+});
+
+function requirePlayer(ctx: GameReducerContext): StoredPlayer {
+  const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+  if (!currentPlayer) {
+    reducerError('player.not_registered', 'Register a player profile before using partner care');
+  }
+  return currentPlayer;
+}
+
+function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer): StoredPet {
+  const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+  if (!selection) {
+    reducerError('partner.active_missing', 'This player does not have an active partner');
+  }
+  const currentPet = ctx.db.pet.id.find(selection.petId);
+  if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
+    reducerError('partner.not_found', 'The active partner could not be resolved');
+  }
+  return currentPet;
+}
+
+function calculateCurrentCare(currentPet: StoredPet, now: Timestamp) {
+  return advancePartnerCareState({
+    snapshot: {
+      satiety: currentPet.satietyMilli,
+      energy: currentPet.energyMilli,
+      hygiene: currentPet.hygieneMilli,
+      mood: currentPet.moodMilli,
+      asleep: currentPet.asleep,
+    },
+    remainders: {
+      satiety: currentPet.satietyRemainder,
+      energy: currentPet.energyRemainder,
+      hygiene: currentPet.hygieneRemainder,
+      mood: currentPet.moodRemainder,
+    },
+    from: Number(currentPet.lastStateAt.toMillis()),
+    to: Number(now.toMillis()),
+    rates: careRates,
+  });
+}
+
+function persistCurrentCare(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  care: ReturnType<typeof calculateCurrentCare>,
+  revisionIncrement: number,
+): StoredPet {
+  return ctx.db.pet.id.update({
+    ...currentPet,
+    lastStateAt: ctx.timestamp,
+    stateRevision: currentPet.stateRevision + revisionIncrement,
+    satietyMilli: care.snapshot.satiety,
+    energyMilli: care.snapshot.energy,
+    hygieneMilli: care.snapshot.hygiene,
+    moodMilli: care.snapshot.mood,
+    satietyRemainder: care.remainders.satiety,
+    energyRemainder: care.remainders.energy,
+    hygieneRemainder: care.remainders.hygiene,
+    moodRemainder: care.remainders.mood,
+    asleep: care.snapshot.asleep,
+  });
+}
+
+function commandIdentity(playerId: { toString(): string }, commandId: string): string {
+  const normalized = commandId.trim().toLowerCase();
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalized)
+  ) {
+    reducerError('command.invalid_id', 'command_id must be a valid UUID');
+  }
+  return `${playerId.toString()}:${normalized}`;
+}
+
+function commandAlreadyProcessed(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  commandId: string,
+  reducerName: string,
+): { readonly key: string; readonly duplicate: boolean } {
+  const key = commandIdentity(currentPlayer.id, commandId);
+  const existing = ctx.db.processedCommand.id.find(key);
+  if (!existing) return Object.freeze({ key, duplicate: false });
+  if (existing.reducerName !== reducerName) {
+    reducerError('command.id_reused', 'This command_id was already used for another action');
+  }
+  return Object.freeze({ key, duplicate: true });
+}
+
+function recordProcessedCommand(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  key: string,
+  commandId: string,
+  reducerName: string,
+  resultRef: string,
+): void {
+  ctx.db.processedCommand.insert({
+    id: key,
+    playerId: currentPlayer.id,
+    commandId: commandId.trim().toLowerCase(),
+    reducerName,
+    resultRef,
+    processedAt: ctx.timestamp,
+  });
+}
+
+function careReducerError(error: unknown): never {
+  if (error instanceof CareActionError) {
+    reducerError(error.code, error.message);
+  }
+  throw error;
+}
+
+function carePercent(value: number): number {
+  return Math.max(0, Math.min(100, Math.round(value / pulseglassCareRuleset.statScale)));
 }
 
 function normalizeRegistration(input: {
@@ -193,5 +454,430 @@ export const myPlayer = spacetimedb.view(
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
     };
+  },
+);
+
+export const chooseStarterEgg = spacetimedb.reducer(
+  { starterKey: t.string() },
+  (ctx, { starterKey }) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) {
+      reducerError('player.not_registered', 'Register a player profile before choosing a starter');
+    }
+    if (ctx.db.starterSelection.playerId.find(currentPlayer.id)) {
+      reducerError('starter.already_chosen', 'This player has already chosen a starter Egg');
+    }
+
+    const starter = pulseglassFoundationStarterCatalog.starters.find(
+      (candidate) => candidate.key === starterKey,
+    );
+    if (!starter || starter.availability !== 'launch') {
+      reducerError('starter.unavailable', 'The requested starter is not available');
+    }
+
+    const eggId = ctx.newUuidV7();
+    const startedAtMilliseconds = Number(ctx.timestamp.toMillis());
+    const readyAtMilliseconds = calculateIncubationReadyAt(
+      startedAtMilliseconds,
+      pulseglassHatchPolicy.minimumElapsedSeconds,
+    );
+    const readyAt = Timestamp.fromDate(new Date(readyAtMilliseconds));
+
+    ctx.db.ownedEgg.insert({
+      id: eggId,
+      playerId: currentPlayer.id,
+      starterKey: starter.key,
+      eggKey: starter.eggKey,
+      targetSpeciesKey: starter.initialSpeciesKey,
+      requirementSetKey: starter.requirementSetKey,
+      contentRelease: pulseglassFoundationStarterCatalog.contentRelease,
+      rulesetVersion: pulseglassFoundationStarterCatalog.rulesetVersion,
+      status: 'incubating',
+      incubationStartedAt: ctx.timestamp,
+      readyAt,
+      acknowledgementCompletedAt: undefined,
+      hatchedAt: undefined,
+    });
+    ctx.db.starterSelection.insert({
+      playerId: currentPlayer.id,
+      eggId,
+      starterKey: starter.key,
+      selectedAt: ctx.timestamp,
+    });
+    ctx.db.player.id.update({
+      ...currentPlayer,
+      tutorialStep: Math.max(currentPlayer.tutorialStep, 1),
+      updatedAt: ctx.timestamp,
+      lastSeenAt: ctx.timestamp,
+    });
+  },
+);
+
+export const acknowledgeEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }) => {
+  const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+  if (!currentPlayer) {
+    reducerError('player.not_registered', 'Register a player profile before acknowledging an Egg');
+  }
+
+  const egg = ctx.db.ownedEgg.id.find(eggId);
+  if (!egg || egg.playerId.toString() !== currentPlayer.id.toString()) {
+    reducerError('egg.not_found', 'The requested Egg does not belong to this player');
+  }
+  if (egg.status === 'hatched') {
+    reducerError('egg.already_hatched', 'The requested Egg has already hatched');
+  }
+  if (egg.acknowledgementCompletedAt) return;
+
+  ctx.db.ownedEgg.id.update({
+    ...egg,
+    acknowledgementCompletedAt: ctx.timestamp,
+  });
+  ctx.db.player.id.update({
+    ...currentPlayer,
+    tutorialStep: Math.max(currentPlayer.tutorialStep, 2),
+    updatedAt: ctx.timestamp,
+    lastSeenAt: ctx.timestamp,
+  });
+});
+
+export const myEggs = spacetimedb.view(
+  { name: 'my_eggs', public: true },
+  t.array(myEggRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+
+    return Array.from(ctx.db.ownedEgg.playerId.filter(currentPlayer.id)).map((egg) => ({
+      eggId: egg.id,
+      starterKey: egg.starterKey,
+      eggKey: egg.eggKey,
+      targetSpeciesKey: egg.targetSpeciesKey,
+      requirementSetKey: egg.requirementSetKey,
+      contentRelease: egg.contentRelease,
+      rulesetVersion: egg.rulesetVersion,
+      status: egg.status,
+      incubationStartedAt: egg.incubationStartedAt,
+      readyAt: egg.readyAt,
+      acknowledgementCompletedAt: egg.acknowledgementCompletedAt,
+      hatchedAt: egg.hatchedAt,
+    }));
+  },
+);
+
+export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }) => {
+  const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+  if (!currentPlayer) {
+    reducerError('player.not_registered', 'Register a player profile before hatching an Egg');
+  }
+
+  const egg = ctx.db.ownedEgg.id.find(eggId);
+  if (!egg || egg.playerId.toString() !== currentPlayer.id.toString()) {
+    reducerError('egg.not_found', 'The requested Egg does not belong to this player');
+  }
+
+  const readiness = evaluateHatchReadiness({
+    status: egg.status === 'hatched' ? 'hatched' : 'incubating',
+    now: Number(ctx.timestamp.toMillis()),
+    readyAt: Number(egg.readyAt.toMillis()),
+    acknowledgementCompletedAt: egg.acknowledgementCompletedAt
+      ? Number(egg.acknowledgementCompletedAt.toMillis())
+      : null,
+    acknowledgementRequired: pulseglassHatchPolicy.acknowledgementRequired,
+  });
+  const blocker = readiness.blockers[0];
+  if (blocker) {
+    const messages: Record<typeof blocker, string> = {
+      'egg.already_hatched': 'The requested Egg has already hatched',
+      'egg.not_mature': 'The Egg has not reached its authoritative ready-at time',
+      'egg.acknowledgement_missing': 'Complete the acknowledgement loop before hatching',
+    };
+    reducerError(blocker, messages[blocker]);
+  }
+  if (ctx.db.activePartner.playerId.find(currentPlayer.id)) {
+    reducerError('partner.active_exists', 'This player already has an active partner');
+  }
+
+  const petId = ctx.newUuidV7();
+  ctx.db.pet.insert({
+    id: petId,
+    playerId: currentPlayer.id,
+    originEggId: egg.id,
+    speciesKey: egg.targetSpeciesKey,
+    stage: 'Fresh',
+    status: 'active',
+    nickname: undefined,
+    bornAt: ctx.timestamp,
+    contentRelease: egg.contentRelease,
+    rulesetVersion: egg.rulesetVersion,
+    lastStateAt: ctx.timestamp,
+    stateRevision: 1,
+    satietyMilli: pulseglassCareRuleset.initialState.satiety,
+    energyMilli: pulseglassCareRuleset.initialState.energy,
+    hygieneMilli: pulseglassCareRuleset.initialState.hygiene,
+    moodMilli: pulseglassCareRuleset.initialState.mood,
+    satietyRemainder: 0n,
+    energyRemainder: 0n,
+    hygieneRemainder: 0n,
+    moodRemainder: 0n,
+    asleep: false,
+  });
+  ctx.db.activePartner.insert({
+    playerId: currentPlayer.id,
+    petId,
+    selectedAt: ctx.timestamp,
+  });
+  ctx.db.ownedEgg.id.update({
+    ...egg,
+    status: 'hatched',
+    hatchedAt: ctx.timestamp,
+  });
+  ctx.db.player.id.update({
+    ...currentPlayer,
+    tutorialStep: Math.max(currentPlayer.tutorialStep, 3),
+    updatedAt: ctx.timestamp,
+    lastSeenAt: ctx.timestamp,
+  });
+});
+
+export const myActivePartner = spacetimedb.view(
+  { name: 'my_active_partner', public: true },
+  t.option(myActivePartnerRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+
+    return {
+      petId: currentPet.id,
+      originEggId: currentPet.originEggId,
+      speciesKey: currentPet.speciesKey,
+      stage: currentPet.stage,
+      status: currentPet.status,
+      nickname: currentPet.nickname,
+      bornAt: currentPet.bornAt,
+      contentRelease: currentPet.contentRelease,
+      rulesetVersion: currentPet.rulesetVersion,
+      lastStateAt: currentPet.lastStateAt,
+      stateRevision: currentPet.stateRevision,
+      satiety: carePercent(currentPet.satietyMilli),
+      energy: carePercent(currentPet.energyMilli),
+      hygiene: carePercent(currentPet.hygieneMilli),
+      mood: carePercent(currentPet.moodMilli),
+      asleep: currentPet.asleep,
+    };
+  },
+);
+
+export const onClientConnected = spacetimedb.clientConnected((ctx) => {
+  const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+  if (!currentPlayer) return;
+  const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+  if (!selection) return;
+  const currentPet = ctx.db.pet.id.find(selection.petId);
+  if (!currentPet) return;
+
+  const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
+  if (elapsed > 0) {
+    const care = calculateCurrentCare(currentPet, ctx.timestamp);
+    persistCurrentCare(ctx, currentPet, care, 1);
+  }
+  ctx.db.player.id.update({
+    ...currentPlayer,
+    lastSeenAt: ctx.timestamp,
+  });
+});
+
+export const feedPartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), foodKey: t.string() },
+  (ctx, { commandId, petId, foodKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'feed_partner');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const food = pulseglassCareRuleset.foods.find((candidate) => candidate.key === foodKey);
+    if (!food) reducerError('care.food_unknown', 'The requested food is not available');
+
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    let nextSnapshot;
+    try {
+      nextSnapshot = applyCareAction(currentCare.snapshot, {
+        satiety: food.satietyDelta,
+        energy: food.energyDelta,
+        hygiene: food.hygieneDelta,
+        mood: food.moodDelta,
+      });
+    } catch (error) {
+      careReducerError(error);
+    }
+    persistCurrentCare(
+      ctx,
+      currentPet,
+      { snapshot: nextSnapshot, remainders: currentCare.remainders },
+      1,
+    );
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'feed_partner',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const trainPartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), trainingKey: t.string() },
+  (ctx, { commandId, petId, trainingKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'train_partner');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const training = pulseglassCareRuleset.trainingActivities.find(
+      (candidate) => candidate.key === trainingKey,
+    );
+    if (!training) reducerError('care.training_unknown', 'The requested training is not available');
+
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    let nextSnapshot;
+    try {
+      nextSnapshot = applyCareAction(currentCare.snapshot, {
+        satiety: training.satietyDelta,
+        energy: training.energyDelta,
+        hygiene: training.hygieneDelta,
+        mood: training.moodDelta,
+      });
+    } catch (error) {
+      careReducerError(error);
+    }
+    persistCurrentCare(
+      ctx,
+      currentPet,
+      { snapshot: nextSnapshot, remainders: currentCare.remainders },
+      1,
+    );
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'train_partner',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const cleanPartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid() },
+  (ctx, { commandId, petId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'clean_partner');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    let nextSnapshot;
+    try {
+      nextSnapshot = applyCleaning(
+        currentCare.snapshot,
+        pulseglassCareRuleset.cleaning.hygieneTarget,
+        pulseglassCareRuleset.cleaning.moodDelta,
+      );
+    } catch (error) {
+      careReducerError(error);
+    }
+    persistCurrentCare(
+      ctx,
+      currentPet,
+      { snapshot: nextSnapshot, remainders: currentCare.remainders },
+      1,
+    );
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'clean_partner',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const putPartnerToSleep = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid() },
+  (ctx, { commandId, petId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'put_partner_to_sleep');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    let nextSnapshot;
+    try {
+      nextSnapshot = setPartnerSleepState(currentCare.snapshot, true);
+    } catch (error) {
+      careReducerError(error);
+    }
+    persistCurrentCare(
+      ctx,
+      currentPet,
+      { snapshot: nextSnapshot, remainders: currentCare.remainders },
+      1,
+    );
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'put_partner_to_sleep',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const wakePartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid() },
+  (ctx, { commandId, petId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'wake_partner');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    let nextSnapshot;
+    try {
+      nextSnapshot = setPartnerSleepState(currentCare.snapshot, false);
+    } catch (error) {
+      careReducerError(error);
+    }
+    persistCurrentCare(
+      ctx,
+      currentPet,
+      { snapshot: nextSnapshot, remainders: currentCare.remainders },
+      1,
+    );
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'wake_partner',
+      currentPet.id.toString(),
+    );
   },
 );

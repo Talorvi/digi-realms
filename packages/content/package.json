@@ -10,7 +10,8 @@
   "description": "Typed read-only Digital Realms content registry",
   "exports": {
     ".": "./src/index.ts",
-    "./node": "./src/node.ts"
+    "./node": "./src/node.ts",
+    "./generated": "./src/generated/runtime-content.ts"
   },
   "types": "./src/index.ts",
   "sideEffects": false

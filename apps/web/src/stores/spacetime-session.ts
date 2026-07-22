@@ -1,5 +1,11 @@
 import type {
+  AcknowledgeEggInput,
+  ChooseStarterEggInput,
+  CommandId,
+  HatchEggInput,
+  MyActivePartner,
   MyPlayerProfile,
+  MyOwnedEgg,
   RegisterPlayerInput,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
@@ -26,8 +32,12 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const identity = ref<string | null>(null);
   const moduleInfo = ref<FoundationModuleInfo | null>(null);
   const player = ref<MyPlayerProfile | null>(null);
+  const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
+  const activePartner = ref<MyActivePartner | null>(null);
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
+  const eggCommandPending = ref(false);
+  const careCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -39,6 +49,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     identity.value = snapshot.identity;
     moduleInfo.value = snapshot.moduleInfo;
     player.value = snapshot.player;
+    eggs.value = snapshot.eggs;
+    activePartner.value = snapshot.activePartner;
 
     if (
       pendingRequestId.value &&
@@ -90,6 +102,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     client.value = null;
     pendingRequestId.value = null;
     profileCommandPending.value = false;
+    eggCommandPending.value = false;
+    careCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -112,6 +126,86 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function chooseStarterEgg(input: ChooseStarterEggInput): Promise<void> {
+    if (!client.value || !isReady.value || eggCommandPending.value) return;
+    eggCommandPending.value = true;
+    try {
+      await client.value.chooseStarterEgg(input);
+    } finally {
+      eggCommandPending.value = false;
+    }
+  }
+
+  async function acknowledgeEgg(input: AcknowledgeEggInput): Promise<void> {
+    if (!client.value || !isReady.value || eggCommandPending.value) return;
+    eggCommandPending.value = true;
+    try {
+      await client.value.acknowledgeEgg(input);
+    } finally {
+      eggCommandPending.value = false;
+    }
+  }
+
+  async function hatchEgg(input: HatchEggInput): Promise<void> {
+    if (!client.value || !isReady.value || eggCommandPending.value) return;
+    eggCommandPending.value = true;
+    try {
+      await client.value.hatchEgg(input);
+    } finally {
+      eggCommandPending.value = false;
+    }
+  }
+
+  async function runCareCommand(action: (commandId: CommandId) => Promise<void>): Promise<void> {
+    if (!client.value || !isReady.value || !activePartner.value || careCommandPending.value) return;
+    careCommandPending.value = true;
+    try {
+      await action(crypto.randomUUID() as CommandId);
+    } finally {
+      careCommandPending.value = false;
+    }
+  }
+
+  async function feedPartner(foodKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner) return;
+    await runCareCommand((commandId) =>
+      client.value!.feedPartner({ commandId, petId: partner.petId, foodKey }),
+    );
+  }
+
+  async function trainPartner(trainingKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner) return;
+    await runCareCommand((commandId) =>
+      client.value!.trainPartner({ commandId, petId: partner.petId, trainingKey }),
+    );
+  }
+
+  async function cleanPartner(): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner) return;
+    await runCareCommand((commandId) =>
+      client.value!.cleanPartner({ commandId, petId: partner.petId }),
+    );
+  }
+
+  async function putPartnerToSleep(): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner) return;
+    await runCareCommand((commandId) =>
+      client.value!.putPartnerToSleep({ commandId, petId: partner.petId }),
+    );
+  }
+
+  async function wakePartner(): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner) return;
+    await runCareCommand((commandId) =>
+      client.value!.wakePartner({ commandId, petId: partner.petId }),
+    );
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -131,14 +225,26 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     identity,
     moduleInfo,
     player,
+    eggs,
+    activePartner,
     pendingRequestId,
     profileCommandPending,
+    eggCommandPending,
+    careCommandPending,
     isReady,
     isPinging,
     connect,
     disconnect,
     registerPlayer,
     updatePlayerProfile,
+    chooseStarterEgg,
+    acknowledgeEgg,
+    hatchEgg,
+    feedPartner,
+    trainPartner,
+    cleanPartner,
+    putPartnerToSleep,
+    wakePartner,
     sendPing,
   };
 });

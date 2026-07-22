@@ -34,14 +34,24 @@ import {
 } from "spacetimedb";
 
 // Import all reducer arg schemas
+import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
+import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
+import CleanPartnerReducer from "./clean_partner_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
+import FeedPartnerReducer from "./feed_partner_reducer";
+import HatchEggReducer from "./hatch_egg_reducer";
+import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
+import TrainPartnerReducer from "./train_partner_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
+import WakePartnerReducer from "./wake_partner_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
 import ModuleInfoRow from "./module_info_table";
+import MyActivePartnerRow from "./my_active_partner_table";
+import MyEggsRow from "./my_eggs_table";
 import MyPlayerRow from "./my_player_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -59,6 +69,20 @@ const tablesSchema = __schema({
       { name: 'module_info_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, ModuleInfoRow),
+  myActivePartner: __table({
+    name: 'my_active_partner',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyActivePartnerRow),
+  myEggs: __table({
+    name: 'my_eggs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyEggsRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -70,9 +94,17 @@ const tablesSchema = __schema({
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
+  __reducerSchema("acknowledge_egg", AcknowledgeEggReducer),
+  __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
+  __reducerSchema("clean_partner", CleanPartnerReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
+  __reducerSchema("feed_partner", FeedPartnerReducer),
+  __reducerSchema("hatch_egg", HatchEggReducer),
+  __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
+  __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
+  __reducerSchema("wake_partner", WakePartnerReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

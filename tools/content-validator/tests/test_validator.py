@@ -45,9 +45,24 @@ class ValidatorFixtureTests(unittest.TestCase):
             path = line / "creatures/cinderlyn.md"
             text = path.read_text(encoding="utf-8").replace("## Production notes", "## Removed production notes")
             path.write_text(text, encoding="utf-8")
+        elif mutation == "starter_missing_requirement":
+            starter_path = project / "content/starters/pulseglass-foundation-1.json"
+            starter = json.loads(starter_path.read_text(encoding="utf-8"))
+            starter["starters"][0]["requirementSetKey"] = "requirements.missing"
+            starter_path.write_text(json.dumps(starter, indent=2) + "\n", encoding="utf-8")
+        elif mutation == "care_version_mismatch":
+            care_path = project / "content/care/pulseglass-foundation-1.json"
+            care = json.loads(care_path.read_text(encoding="utf-8"))
+            care["rulesetVersion"] = "pulseglass-mismatched-rules"
+            care_path.write_text(json.dumps(care, indent=2) + "\n", encoding="utf-8")
         else:
             raise AssertionError(f"unknown fixture mutation {mutation}")
-        if mutation not in {"frontmatter_mismatch", "missing_section"}:
+        if mutation not in {
+            "frontmatter_mismatch",
+            "missing_section",
+            "starter_missing_requirement",
+            "care_version_mismatch",
+        }:
             manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     def test_current_project_passes(self) -> None:

@@ -1,0 +1,22 @@
+{
+  "$schema": "_schema/starter-catalog.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "starter_catalog.pulseglass_foundation_1",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "status": "production",
+  "starters": [
+    {
+      "key": "starter.pulseglass.first_signal",
+      "displayName": "Pulseglass Egg",
+      "summary": "A listening mineral-data Egg whose First Pulse stabilizes through elapsed time and one acknowledgement loop.",
+      "lineKey": "line.pulseglass",
+      "eggKey": "egg.pulseglass.first_signal",
+      "hatchRouteKey": "route.pulseglass_first_signal.blinkseed",
+      "requirementSetKey": "requirements.pulseglass.hatch",
+      "initialSpeciesKey": "species.blinkseed",
+      "availability": "launch",
+      "sortOrder": 10
+    }
+  ]
+}

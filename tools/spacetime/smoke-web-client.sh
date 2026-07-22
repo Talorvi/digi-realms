@@ -8,10 +8,18 @@ DB_SERVER="http://127.0.0.1:${DB_PORT}"
 WEB_SERVER="http://127.0.0.1:${WEB_PORT}"
 DATABASE="digital-realms-web-smoke-$(date +%s)-$$"
 TEMP_DIR="$(mktemp -d)"
+SMOKE_MODULE="$TEMP_DIR/game-module"
 DB_LOG="$TEMP_DIR/spacetimedb.log"
 WEB_LOG="$TEMP_DIR/vite.log"
 DB_PID=""
 WEB_PID=""
+
+uuid_call_arg() {
+  local uuid="$1"
+  local decimal
+  decimal="$(python3 -c "print(int('$uuid'.replace('-', ''), 16))")"
+  printf '[%s]' "$decimal"
+}
 
 cleanup() {
   for pid in "$WEB_PID" "$DB_PID"; do
@@ -27,6 +35,22 @@ cleanup() {
   rm -rf "$TEMP_DIR"
 }
 trap cleanup EXIT INT TERM
+
+mkdir -p "$SMOKE_MODULE/src"
+cp modules/game/package.json modules/game/tsconfig.json "$SMOKE_MODULE/"
+cp modules/game/src/index.ts "$SMOKE_MODULE/src/index.ts"
+ln -s "$(realpath modules/game/node_modules)" "$SMOKE_MODULE/node_modules"
+python3 - "$SMOKE_MODULE/src/index.ts" <<'PYMODULE'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text(encoding="utf-8")
+needle = "pulseglassHatchPolicy.minimumElapsedSeconds,"
+if source.count(needle) != 1:
+    raise SystemExit("Unable to create the smoke-only zero-duration hatch module")
+path.write_text(source.replace(needle, "0, // smoke-only incubation override"), encoding="utf-8")
+PYMODULE
 
 for port in "$DB_PORT" "$WEB_PORT"; do
   if ss -ltn 2>/dev/null | grep -q ":${port}"; then
@@ -55,7 +79,7 @@ done
 spacetime publish \
   --no-config \
   --server "$DB_SERVER" \
-  --module-path modules/game \
+  --module-path "$SMOKE_MODULE" \
   --delete-data=on-conflict \
   --yes \
   "$DATABASE"
@@ -142,6 +166,143 @@ spacetime call \
   Europe/Warsaw \
   pl-PL
 
+spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  choose_starter_egg \
+  starter.pulseglass.first_signal
+
+set +e
+DUPLICATE_STARTER="$(spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  choose_starter_egg \
+  starter.pulseglass.first_signal 2>&1)"
+DUPLICATE_STARTER_STATUS=$?
+set -e
+if [[ "$DUPLICATE_STARTER_STATUS" -eq 0 ]]; then
+  printf '%s\n' 'Repeated starter selection unexpectedly succeeded.' >&2
+  exit 1
+fi
+grep -q 'starter.already_chosen' <<<"$DUPLICATE_STARTER"
+
+CLI_EGG_QUERY="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT owned_egg.id FROM owned_egg JOIN player ON owned_egg.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$CLI_EGG_QUERY"
+CLI_EGG_ID="$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' <<<"$CLI_EGG_QUERY" | head -n 1)"
+if [[ -z "$CLI_EGG_ID" ]]; then
+  printf '%s\n' 'Unable to resolve the CLI-owned Egg ID.' >&2
+  exit 1
+fi
+CLI_EGG_ARG="$(uuid_call_arg "$CLI_EGG_ID")"
+
+set +e
+MISSING_ACKNOWLEDGEMENT="$(spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  hatch_egg \
+  "$CLI_EGG_ARG" 2>&1)"
+MISSING_ACKNOWLEDGEMENT_STATUS=$?
+set -e
+if [[ "$MISSING_ACKNOWLEDGEMENT_STATUS" -eq 0 ]]; then
+  printf '%s\n' 'An Egg hatched without acknowledgement.' >&2
+  exit 1
+fi
+grep -q 'egg.acknowledgement_missing' <<<"$MISSING_ACKNOWLEDGEMENT"
+
+spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  acknowledge_egg \
+  "$CLI_EGG_ARG"
+
+spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  hatch_egg \
+  "$CLI_EGG_ARG"
+
+CLI_PET_QUERY="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT pet.id FROM pet JOIN player ON pet.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$CLI_PET_QUERY"
+CLI_PET_ID="$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' <<<"$CLI_PET_QUERY" | head -n 1)"
+if [[ -z "$CLI_PET_ID" ]]; then
+  printf '%s\n' 'Unable to resolve the CLI-owned partner ID.' >&2
+  exit 1
+fi
+CLI_PET_ARG="$(uuid_call_arg "$CLI_PET_ID")"
+
+FEED_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  feed_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" food.balanced_meal
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  feed_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" food.balanced_meal
+
+TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+CLEAN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+SLEEP_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+WAKE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  train_partner "$TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  clean_partner "$CLEAN_COMMAND_ID" "$CLI_PET_ARG"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  put_partner_to_sleep "$SLEEP_COMMAND_ID" "$CLI_PET_ARG"
+
+set +e
+ASLEEP_FEED="$(spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  feed_partner "$(cat /proc/sys/kernel/random/uuid)" "$CLI_PET_ARG" food.comfort_treat 2>&1)"
+ASLEEP_FEED_STATUS=$?
+set -e
+if [[ "$ASLEEP_FEED_STATUS" -eq 0 ]]; then
+  printf '%s\n' 'Feeding an asleep partner unexpectedly succeeded.' >&2
+  exit 1
+fi
+grep -q 'partner.asleep' <<<"$ASLEEP_FEED"
+
+sleep 2
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  wake_partner "$WAKE_COMMAND_ID" "$CLI_PET_ARG"
+
+set +e
+REUSED_COMMAND="$(spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  clean_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" 2>&1)"
+REUSED_COMMAND_STATUS=$?
+set -e
+if [[ "$REUSED_COMMAND_STATUS" -eq 0 ]]; then
+  printf '%s\n' 'A command ID reused for another reducer unexpectedly succeeded.' >&2
+  exit 1
+fi
+grep -q 'command.id_reused' <<<"$REUSED_COMMAND"
+
+LEDGER_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT command_id, reducer_name FROM processed_command WHERE command_id = '$FEED_COMMAND_ID'")"
+printf '%s\n' "$LEDGER_RESULT"
+grep -q '"feed_partner"' <<<"$LEDGER_RESULT"
+if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$LEDGER_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate feed command was recorded more than once.' >&2
+  exit 1
+fi
+
 PLAYER_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -154,6 +315,37 @@ grep -q '"Europe/Warsaw"' <<<"$PLAYER_RESULT"
 grep -q '"pl-PL"' <<<"$PLAYER_RESULT"
 grep -q '"active"' <<<"$PLAYER_RESULT"
 
+EGG_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT starter_key, egg_key, requirement_set_key, content_release, ruleset_version, status, ready_at, acknowledgement_completed_at FROM owned_egg')"
+printf '%s\n' "$EGG_RESULT"
+grep -q '"starter.pulseglass.first_signal"' <<<"$EGG_RESULT"
+grep -q '"egg.pulseglass.first_signal"' <<<"$EGG_RESULT"
+grep -q '"requirements.pulseglass.hatch"' <<<"$EGG_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$EGG_RESULT"
+grep -q '"hatched"' <<<"$EGG_RESULT"
+
+PARTNER_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT species_key, stage, status, state_revision, satiety_milli, energy_milli, hygiene_milli, mood_milli, asleep, last_state_at FROM pet')"
+printf '%s\n' "$PARTNER_RESULT"
+grep -q '"species.blinkseed"' <<<"$PARTNER_RESULT"
+grep -q '"Fresh"' <<<"$PARTNER_RESULT"
+grep -q '"active"' <<<"$PARTNER_RESULT"
+grep -q 'false' <<<"$PARTNER_RESULT"
+
+ACTIVE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT player_id, pet_id FROM active_partner')"
+printf '%s\n' "$ACTIVE_RESULT"
+grep -q "$CLI_PET_ID" <<<"$ACTIVE_RESULT"
+
 kill "$DB_PID"
 wait "$DB_PID" 2>/dev/null || true
 DB_PID=""
@@ -163,4 +355,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB foundation, player identity, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, hatch, idempotent care, and unavailable-backend smoke tests passed.'

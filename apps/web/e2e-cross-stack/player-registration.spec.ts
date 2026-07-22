@@ -13,10 +13,11 @@ test('registers a private player and restores the same identity after reload', a
   await page.getByLabel('Display name').fill('First Signal');
   await page.getByRole('button', { name: 'Create profile' }).click();
 
-  await expect(page).toHaveURL(/\/habitat$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/starter$/, { timeout: 10_000 });
   await page.goto('/__diagnostics/spacetime');
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('player-username')).toHaveText(username);
+  await expect(page.getByTestId('egg-count')).toHaveText('0');
 
   const playerId = await page.getByTestId('player-id').textContent();
   const identity = await page.getByTestId('identity').textContent();
@@ -27,6 +28,41 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('player-id')).toHaveText(playerId ?? '');
   await expect(page.getByTestId('player-username')).toHaveText(username);
+
+  await page.goto('/starter');
+  await page.getByRole('button', { name: 'Choose Pulseglass Egg' }).click();
+  await expect(page).toHaveURL(/\/habitat$/, { timeout: 10_000 });
+  await expect(page.getByTestId('incubating-egg')).toBeVisible();
+  const eggId = await page.getByTestId('egg-id').textContent();
+  expect(eggId).toMatch(/^[0-9a-f-]{36}$/);
+
+  await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
+  await expect(page.getByTestId('egg-acknowledgement')).toHaveText('Complete');
+  await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
+  const petId = await page.getByTestId('pet-id').textContent();
+  expect(petId).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('1');
+
+  await page.getByTestId('feed-food.balanced_meal').click();
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('2');
+  await page.getByTestId('train-training.pulse_focus').click();
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('3');
+  await page.getByTestId('clean-partner').click();
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
+  await page.getByTestId('sleep-partner').click();
+  await expect(page.getByTestId('partner-sleep-state')).toHaveText('Asleep');
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('5');
+  await page.getByTestId('wake-partner').click();
+  await expect(page.getByTestId('partner-sleep-state')).toHaveText('Awake');
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('6');
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  expect(
+    Number(await page.getByTestId('partner-state-revision').textContent()),
+  ).toBeGreaterThanOrEqual(6);
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);
@@ -40,6 +76,7 @@ test('registers a private player and restores the same identity after reload', a
     });
     await expect(secondPage.getByTestId('player-id')).toHaveText('Not registered');
     await expect(secondPage.getByTestId('player-username')).toHaveText('Not registered');
+    await expect(secondPage.getByTestId('egg-count')).toHaveText('0');
 
     await secondPage.goto(`${new URL(page.url()).origin}/onboarding`);
     await secondPage.getByLabel('Username').fill(username);
@@ -53,6 +90,7 @@ test('registers a private player and restores the same identity after reload', a
 
     await secondPage.goto(`${new URL(page.url()).origin}/__diagnostics/spacetime`);
     await expect(secondPage.getByTestId('player-id')).toHaveText('Not registered');
+    await expect(secondPage.getByTestId('egg-count')).toHaveText('0');
   } finally {
     await secondContext.close();
   }

@@ -20,6 +20,8 @@ blob-report/
 .cache/
 .tmp/
 tmp/
+__pycache__/
+*.py[cod]
 *.log
 npm-debug.log*
 pnpm-debug.log*

@@ -1,14 +1,14 @@
 # G2 — First Playable Partner Loop
 
-STATUS: IN PROGRESS
+STATUS: LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0201 through DR-0251
 - Previous gate: G1 `PASSED`
 
-## Completed identity slice
+## Completed implementation
 
-DR-0201 through DR-0207 are complete.
+DR-0201 through DR-0250 are complete locally.
 
 The implementation now provides:
 
@@ -25,6 +25,15 @@ The implementation now provides:
 - persisted SpaceTimeDB session credentials scoped to server and database;
 - `/onboarding` profile creation;
 - route protection for registered and unregistered sessions.
+- a versioned starter catalog, canonical 600-second hatch policy, and versioned care ruleset;
+- one immutable starter selection and private owned Egg per player;
+- caller-scoped `my_eggs` and `my_active_partner` projections;
+- acknowledgement-gated, server-authoritative hatch into Blinkseed;
+- private partner and active-partner persistence;
+- fixed-point elapsed-time care with per-stat remainders independent of reconciliation frequency;
+- feed, train, clean, sleep, and wake reducers;
+- UUID command ledger with idempotent duplicate handling and cross-reducer reuse rejection;
+- responsive starter, incubation, hatch, and Habitat care screens.
 
 ## Verified scenarios
 
@@ -37,6 +46,12 @@ The implementation now provides:
 - profile updates preserve ownership and username;
 - backend unavailability disables authoritative actions;
 - private player rows are absent from generated client bindings.
+- private Egg, partner, active selection, and command-ledger rows are absent from generated bindings;
+- an Egg cannot hatch without acknowledgement or before its authoritative ready timestamp;
+- local end-to-end smoke hatches a partner and performs every care command;
+- duplicate care commands do not apply state twice;
+- elapsed state is reconciled after reconnect and produces the same result regardless of calculation frequency;
+- care actions are rejected while the partner sleeps and work again after wake.
 
 ## Temporary authentication boundary
 
@@ -44,16 +59,33 @@ Until the OIDC task is implemented, the browser persists the SpaceTimeDB-issued 
 
 This is sufficient to validate the Identity-to-player mapping and return-session behavior, but production account recovery and cross-device login still require OIDC account linking.
 
-## Remaining blockers
+## Local evidence
 
-G2 remains in progress until DR-0210 through DR-0251 deliver:
+- `corepack pnpm verify` — passed;
+- architecture boundaries — 100 modules, 150 dependencies, 0 violations;
+- content validation — 0 errors and 59 known non-blocking later-form warnings;
+- Vitest — 45/45 tests passed;
+- standard Playwright — 18/18 desktop/mobile tests passed;
+- cross-stack Playwright — onboarding, starter, hatch, care, reload, isolation, and unavailable backend passed;
+- local SpaceTimeDB staging gate — module `0.2.0-partner-loop`, schema `2` passed;
+- production Vue/PWA build — passed.
 
-- validated starter egg and lifecycle content;
-- owned egg state;
-- incubation and hatch readiness;
-- partner creation and private projection;
-- elapsed-time state calculation;
-- idempotent feed, train, clean, sleep, and wake commands;
-- responsive Habitat partner care UI;
-- complete staging E2E for leave and return.
+The local cross-stack script publishes a temporary module copy with a zero-second incubation override
+so the complete hatch path finishes quickly. The tracked production module and generated content
+retain the canonical 600-second hatch requirement.
+
+## Remaining external verification
+
+- deploy the matching generated bindings and Habitat UI to Vercel;
+- verify Vercel → Maincloud against the canonical 600-second incubation window and a care action.
+
+## Shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module: `digital-realms-game`;
+- module version: `0.2.0-partner-loop`;
+- schema version: `2`;
+- private tables and caller-scoped views passed the staging schema gate;
+- committed generated bindings match the published Maincloud schema.
 

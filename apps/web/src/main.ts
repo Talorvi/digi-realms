@@ -8,6 +8,7 @@ import { parseWebEnvironment, webEnvironmentKey } from './config/environment';
 import { installApplicationErrorHandler } from './app/error-handling';
 import { router } from './router';
 import { installSystemRouteGuards } from './router/guards';
+import { resolveSessionRouteRedirect } from './router/session-route';
 import { useSpacetimeSessionStore } from './stores/spacetime-session';
 import './styles/main.css';
 
@@ -25,15 +26,15 @@ if (!hasDevelopmentStateOverride) {
   const session = useSpacetimeSessionStore(pinia);
   session.connect(environment);
   watch(
-    () => [session.state, session.player] as const,
-    ([state, player]) => {
-      if (state !== 'ready') return;
-      const currentName = router.currentRoute.value.name;
-      if (!player && currentName !== 'onboarding' && currentName !== 'spacetime-diagnostic') {
-        void router.replace('/onboarding');
-      } else if (player && currentName === 'onboarding') {
-        void router.replace('/habitat');
-      }
+    () => [session.state, session.player, session.eggs.length] as const,
+    ([state, player, eggCount]) => {
+      const redirect = resolveSessionRouteRedirect({
+        connectionState: state,
+        hasPlayer: player !== null,
+        hasEgg: eggCount > 0,
+        routeName: router.currentRoute.value.name,
+      });
+      if (redirect) void router.replace(redirect);
     },
     { immediate: true },
   );

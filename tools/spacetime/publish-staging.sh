@@ -75,31 +75,51 @@ if "development_ping" not in reducers:
 if "init" not in reducers:
     errors.append("published schema is missing lifecycle reducer init")
 
-player = tables.get("player")
-if player is None:
-    errors.append("published schema is missing private table player")
-elif "Private" not in player.get("table_access", {}):
-    errors.append("published table player must remain private")
+for table_name in (
+    "player",
+    "starter_selection",
+    "owned_egg",
+    "pet",
+    "active_partner",
+    "processed_command",
+):
+    table = tables.get(table_name)
+    if table is None:
+        errors.append(f"published schema is missing private table {table_name}")
+    elif "Private" not in table.get("table_access", {}):
+        errors.append(f"published table {table_name} must remain private")
 
-for reducer_name in ("register_player", "update_player_profile"):
+for reducer_name in (
+    "register_player",
+    "update_player_profile",
+    "choose_starter_egg",
+    "acknowledge_egg",
+    "hatch_egg",
+    "feed_partner",
+    "train_partner",
+    "clean_partner",
+    "put_partner_to_sleep",
+    "wake_partner",
+):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
 
-my_player = views.get("my_player")
-if my_player is None:
-    errors.append("published schema is missing view my_player")
-else:
-    if not my_player.get("is_public"):
-        errors.append("published view my_player is not public")
-    if my_player.get("is_anonymous"):
-        errors.append("published view my_player must be scoped to the sender")
+for view_name in ("my_player", "my_eggs", "my_active_partner"):
+    view = views.get(view_name)
+    if view is None:
+        errors.append(f"published schema is missing view {view_name}")
+    else:
+        if not view.get("is_public"):
+            errors.append(f"published view {view_name} is not public")
+        if view.get("is_anonymous"):
+            errors.append(f"published view {view_name} must be scoped to the sender")
 
 if errors:
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required foundation and player identity surface.")
+print("Published staging schema contains the required first playable partner-loop surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -123,5 +143,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
+grep -q '0.2.0-partner-loop' <<<"$RESULT"
+grep -Eq '[|[:space:]]2[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

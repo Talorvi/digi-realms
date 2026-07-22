@@ -73,6 +73,26 @@ const shortIdentity = computed(() =>
           {{ diagnostics.player?.username ?? 'Not registered' }}
         </dd>
       </div>
+      <div class="rounded-2xl border border-stone-200 bg-white p-5">
+        <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Owned Eggs</dt>
+        <dd class="mt-2 font-mono text-sm" data-testid="egg-count">
+          {{ diagnostics.eggs.length }}
+        </dd>
+        <dd class="mt-1 break-all font-mono text-xs text-stone-500" data-testid="diagnostic-egg-id">
+          {{ diagnostics.eggs[0]?.eggId ?? 'No Egg' }}
+        </dd>
+      </div>
+      <div class="rounded-2xl border border-stone-200 bg-white p-5">
+        <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+          Active partner
+        </dt>
+        <dd class="mt-2 break-all font-mono text-sm" data-testid="active-partner-id">
+          {{ diagnostics.activePartner?.petId ?? 'No partner' }}
+        </dd>
+        <dd class="mt-1 font-mono text-xs text-stone-500" data-testid="active-partner-species">
+          {{ diagnostics.activePartner?.speciesKey ?? 'No species' }}
+        </dd>
+      </div>
     </dl>
 
     <div

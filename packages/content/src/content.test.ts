@@ -3,12 +3,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { ContentValidationError } from './errors.js';
-import { loadEvolutionLineManifestFile, loadEvolutionRequirementSetFile } from './node.js';
+import {
+  loadCareRulesetFile,
+  loadEvolutionLineManifestFile,
+  loadEvolutionRequirementSetFile,
+  loadStarterCatalogFile,
+} from './node.js';
 import { parseEvolutionLineManifest } from './manifest.js';
 import { createContentRegistry } from './registry.js';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const pulseglass = `${root}content/evolution-lines/pulseglass`;
+const starters = `${root}content/starters`;
+const care = `${root}content/care`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -46,5 +53,32 @@ describe('content registry', () => {
     expect(() => parseEvolutionLineManifest(invalid, 'duplicate fixture')).toThrow(
       /node keys must be unique/,
     );
+  });
+
+  it('loads the Pulseglass starter catalog as immutable runtime content', async () => {
+    const catalog = await loadStarterCatalogFile(`${starters}/pulseglass-foundation-1.json`);
+
+    expect(catalog.contentRelease).toBe('pulseglass-foundation-1');
+    expect(catalog.starters).toHaveLength(1);
+    expect(catalog.starters[0]).toMatchObject({
+      key: 'starter.pulseglass.first_signal',
+      eggKey: 'egg.pulseglass.first_signal',
+      requirementSetKey: 'requirements.pulseglass.hatch',
+      initialSpeciesKey: 'species.blinkseed',
+    });
+    expect(Object.isFrozen(catalog.starters[0])).toBe(true);
+  });
+
+  it('loads the versioned Pulseglass care ruleset', async () => {
+    const ruleset = await loadCareRulesetFile(`${care}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetVersion).toBe('pulseglass-foundation-1');
+    expect(ruleset.foods.map((food) => food.key)).toEqual([
+      'food.balanced_meal',
+      'food.comfort_treat',
+    ]);
+    expect(ruleset.trainingActivities).toHaveLength(2);
+    expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
+    expect(Object.isFrozen(ruleset)).toBe(true);
   });
 });

@@ -3,6 +3,7 @@ import type { Router } from 'vue-router';
 
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 import { useSystemStatusStore } from '../stores/system-status';
+import { resolveSessionRouteRedirect } from './session-route';
 
 export function installSystemRouteGuards(router: Router, pinia: Pinia): void {
   router.beforeEach((to) => {
@@ -15,17 +16,13 @@ export function installSystemRouteGuards(router: Router, pinia: Pinia): void {
       return true;
     }
 
-    if (session.state !== 'ready' || to.name === 'spacetime-diagnostic') {
-      return true;
-    }
-
-    if (!session.player && to.name !== 'onboarding') {
-      return '/onboarding';
-    }
-
-    if (session.player && to.name === 'onboarding') {
-      return '/habitat';
-    }
+    const redirect = resolveSessionRouteRedirect({
+      connectionState: session.state,
+      hasPlayer: session.player !== null,
+      hasEgg: session.eggs.length > 0,
+      routeName: to.name,
+    });
+    if (redirect) return redirect;
 
     return true;
   });

@@ -10,6 +10,13 @@ import {
   type Infer as __Infer,
 } from "spacetimedb";
 
+export const ActivePartner = __t.object("ActivePartner", {
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  selectedAt: __t.timestamp(),
+});
+export type ActivePartner = __Infer<typeof ActivePartner>;
+
 export const ModuleInfo = __t.object("ModuleInfo", {
   id: __t.u8(),
   moduleName: __t.string(),
@@ -19,6 +26,48 @@ export const ModuleInfo = __t.object("ModuleInfo", {
   lastPingRequestId: __t.string(),
 });
 export type ModuleInfo = __Infer<typeof ModuleInfo>;
+
+export const MyActivePartner = __t.object("MyActivePartner", {});
+export type MyActivePartner = __Infer<typeof MyActivePartner>;
+
+export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
+  petId: __t.uuid(),
+  originEggId: __t.uuid(),
+  speciesKey: __t.string(),
+  stage: __t.string(),
+  status: __t.string(),
+  nickname: __t.option(__t.string()),
+  bornAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  lastStateAt: __t.timestamp(),
+  stateRevision: __t.u32(),
+  satiety: __t.u16(),
+  energy: __t.u16(),
+  hygiene: __t.u16(),
+  mood: __t.u16(),
+  asleep: __t.bool(),
+});
+export type MyActivePartnerRow = __Infer<typeof MyActivePartnerRow>;
+
+export const MyEggs = __t.object("MyEggs", {});
+export type MyEggs = __Infer<typeof MyEggs>;
+
+export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
+  eggId: __t.uuid(),
+  starterKey: __t.string(),
+  eggKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  requirementSetKey: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  status: __t.string(),
+  incubationStartedAt: __t.timestamp(),
+  readyAt: __t.timestamp(),
+  acknowledgementCompletedAt: __t.option(__t.timestamp()),
+  hatchedAt: __t.option(__t.timestamp()),
+});
+export type MyOwnedEggRow = __Infer<typeof MyOwnedEggRow>;
 
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
@@ -36,6 +85,48 @@ export const MyPlayerProfileRow = __t.object("MyPlayerProfileRow", {
 });
 export type MyPlayerProfileRow = __Infer<typeof MyPlayerProfileRow>;
 
+export const OwnedEgg = __t.object("OwnedEgg", {
+  id: __t.uuid(),
+  playerId: __t.uuid(),
+  starterKey: __t.string(),
+  eggKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  requirementSetKey: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  status: __t.string(),
+  incubationStartedAt: __t.timestamp(),
+  readyAt: __t.timestamp(),
+  acknowledgementCompletedAt: __t.option(__t.timestamp()),
+  hatchedAt: __t.option(__t.timestamp()),
+});
+export type OwnedEgg = __Infer<typeof OwnedEgg>;
+
+export const Pet = __t.object("Pet", {
+  id: __t.uuid(),
+  playerId: __t.uuid(),
+  originEggId: __t.uuid(),
+  speciesKey: __t.string(),
+  stage: __t.string(),
+  status: __t.string(),
+  nickname: __t.option(__t.string()),
+  bornAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  lastStateAt: __t.timestamp(),
+  stateRevision: __t.u32(),
+  satietyMilli: __t.u32(),
+  energyMilli: __t.u32(),
+  hygieneMilli: __t.u32(),
+  moodMilli: __t.u32(),
+  satietyRemainder: __t.i64(),
+  energyRemainder: __t.i64(),
+  hygieneRemainder: __t.i64(),
+  moodRemainder: __t.i64(),
+  asleep: __t.bool(),
+});
+export type Pet = __Infer<typeof Pet>;
+
 export const Player = __t.object("Player", {
   id: __t.uuid(),
   identity: __t.identity(),
@@ -50,4 +141,22 @@ export const Player = __t.object("Player", {
   lastSeenAt: __t.timestamp(),
 });
 export type Player = __Infer<typeof Player>;
+
+export const ProcessedCommand = __t.object("ProcessedCommand", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  reducerName: __t.string(),
+  resultRef: __t.string(),
+  processedAt: __t.timestamp(),
+});
+export type ProcessedCommand = __Infer<typeof ProcessedCommand>;
+
+export const StarterSelection = __t.object("StarterSelection", {
+  playerId: __t.uuid(),
+  eggId: __t.uuid(),
+  starterKey: __t.string(),
+  selectedAt: __t.timestamp(),
+});
+export type StarterSelection = __Infer<typeof StarterSelection>;
 

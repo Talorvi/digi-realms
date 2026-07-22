@@ -1,0 +1,4 @@
+{
+  "mutation": "care_version_mismatch",
+  "expected": "contentRelease/rulesetVersion does not match a starter catalog"
+}

@@ -145,3 +145,64 @@ export interface ContentReleaseMetadata {
   readonly lineKeys: readonly string[];
   readonly rulesetVersions: readonly string[];
 }
+
+export type StarterAvailability = 'launch' | 'hidden' | 'future';
+
+export interface StarterDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly lineKey: string;
+  readonly eggKey: string;
+  readonly hatchRouteKey: string;
+  readonly requirementSetKey: string;
+  readonly initialSpeciesKey: string;
+  readonly availability: StarterAvailability;
+  readonly sortOrder: number;
+}
+
+export interface StarterCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly starters: readonly StarterDefinition[];
+}
+
+export interface CareStatBlock {
+  readonly satiety: number;
+  readonly energy: number;
+  readonly hygiene: number;
+  readonly mood: number;
+}
+
+export interface CareOptionDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly satietyDelta: number;
+  readonly energyDelta: number;
+  readonly hygieneDelta: number;
+  readonly moodDelta: number;
+}
+
+export interface CleaningDefinition {
+  readonly hygieneTarget: number;
+  readonly moodDelta: number;
+}
+
+export interface CareRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly statScale: 1000;
+  readonly initialState: CareStatBlock;
+  readonly awakeRatesPerHour: CareStatBlock;
+  readonly asleepRatesPerHour: CareStatBlock;
+  readonly foods: readonly CareOptionDefinition[];
+  readonly trainingActivities: readonly CareOptionDefinition[];
+  readonly cleaning: CleaningDefinition;
+}

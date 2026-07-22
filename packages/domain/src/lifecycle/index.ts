@@ -1,2 +1,211 @@
-/** Lifecycle domain boundary. Gameplay implementation is added by its owning roadmap task. */
-export {};
+import type { EpochMilliseconds } from '../common/clock.js';
+import { DomainInvariantError } from '../common/errors.js';
+
+export type EggLifecycleStatus = 'incubating' | 'hatched';
+export type HatchBlocker = 'egg.already_hatched' | 'egg.not_mature' | 'egg.acknowledgement_missing';
+
+export interface HatchReadinessInput {
+  readonly status: EggLifecycleStatus;
+  readonly now: EpochMilliseconds;
+  readonly readyAt: EpochMilliseconds;
+  readonly acknowledgementCompletedAt: EpochMilliseconds | null;
+  readonly acknowledgementRequired: boolean;
+}
+
+export interface HatchReadiness {
+  readonly ready: boolean;
+  readonly blockers: readonly HatchBlocker[];
+}
+
+export const careStatMaximum = 100_000;
+const millisecondsPerHour = 3_600_000n;
+
+export interface CareStatValues {
+  readonly satiety: number;
+  readonly energy: number;
+  readonly hygiene: number;
+  readonly mood: number;
+}
+
+export interface CareStatRemainders {
+  readonly satiety: bigint;
+  readonly energy: bigint;
+  readonly hygiene: bigint;
+  readonly mood: bigint;
+}
+
+export interface PartnerCareSnapshot extends CareStatValues {
+  readonly asleep: boolean;
+}
+
+export interface CareElapsedRates {
+  readonly awake: CareStatValues;
+  readonly asleep: CareStatValues;
+}
+
+export interface AdvancePartnerCareInput {
+  readonly snapshot: PartnerCareSnapshot;
+  readonly remainders: CareStatRemainders;
+  readonly from: EpochMilliseconds;
+  readonly to: EpochMilliseconds;
+  readonly rates: CareElapsedRates;
+}
+
+export interface AdvancePartnerCareResult {
+  readonly snapshot: PartnerCareSnapshot;
+  readonly remainders: CareStatRemainders;
+}
+
+export type CareActionDelta = CareStatValues;
+
+export class CareActionError extends DomainInvariantError {}
+
+function clampCareStat(value: number): number {
+  return Math.min(careStatMaximum, Math.max(0, value));
+}
+
+function advanceCareStat(
+  current: number,
+  remainder: bigint,
+  elapsedMilliseconds: bigint,
+  ratePerHour: number,
+): { readonly value: number; readonly remainder: bigint } {
+  const numerator = remainder + elapsedMilliseconds * BigInt(ratePerHour);
+  const delta = numerator / millisecondsPerHour;
+  const next = current + Number(delta);
+  const value = clampCareStat(next);
+  if (value !== next || value === 0 || value === careStatMaximum) {
+    return Object.freeze({ value, remainder: 0n });
+  }
+  return Object.freeze({ value, remainder: numerator % millisecondsPerHour });
+}
+
+export function advancePartnerCareState(input: AdvancePartnerCareInput): AdvancePartnerCareResult {
+  if (!Number.isFinite(input.from) || !Number.isFinite(input.to) || input.to < input.from) {
+    throw new DomainInvariantError(
+      'partner.invalid_elapsed_window',
+      'Care state requires a non-negative elapsed-time window',
+    );
+  }
+  const elapsed = BigInt(Math.trunc(input.to - input.from));
+  const rates = input.snapshot.asleep ? input.rates.asleep : input.rates.awake;
+  const satiety = advanceCareStat(
+    input.snapshot.satiety,
+    input.remainders.satiety,
+    elapsed,
+    rates.satiety,
+  );
+  const energy = advanceCareStat(
+    input.snapshot.energy,
+    input.remainders.energy,
+    elapsed,
+    rates.energy,
+  );
+  const hygiene = advanceCareStat(
+    input.snapshot.hygiene,
+    input.remainders.hygiene,
+    elapsed,
+    rates.hygiene,
+  );
+  const mood = advanceCareStat(input.snapshot.mood, input.remainders.mood, elapsed, rates.mood);
+
+  return Object.freeze({
+    snapshot: Object.freeze({
+      satiety: satiety.value,
+      energy: energy.value,
+      hygiene: hygiene.value,
+      mood: mood.value,
+      asleep: input.snapshot.asleep,
+    }),
+    remainders: Object.freeze({
+      satiety: satiety.remainder,
+      energy: energy.remainder,
+      hygiene: hygiene.remainder,
+      mood: mood.remainder,
+    }),
+  });
+}
+
+export function applyCareAction(
+  snapshot: PartnerCareSnapshot,
+  delta: CareActionDelta,
+): PartnerCareSnapshot {
+  if (snapshot.asleep) {
+    throw new CareActionError('partner.asleep', 'Wake the partner before performing this action');
+  }
+  if (delta.energy < 0 && snapshot.energy + delta.energy < 0) {
+    throw new CareActionError(
+      'partner.insufficient_energy',
+      'The partner does not have enough energy for this action',
+    );
+  }
+  return Object.freeze({
+    satiety: clampCareStat(snapshot.satiety + delta.satiety),
+    energy: clampCareStat(snapshot.energy + delta.energy),
+    hygiene: clampCareStat(snapshot.hygiene + delta.hygiene),
+    mood: clampCareStat(snapshot.mood + delta.mood),
+    asleep: false,
+  });
+}
+
+export function applyCleaning(
+  snapshot: PartnerCareSnapshot,
+  hygieneTarget: number,
+  moodDelta: number,
+): PartnerCareSnapshot {
+  if (snapshot.asleep) {
+    throw new CareActionError('partner.asleep', 'Wake the partner before cleaning it');
+  }
+  return Object.freeze({
+    ...snapshot,
+    hygiene: clampCareStat(Math.max(snapshot.hygiene, hygieneTarget)),
+    mood: clampCareStat(snapshot.mood + moodDelta),
+  });
+}
+
+export function setPartnerSleepState(
+  snapshot: PartnerCareSnapshot,
+  asleep: boolean,
+): PartnerCareSnapshot {
+  if (snapshot.asleep === asleep) {
+    throw new CareActionError(
+      asleep ? 'partner.already_asleep' : 'partner.already_awake',
+      asleep ? 'The partner is already asleep' : 'The partner is already awake',
+    );
+  }
+  return Object.freeze({ ...snapshot, asleep });
+}
+
+export function calculateIncubationReadyAt(
+  startedAt: EpochMilliseconds,
+  minimumElapsedSeconds: number,
+): EpochMilliseconds {
+  if (!Number.isFinite(startedAt) || startedAt < 0) {
+    throw new DomainInvariantError(
+      'egg.invalid_started_at',
+      'Incubation start must be a valid epoch',
+    );
+  }
+  if (!Number.isInteger(minimumElapsedSeconds) || minimumElapsedSeconds < 0) {
+    throw new DomainInvariantError(
+      'egg.invalid_incubation_duration',
+      'Incubation duration must be a non-negative integer number of seconds',
+    );
+  }
+  return startedAt + minimumElapsedSeconds * 1000;
+}
+
+export function evaluateHatchReadiness(input: HatchReadinessInput): HatchReadiness {
+  const blockers: HatchBlocker[] = [];
+
+  if (input.status === 'hatched') blockers.push('egg.already_hatched');
+  if (input.now < input.readyAt) blockers.push('egg.not_mature');
+  if (input.acknowledgementRequired && input.acknowledgementCompletedAt === null) {
+    blockers.push('egg.acknowledgement_missing');
+  }
+
+  return Object.freeze({
+    ready: blockers.length === 0,
+    blockers: Object.freeze(blockers),
+  });
+}

@@ -12,6 +12,7 @@
     "build:production": "vue-tsc -p tsconfig.json --noEmit && vite build --mode production"
   },
   "dependencies": {
+    "@digital-realms/content": "workspace:*",
     "@digital-realms/contracts": "workspace:*",
     "pinia": "^4.0.2",
     "spacetimedb": "2.6.1",

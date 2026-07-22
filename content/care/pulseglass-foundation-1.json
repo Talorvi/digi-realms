@@ -1,0 +1,71 @@
+{
+  "$schema": "./_schema/care-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "care.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "statScale": 1000,
+  "initialState": {
+    "satiety": 80000,
+    "energy": 80000,
+    "hygiene": 100000,
+    "mood": 80000
+  },
+  "awakeRatesPerHour": {
+    "satiety": -6000,
+    "energy": -3000,
+    "hygiene": -2000,
+    "mood": -1000
+  },
+  "asleepRatesPerHour": {
+    "satiety": -3000,
+    "energy": 12000,
+    "hygiene": -1000,
+    "mood": 2000
+  },
+  "foods": [
+    {
+      "key": "food.balanced_meal",
+      "displayName": "Balanced Meal",
+      "summary": "Reliable satiety with a small energy and mood benefit.",
+      "satietyDelta": 25000,
+      "energyDelta": 5000,
+      "hygieneDelta": -1000,
+      "moodDelta": 2000
+    },
+    {
+      "key": "food.comfort_treat",
+      "displayName": "Comfort Treat",
+      "summary": "A weak meal that strongly improves mood.",
+      "satietyDelta": 8000,
+      "energyDelta": 2000,
+      "hygieneDelta": -2000,
+      "moodDelta": 10000
+    }
+  ],
+  "trainingActivities": [
+    {
+      "key": "training.signal_chase",
+      "displayName": "Signal Chase",
+      "summary": "Energetic movement practice with a strong mood payoff.",
+      "satietyDelta": -5000,
+      "energyDelta": -15000,
+      "hygieneDelta": -3000,
+      "moodDelta": 5000
+    },
+    {
+      "key": "training.pulse_focus",
+      "displayName": "Pulse Focus",
+      "summary": "Lower-cost concentration practice with controlled strain.",
+      "satietyDelta": -3000,
+      "energyDelta": -10000,
+      "hygieneDelta": -1000,
+      "moodDelta": 2000
+    }
+  ],
+  "cleaning": {
+    "hygieneTarget": 100000,
+    "moodDelta": 3000
+  }
+}

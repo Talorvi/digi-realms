@@ -19,6 +19,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Create player profile' },
   },
   {
+    path: '/starter',
+    name: 'starter-selection',
+    component: () => import('../views/StarterSelectionView.vue'),
+    meta: { title: 'Choose starter Egg' },
+  },
+  {
     path: '/habitat',
     name: 'habitat',
     component: () => import('../views/HabitatView.vue'),

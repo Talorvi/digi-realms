@@ -82,9 +82,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G1 local implementation foundation ready
 - [x] G1 external Vercel and SpaceTimeDB staging verified
 - [x] G1 implementation-foundation gate passed
-- [ ] G2 first playable partner loop verified
+- [ ] G2 first playable partner loop externally verified
 - [x] Workspace scaffolded
 - [x] SpaceTimeDB module initialized
 - [x] Web application initialized
 - [x] Player identity mapping and profile onboarding implemented
-- [ ] First vertical slice implemented
+- [x] First vertical slice implemented locally

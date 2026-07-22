@@ -9,6 +9,8 @@ export type Identifier<Name extends string> = Brand<string, Name>;
 export type CommandId = Identifier<'CommandId'>;
 export type IdempotencyKey = Identifier<'IdempotencyKey'>;
 export type PlayerId = Identifier<'PlayerId'>;
+export type EggId = Identifier<'EggId'>;
+export type PetId = Identifier<'PetId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
 
@@ -38,6 +40,71 @@ export interface MyPlayerProfile {
   readonly createdAt: string;
   readonly updatedAt: string;
 }
+
+export type OwnedEggStatus = 'incubating' | 'hatched';
+
+export interface MyOwnedEgg {
+  readonly eggId: EggId;
+  readonly starterKey: string;
+  readonly eggKey: string;
+  readonly targetSpeciesKey: string;
+  readonly requirementSetKey: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: OwnedEggStatus;
+  readonly incubationStartedAt: string;
+  readonly readyAt: string;
+  readonly acknowledgementCompletedAt: string | null;
+  readonly hatchedAt: string | null;
+}
+
+export interface ChooseStarterEggInput {
+  readonly starterKey: string;
+}
+
+export interface AcknowledgeEggInput {
+  readonly eggId: EggId;
+}
+
+export interface HatchEggInput {
+  readonly eggId: EggId;
+}
+
+export interface MyActivePartner {
+  readonly petId: PetId;
+  readonly originEggId: EggId;
+  readonly speciesKey: string;
+  readonly stage: string;
+  readonly status: 'active';
+  readonly nickname: string | null;
+  readonly bornAt: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly lastStateAt: string;
+  readonly stateRevision: number;
+  readonly satiety: number;
+  readonly energy: number;
+  readonly hygiene: number;
+  readonly mood: number;
+  readonly asleep: boolean;
+}
+
+export interface PartnerCommandInput {
+  readonly commandId: CommandId;
+  readonly petId: PetId;
+}
+
+export interface FeedPartnerInput extends PartnerCommandInput {
+  readonly foodKey: string;
+}
+
+export interface TrainPartnerInput extends PartnerCommandInput {
+  readonly trainingKey: string;
+}
+
+export type CleanPartnerInput = PartnerCommandInput;
+export type PutPartnerToSleepInput = PartnerCommandInput;
+export type WakePartnerInput = PartnerCommandInput;
 
 export type ConnectionStatus =
   | 'initializing'

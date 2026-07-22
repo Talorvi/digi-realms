@@ -1,10 +1,24 @@
 import type {
+  AcknowledgeEggInput,
+  CleanPartnerInput,
+  ChooseStarterEggInput,
+  EggId,
+  FeedPartnerInput,
+  HatchEggInput,
+  MyActivePartner,
+  MyOwnedEgg,
   MyPlayerProfile,
+  OwnedEggStatus,
+  PetId,
   PlayerId,
   PlayerStatus,
+  PutPartnerToSleepInput,
   RegisterPlayerInput,
+  TrainPartnerInput,
   UpdatePlayerProfileInput,
+  WakePartnerInput,
 } from '@digital-realms/contracts';
+import { Uuid } from 'spacetimedb';
 
 import { DbConnection, type SubscriptionHandle } from './module-bindings';
 import {
@@ -36,6 +50,8 @@ export interface FoundationClientSnapshot {
   readonly identity: string | null;
   readonly moduleInfo: FoundationModuleInfo | null;
   readonly player: MyPlayerProfile | null;
+  readonly eggs: readonly MyOwnedEgg[];
+  readonly activePartner: MyActivePartner | null;
 }
 
 interface MyPlayerRowLike {
@@ -48,6 +64,40 @@ interface MyPlayerRowLike {
   readonly tutorialStep: number;
   readonly createdAt: { toISOString(): string };
   readonly updatedAt: { toISOString(): string };
+}
+
+interface MyEggRowLike {
+  readonly eggId: { toString(): string };
+  readonly starterKey: string;
+  readonly eggKey: string;
+  readonly targetSpeciesKey: string;
+  readonly requirementSetKey: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: string;
+  readonly incubationStartedAt: { toISOString(): string };
+  readonly readyAt: { toISOString(): string };
+  readonly acknowledgementCompletedAt: { toISOString(): string } | undefined;
+  readonly hatchedAt: { toISOString(): string } | undefined;
+}
+
+interface MyActivePartnerRowLike {
+  readonly petId: { toString(): string };
+  readonly originEggId: { toString(): string };
+  readonly speciesKey: string;
+  readonly stage: string;
+  readonly status: string;
+  readonly nickname: string | undefined;
+  readonly bornAt: { toISOString(): string };
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly lastStateAt: { toISOString(): string };
+  readonly stateRevision: number;
+  readonly satiety: number;
+  readonly energy: number;
+  readonly hygiene: number;
+  readonly mood: number;
+  readonly asleep: boolean;
 }
 
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
@@ -65,6 +115,8 @@ export class FoundationSpacetimeClient {
   #identity: string | null = null;
   #moduleInfo: FoundationModuleInfo | null = null;
   #player: MyPlayerProfile | null = null;
+  #eggs: readonly MyOwnedEgg[] = Object.freeze([]);
+  #activePartner: MyActivePartner | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -126,6 +178,79 @@ export class FoundationSpacetimeClient {
       throw new Error('SpaceTimeDB connection is not ready');
     }
     await this.#connection.reducers.updatePlayerProfile(input);
+  }
+
+  public async chooseStarterEgg(input: ChooseStarterEggInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.chooseStarterEgg(input);
+  }
+
+  public async acknowledgeEgg(input: AcknowledgeEggInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.acknowledgeEgg({ eggId: Uuid.parse(input.eggId) });
+  }
+
+  public async hatchEgg(input: HatchEggInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.hatchEgg({ eggId: Uuid.parse(input.eggId) });
+  }
+
+  public async feedPartner(input: FeedPartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.feedPartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      foodKey: input.foodKey,
+    });
+  }
+
+  public async trainPartner(input: TrainPartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.trainPartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      trainingKey: input.trainingKey,
+    });
+  }
+
+  public async cleanPartner(input: CleanPartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.cleanPartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+    });
+  }
+
+  public async putPartnerToSleep(input: PutPartnerToSleepInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.putPartnerToSleep({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+    });
+  }
+
+  public async wakePartner(input: WakePartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.wakePartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+    });
   }
 
   #openConnection(isReconnect: boolean): void {
@@ -202,6 +327,18 @@ export class FoundationSpacetimeClient {
       this.#player = null;
       this.#emitSnapshot();
     });
+    connection.db.myEggs.onInsert((_context, row) => this.#upsertEgg(row));
+    connection.db.myEggs.onUpdate((_context, _oldRow, row) => this.#upsertEgg(row));
+    connection.db.myEggs.onDelete((_context, row) => {
+      this.#eggs = Object.freeze(this.#eggs.filter((egg) => egg.eggId !== row.eggId.toString()));
+      this.#emitSnapshot();
+    });
+    connection.db.myActivePartner.onInsert((_context, row) => this.#acceptPartner(row));
+    connection.db.myActivePartner.onUpdate((_context, _oldRow, row) => this.#acceptPartner(row));
+    connection.db.myActivePartner.onDelete(() => {
+      this.#activePartner = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -209,6 +346,11 @@ export class FoundationSpacetimeClient {
         this.#reconnectAttempt = 0;
         const player = connection.db.myPlayer.iter().next().value;
         this.#player = player ? this.#mapPlayer(player) : null;
+        this.#eggs = Object.freeze(
+          Array.from(connection.db.myEggs.iter()).map((egg) => this.#mapEgg(egg)),
+        );
+        const activePartner = connection.db.myActivePartner.iter().next().value;
+        this.#activePartner = activePartner ? this.#mapActivePartner(activePartner) : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -221,7 +363,68 @@ export class FoundationSpacetimeClient {
       .onError(() => {
         this.#setState('connection-error', 'The module_info subscription was rejected');
       })
-      .subscribe(['SELECT * FROM module_info', 'SELECT * FROM my_player']);
+      .subscribe([
+        'SELECT * FROM module_info',
+        'SELECT * FROM my_player',
+        'SELECT * FROM my_eggs',
+        'SELECT * FROM my_active_partner',
+      ]);
+  }
+
+  #mapActivePartner(row: MyActivePartnerRowLike): MyActivePartner {
+    if (row.status !== 'active') throw new Error(`Unsupported partner status: ${row.status}`);
+
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      originEggId: row.originEggId.toString() as EggId,
+      speciesKey: row.speciesKey,
+      stage: row.stage,
+      status: 'active',
+      nickname: row.nickname ?? null,
+      bornAt: row.bornAt.toISOString(),
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+      lastStateAt: row.lastStateAt.toISOString(),
+      stateRevision: row.stateRevision,
+      satiety: row.satiety,
+      energy: row.energy,
+      hygiene: row.hygiene,
+      mood: row.mood,
+      asleep: row.asleep,
+    });
+  }
+
+  #acceptPartner(row: MyActivePartnerRowLike): void {
+    this.#activePartner = this.#mapActivePartner(row);
+    this.#emitSnapshot();
+  }
+
+  #mapEgg(row: MyEggRowLike): MyOwnedEgg {
+    const allowedStatuses: readonly OwnedEggStatus[] = ['incubating', 'hatched'];
+    if (!allowedStatuses.includes(row.status as OwnedEggStatus)) {
+      throw new Error(`Unsupported Egg status: ${row.status}`);
+    }
+
+    return Object.freeze({
+      eggId: row.eggId.toString() as EggId,
+      starterKey: row.starterKey,
+      eggKey: row.eggKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      requirementSetKey: row.requirementSetKey,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+      status: row.status as OwnedEggStatus,
+      incubationStartedAt: row.incubationStartedAt.toISOString(),
+      readyAt: row.readyAt.toISOString(),
+      acknowledgementCompletedAt: row.acknowledgementCompletedAt?.toISOString() ?? null,
+      hatchedAt: row.hatchedAt?.toISOString() ?? null,
+    });
+  }
+
+  #upsertEgg(row: MyEggRowLike): void {
+    const next = this.#mapEgg(row);
+    this.#eggs = Object.freeze([...this.#eggs.filter((egg) => egg.eggId !== next.eggId), next]);
+    this.#emitSnapshot();
   }
 
   #mapPlayer(row: MyPlayerRowLike): MyPlayerProfile {
@@ -298,6 +501,8 @@ export class FoundationSpacetimeClient {
         identity: this.#identity,
         moduleInfo: this.#moduleInfo,
         player: this.#player,
+        eggs: this.#eggs,
+        activePartner: this.#activePartner,
       }),
     );
   }

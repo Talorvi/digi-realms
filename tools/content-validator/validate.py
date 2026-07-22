@@ -239,32 +239,177 @@ def validate_markdown_links(project_root: Path, report: ValidationReport) -> Non
                 report.error(f"{path}: broken local Markdown link {target!r}")
 
 
-def validate_requirements(project_root: Path, line_root: Path, route_keys: set[str], report: ValidationReport) -> None:
+def validate_requirements(
+    project_root: Path,
+    line_root: Path,
+    route_keys: set[str],
+    report: ValidationReport,
+) -> dict[str, dict[str, Any]]:
     requirements_dir = line_root / "requirements"
     schema_path = project_root / "content/evolution-lines/_schema/evolution-requirements.schema.json"
     if not requirements_dir.exists():
         report.warning(f"{requirements_dir}: no machine-readable requirement definitions yet")
-        return
+        return {}
     if not schema_path.exists():
         report.error(f"{schema_path}: requirements directory exists but schema is missing")
-        return
+        return {}
     schema = load_json(schema_path, report)
     if schema is None:
-        return
-    keys: list[str] = []
+        return {}
+    definitions: dict[str, dict[str, Any]] = {}
     for path in sorted(requirements_dir.glob("*.json")):
         data = load_json(path, report)
-        if data is None:
+        if not isinstance(data, dict):
             continue
         validate_against_schema(data, schema, str(path), report)
         key = data.get("requirementSetKey")
         if isinstance(key, str):
-            keys.append(key)
+            if key in definitions:
+                report.error(f"duplicate requirementSetKey {key!r}")
+            definitions[key] = data
         route_key = data.get("routeKey")
         if route_key not in route_keys:
             report.error(f"{path}: unknown routeKey {route_key!r}")
-    for duplicate in sorted(find_duplicate(keys)):
-        report.error(f"duplicate requirementSetKey {duplicate!r}")
+    return definitions
+
+
+def validate_starter_catalogs(
+    project_root: Path,
+    manifest: dict[str, Any],
+    node_map: dict[str, dict[str, Any]],
+    route_map: dict[str, dict[str, Any]],
+    requirement_sets: dict[str, dict[str, Any]],
+    report: ValidationReport,
+) -> None:
+    starter_root = project_root / "content/starters"
+    schema_path = starter_root / "_schema/starter-catalog.schema.json"
+    if not starter_root.exists():
+        report.error(f"{starter_root}: starter catalog directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_keys: list[str] = []
+    egg_keys: list[str] = []
+    catalog_paths = sorted(path for path in starter_root.glob("*.json") if path.is_file())
+    if not catalog_paths:
+        report.error(f"{starter_root}: no starter catalogs found")
+        return
+
+    for path in catalog_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        ruleset_version = data.get("rulesetVersion")
+        for index, starter in enumerate(data.get("starters", [])):
+            if not isinstance(starter, dict):
+                continue
+            location = f"{path}.starters[{index}]"
+            key = starter.get("key")
+            egg_key = starter.get("eggKey")
+            route_key = starter.get("hatchRouteKey")
+            requirement_key = starter.get("requirementSetKey")
+            initial_species_key = starter.get("initialSpeciesKey")
+            if isinstance(key, str):
+                starter_keys.append(key)
+            if isinstance(egg_key, str):
+                egg_keys.append(egg_key)
+
+            if starter.get("lineKey") != manifest.get("lineKey"):
+                report.error(f"{location}: lineKey does not match the Pulseglass manifest")
+
+            egg = node_map.get(egg_key)
+            if egg is None:
+                report.error(f"{location}: unknown eggKey {egg_key!r}")
+            elif egg.get("stage") != "Egg":
+                report.error(f"{location}: eggKey {egg_key!r} does not reference an Egg node")
+
+            target = node_map.get(initial_species_key)
+            if target is None:
+                report.error(f"{location}: unknown initialSpeciesKey {initial_species_key!r}")
+
+            route = route_map.get(route_key)
+            if route is None:
+                report.error(f"{location}: unknown hatchRouteKey {route_key!r}")
+            else:
+                if route.get("from") != egg_key:
+                    report.error(f"{location}: hatch route does not start from eggKey")
+                if route.get("to") != initial_species_key:
+                    report.error(f"{location}: hatch route does not target initialSpeciesKey")
+                if route.get("requirementSetKey") != requirement_key:
+                    report.error(f"{location}: hatch route uses a different requirementSetKey")
+
+            requirement = requirement_sets.get(requirement_key)
+            if requirement is None:
+                report.error(f"{location}: unknown requirementSetKey {requirement_key!r}")
+            else:
+                if requirement.get("routeKey") != route_key:
+                    report.error(f"{location}: requirement set uses a different routeKey")
+                if requirement.get("rulesetVersion") != ruleset_version:
+                    report.error(f"{location}: requirement set uses a different rulesetVersion")
+
+    for duplicate in sorted(find_duplicate(starter_keys)):
+        report.error(f"duplicate starter key {duplicate!r}")
+    for duplicate in sorted(find_duplicate(egg_keys)):
+        report.error(f"duplicate starter egg key {duplicate!r}")
+
+
+def validate_care_rulesets(project_root: Path, report: ValidationReport) -> None:
+    care_root = project_root / "content/care"
+    schema_path = care_root / "_schema/care-ruleset.schema.json"
+    if not care_root.exists():
+        report.error(f"{care_root}: care ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in care_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{care_root}: no care rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        for collection_name in ("foods", "trainingActivities"):
+            options = data.get(collection_name, [])
+            if not isinstance(options, list):
+                continue
+            option_keys = [
+                option.get("key")
+                for option in options
+                if isinstance(option, dict) and isinstance(option.get("key"), str)
+            ]
+            for duplicate in sorted(find_duplicate(option_keys)):
+                report.error(f"{path}: duplicate {collection_name} key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate care ruleset key {duplicate!r}")
 
 
 def validate_project(project_root: Path) -> ValidationReport:
@@ -290,6 +435,7 @@ def validate_project(project_root: Path) -> ValidationReport:
         report.error(f"duplicate route key {duplicate!r}")
 
     node_map = {node.get("key"): node for node in nodes if isinstance(node.get("key"), str)}
+    route_map = {route.get("key"): route for route in routes if isinstance(route.get("key"), str)}
     incoming: dict[str, list[str]] = {key: [] for key in node_map}
     outgoing: dict[str, list[str]] = {key: [] for key in node_map}
     for route in routes:
@@ -351,7 +497,9 @@ def validate_project(project_root: Path) -> ValidationReport:
             elif not (asset_path / "README.md").is_file():
                 report.error(f"{asset_path}: asset workspace README.md is missing")
 
-    validate_requirements(project_root, line_root, set(route_keys), report)
+    requirement_sets = validate_requirements(project_root, line_root, set(route_keys), report)
+    validate_starter_catalogs(project_root, manifest, node_map, route_map, requirement_sets, report)
+    validate_care_rulesets(project_root, report)
     validate_markdown_links(project_root, report)
     return report
 

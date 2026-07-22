@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/starter-catalog.schema.json",
+  "title": "Digital Realms starter catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "catalogKey",
+    "contentRelease",
+    "rulesetVersion",
+    "status",
+    "starters"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "catalogKey": { "type": "string", "pattern": "^starter_catalog\\.[a-z0-9_]+$" },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "status": { "enum": ["concept", "review", "approved", "production", "released"] },
+    "starters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "displayName",
+          "summary",
+          "lineKey",
+          "eggKey",
+          "hatchRouteKey",
+          "requirementSetKey",
+          "initialSpeciesKey",
+          "availability",
+          "sortOrder"
+        ],
+        "properties": {
+          "key": { "type": "string", "pattern": "^starter\\.[a-z0-9_.]+$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "lineKey": { "type": "string", "pattern": "^line\\.[a-z0-9_]+$" },
+          "eggKey": { "type": "string", "pattern": "^egg\\.[a-z0-9_.]+$" },
+          "hatchRouteKey": { "type": "string", "pattern": "^route\\.[a-z0-9_.]+$" },
+          "requirementSetKey": {
+            "type": "string",
+            "pattern": "^requirements\\.[a-z0-9_.]+$"
+          },
+          "initialSpeciesKey": { "type": "string", "pattern": "^species\\.[a-z0-9_]+$" },
+          "availability": { "enum": ["launch", "hidden", "future"] },
+          "sortOrder": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

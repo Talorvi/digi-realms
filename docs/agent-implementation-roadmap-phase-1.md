@@ -165,5 +165,23 @@ The remaining tasks implement starter content, owned eggs, hatch readiness, part
 - DR-0205: completed — generated bindings and hand-written session adapter implemented.
 - DR-0206: completed — profile onboarding route and server-error handling implemented.
 - DR-0207: completed — registration, reload, isolation, duplicate, update, and unavailable-backend smoke tests pass.
-- DR-0210 through DR-0251: pending.
+- DR-0210: completed — versioned starter catalog and schema implemented.
+- DR-0211: completed — starter loading, cross-reference validation, and negative fixtures implemented.
+- DR-0212: completed — starter, hatch, and care runtime content pinned to explicit release/ruleset versions.
+- DR-0220: completed — immutable one-time starter selection persistence implemented.
+- DR-0221: completed — private owned Egg persistence and caller-scoped `my_eggs` projection implemented.
+- DR-0222: completed — authoritative `choose_starter_egg` reducer implemented and duplicate selection rejected.
+- DR-0230: completed — deterministic incubation and hatch-readiness domain logic implemented.
+- DR-0231: completed — atomic acknowledgement-gated hatch reducer implemented.
+- DR-0232: completed — private partner persistence and active-partner selection implemented.
+- DR-0233: completed — responsive incubation, acknowledgement, and hatch UX implemented.
+- DR-0240: completed — fixed-point elapsed-time care model with frequency-independent remainders implemented.
+- DR-0241: completed — reconnect and command-boundary reconciliation implemented.
+- DR-0242: completed — versioned food, training, cleaning, and sleep rates implemented as content.
+- DR-0243: completed — feed, train, and clean reducers implemented.
+- DR-0244: completed — deliberate sleep and wake reducers implemented.
+- DR-0245: completed — UUID command ledger and duplicate/reuse protection implemented.
+- DR-0246: completed — responsive Habitat care interface implemented.
+- DR-0250: completed locally — unit, browser, private-projection, reconnect, and unavailable-backend tests pass.
+- DR-0251: local gate and Maincloud schema-2 migration passed; matching Vercel deployment remains for final G2 closure.
 

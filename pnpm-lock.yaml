@@ -53,6 +53,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@digital-realms/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@digital-realms/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -90,6 +93,9 @@ importers:
 
   modules/game:
     dependencies:
+      '@digital-realms/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@digital-realms/domain':
         specifier: workspace:*
         version: link:../../packages/domain
