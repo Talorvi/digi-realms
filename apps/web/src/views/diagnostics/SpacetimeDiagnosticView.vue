@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, onUnmounted } from 'vue';
+import { computed, inject } from 'vue';
 
 import { webEnvironmentKey } from '../../config/environment';
 import { useSpacetimeDiagnosticStore } from '../../features/diagnostics/spacetime-diagnostic-store';
@@ -13,9 +13,6 @@ const diagnostics = useSpacetimeDiagnosticStore();
 const shortIdentity = computed(() =>
   diagnostics.identity ? `${diagnostics.identity.slice(0, 12)}…` : 'Not assigned',
 );
-
-onMounted(() => diagnostics.connect(environment));
-onUnmounted(() => diagnostics.disconnect());
 </script>
 
 <template>
