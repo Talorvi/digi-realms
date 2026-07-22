@@ -65,13 +65,14 @@ The first slice covers DR-0300 through DR-0323 only. Blinkseed → Pollen is int
 - the same `pet_id` continues into Pollen;
 - an immutable form-history record stores the transition.
 
-## Deferred work
+## Evidence-foundation slice
 
-DR-0330 onward requires explicit evidence models and route thresholds. Existing
-`pollen-cinderlyn.json` is a design example, not yet sufficient executable balance content. The
-Mirebit requirement set, resonance threshold, care-call semantics, bond progression, personality
-impulses, environment affinity, and route-choice UX must be completed together before either Rookie
-route becomes executable.
+DR-0330 records neutral, immutable evidence for successful care commands. It deliberately does not
+invent response consistency, unresolved calls, or care mistakes before care-call and grace-period
+semantics exist. Existing `pollen-cinderlyn.json` remains a design example, not yet sufficient
+executable balance content. Bond progression, personality impulses, environment affinity, the
+Mirebit requirement set, resonance threshold, and route-choice UX must still be completed together
+before either Rookie route becomes executable.
 
 ## Status
 
@@ -83,4 +84,5 @@ route becomes executable.
 - DR-0321: completed — idempotent `evolve_partner` reducer added.
 - DR-0322: completed — caller-scoped readiness and form-history projections added.
 - DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
-- DR-0330 through DR-0351: deferred until the first growth transition is verified.
+- DR-0330: local + Maincloud pass — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, and schema-4 migration verified; matching Vercel verification pending.
+- DR-0331 through DR-0351: pending.

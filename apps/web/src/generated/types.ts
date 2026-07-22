@@ -17,6 +17,22 @@ export const ActivePartner = __t.object("ActivePartner", {
 });
 export type ActivePartner = __Infer<typeof ActivePartner>;
 
+export const CareEvidenceEvent = __t.object("CareEvidenceEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  formSequence: __t.u16(),
+  kind: __t.string(),
+  actionKey: __t.option(__t.string()),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type CareEvidenceEvent = __Infer<typeof CareEvidenceEvent>;
+
 export const ModuleInfo = __t.object("ModuleInfo", {
   id: __t.u8(),
   moduleName: __t.string(),
@@ -55,6 +71,26 @@ export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
   evolutionHint: __t.option(__t.string()),
 });
 export type MyActivePartnerRow = __Infer<typeof MyActivePartnerRow>;
+
+export const MyCareEvidenceSummary = __t.object("MyCareEvidenceSummary", {});
+export type MyCareEvidenceSummary = __Infer<typeof MyCareEvidenceSummary>;
+
+export const MyCareEvidenceSummaryRow = __t.object("MyCareEvidenceSummaryRow", {
+  petId: __t.uuid(),
+  currentFormSequence: __t.u16(),
+  lifetimeActionCount: __t.u32(),
+  currentFormActionCount: __t.u32(),
+  currentFormFeedCount: __t.u32(),
+  currentFormTrainingCount: __t.u32(),
+  currentFormCleaningCount: __t.u32(),
+  currentFormSleepCount: __t.u32(),
+  currentFormWakeCount: __t.u32(),
+  currentFormDistinctActionCount: __t.u16(),
+  lastActionKind: __t.option(__t.string()),
+  lastActionKey: __t.option(__t.string()),
+  lastActionAt: __t.option(__t.timestamp()),
+});
+export type MyCareEvidenceSummaryRow = __Infer<typeof MyCareEvidenceSummaryRow>;
 
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;

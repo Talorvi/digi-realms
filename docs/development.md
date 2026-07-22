@@ -101,8 +101,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.3.0-growth-foundation`;
-- schema version: `3`.
+- module version: `0.4.0-care-evidence`;
+- schema version: `4`.
 
 Run the remote browser smoke test with:
 

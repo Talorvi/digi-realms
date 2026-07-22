@@ -51,9 +51,15 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-state-revision')).toHaveText('2');
   await expect(page.getByTestId('partner-growth')).toBeHidden();
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('care-evidence-summary')).toBeVisible();
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('0');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');
 
   await page.getByTestId('feed-food.balanced_meal').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('3');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-last-action')).toHaveText('food.balanced_meal');
   await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
   await page.getByTestId('clean-partner').click();
@@ -64,12 +70,20 @@ test('registers a private player and restores the same identity after reload', a
   await page.getByTestId('wake-partner').click();
   await expect(page.getByTestId('partner-sleep-state')).toHaveText('Awake');
   await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('5');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('5');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-cleaning')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-sleep-routine')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-action-variety')).toHaveText('5');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('5');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('5');
   expect(
     Number(await page.getByTestId('partner-state-revision').textContent()),
   ).toBeGreaterThanOrEqual(7);

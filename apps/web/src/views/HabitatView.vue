@@ -55,6 +55,25 @@ const currentPartnerHistory = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.partnerFormHistory.filter((entry) => entry.petId === petId) : [];
 });
+const careEvidence = computed(() => {
+  const current = session.careEvidenceSummary;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const careEvidenceMetrics = computed(() => {
+  const current = careEvidence.value;
+  if (!current) return [];
+  return [
+    { label: 'Actions this form', value: current.currentFormActionCount },
+    { label: 'Food', value: current.currentFormFeedCount },
+    { label: 'Training', value: current.currentFormTrainingCount },
+    { label: 'Cleaning', value: current.currentFormCleaningCount },
+    {
+      label: 'Sleep routine',
+      value: current.currentFormSleepCount + current.currentFormWakeCount,
+    },
+    { label: 'Action variety', value: current.currentFormDistinctActionCount },
+  ];
+});
 const careDisabled = computed(() => !session.isReady || session.careCommandPending);
 
 onMounted(() => {
@@ -291,6 +310,56 @@ async function evolve(): Promise<void> {
           Waiting for authoritative update…
         </span>
       </div>
+
+      <section
+        v-if="careEvidence"
+        class="mt-8 rounded-2xl border border-stone-200 bg-stone-50 p-5"
+        aria-labelledby="care-evidence-heading"
+        data-testid="care-evidence-summary"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+              Recorded care
+            </p>
+            <h3 id="care-evidence-heading" class="mt-2 text-lg font-semibold">
+              Current form activity
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
+              These confirmed actions are retained by the server as neutral evidence. Route meaning
+              is evaluated later from versioned rules, not inferred by this screen.
+            </p>
+          </div>
+          <span class="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs">
+            Lifetime actions
+            <strong class="ml-1" data-testid="care-evidence-lifetime-count">
+              {{ careEvidence.lifetimeActionCount }}
+            </strong>
+          </span>
+        </div>
+        <dl class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="metric in careEvidenceMetrics"
+            :key="metric.label"
+            class="rounded-xl border border-stone-200 bg-white p-3"
+          >
+            <dt class="text-xs uppercase tracking-wider text-stone-500">{{ metric.label }}</dt>
+            <dd
+              class="mt-1 text-lg font-semibold"
+              :data-testid="`care-evidence-${metric.label.toLowerCase().replaceAll(' ', '-')}`"
+            >
+              {{ metric.value }}
+            </dd>
+          </div>
+        </dl>
+        <p v-if="careEvidence.lastActionAt" class="mt-4 text-xs text-stone-500">
+          Last confirmed action:
+          <span class="font-semibold text-stone-700" data-testid="care-evidence-last-action">
+            {{ careEvidence.lastActionKey ?? careEvidence.lastActionKind }}
+          </span>
+          · {{ new Date(careEvidence.lastActionAt).toLocaleString() }}
+        </p>
+      </section>
 
       <details v-if="currentPartnerHistory.length" class="mt-8 border-t border-stone-200 pt-6">
         <summary class="cursor-pointer text-sm font-semibold">Partner form history</summary>

@@ -14,9 +14,11 @@ import {
   applyCareAction,
   applyCleaning,
   calculateIncubationReadyAt,
+  type CareEvidenceKind,
   CareActionError,
   evaluateHatchReadiness,
   setPartnerSleepState,
+  summarizeCareEvidence,
 } from '@digital-realms/domain/lifecycle';
 
 import {
@@ -26,8 +28,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.3.0-growth-foundation';
-const SCHEMA_VERSION = 3;
+const MODULE_VERSION = '0.4.0-care-evidence';
+const SCHEMA_VERSION = 4;
 
 const player = table(
   {},
@@ -168,6 +170,24 @@ const petFormHistory = table(
   },
 );
 
+const careEvidenceEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    formSequence: t.u16(),
+    kind: t.string(),
+    actionKey: t.option(t.string()),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -180,6 +200,22 @@ const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   requirementSetKey: t.option(t.string()),
   contentRelease: t.string(),
   rulesetVersion: t.string(),
+});
+
+const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
+  petId: t.uuid().primaryKey(),
+  currentFormSequence: t.u16(),
+  lifetimeActionCount: t.u32(),
+  currentFormActionCount: t.u32(),
+  currentFormFeedCount: t.u32(),
+  currentFormTrainingCount: t.u32(),
+  currentFormCleaningCount: t.u32(),
+  currentFormSleepCount: t.u32(),
+  currentFormWakeCount: t.u32(),
+  currentFormDistinctActionCount: t.u16(),
+  lastActionKind: t.option(t.string()),
+  lastActionKey: t.option(t.string()),
+  lastActionAt: t.option(t.timestamp()),
 });
 
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
@@ -225,6 +261,7 @@ const spacetimedb = schema({
   pet,
   activePartner,
   petFormHistory,
+  careEvidenceEvent,
   processedCommand,
 });
 
@@ -414,6 +451,36 @@ function currentPetFormHistory(
 
 function currentFormEnteredAt(ctx: GameReducerContext, currentPet: StoredPet): Timestamp {
   return currentPetFormHistory(ctx, currentPet)?.enteredAt ?? currentPet.bornAt;
+}
+
+function currentFormSequence(ctx: GameReducerContext, currentPet: StoredPet): number {
+  return currentPetFormHistory(ctx, currentPet)?.sequence ?? 0;
+}
+
+function recordCareEvidence(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  commandId: string,
+  kind: CareEvidenceKind,
+  actionKey: string | null,
+  stateRevisionAfter: number,
+): void {
+  ctx.db.careEvidenceEvent.insert({
+    id: commandKey,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    commandId: commandId.trim().toLowerCase(),
+    formSequence: currentFormSequence(ctx, currentPet),
+    kind,
+    actionKey: actionKey ?? undefined,
+    stateRevisionBefore: currentPet.stateRevision,
+    stateRevisionAfter,
+    occurredAt: ctx.timestamp,
+    contentRelease: currentPet.contentRelease,
+    rulesetVersion: currentPet.rulesetVersion,
+  });
 }
 
 function blinkseedPollenEvaluation(
@@ -860,6 +927,51 @@ export const myPartnerFormHistory = spacetimedb.view(
   },
 );
 
+export const myCareEvidenceSummary = spacetimedb.view(
+  { name: 'my_care_evidence_summary', public: true },
+  t.option(myCareEvidenceSummaryRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+
+    const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+    const formSequence = currentForm?.sequence ?? 0;
+    const summary = summarizeCareEvidence(
+      Array.from(ctx.db.careEvidenceEvent.petId.filter(currentPet.id)).map((event) => ({
+        id: event.id,
+        formSequence: event.formSequence,
+        kind: event.kind as CareEvidenceKind,
+        actionKey: event.actionKey ?? null,
+        occurredAt: Number(event.occurredAt.toMillis()),
+      })),
+      formSequence,
+    );
+
+    return {
+      petId: currentPet.id,
+      currentFormSequence: formSequence,
+      lifetimeActionCount: summary.lifetimeActionCount,
+      currentFormActionCount: summary.currentFormActionCount,
+      currentFormFeedCount: summary.currentFormFeedCount,
+      currentFormTrainingCount: summary.currentFormTrainingCount,
+      currentFormCleaningCount: summary.currentFormCleaningCount,
+      currentFormSleepCount: summary.currentFormSleepCount,
+      currentFormWakeCount: summary.currentFormWakeCount,
+      currentFormDistinctActionCount: summary.currentFormDistinctActionCount,
+      lastActionKind: summary.lastActionKind ?? undefined,
+      lastActionKey: summary.lastActionKey ?? undefined,
+      lastActionAt:
+        summary.lastActionAt === null
+          ? undefined
+          : Timestamp.fromDate(new Date(summary.lastActionAt)),
+    };
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -972,11 +1084,21 @@ export const feedPartner = spacetimedb.reducer(
     } catch (error) {
       careReducerError(error);
     }
-    persistCurrentCare(
+    const updatedPet = persistCurrentCare(
       ctx,
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordCareEvidence(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'feed',
+      food.key,
+      updatedPet.stateRevision,
     );
     recordProcessedCommand(
       ctx,
@@ -1016,11 +1138,21 @@ export const trainPartner = spacetimedb.reducer(
     } catch (error) {
       careReducerError(error);
     }
-    persistCurrentCare(
+    const updatedPet = persistCurrentCare(
       ctx,
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordCareEvidence(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'train',
+      training.key,
+      updatedPet.stateRevision,
     );
     recordProcessedCommand(
       ctx,
@@ -1054,11 +1186,21 @@ export const cleanPartner = spacetimedb.reducer(
     } catch (error) {
       careReducerError(error);
     }
-    persistCurrentCare(
+    const updatedPet = persistCurrentCare(
       ctx,
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordCareEvidence(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'clean',
+      null,
+      updatedPet.stateRevision,
     );
     recordProcessedCommand(
       ctx,
@@ -1088,11 +1230,21 @@ export const putPartnerToSleep = spacetimedb.reducer(
     } catch (error) {
       careReducerError(error);
     }
-    persistCurrentCare(
+    const updatedPet = persistCurrentCare(
       ctx,
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordCareEvidence(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'sleep',
+      null,
+      updatedPet.stateRevision,
     );
     recordProcessedCommand(
       ctx,
@@ -1122,11 +1274,21 @@ export const wakePartner = spacetimedb.reducer(
     } catch (error) {
       careReducerError(error);
     }
-    persistCurrentCare(
+    const updatedPet = persistCurrentCare(
       ctx,
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordCareEvidence(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'wake',
+      null,
+      updatedPet.stateRevision,
     );
     recordProcessedCommand(
       ctx,

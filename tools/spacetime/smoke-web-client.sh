@@ -336,6 +336,28 @@ if [[ "$(grep -c "$EVOLVE_COMMAND_ID" <<<"$EVOLUTION_IDEMPOTENCY_RESULT")" -ne 1
   exit 1
 fi
 
+CARE_EVIDENCE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT care_evidence_event.command_id, care_evidence_event.kind, care_evidence_event.action_key, care_evidence_event.form_sequence, care_evidence_event.state_revision_before, care_evidence_event.state_revision_after FROM care_evidence_event JOIN player ON care_evidence_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$CARE_EVIDENCE_RESULT"
+for kind in feed train clean sleep wake; do
+  grep -q "\"$kind\"" <<<"$CARE_EVIDENCE_RESULT"
+done
+if [[ "$(grep -cE '"(feed|train|clean|sleep|wake)"' <<<"$CARE_EVIDENCE_RESULT")" -ne 5 ]]; then
+  printf '%s\n' 'The CLI partner did not receive exactly five successful care evidence events.' >&2
+  exit 1
+fi
+if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$CARE_EVIDENCE_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate feed command created duplicate care evidence.' >&2
+  exit 1
+fi
+if grep -qE '[|[:space:]]1[[:space:]]*\|' <<<"$CARE_EVIDENCE_RESULT"; then
+  printf '%s\n' 'Pre-evolution care evidence was assigned to the wrong form sequence.' >&2
+  exit 1
+fi
+
 PLAYER_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -407,4 +429,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, hatch, deterministic growth, idempotent care, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, idempotent care evidence, and unavailable-backend smoke tests passed.'

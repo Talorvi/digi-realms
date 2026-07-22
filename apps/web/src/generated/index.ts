@@ -52,6 +52,7 @@ import WakePartnerReducer from "./wake_partner_reducer";
 // Import all table schema definitions
 import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
+import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyEggsRow from "./my_eggs_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPlayerRow from "./my_player_table";
@@ -78,6 +79,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyActivePartnerRow),
+  myCareEvidenceSummary: __table({
+    name: 'my_care_evidence_summary',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCareEvidenceSummaryRow),
   myEggs: __table({
     name: 'my_eggs',
     indexes: [

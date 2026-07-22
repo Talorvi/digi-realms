@@ -4,6 +4,7 @@ import type {
   CommandId,
   HatchEggInput,
   MyActivePartner,
+  MyCareEvidenceSummary,
   PartnerFormHistoryEntry,
   MyPlayerProfile,
   MyOwnedEgg,
@@ -36,6 +37,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
   const activePartner = ref<MyActivePartner | null>(null);
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
+  const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -55,6 +57,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     eggs.value = snapshot.eggs;
     activePartner.value = snapshot.activePartner;
     partnerFormHistory.value = snapshot.partnerFormHistory;
+    careEvidenceSummary.value = snapshot.careEvidenceSummary;
 
     if (
       pendingRequestId.value &&
@@ -250,6 +253,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     eggs,
     activePartner,
     partnerFormHistory,
+    careEvidenceSummary,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,

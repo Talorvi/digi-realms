@@ -12,9 +12,15 @@ The first G3 slice implements Blinkseed → Pollen as the smallest deterministic
 It must preserve partner identity, care state, ownership, content release, and ruleset version while
 recording an immutable form-history transition.
 
+The second slice adds neutral care evidence. Every successful feed, train, clean, sleep, or wake
+command records one immutable event keyed by the same idempotent `command_id`. Events are assigned
+to the partner form active when the command succeeds. The client receives only a caller-scoped
+summary; raw events and future route interpretation remain private.
+
 ## Gate blockers
 
-- Pollen evidence foundations;
+- bond, personality, and environment evidence foundations;
+- care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
 
@@ -33,6 +39,39 @@ recording an immutable form-history transition.
 - standard Playwright passed 18/18 desktop/mobile tests;
 - production Vue/PWA build passed;
 - local staging schema gate passed for module `0.3.0-growth-foundation`, schema `3`.
+
+## Care-evidence local evidence
+
+- pure current-form/lifetime evidence summarizer with 2 focused tests;
+- private immutable `care_evidence_event` table;
+- one event per successful `feed_partner`, `train_partner`, `clean_partner`,
+  `put_partner_to_sleep`, or `wake_partner` command;
+- event records preserve `command_id`, form sequence, action key, state revisions, content release,
+  ruleset version, and timestamp;
+- failed care commands create no evidence;
+- duplicate command retries create no duplicate evidence;
+- caller-scoped `my_care_evidence_summary` exposes only neutral counts and last confirmed action;
+- Habitat displays lifetime count, current-form counts, category totals, action variety, and the
+  latest confirmed action without exposing route scoring;
+- local cross-stack browser test verifies zero state, five confirmed actions, live projection
+  updates, current-form assignment, reload persistence, and second-identity isolation;
+- SQL smoke confirms exactly five CLI evidence rows despite a duplicate feed retry;
+- `corepack pnpm verify` passed with 51/51 Vitest tests;
+- standard Playwright passed 18/18 desktop/mobile tests;
+- production Vue/PWA build passed;
+- local staging schema gate passed for module `0.4.0-care-evidence`, schema `4`.
+
+## Care-evidence shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.4.0-care-evidence`;
+- schema version: `4`;
+- `care_evidence_event` created as a private table with indexes by pet and player;
+- `my_care_evidence_summary` created as a caller-scoped view;
+- existing partner, form-history, command-ledger, Egg, and player tables were preserved;
+- committed generated bindings match the published Maincloud schema;
+- matching Vercel client verification remains pending for DR-0330 external closure.
 
 The local cross-stack smoke uses a temporary module copy that changes both onboarding timers to zero.
 Tracked content and production builds retain 600 seconds for Egg incubation and 600 seconds for

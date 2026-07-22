@@ -109,6 +109,24 @@ export interface PartnerFormHistoryEntry {
   readonly rulesetVersion: string;
 }
 
+export type CareEvidenceKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake';
+
+export interface MyCareEvidenceSummary {
+  readonly petId: PetId;
+  readonly currentFormSequence: number;
+  readonly lifetimeActionCount: number;
+  readonly currentFormActionCount: number;
+  readonly currentFormFeedCount: number;
+  readonly currentFormTrainingCount: number;
+  readonly currentFormCleaningCount: number;
+  readonly currentFormSleepCount: number;
+  readonly currentFormWakeCount: number;
+  readonly currentFormDistinctActionCount: number;
+  readonly lastActionKind: CareEvidenceKind | null;
+  readonly lastActionKey: string | null;
+  readonly lastActionAt: string | null;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;

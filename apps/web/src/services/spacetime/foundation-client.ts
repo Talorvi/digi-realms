@@ -1,5 +1,6 @@
 import type {
   AcknowledgeEggInput,
+  CareEvidenceKind,
   CleanPartnerInput,
   ChooseStarterEggInput,
   EggId,
@@ -7,6 +8,7 @@ import type {
   FeedPartnerInput,
   HatchEggInput,
   MyActivePartner,
+  MyCareEvidenceSummary,
   MyOwnedEgg,
   MyPlayerProfile,
   OwnedEggStatus,
@@ -55,6 +57,7 @@ export interface FoundationClientSnapshot {
   readonly eggs: readonly MyOwnedEgg[];
   readonly activePartner: MyActivePartner | null;
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
+  readonly careEvidenceSummary: MyCareEvidenceSummary | null;
 }
 
 interface MyPlayerRowLike {
@@ -123,6 +126,22 @@ interface MyPartnerFormHistoryRowLike {
   readonly rulesetVersion: string;
 }
 
+interface MyCareEvidenceSummaryRowLike {
+  readonly petId: { toString(): string };
+  readonly currentFormSequence: number;
+  readonly lifetimeActionCount: number;
+  readonly currentFormActionCount: number;
+  readonly currentFormFeedCount: number;
+  readonly currentFormTrainingCount: number;
+  readonly currentFormCleaningCount: number;
+  readonly currentFormSleepCount: number;
+  readonly currentFormWakeCount: number;
+  readonly currentFormDistinctActionCount: number;
+  readonly lastActionKind: string | undefined;
+  readonly lastActionKey: string | undefined;
+  readonly lastActionAt: { toISOString(): string } | undefined;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -141,6 +160,7 @@ export class FoundationSpacetimeClient {
   #eggs: readonly MyOwnedEgg[] = Object.freeze([]);
   #activePartner: MyActivePartner | null = null;
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
+  #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -386,6 +406,16 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myCareEvidenceSummary.onInsert((_context, row) =>
+      this.#acceptCareEvidenceSummary(row),
+    );
+    connection.db.myCareEvidenceSummary.onUpdate((_context, _oldRow, row) =>
+      this.#acceptCareEvidenceSummary(row),
+    );
+    connection.db.myCareEvidenceSummary.onDelete(() => {
+      this.#careEvidenceSummary = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -403,6 +433,10 @@ export class FoundationSpacetimeClient {
             .map((entry) => this.#mapPartnerFormHistory(entry))
             .sort((left, right) => left.sequence - right.sequence),
         );
+        const careEvidenceSummary = connection.db.myCareEvidenceSummary.iter().next().value;
+        this.#careEvidenceSummary = careEvidenceSummary
+          ? this.#mapCareEvidenceSummary(careEvidenceSummary)
+          : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -421,6 +455,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_eggs',
         'SELECT * FROM my_active_partner',
         'SELECT * FROM my_partner_form_history',
+        'SELECT * FROM my_care_evidence_summary',
       ]);
   }
 
@@ -481,6 +516,34 @@ export class FoundationSpacetimeClient {
         (left, right) => left.sequence - right.sequence,
       ),
     );
+    this.#emitSnapshot();
+  }
+
+  #mapCareEvidenceSummary(row: MyCareEvidenceSummaryRowLike): MyCareEvidenceSummary {
+    const allowedKinds: readonly CareEvidenceKind[] = ['feed', 'train', 'clean', 'sleep', 'wake'];
+    if (row.lastActionKind && !allowedKinds.includes(row.lastActionKind as CareEvidenceKind)) {
+      throw new Error(`Unsupported care evidence kind: ${row.lastActionKind}`);
+    }
+
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      currentFormSequence: row.currentFormSequence,
+      lifetimeActionCount: row.lifetimeActionCount,
+      currentFormActionCount: row.currentFormActionCount,
+      currentFormFeedCount: row.currentFormFeedCount,
+      currentFormTrainingCount: row.currentFormTrainingCount,
+      currentFormCleaningCount: row.currentFormCleaningCount,
+      currentFormSleepCount: row.currentFormSleepCount,
+      currentFormWakeCount: row.currentFormWakeCount,
+      currentFormDistinctActionCount: row.currentFormDistinctActionCount,
+      lastActionKind: (row.lastActionKind as CareEvidenceKind | undefined) ?? null,
+      lastActionKey: row.lastActionKey ?? null,
+      lastActionAt: row.lastActionAt?.toISOString() ?? null,
+    });
+  }
+
+  #acceptCareEvidenceSummary(row: MyCareEvidenceSummaryRowLike): void {
+    this.#careEvidenceSummary = this.#mapCareEvidenceSummary(row);
     this.#emitSnapshot();
   }
 
@@ -589,6 +652,7 @@ export class FoundationSpacetimeClient {
         eggs: this.#eggs,
         activePartner: this.#activePartner,
         partnerFormHistory: this.#partnerFormHistory,
+        careEvidenceSummary: this.#careEvidenceSummary,
       }),
     );
   }
