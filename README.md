@@ -63,11 +63,13 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
 - [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
+- [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
 - [G2 first playable partner loop](docs/gates/G2-first-playable-partner-loop.md)
+- [G3 first deterministic growth path](docs/gates/G3-first-deterministic-growth-path.md)
 
 ## Status
 
@@ -88,3 +90,5 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Web application initialized
 - [x] Player identity mapping and profile onboarding implemented
 - [x] First vertical slice implemented and externally verified
+- [ ] G3 first deterministic growth path verified
+- [x] G3 Blinkseed → Pollen slice implemented locally

@@ -80,6 +80,7 @@ for table_name in (
     "starter_selection",
     "owned_egg",
     "pet",
+    "pet_form_history",
     "active_partner",
     "processed_command",
 ):
@@ -95,6 +96,7 @@ for reducer_name in (
     "choose_starter_egg",
     "acknowledge_egg",
     "hatch_egg",
+    "evolve_partner",
     "feed_partner",
     "train_partner",
     "clean_partner",
@@ -104,7 +106,7 @@ for reducer_name in (
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
 
-for view_name in ("my_player", "my_eggs", "my_active_partner"):
+for view_name in ("my_player", "my_eggs", "my_active_partner", "my_partner_form_history"):
     view = views.get(view_name)
     if view is None:
         errors.append(f"published schema is missing view {view_name}")
@@ -119,7 +121,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required first playable partner-loop surface.")
+print("Published staging schema contains the required growth-foundation surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -143,7 +145,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.2.0-partner-loop' <<<"$RESULT"
-grep -Eq '[|[:space:]]2[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.3.0-growth-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]3[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

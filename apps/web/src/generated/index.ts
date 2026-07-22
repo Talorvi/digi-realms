@@ -38,6 +38,7 @@ import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
 import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
 import CleanPartnerReducer from "./clean_partner_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
+import EvolvePartnerReducer from "./evolve_partner_reducer";
 import FeedPartnerReducer from "./feed_partner_reducer";
 import HatchEggReducer from "./hatch_egg_reducer";
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
@@ -52,6 +53,7 @@ import WakePartnerReducer from "./wake_partner_reducer";
 import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
 import MyEggsRow from "./my_eggs_table";
+import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPlayerRow from "./my_player_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -83,6 +85,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyEggsRow),
+  myPartnerFormHistory: __table({
+    name: 'my_partner_form_history',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerFormHistoryRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -98,6 +107,7 @@ const reducersSchema = __reducers(
   __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
   __reducerSchema("clean_partner", CleanPartnerReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
+  __reducerSchema("evolve_partner", EvolvePartnerReducer),
   __reducerSchema("feed_partner", FeedPartnerReducer),
   __reducerSchema("hatch_egg", HatchEggReducer),
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),

@@ -4,6 +4,7 @@ import type {
   CommandId,
   HatchEggInput,
   MyActivePartner,
+  PartnerFormHistoryEntry,
   MyPlayerProfile,
   MyOwnedEgg,
   RegisterPlayerInput,
@@ -34,10 +35,12 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const player = ref<MyPlayerProfile | null>(null);
   const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
   const activePartner = ref<MyActivePartner | null>(null);
+  const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
   const careCommandPending = ref(false);
+  const evolutionCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -51,6 +54,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     player.value = snapshot.player;
     eggs.value = snapshot.eggs;
     activePartner.value = snapshot.activePartner;
+    partnerFormHistory.value = snapshot.partnerFormHistory;
 
     if (
       pendingRequestId.value &&
@@ -104,6 +108,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     profileCommandPending.value = false;
     eggCommandPending.value = false;
     careCommandPending.value = false;
+    evolutionCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -206,6 +211,23 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     );
   }
 
+  async function evolvePartner(routeKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !isReady.value || !partner || evolutionCommandPending.value || !routeKey) {
+      return;
+    }
+    evolutionCommandPending.value = true;
+    try {
+      await client.value.evolvePartner({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        routeKey,
+      });
+    } finally {
+      evolutionCommandPending.value = false;
+    }
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -227,10 +249,12 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     player,
     eggs,
     activePartner,
+    partnerFormHistory,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,
     careCommandPending,
+    evolutionCommandPending,
     isReady,
     isPinging,
     connect,
@@ -245,6 +269,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     cleanPartner,
     putPartnerToSleep,
     wakePartner,
+    evolvePartner,
     sendPing,
   };
 });

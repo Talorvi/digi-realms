@@ -87,6 +87,26 @@ export interface MyActivePartner {
   readonly hygiene: number;
   readonly mood: number;
   readonly asleep: boolean;
+  readonly evolutionRouteKey: string | null;
+  readonly evolutionRequirementSetKey: string | null;
+  readonly evolutionTargetSpeciesKey: string | null;
+  readonly evolutionTargetStage: string | null;
+  readonly evolutionReadyAt: string | null;
+  readonly evolutionHint: string | null;
+}
+
+export interface PartnerFormHistoryEntry {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly sequence: number;
+  readonly speciesKey: string;
+  readonly stage: string;
+  readonly enteredAt: string;
+  readonly exitedAt: string | null;
+  readonly enteredViaRouteKey: string | null;
+  readonly requirementSetKey: string | null;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
 }
 
 export interface PartnerCommandInput {
@@ -105,6 +125,10 @@ export interface TrainPartnerInput extends PartnerCommandInput {
 export type CleanPartnerInput = PartnerCommandInput;
 export type PutPartnerToSleepInput = PartnerCommandInput;
 export type WakePartnerInput = PartnerCommandInput;
+
+export interface EvolvePartnerInput extends PartnerCommandInput {
+  readonly routeKey: string;
+}
 
 export type ConnectionStatus =
   | 'initializing'

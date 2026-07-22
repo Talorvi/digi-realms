@@ -46,10 +46,25 @@ import sys
 
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
-needle = "pulseglassHatchPolicy.minimumElapsedSeconds,"
-if source.count(needle) != 1:
-    raise SystemExit("Unable to create the smoke-only zero-duration hatch module")
-path.write_text(source.replace(needle, "0, // smoke-only incubation override"), encoding="utf-8")
+replacements = {
+    "pulseglassHatchPolicy.minimumElapsedSeconds,": "0, // smoke-only incubation override",
+    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,": "0 * 1000, // smoke-only growth override",
+    "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
+    {
+      ...blinkseedPollenRequirementSet,
+      hardGates: blinkseedPollenRequirementSet.hardGates.map((gate) =>
+        gate.id === 'minimum_stage_elapsed_time'
+          ? { ...gate, condition: { ...gate.condition, value: 0 } }
+          : gate,
+      ),
+    },
+    {""",
+}
+for needle, replacement in replacements.items():
+    if source.count(needle) != 1:
+        raise SystemExit(f"Unable to create the smoke-only module override for: {needle}")
+    source = source.replace(needle, replacement)
+path.write_text(source, encoding="utf-8")
 PYMODULE
 
 for port in "$DB_PORT" "$WEB_PORT"; do
@@ -280,6 +295,12 @@ sleep 2
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   wake_partner "$WAKE_COMMAND_ID" "$CLI_PET_ARG"
 
+EVOLVE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  evolve_partner "$EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.blinkseed.pollen
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  evolve_partner "$EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.blinkseed.pollen
+
 set +e
 REUSED_COMMAND="$(spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   clean_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" 2>&1)"
@@ -300,6 +321,18 @@ printf '%s\n' "$LEDGER_RESULT"
 grep -q '"feed_partner"' <<<"$LEDGER_RESULT"
 if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$LEDGER_RESULT")" -ne 1 ]]; then
   printf '%s\n' 'The duplicate feed command was recorded more than once.' >&2
+  exit 1
+fi
+
+EVOLUTION_IDEMPOTENCY_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT command_id, reducer_name FROM processed_command WHERE command_id = '$EVOLVE_COMMAND_ID'")"
+printf '%s\n' "$EVOLUTION_IDEMPOTENCY_RESULT"
+grep -q '"evolve_partner"' <<<"$EVOLUTION_IDEMPOTENCY_RESULT"
+if [[ "$(grep -c "$EVOLVE_COMMAND_ID" <<<"$EVOLUTION_IDEMPOTENCY_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate evolution command was recorded more than once.' >&2
   exit 1
 fi
 
@@ -333,10 +366,29 @@ PARTNER_RESULT="$(spacetime sql \
   "$DATABASE" \
   'SELECT species_key, stage, status, state_revision, satiety_milli, energy_milli, hygiene_milli, mood_milli, asleep, last_state_at FROM pet')"
 printf '%s\n' "$PARTNER_RESULT"
-grep -q '"species.blinkseed"' <<<"$PARTNER_RESULT"
-grep -q '"Fresh"' <<<"$PARTNER_RESULT"
+grep -q '"species.pollen"' <<<"$PARTNER_RESULT"
+grep -q '"In-Training"' <<<"$PARTNER_RESULT"
 grep -q '"active"' <<<"$PARTNER_RESULT"
 grep -q 'false' <<<"$PARTNER_RESULT"
+
+FORM_HISTORY_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT species_key, stage, sequence, entered_via_route_key, requirement_set_key, exited_at FROM pet_form_history')"
+printf '%s\n' "$FORM_HISTORY_RESULT"
+grep -q '"species.blinkseed"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"species.pollen"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"route.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"requirements.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
+
+EVOLUTION_LEDGER_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT reducer_name, result_ref FROM processed_command WHERE reducer_name = 'evolve_partner'")"
+printf '%s\n' "$EVOLUTION_LEDGER_RESULT"
+grep -q '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT"
 
 ACTIVE_RESULT="$(spacetime sql \
   --no-config \
@@ -355,4 +407,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, hatch, idempotent care, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, hatch, deterministic growth, idempotent care, and unavailable-backend smoke tests passed.'

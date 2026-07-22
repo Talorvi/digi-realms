@@ -3,12 +3,14 @@ import type {
   CleanPartnerInput,
   ChooseStarterEggInput,
   EggId,
+  EvolvePartnerInput,
   FeedPartnerInput,
   HatchEggInput,
   MyActivePartner,
   MyOwnedEgg,
   MyPlayerProfile,
   OwnedEggStatus,
+  PartnerFormHistoryEntry,
   PetId,
   PlayerId,
   PlayerStatus,
@@ -52,6 +54,7 @@ export interface FoundationClientSnapshot {
   readonly player: MyPlayerProfile | null;
   readonly eggs: readonly MyOwnedEgg[];
   readonly activePartner: MyActivePartner | null;
+  readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
 }
 
 interface MyPlayerRowLike {
@@ -98,6 +101,26 @@ interface MyActivePartnerRowLike {
   readonly hygiene: number;
   readonly mood: number;
   readonly asleep: boolean;
+  readonly evolutionRouteKey: string | undefined;
+  readonly evolutionRequirementSetKey: string | undefined;
+  readonly evolutionTargetSpeciesKey: string | undefined;
+  readonly evolutionTargetStage: string | undefined;
+  readonly evolutionReadyAt: { toISOString(): string } | undefined;
+  readonly evolutionHint: string | undefined;
+}
+
+interface MyPartnerFormHistoryRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly sequence: number;
+  readonly speciesKey: string;
+  readonly stage: string;
+  readonly enteredAt: { toISOString(): string };
+  readonly exitedAt: { toISOString(): string } | undefined;
+  readonly enteredViaRouteKey: string | undefined;
+  readonly requirementSetKey: string | undefined;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
 }
 
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
@@ -117,6 +140,7 @@ export class FoundationSpacetimeClient {
   #player: MyPlayerProfile | null = null;
   #eggs: readonly MyOwnedEgg[] = Object.freeze([]);
   #activePartner: MyActivePartner | null = null;
+  #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -199,6 +223,17 @@ export class FoundationSpacetimeClient {
       throw new Error('SpaceTimeDB connection is not ready');
     }
     await this.#connection.reducers.hatchEgg({ eggId: Uuid.parse(input.eggId) });
+  }
+
+  public async evolvePartner(input: EvolvePartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.evolvePartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      routeKey: input.routeKey,
+    });
   }
 
   public async feedPartner(input: FeedPartnerInput): Promise<void> {
@@ -339,6 +374,18 @@ export class FoundationSpacetimeClient {
       this.#activePartner = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerFormHistory.onInsert((_context, row) =>
+      this.#upsertPartnerFormHistory(row),
+    );
+    connection.db.myPartnerFormHistory.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerFormHistory(row),
+    );
+    connection.db.myPartnerFormHistory.onDelete((_context, row) => {
+      this.#partnerFormHistory = Object.freeze(
+        this.#partnerFormHistory.filter((entry) => entry.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -351,6 +398,11 @@ export class FoundationSpacetimeClient {
         );
         const activePartner = connection.db.myActivePartner.iter().next().value;
         this.#activePartner = activePartner ? this.#mapActivePartner(activePartner) : null;
+        this.#partnerFormHistory = Object.freeze(
+          Array.from(connection.db.myPartnerFormHistory.iter())
+            .map((entry) => this.#mapPartnerFormHistory(entry))
+            .sort((left, right) => left.sequence - right.sequence),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -368,6 +420,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_player',
         'SELECT * FROM my_eggs',
         'SELECT * FROM my_active_partner',
+        'SELECT * FROM my_partner_form_history',
       ]);
   }
 
@@ -391,11 +444,43 @@ export class FoundationSpacetimeClient {
       hygiene: row.hygiene,
       mood: row.mood,
       asleep: row.asleep,
+      evolutionRouteKey: row.evolutionRouteKey ?? null,
+      evolutionRequirementSetKey: row.evolutionRequirementSetKey ?? null,
+      evolutionTargetSpeciesKey: row.evolutionTargetSpeciesKey ?? null,
+      evolutionTargetStage: row.evolutionTargetStage ?? null,
+      evolutionReadyAt: row.evolutionReadyAt?.toISOString() ?? null,
+      evolutionHint: row.evolutionHint ?? null,
     });
   }
 
   #acceptPartner(row: MyActivePartnerRowLike): void {
     this.#activePartner = this.#mapActivePartner(row);
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerFormHistory(row: MyPartnerFormHistoryRowLike): PartnerFormHistoryEntry {
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      sequence: row.sequence,
+      speciesKey: row.speciesKey,
+      stage: row.stage,
+      enteredAt: row.enteredAt.toISOString(),
+      exitedAt: row.exitedAt?.toISOString() ?? null,
+      enteredViaRouteKey: row.enteredViaRouteKey ?? null,
+      requirementSetKey: row.requirementSetKey ?? null,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #upsertPartnerFormHistory(row: MyPartnerFormHistoryRowLike): void {
+    const next = this.#mapPartnerFormHistory(row);
+    this.#partnerFormHistory = Object.freeze(
+      [...this.#partnerFormHistory.filter((entry) => entry.id !== next.id), next].sort(
+        (left, right) => left.sequence - right.sequence,
+      ),
+    );
     this.#emitSnapshot();
   }
 
@@ -503,6 +588,7 @@ export class FoundationSpacetimeClient {
         player: this.#player,
         eggs: this.#eggs,
         activePartner: this.#activePartner,
+        partnerFormHistory: this.#partnerFormHistory,
       }),
     );
   }

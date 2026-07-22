@@ -26,9 +26,12 @@ describe('content registry', () => {
     const cinderlyn = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/pollen-cinderlyn.json`,
     );
+    const pollen = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/blinkseed-pollen.json`,
+    );
     const registry = createContentRegistry({
       manifests: [manifest],
-      requirementSets: [hatch, cinderlyn],
+      requirementSets: [hatch, pollen, cinderlyn],
     });
 
     expect(manifest.nodes).toHaveLength(18);
@@ -37,6 +40,10 @@ describe('content registry', () => {
     expect(registry.getRequirementSet('requirements.pulseglass.hatch').routeKey).toBe(
       'route.pulseglass_first_signal.blinkseed',
     );
+    expect(registry.getRequirementSet('requirements.blinkseed.pollen')).toMatchObject({
+      routeKey: 'route.blinkseed.pollen',
+      rulesetVersion: 'pulseglass-foundation-1',
+    });
     expect(Object.isFrozen(manifest)).toBe(true);
   });
 

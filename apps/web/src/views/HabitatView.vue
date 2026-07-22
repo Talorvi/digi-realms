@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pulseglassCareRuleset } from '@digital-realms/content/generated';
+import { blinkseedPollenPolicy, pulseglassCareRuleset } from '@digital-realms/content/generated';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
@@ -7,6 +7,7 @@ import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 const session = useSpacetimeSessionStore();
 const now = ref(Date.now());
 const careError = ref<string | null>(null);
+const evolutionError = ref<string | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const egg = computed(() => session.eggs[0] ?? null);
@@ -27,6 +28,32 @@ const partnerMetrics = computed(() => {
     { label: 'Hygiene', value: current.hygiene },
     { label: 'Mood', value: current.mood },
   ];
+});
+const partnerDisplayName = computed(() => {
+  const speciesKey = partner.value?.speciesKey;
+  if (speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
+    return blinkseedPollenPolicy.fromDisplayName;
+  }
+  if (speciesKey === blinkseedPollenPolicy.targetSpeciesKey) {
+    return blinkseedPollenPolicy.targetDisplayName;
+  }
+  return speciesKey?.split('.').at(-1) ?? 'Partner';
+});
+const partnerDescription = computed(() =>
+  partner.value?.speciesKey === blinkseedPollenPolicy.targetSpeciesKey
+    ? 'The First Pulse can now interpret nearby signals through six responsive sensory membranes.'
+    : 'The First Pulse has stabilized into its first living form and is learning how the world responds.',
+);
+const evolutionRemainingSeconds = computed(() => {
+  const readyAt = partner.value?.evolutionReadyAt;
+  return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
+});
+const estimatedEvolutionReady = computed(
+  () => evolutionRemainingSeconds.value !== null && evolutionRemainingSeconds.value === 0,
+);
+const currentPartnerHistory = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.partnerFormHistory.filter((entry) => entry.petId === petId) : [];
 });
 const careDisabled = computed(() => !session.isReady || session.careCommandPending);
 
@@ -57,6 +84,17 @@ async function performCare(action: () => Promise<void>): Promise<void> {
     careError.value = error instanceof Error ? error.message : 'Partner care action failed';
   }
 }
+
+async function evolve(): Promise<void> {
+  const routeKey = partner.value?.evolutionRouteKey;
+  if (!routeKey || !estimatedEvolutionReady.value) return;
+  evolutionError.value = null;
+  try {
+    await session.evolvePartner(routeKey);
+  } catch (error) {
+    evolutionError.value = error instanceof Error ? error.message : 'Evolution failed';
+  }
+}
 </script>
 
 <template>
@@ -78,13 +116,15 @@ async function performCare(action: () => Promise<void>): Promise<void> {
       <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700">
         {{ partner.stage }} partner
       </p>
-      <h2 class="mt-2 text-3xl font-semibold">Blinkseed</h2>
+      <h2 class="mt-2 text-3xl font-semibold" data-testid="partner-display-name">
+        {{ partnerDisplayName }}
+      </h2>
       <p class="mt-2 font-mono text-xs text-stone-500" data-testid="pet-id">
         {{ partner.petId }}
       </p>
       <p class="mt-4 max-w-2xl leading-7 text-stone-600">
-        The First Pulse has stabilized into its first living form. Every action is resolved by the
-        server from the latest elapsed-time snapshot.
+        {{ partnerDescription }} Every action is resolved by the server from the latest elapsed-time
+        snapshot.
       </p>
       <div class="mt-5 flex flex-wrap gap-3 text-sm">
         <span
@@ -117,6 +157,56 @@ async function performCare(action: () => Promise<void>): Promise<void> {
           </dd>
         </div>
       </dl>
+
+      <section
+        v-if="partner.evolutionRouteKey && partner.evolutionReadyAt"
+        class="mt-8 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"
+        aria-labelledby="growth-heading"
+        data-testid="partner-growth"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
+              Growth signal
+            </p>
+            <h3 id="growth-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              {{ blinkseedPollenPolicy.targetDisplayName }} stabilization
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              {{ partner.evolutionHint }}
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-cyan-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="evolution-readiness"
+          >
+            {{ estimatedEvolutionReady ? 'Ready to evolve' : 'Stabilizing' }}
+          </span>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-4">
+          <span class="font-mono text-sm" data-testid="evolution-countdown">
+            {{ evolutionRemainingSeconds }}s remaining
+          </span>
+          <button
+            v-if="estimatedEvolutionReady"
+            type="button"
+            class="rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="session.evolutionCommandPending"
+            data-testid="evolve-partner"
+            @click="evolve"
+          >
+            {{ session.evolutionCommandPending ? 'Evolving…' : 'Evolve into Pollen' }}
+          </button>
+        </div>
+        <p
+          v-if="evolutionError"
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          role="alert"
+          data-testid="evolution-error"
+        >
+          {{ evolutionError }}
+        </p>
+      </section>
 
       <p
         v-if="careError"
@@ -201,6 +291,25 @@ async function performCare(action: () => Promise<void>): Promise<void> {
           Waiting for authoritative update…
         </span>
       </div>
+
+      <details v-if="currentPartnerHistory.length" class="mt-8 border-t border-stone-200 pt-6">
+        <summary class="cursor-pointer text-sm font-semibold">Partner form history</summary>
+        <ol class="mt-4 grid gap-3 sm:grid-cols-2" data-testid="partner-form-history">
+          <li
+            v-for="entry in currentPartnerHistory"
+            :key="entry.id"
+            class="rounded-2xl bg-stone-50 p-4"
+          >
+            <p class="text-xs uppercase tracking-wider text-stone-500">
+              Form {{ entry.sequence + 1 }}
+            </p>
+            <p class="mt-1 font-semibold">{{ entry.speciesKey }}</p>
+            <p class="mt-1 text-xs text-stone-600">
+              {{ entry.stage }} · {{ new Date(entry.enteredAt).toLocaleString() }}
+            </p>
+          </li>
+        </ol>
+      </details>
     </article>
 
     <article

@@ -1,0 +1,78 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.blinkseed.pollen",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.blinkseed.pollen",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "minimum_stage_elapsed_time",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "pollen.stage_elapsed_time",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "acknowledgement_complete",
+      "condition": {
+        "metric": "onboarding.acknowledgement_completed",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.acknowledgement_missing",
+      "evidenceKey": "pollen.acknowledgement",
+      "publicCategory": "interaction"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "pollen.active_state",
+      "publicCategory": null
+    }
+  ],
+  "weightedSignals": [],
+  "tieBreak": {
+    "strategy": "stable_key",
+    "priority": 0,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its signal is learning to interpret repeated responses.",
+    "observed": "Blinkseed stabilizes through time and a remembered acknowledgement.",
+    "researched": "Growth depends on elapsed stage time and the completed first interaction loop, not combat.",
+    "mastered": "An active Blinkseed becomes ready after 600 seconds in this ruleset when its origin Egg records acknowledgement."
+  },
+  "evidence": [
+    {
+      "key": "pollen.stage_elapsed_time",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.stage_elapsed"
+    },
+    {
+      "key": "pollen.acknowledgement",
+      "metric": "onboarding.acknowledgement_completed",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.acknowledgement"
+    },
+    {
+      "key": "pollen.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    }
+  ]
+}

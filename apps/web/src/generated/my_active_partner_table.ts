@@ -27,4 +27,10 @@ export default __t.row({
   hygiene: __t.u16(),
   mood: __t.u16(),
   asleep: __t.bool(),
+  evolutionRouteKey: __t.option(__t.string()).name("evolution_route_key"),
+  evolutionRequirementSetKey: __t.option(__t.string()).name("evolution_requirement_set_key"),
+  evolutionTargetSpeciesKey: __t.option(__t.string()).name("evolution_target_species_key"),
+  evolutionTargetStage: __t.option(__t.string()).name("evolution_target_stage"),
+  evolutionReadyAt: __t.option(__t.timestamp()).name("evolution_ready_at"),
+  evolutionHint: __t.option(__t.string()).name("evolution_hint"),
 });

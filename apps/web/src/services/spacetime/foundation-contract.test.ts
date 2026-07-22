@@ -9,7 +9,7 @@ import {
 
 const compatible = {
   moduleName: FOUNDATION_MODULE_NAME,
-  moduleVersion: '0.2.0-partner-loop',
+  moduleVersion: '0.3.0-growth-foundation',
   schemaVersion: FOUNDATION_SCHEMA_VERSION,
   pingCount: 0,
   lastPingRequestId: '',
@@ -23,7 +23,7 @@ describe('foundation SpaceTimeDB contract', () => {
   it('reports a schema mismatch explicitly', () => {
     expect(checkFoundationContract({ ...compatible, schemaVersion: 999 })).toEqual({
       compatible: false,
-      message: 'Expected schema version 2, received 999',
+      message: 'Expected schema version 3, received 999',
     });
   });
 

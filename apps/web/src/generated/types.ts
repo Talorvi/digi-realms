@@ -47,6 +47,12 @@ export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
   hygiene: __t.u16(),
   mood: __t.u16(),
   asleep: __t.bool(),
+  evolutionRouteKey: __t.option(__t.string()),
+  evolutionRequirementSetKey: __t.option(__t.string()),
+  evolutionTargetSpeciesKey: __t.option(__t.string()),
+  evolutionTargetStage: __t.option(__t.string()),
+  evolutionReadyAt: __t.option(__t.timestamp()),
+  evolutionHint: __t.option(__t.string()),
 });
 export type MyActivePartnerRow = __Infer<typeof MyActivePartnerRow>;
 
@@ -68,6 +74,24 @@ export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
   hatchedAt: __t.option(__t.timestamp()),
 });
 export type MyOwnedEggRow = __Infer<typeof MyOwnedEggRow>;
+
+export const MyPartnerFormHistory = __t.object("MyPartnerFormHistory", {});
+export type MyPartnerFormHistory = __Infer<typeof MyPartnerFormHistory>;
+
+export const MyPartnerFormHistoryRow = __t.object("MyPartnerFormHistoryRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  sequence: __t.u16(),
+  speciesKey: __t.string(),
+  stage: __t.string(),
+  enteredAt: __t.timestamp(),
+  exitedAt: __t.option(__t.timestamp()),
+  enteredViaRouteKey: __t.option(__t.string()),
+  requirementSetKey: __t.option(__t.string()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyPartnerFormHistoryRow = __Infer<typeof MyPartnerFormHistoryRow>;
 
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
@@ -126,6 +150,22 @@ export const Pet = __t.object("Pet", {
   asleep: __t.bool(),
 });
 export type Pet = __Infer<typeof Pet>;
+
+export const PetFormHistory = __t.object("PetFormHistory", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  sequence: __t.u16(),
+  speciesKey: __t.string(),
+  stage: __t.string(),
+  enteredAt: __t.timestamp(),
+  exitedAt: __t.option(__t.timestamp()),
+  enteredViaRouteKey: __t.option(__t.string()),
+  requirementSetKey: __t.option(__t.string()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PetFormHistory = __Infer<typeof PetFormHistory>;
 
 export const Player = __t.object("Player", {
   id: __t.uuid(),

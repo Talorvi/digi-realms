@@ -2,10 +2,13 @@ import { Timestamp } from 'spacetimedb';
 import { schema, SenderError, table, t } from 'spacetimedb/server';
 
 import {
+  blinkseedPollenPolicy,
+  blinkseedPollenRequirementSet,
   pulseglassCareRuleset,
   pulseglassFoundationStarterCatalog,
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
+import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
 import {
   advancePartnerCareState,
   applyCareAction,
@@ -23,8 +26,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.2.0-partner-loop';
-const SCHEMA_VERSION = 2;
+const MODULE_VERSION = '0.3.0-growth-foundation';
+const SCHEMA_VERSION = 3;
 
 const player = table(
   {},
@@ -147,6 +150,38 @@ const activePartner = table(
   },
 );
 
+const petFormHistory = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    sequence: t.u16(),
+    speciesKey: t.string(),
+    stage: t.string(),
+    enteredAt: t.timestamp(),
+    exitedAt: t.option(t.timestamp()),
+    enteredViaRouteKey: t.option(t.string()),
+    requirementSetKey: t.option(t.string()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  sequence: t.u16(),
+  speciesKey: t.string(),
+  stage: t.string(),
+  enteredAt: t.timestamp(),
+  exitedAt: t.option(t.timestamp()),
+  enteredViaRouteKey: t.option(t.string()),
+  requirementSetKey: t.option(t.string()),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -164,6 +199,12 @@ const myActivePartnerRow = t.row('MyActivePartnerRow', {
   hygiene: t.u16(),
   mood: t.u16(),
   asleep: t.bool(),
+  evolutionRouteKey: t.option(t.string()),
+  evolutionRequirementSetKey: t.option(t.string()),
+  evolutionTargetSpeciesKey: t.option(t.string()),
+  evolutionTargetStage: t.option(t.string()),
+  evolutionReadyAt: t.option(t.timestamp()),
+  evolutionHint: t.option(t.string()),
 });
 
 const spacetimedb = schema({
@@ -183,6 +224,7 @@ const spacetimedb = schema({
   ownedEgg,
   pet,
   activePartner,
+  petFormHistory,
   processedCommand,
 });
 
@@ -225,6 +267,9 @@ function reducerError(code: string, message: string): never {
 type GameReducerContext = Parameters<typeof developmentPing>[0];
 type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['identity']['find']>>;
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
+type StoredPetFormHistory = NonNullable<
+  ReturnType<GameReducerContext['db']['petFormHistory']['id']['find']>
+>;
 
 const careRates = Object.freeze({
   awake: pulseglassCareRuleset.awakeRatesPerHour,
@@ -346,6 +391,92 @@ function careReducerError(error: unknown): never {
 
 function carePercent(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value / pulseglassCareRuleset.statScale)));
+}
+
+function petFormHistoryId(petId: { toString(): string }, sequence: number): string {
+  return `${petId.toString()}:${sequence}`;
+}
+
+function openPetFormHistory(rows: Iterable<StoredPetFormHistory>): StoredPetFormHistory | null {
+  let current: StoredPetFormHistory | null = null;
+  for (const row of rows) {
+    if (!row.exitedAt && (!current || row.sequence > current.sequence)) current = row;
+  }
+  return current;
+}
+
+function currentPetFormHistory(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): StoredPetFormHistory | null {
+  return openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+}
+
+function currentFormEnteredAt(ctx: GameReducerContext, currentPet: StoredPet): Timestamp {
+  return currentPetFormHistory(ctx, currentPet)?.enteredAt ?? currentPet.bornAt;
+}
+
+function blinkseedPollenEvaluation(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+) {
+  const originEgg = ctx.db.ownedEgg.id.find(currentPet.originEggId);
+  const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+  const enteredAt = currentFormEnteredAt(ctx, currentPet);
+  const elapsedSeconds = Math.max(
+    0,
+    Math.floor(Number(ctx.timestamp.toMillis() - enteredAt.toMillis()) / 1000),
+  );
+  return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'onboarding.acknowledgement_completed': originEgg?.acknowledgementCompletedAt != null,
+    'lifecycle.is_active':
+      currentPet.status === 'active' && selection?.petId.toString() === currentPet.id.toString(),
+  });
+}
+
+function closeCurrentFormAndEnterPollen(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const current = currentPetFormHistory(ctx, currentPet);
+  let nextSequence = 1;
+  if (current) {
+    ctx.db.petFormHistory.id.update({ ...current, exitedAt: ctx.timestamp });
+    nextSequence = current.sequence + 1;
+  } else {
+    ctx.db.petFormHistory.insert({
+      id: petFormHistoryId(currentPet.id, 0),
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      sequence: 0,
+      speciesKey: currentPet.speciesKey,
+      stage: currentPet.stage,
+      enteredAt: currentPet.bornAt,
+      exitedAt: ctx.timestamp,
+      enteredViaRouteKey: pulseglassHatchPolicy.hatchRouteKey,
+      requirementSetKey: pulseglassHatchPolicy.requirementSetKey,
+      contentRelease: currentPet.contentRelease,
+      rulesetVersion: currentPet.rulesetVersion,
+    });
+  }
+
+  ctx.db.petFormHistory.insert({
+    id: petFormHistoryId(currentPet.id, nextSequence),
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    sequence: nextSequence,
+    speciesKey: blinkseedPollenPolicy.targetSpeciesKey,
+    stage: blinkseedPollenPolicy.targetStage,
+    enteredAt: ctx.timestamp,
+    exitedAt: undefined,
+    enteredViaRouteKey: blinkseedPollenPolicy.routeKey,
+    requirementSetKey: blinkseedPollenPolicy.requirementSetKey,
+    contentRelease: blinkseedPollenPolicy.contentRelease,
+    rulesetVersion: blinkseedPollenPolicy.rulesetVersion,
+  });
 }
 
 function normalizeRegistration(input: {
@@ -621,6 +752,20 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     moodRemainder: 0n,
     asleep: false,
   });
+  ctx.db.petFormHistory.insert({
+    id: petFormHistoryId(petId, 0),
+    petId,
+    playerId: currentPlayer.id,
+    sequence: 0,
+    speciesKey: egg.targetSpeciesKey,
+    stage: 'Fresh',
+    enteredAt: ctx.timestamp,
+    exitedAt: undefined,
+    enteredViaRouteKey: pulseglassHatchPolicy.hatchRouteKey,
+    requirementSetKey: pulseglassHatchPolicy.requirementSetKey,
+    contentRelease: egg.contentRelease,
+    rulesetVersion: egg.rulesetVersion,
+  });
   ctx.db.activePartner.insert({
     playerId: currentPlayer.id,
     petId,
@@ -649,6 +794,14 @@ export const myActivePartner = spacetimedb.view(
     if (!selection) return undefined;
     const currentPet = ctx.db.pet.id.find(selection.petId);
     if (!currentPet) return undefined;
+    const hasGrowthRoute = currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey;
+    const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+    const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+    const evolutionReadyAt = Timestamp.fromDate(
+      new Date(
+        Number(enteredAt.toMillis()) + blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,
+      ),
+    );
 
     return {
       petId: currentPet.id,
@@ -667,7 +820,43 @@ export const myActivePartner = spacetimedb.view(
       hygiene: carePercent(currentPet.hygieneMilli),
       mood: carePercent(currentPet.moodMilli),
       asleep: currentPet.asleep,
+      evolutionRouteKey: hasGrowthRoute ? blinkseedPollenPolicy.routeKey : undefined,
+      evolutionRequirementSetKey: hasGrowthRoute
+        ? blinkseedPollenPolicy.requirementSetKey
+        : undefined,
+      evolutionTargetSpeciesKey: hasGrowthRoute
+        ? blinkseedPollenPolicy.targetSpeciesKey
+        : undefined,
+      evolutionTargetStage: hasGrowthRoute ? blinkseedPollenPolicy.targetStage : undefined,
+      evolutionReadyAt: hasGrowthRoute ? evolutionReadyAt : undefined,
+      evolutionHint: hasGrowthRoute
+        ? blinkseedPollenRequirementSet.publicHints.recognized
+        : undefined,
     };
+  },
+);
+
+export const myPartnerFormHistory = spacetimedb.view(
+  { name: 'my_partner_form_history', public: true },
+  t.array(myPartnerFormHistoryRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id))
+      .sort((left, right) => left.sequence - right.sequence)
+      .map((row) => ({
+        id: row.id,
+        petId: row.petId,
+        sequence: row.sequence,
+        speciesKey: row.speciesKey,
+        stage: row.stage,
+        enteredAt: row.enteredAt,
+        exitedAt: row.exitedAt,
+        enteredViaRouteKey: row.enteredViaRouteKey,
+        requirementSetKey: row.requirementSetKey,
+        contentRelease: row.contentRelease,
+        rulesetVersion: row.rulesetVersion,
+      }));
   },
 );
 
@@ -689,6 +878,74 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     lastSeenAt: ctx.timestamp,
   });
 });
+
+export const evolvePartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), routeKey: t.string() },
+  (ctx, { commandId, petId, routeKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'evolve_partner');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    if (routeKey !== blinkseedPollenPolicy.routeKey) {
+      reducerError('evolution.route.unknown', 'The requested evolution route is not available');
+    }
+    if (currentPet.speciesKey !== blinkseedPollenPolicy.fromSpeciesKey) {
+      reducerError('evolution.route.source_mismatch', 'The active partner cannot use this route');
+    }
+
+    const evaluation = blinkseedPollenEvaluation(ctx, currentPlayer, currentPet);
+    const blocker = evaluation.blockers[0];
+    if (blocker) {
+      const messages: Record<string, string> = {
+        'evolution.route.not_mature': 'The partner has not reached the required stage maturity',
+        'evolution.route.acknowledgement_missing': 'The original acknowledgement loop is missing',
+        'evolution.route.partner_unavailable': 'The partner must remain active to evolve',
+      };
+      reducerError(
+        blocker.failureCode,
+        messages[blocker.failureCode] ?? 'Evolution requirements failed',
+      );
+    }
+
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    closeCurrentFormAndEnterPollen(ctx, currentPlayer, currentPet);
+    ctx.db.pet.id.update({
+      ...currentPet,
+      speciesKey: blinkseedPollenPolicy.targetSpeciesKey,
+      stage: blinkseedPollenPolicy.targetStage,
+      contentRelease: blinkseedPollenPolicy.contentRelease,
+      rulesetVersion: blinkseedPollenPolicy.rulesetVersion,
+      lastStateAt: ctx.timestamp,
+      stateRevision: currentPet.stateRevision + 1,
+      satietyMilli: currentCare.snapshot.satiety,
+      energyMilli: currentCare.snapshot.energy,
+      hygieneMilli: currentCare.snapshot.hygiene,
+      moodMilli: currentCare.snapshot.mood,
+      satietyRemainder: currentCare.remainders.satiety,
+      energyRemainder: currentCare.remainders.energy,
+      hygieneRemainder: currentCare.remainders.hygiene,
+      moodRemainder: currentCare.remainders.mood,
+      asleep: currentCare.snapshot.asleep,
+    });
+    ctx.db.player.id.update({
+      ...currentPlayer,
+      tutorialStep: Math.max(currentPlayer.tutorialStep, 4),
+      updatedAt: ctx.timestamp,
+      lastSeenAt: ctx.timestamp,
+    });
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'evolve_partner',
+      currentPet.id.toString(),
+    );
+  },
+);
 
 export const feedPartner = spacetimedb.reducer(
   { commandId: t.string(), petId: t.uuid(), foodKey: t.string() },
