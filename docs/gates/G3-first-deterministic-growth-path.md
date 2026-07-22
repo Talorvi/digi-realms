@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: PERSONALITY FOUNDATION LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
+STATUS: PERSONALITY FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
@@ -150,6 +150,28 @@ the client receives only safe derived tendencies and never receives route scores
   preserved;
 - committed generated bindings match the published Maincloud schema.
 
+## Vercel → Maincloud personality evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrwj6u9s`;
+- active partner remained `019f8b89-bf75-7000-8000-000055cb6a6d` across Blinkseed and Pollen;
+- hatch initialized all personality axes at zero and the UI showed `Signals forming` with no label;
+- Blinkseed feed created care evidence but did not change personality or bond;
+- Blinkseed → Pollen preserved the same personality state and created the existing bond memory only;
+- first Pollen Pulse Focus created one personality event at form sequence `1`, multiplier `1000`,
+  discipline `+120`, patience `+100`, and UI state `Emerging pattern`;
+- second consecutive Pulse Focus created one event at multiplier `750`, discipline `+90`, patience
+  `+75`, and UI state `Stable pattern` with primary label `Disciplined`;
+- final private state was discipline `210`, patience `175`, with all other axes unchanged at zero;
+- Pollen care evidence contained exactly two training actions while lifetime care evidence included
+  the earlier Blinkseed feed;
+- bond remained exactly Familiar with `100` experience throughout both personality impulses;
+- reload restored Pollen, the same partner identity, stable Disciplined tendency, two personality
+  events, care evidence totals, and bond state;
+- Maincloud SQL confirmed exactly two personality rows with distinct command IDs and expected deltas.
+
 ## Bond-foundation shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -230,6 +252,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0331 are externally verified. G3 remains open because the phase gate also
-requires personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit route
+DR-0300 through DR-0332 are externally verified. G3 remains open because the phase gate also
+requires environment affinity, care-call semantics, and deterministic Cinderlyn/Mirebit route
 evaluation.

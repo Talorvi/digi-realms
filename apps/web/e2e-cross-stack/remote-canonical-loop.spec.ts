@@ -45,6 +45,9 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('0 bond experience');
+  await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
+  await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('0');
   const beforeCareRevision = Number(await page.getByTestId('partner-state-revision').textContent());
 
   await page.getByTestId('feed-food.balanced_meal').click();
@@ -62,6 +65,8 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('0 bond experience');
+  await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('0');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   expect(Number(await page.getByTestId('partner-state-revision').textContent())).toBeGreaterThan(
@@ -94,6 +99,8 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-next')).toContainText('100 / 250 toward Trusted');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
+  await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('0');
 
   await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
@@ -101,16 +108,35 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training.pulse_focus');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('personality-state')).toHaveText('Emerging pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('1');
+  await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
+
+  await page.getByTestId('train-training.pulse_focus').click();
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('3');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
+  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
-  await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('3');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
+  await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
+  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
+  await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
 });
