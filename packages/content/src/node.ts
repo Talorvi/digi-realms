@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import { parseBondRuleset } from './bond.js';
+import { parsePersonalityRuleset } from './personality.js';
 import { parseCareRuleset } from './care.js';
 import { parseEvolutionLineManifest } from './manifest.js';
 import { parseEvolutionRequirementSet } from './requirements.js';
@@ -11,6 +12,7 @@ import type {
   EvolutionLineManifest,
   EvolutionRequirementSet,
   StarterCatalog,
+  PersonalityRuleset,
 } from './types.js';
 
 async function loadJson(path: string): Promise<unknown> {
@@ -38,4 +40,8 @@ export async function loadCareRulesetFile(path: string): Promise<CareRuleset> {
 
 export async function loadBondRulesetFile(path: string): Promise<BondRuleset> {
   return parseBondRuleset(await loadJson(path), path);
+}
+
+export async function loadPersonalityRulesetFile(path: string): Promise<PersonalityRuleset> {
+  return parsePersonalityRuleset(await loadJson(path), path);
 }

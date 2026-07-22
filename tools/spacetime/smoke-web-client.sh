@@ -270,11 +270,16 @@ spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   feed_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" food.balanced_meal
 
 TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+SECOND_TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 CLEAN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 SLEEP_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 WAKE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   train_partner "$TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  train_partner "$SECOND_TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  train_partner "$SECOND_TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   clean_partner "$CLEAN_COMMAND_ID" "$CLI_PET_ARG"
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
@@ -345,8 +350,8 @@ printf '%s\n' "$CARE_EVIDENCE_RESULT"
 for kind in feed train clean sleep wake; do
   grep -q "\"$kind\"" <<<"$CARE_EVIDENCE_RESULT"
 done
-if [[ "$(grep -cE '"(feed|train|clean|sleep|wake)"' <<<"$CARE_EVIDENCE_RESULT")" -ne 5 ]]; then
-  printf '%s\n' 'The CLI partner did not receive exactly five successful care evidence events.' >&2
+if [[ "$(grep -cE '"(feed|train|clean|sleep|wake)"' <<<"$CARE_EVIDENCE_RESULT")" -ne 6 ]]; then
+  printf '%s\n' 'The CLI partner did not receive exactly six successful care evidence events.' >&2
   exit 1
 fi
 if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$CARE_EVIDENCE_RESULT")" -ne 1 ]]; then
@@ -355,6 +360,37 @@ if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$CARE_EVIDENCE_RESULT")" -ne 1 ]]; then
 fi
 if grep -qE '[|[:space:]]1[[:space:]]*\|' <<<"$CARE_EVIDENCE_RESULT"; then
   printf '%s\n' 'Pre-evolution care evidence was assigned to the wrong form sequence.' >&2
+  exit 1
+fi
+
+PERSONALITY_STATE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_personality_state.courage, partner_personality_state.discipline, partner_personality_state.curiosity, partner_personality_state.sociability, partner_personality_state.patience, partner_personality_state.aggression, partner_personality_state.playfulness, partner_personality_state.resilience, partner_personality_state.content_release, partner_personality_state.ruleset_version FROM partner_personality_state JOIN player ON partner_personality_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$PERSONALITY_STATE_RESULT"
+grep -Eq '[|[:space:]]210[[:space:]]*\|' <<<"$PERSONALITY_STATE_RESULT"
+grep -Eq '[|[:space:]]175[[:space:]]*\|' <<<"$PERSONALITY_STATE_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$PERSONALITY_STATE_RESULT"
+
+PERSONALITY_EVENT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_personality_event.command_id, partner_personality_event.form_sequence, partner_personality_event.impulse_key, partner_personality_event.source_action_key, partner_personality_event.repetition_index, partner_personality_event.multiplier, partner_personality_event.discipline_delta, partner_personality_event.patience_delta, partner_personality_event.discipline_after, partner_personality_event.patience_after FROM partner_personality_event JOIN player ON partner_personality_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$PERSONALITY_EVENT_RESULT"
+grep -q "$TRAIN_COMMAND_ID" <<<"$PERSONALITY_EVENT_RESULT"
+grep -q "$SECOND_TRAIN_COMMAND_ID" <<<"$PERSONALITY_EVENT_RESULT"
+grep -q '"personality.training.pulse_focus"' <<<"$PERSONALITY_EVENT_RESULT"
+grep -q '"training.pulse_focus"' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]1000[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]750[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]120[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]90[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+grep -Eq '[|[:space:]]75[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
+if [[ "$(grep -c '"personality.training.pulse_focus"' <<<"$PERSONALITY_EVENT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'The duplicate training command created duplicate personality evidence.' >&2
   exit 1
 fi
 
@@ -455,4 +491,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond foundation, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality impulses, and unavailable-backend smoke tests passed.'

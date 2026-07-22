@@ -1,5 +1,6 @@
 export * from './errors.js';
 export * from './bond.js';
+export * from './personality.js';
 export * from './care.js';
 export * from './manifest.js';
 export * from './registry.js';

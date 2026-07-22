@@ -151,6 +151,27 @@ export const MyPartnerFormHistoryRow = __t.object("MyPartnerFormHistoryRow", {
 });
 export type MyPartnerFormHistoryRow = __Infer<typeof MyPartnerFormHistoryRow>;
 
+export const MyPartnerPersonality = __t.object("MyPartnerPersonality", {});
+export type MyPartnerPersonality = __Infer<typeof MyPartnerPersonality>;
+
+export const MyPartnerPersonalityRow = __t.object("MyPartnerPersonalityRow", {
+  petId: __t.uuid(),
+  developmentState: __t.string(),
+  eventCount: __t.u32(),
+  primaryLabelKey: __t.option(__t.string()),
+  primaryDisplayName: __t.option(__t.string()),
+  secondaryLabelKey: __t.option(__t.string()),
+  secondaryDisplayName: __t.option(__t.string()),
+  lastImpulseKey: __t.option(__t.string()),
+  lastImpulseDisplayName: __t.option(__t.string()),
+  lastActionKey: __t.option(__t.string()),
+  lastImpulseAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyPartnerPersonalityRow = __Infer<typeof MyPartnerPersonalityRow>;
+
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
@@ -213,6 +234,56 @@ export const PartnerBondState = __t.object("PartnerBondState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerBondState = __Infer<typeof PartnerBondState>;
+
+export const PartnerPersonalityEvent = __t.object("PartnerPersonalityEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  formSequence: __t.u16(),
+  impulseKey: __t.string(),
+  sourceKind: __t.string(),
+  sourceActionKey: __t.string(),
+  repetitionIndex: __t.u16(),
+  multiplier: __t.u16(),
+  courageDelta: __t.i32(),
+  disciplineDelta: __t.i32(),
+  curiosityDelta: __t.i32(),
+  sociabilityDelta: __t.i32(),
+  patienceDelta: __t.i32(),
+  aggressionDelta: __t.i32(),
+  playfulnessDelta: __t.i32(),
+  resilienceDelta: __t.i32(),
+  courageAfter: __t.i32(),
+  disciplineAfter: __t.i32(),
+  curiosityAfter: __t.i32(),
+  sociabilityAfter: __t.i32(),
+  patienceAfter: __t.i32(),
+  aggressionAfter: __t.i32(),
+  playfulnessAfter: __t.i32(),
+  resilienceAfter: __t.i32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerPersonalityEvent = __Infer<typeof PartnerPersonalityEvent>;
+
+export const PartnerPersonalityState = __t.object("PartnerPersonalityState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  courage: __t.i32(),
+  discipline: __t.i32(),
+  curiosity: __t.i32(),
+  sociability: __t.i32(),
+  patience: __t.i32(),
+  aggression: __t.i32(),
+  playfulness: __t.i32(),
+  resilience: __t.i32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerPersonalityState = __Infer<typeof PartnerPersonalityState>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),

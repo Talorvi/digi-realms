@@ -11,6 +11,8 @@ import type {
   MyCareEvidenceSummary,
   MyOwnedEgg,
   MyPartnerBond,
+  MyPartnerPersonality,
+  PersonalityDevelopmentState,
   MyPlayerProfile,
   OwnedEggStatus,
   PartnerFormHistoryEntry,
@@ -60,6 +62,7 @@ export interface FoundationClientSnapshot {
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly partnerBond: MyPartnerBond | null;
+  readonly partnerPersonality: MyPartnerPersonality | null;
 }
 
 interface MyPlayerRowLike {
@@ -162,6 +165,23 @@ interface MyPartnerBondRowLike {
   readonly rulesetVersion: string;
 }
 
+interface MyPartnerPersonalityRowLike {
+  readonly petId: { toString(): string };
+  readonly developmentState: string;
+  readonly eventCount: number;
+  readonly primaryLabelKey: string | undefined;
+  readonly primaryDisplayName: string | undefined;
+  readonly secondaryLabelKey: string | undefined;
+  readonly secondaryDisplayName: string | undefined;
+  readonly lastImpulseKey: string | undefined;
+  readonly lastImpulseDisplayName: string | undefined;
+  readonly lastActionKey: string | undefined;
+  readonly lastImpulseAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -182,6 +202,7 @@ export class FoundationSpacetimeClient {
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #partnerBond: MyPartnerBond | null = null;
+  #partnerPersonality: MyPartnerPersonality | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -443,6 +464,16 @@ export class FoundationSpacetimeClient {
       this.#partnerBond = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerPersonality.onInsert((_context, row) =>
+      this.#acceptPartnerPersonality(row),
+    );
+    connection.db.myPartnerPersonality.onUpdate((_context, _oldRow, row) =>
+      this.#acceptPartnerPersonality(row),
+    );
+    connection.db.myPartnerPersonality.onDelete(() => {
+      this.#partnerPersonality = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -466,6 +497,10 @@ export class FoundationSpacetimeClient {
           : null;
         const partnerBond = connection.db.myPartnerBond.iter().next().value;
         this.#partnerBond = partnerBond ? this.#mapPartnerBond(partnerBond) : null;
+        const partnerPersonality = connection.db.myPartnerPersonality.iter().next().value;
+        this.#partnerPersonality = partnerPersonality
+          ? this.#mapPartnerPersonality(partnerPersonality)
+          : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -486,6 +521,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_partner_bond',
+        'SELECT * FROM my_partner_personality',
       ]);
   }
 
@@ -602,6 +638,35 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapPartnerPersonality(row: MyPartnerPersonalityRowLike): MyPartnerPersonality {
+    const allowedStates: readonly PersonalityDevelopmentState[] = ['forming', 'emerging', 'stable'];
+    if (!allowedStates.includes(row.developmentState as PersonalityDevelopmentState)) {
+      throw new Error(`Unsupported personality development state: ${row.developmentState}`);
+    }
+
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      developmentState: row.developmentState as PersonalityDevelopmentState,
+      eventCount: row.eventCount,
+      primaryLabelKey: row.primaryLabelKey ?? null,
+      primaryDisplayName: row.primaryDisplayName ?? null,
+      secondaryLabelKey: row.secondaryLabelKey ?? null,
+      secondaryDisplayName: row.secondaryDisplayName ?? null,
+      lastImpulseKey: row.lastImpulseKey ?? null,
+      lastImpulseDisplayName: row.lastImpulseDisplayName ?? null,
+      lastActionKey: row.lastActionKey ?? null,
+      lastImpulseAt: row.lastImpulseAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #acceptPartnerPersonality(row: MyPartnerPersonalityRowLike): void {
+    this.#partnerPersonality = this.#mapPartnerPersonality(row);
+    this.#emitSnapshot();
+  }
+
   #mapEgg(row: MyEggRowLike): MyOwnedEgg {
     const allowedStatuses: readonly OwnedEggStatus[] = ['incubating', 'hatched'];
     if (!allowedStatuses.includes(row.status as OwnedEggStatus)) {
@@ -709,6 +774,7 @@ export class FoundationSpacetimeClient {
         partnerFormHistory: this.#partnerFormHistory,
         careEvidenceSummary: this.#careEvidenceSummary,
         partnerBond: this.#partnerBond,
+        partnerPersonality: this.#partnerPersonality,
       }),
     );
   }

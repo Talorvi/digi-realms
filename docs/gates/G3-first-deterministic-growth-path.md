@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: BOND FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
+STATUS: PERSONALITY FOUNDATION LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
@@ -22,9 +22,14 @@ foundation grants bond only for the shared evolution memory, because current car
 yet tied to legitimate care calls, favourite activities, recovery, or other canonical meaningful
 events.
 
+The fourth slice adds continuous personality foundations. Eight signed axes persist on the partner
+identity. Pulse Focus is the only currently justified impulse source and applies bounded discipline
+and patience deltas with deterministic diminishing returns. Raw axes and events remain private;
+the client receives only safe derived tendencies and never receives route scores.
+
 ## Gate blockers
 
-- personality and environment evidence foundations;
+- environment evidence foundation;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
@@ -102,6 +107,48 @@ events.
 - standard Playwright passed 18/18 desktop/mobile tests;
 - production Vue/PWA build passed;
 - local staging schema gate passed for module `0.5.0-bond-foundation`, schema `5`.
+
+## Personality-foundation local evidence
+
+- ADR `0004-personality-impulse-foundation.md` freezes the eight canonical axes, signed `-1000..1000`
+  scale, stable-label threshold, diminishing-return sequence, and current impulse scope;
+- versioned `personality.pulseglass.foundation` content defines all axes, label mappings, neutral
+  initial state, and one `training.pulse_focus` impulse;
+- the first Pulse Focus applies discipline `+120` and patience `+100` at multiplier `1000`;
+- the second consecutive Pulse Focus applies discipline `+90` and patience `+75` at multiplier `750`;
+- any different successful care action resets the repetition sequence;
+- pure personality domain logic has 4 focused tests for full-strength application, diminishing
+  returns, signed clamping, and threshold-based label derivation;
+- private `partner_personality_state` and immutable `partner_personality_event` tables remain absent
+  from generated client bindings;
+- new partners start with all axes at zero and existing partners receive migration-safe initialization;
+- failed commands and idempotent retries create no personality event;
+- caller-scoped `my_partner_personality` exposes only development state, safe primary/secondary
+  labels, event count, and latest impulse;
+- Blinkseed keeps named labels hidden while Pollen may reveal stable tendencies;
+- Habitat displays forming, emerging, and stable personality states without raw axes or route scoring;
+- local browser smoke verifies zero state, first emerging impulse, second stable Disciplined result,
+  bond independence, and reload persistence;
+- SQL smoke verifies exactly two events despite retry, multipliers `1000 / 750`, deltas `120/100` and
+  `90/75`, and final private state discipline `210`, patience `175`;
+- `corepack pnpm verify` passed with 61/61 Vitest tests;
+- architecture check passed with 114 modules, 177 dependencies, and 0 violations;
+- standard Playwright passed 18/18 desktop/mobile tests;
+- production Vue/PWA build passed;
+- local staging schema gate passed for module `0.6.0-personality-foundation`, schema `6`.
+
+## Personality-foundation shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.6.0-personality-foundation`;
+- schema version: `6`;
+- `partner_personality_state` and `partner_personality_event` were created as private tables;
+- both tables have indexes by partner and player where required;
+- `my_partner_personality` was created as a caller-scoped, non-anonymous view;
+- existing player, Egg, partner, form-history, care-evidence, bond, and command-ledger data were
+  preserved;
+- committed generated bindings match the published Maincloud schema.
 
 ## Bond-foundation shared staging evidence
 

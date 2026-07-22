@@ -145,6 +145,25 @@ export interface MyPartnerBond {
   readonly rulesetVersion: string;
 }
 
+export type PersonalityDevelopmentState = 'forming' | 'emerging' | 'stable';
+
+export interface MyPartnerPersonality {
+  readonly petId: PetId;
+  readonly developmentState: PersonalityDevelopmentState;
+  readonly eventCount: number;
+  readonly primaryLabelKey: string | null;
+  readonly primaryDisplayName: string | null;
+  readonly secondaryLabelKey: string | null;
+  readonly secondaryDisplayName: string | null;
+  readonly lastImpulseKey: string | null;
+  readonly lastImpulseDisplayName: string | null;
+  readonly lastActionKey: string | null;
+  readonly lastImpulseAt: string | null;
+  readonly updatedAt: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;

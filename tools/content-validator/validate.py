@@ -475,6 +475,77 @@ def validate_bond_rulesets(project_root: Path, report: ValidationReport) -> None
         report.error(f"duplicate bond ruleset key {duplicate!r}")
 
 
+def validate_personality_rulesets(project_root: Path, report: ValidationReport) -> None:
+    personality_root = project_root / "content/personality"
+    schema_path = personality_root / "_schema/personality-ruleset.schema.json"
+    if not personality_root.exists():
+        report.error(f"{personality_root}: personality ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    training_keys: set[str] = set()
+    for care_path in sorted((project_root / "content/care").glob("*.json")):
+        care = load_json(care_path, report)
+        if not isinstance(care, dict):
+            continue
+        for activity in care.get("trainingActivities", []):
+            if isinstance(activity, dict) and isinstance(activity.get("key"), str):
+                training_keys.add(activity["key"])
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in personality_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{personality_root}: no personality rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        impulse_keys: list[str] = []
+        source_action_keys: list[str] = []
+        for impulse in data.get("impulses", []):
+            if not isinstance(impulse, dict):
+                continue
+            impulse_key = impulse.get("key")
+            if isinstance(impulse_key, str):
+                impulse_keys.append(impulse_key)
+            action_key = impulse.get("sourceActionKey")
+            if isinstance(action_key, str):
+                source_action_keys.append(action_key)
+                if action_key not in training_keys:
+                    report.error(f"{path}: personality impulse references unknown training {action_key!r}")
+        for duplicate in sorted(find_duplicate(impulse_keys)):
+            report.error(f"{path}: duplicate personality impulse key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(source_action_keys)):
+            report.error(f"{path}: duplicate personality source action key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate personality ruleset key {duplicate!r}")
+
+
 def validate_project(project_root: Path) -> ValidationReport:
     project_root = project_root.resolve()
     report = ValidationReport()
@@ -564,6 +635,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_starter_catalogs(project_root, manifest, node_map, route_map, requirement_sets, report)
     validate_care_rulesets(project_root, report)
     validate_bond_rulesets(project_root, report)
+    validate_personality_rulesets(project_root, report)
     validate_markdown_links(project_root, report)
     return report
 

@@ -68,13 +68,14 @@ The first slice covers DR-0300 through DR-0323 only. Blinkseed → Pollen is int
 ## Evidence-foundation slice
 
 DR-0330 records neutral, immutable evidence for successful care commands. DR-0331 adds a versioned
-five-level bond foundation and one canonical event source: a shared evolution memory. It deliberately
-does not award bond for ordinary feed, clean, sleep, or wake commands before legitimate care calls,
-favourite activities, recovery, and other meaningful-event semantics exist. Existing
-`pollen-cinderlyn.json` remains a design example, not yet sufficient executable balance content.
-Personality impulses, environment affinity, care-call semantics, the Mirebit requirement set,
-resonance threshold, and route-choice UX must still be completed together before either Rookie route
-becomes executable.
+five-level bond foundation and one canonical event source: a shared evolution memory. DR-0332 adds
+continuous personality axes and one currently justified impulse source: repeated safe Pulse Focus
+training increases discipline and patience with deterministic diminishing returns. It deliberately
+does not infer personality from feeding, cleaning, sleep, or Signal Chase before play, exploration,
+care-call, and preference semantics exist. Existing `pollen-cinderlyn.json` remains a design example,
+not yet sufficient executable balance content. Environment affinity, care-call semantics, the Mirebit
+requirement set, resonance threshold, and route-choice UX must still be completed together before
+either Rookie route becomes executable.
 
 ## Status
 
@@ -88,4 +89,5 @@ becomes executable.
 - DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
 - DR-0330: completed — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, schema-4 migration, and canonical Vercel → Maincloud form-scoped evidence flow verified.
 - DR-0331: completed — versioned bond ruleset, deterministic progression, private state/event persistence, migration-safe Familiar initialization, idempotent evolution-memory award, caller-scoped summary, Habitat projection, schema-5 gates, non-destructive Maincloud migration, and canonical Vercel → Maincloud bond flow verified.
-- DR-0332 through DR-0351: pending.
+- DR-0332: local and Maincloud pass — versioned eight-axis personality ruleset, bounded deterministic impulses, diminishing returns, private state/event persistence, migration-safe initialization, caller-scoped label summary, Habitat projection, schema-6 gates, non-destructive Maincloud migration, and reload/idempotency verification completed. Matching Vercel deployment and canonical verification pending.
+- DR-0333 through DR-0351: pending.

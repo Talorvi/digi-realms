@@ -9,6 +9,7 @@ import {
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadStarterCatalogFile,
+  loadPersonalityRulesetFile,
 } from './node.js';
 import { parseEvolutionLineManifest } from './manifest.js';
 import { createContentRegistry } from './registry.js';
@@ -18,6 +19,7 @@ const pulseglass = `${root}content/evolution-lines/pulseglass`;
 const starters = `${root}content/starters`;
 const care = `${root}content/care`;
 const bond = `${root}content/bond`;
+const personality = `${root}content/personality`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -106,5 +108,28 @@ describe('content registry', () => {
       expect.objectContaining({ key: 'bond.memory.evolution', experienceDelta: 100 }),
     ]);
     expect(Object.isFrozen(ruleset.levels)).toBe(true);
+  });
+
+  it('loads the versioned Pulseglass personality ruleset', async () => {
+    const ruleset = await loadPersonalityRulesetFile(`${personality}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetVersion).toBe('pulseglass-foundation-1');
+    expect(ruleset.axes.map((axis) => axis.key)).toEqual([
+      'courage',
+      'discipline',
+      'curiosity',
+      'sociability',
+      'patience',
+      'aggression',
+      'playfulness',
+      'resilience',
+    ]);
+    expect(ruleset.repetitionMultipliers).toEqual([1000, 750, 500, 250, 100]);
+    expect(ruleset.impulses[0]).toMatchObject({
+      key: 'personality.training.pulse_focus',
+      sourceActionKey: 'training.pulse_focus',
+      deltas: { discipline: 120, patience: 100 },
+    });
+    expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
   });
 });

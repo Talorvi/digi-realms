@@ -47,6 +47,10 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-bond-summary')).toBeVisible();
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('0 bond experience');
+  await expect(page.getByTestId('partner-personality-summary')).toBeVisible();
+  await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
+  await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('0');
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
   await page.getByTestId('evolve-partner').click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
@@ -69,19 +73,29 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('food.balanced_meal');
   await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
-  await page.getByTestId('clean-partner').click();
+  await expect(page.getByTestId('personality-state')).toHaveText('Emerging pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('1');
+  await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
+  await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('5');
+  await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
+  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
+  await page.getByTestId('clean-partner').click();
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('6');
   await page.getByTestId('sleep-partner').click();
   await expect(page.getByTestId('partner-sleep-state')).toHaveText('Asleep');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('6');
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
   await page.getByTestId('wake-partner').click();
   await expect(page.getByTestId('partner-sleep-state')).toHaveText('Awake');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('5');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('5');
+  await expect(page.getByTestId('partner-state-revision')).toHaveText('8');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('6');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('6');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
-  await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-cleaning')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-sleep-routine')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-action-variety')).toHaveText('5');
@@ -91,11 +105,14 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('5');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('5');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('6');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('6');
+  await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
+  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
+  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
   expect(
     Number(await page.getByTestId('partner-state-revision').textContent()),
-  ).toBeGreaterThanOrEqual(7);
+  ).toBeGreaterThanOrEqual(8);
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

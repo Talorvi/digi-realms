@@ -8,9 +8,15 @@ import {
   pulseglassCareRuleset,
   pulseglassFoundationStarterCatalog,
   pulseglassHatchPolicy,
+  pulseglassPersonalityRuleset,
 } from '@digital-realms/content/generated';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
+import {
+  applyPersonalityImpulse,
+  derivePersonalityTendencies,
+  type PersonalityAxes,
+} from '@digital-realms/domain/personality';
 import {
   advancePartnerCareState,
   applyCareAction,
@@ -30,8 +36,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.5.0-bond-foundation';
-const SCHEMA_VERSION = 5;
+const MODULE_VERSION = '0.6.0-personality-foundation';
+const SCHEMA_VERSION = 6;
 
 const player = table(
   {},
@@ -224,6 +230,60 @@ const partnerBondEvent = table(
   },
 );
 
+const partnerPersonalityState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    courage: t.i32(),
+    discipline: t.i32(),
+    curiosity: t.i32(),
+    sociability: t.i32(),
+    patience: t.i32(),
+    aggression: t.i32(),
+    playfulness: t.i32(),
+    resilience: t.i32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerPersonalityEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    formSequence: t.u16(),
+    impulseKey: t.string(),
+    sourceKind: t.string(),
+    sourceActionKey: t.string(),
+    repetitionIndex: t.u16(),
+    multiplier: t.u16(),
+    courageDelta: t.i32(),
+    disciplineDelta: t.i32(),
+    curiosityDelta: t.i32(),
+    sociabilityDelta: t.i32(),
+    patienceDelta: t.i32(),
+    aggressionDelta: t.i32(),
+    playfulnessDelta: t.i32(),
+    resilienceDelta: t.i32(),
+    courageAfter: t.i32(),
+    disciplineAfter: t.i32(),
+    curiosityAfter: t.i32(),
+    sociabilityAfter: t.i32(),
+    patienceAfter: t.i32(),
+    aggressionAfter: t.i32(),
+    playfulnessAfter: t.i32(),
+    resilienceAfter: t.i32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -267,6 +327,23 @@ const myPartnerBondRow = t.row('MyPartnerBondRow', {
   experienceForNextLevel: t.option(t.u32()),
   lastEventKey: t.option(t.string()),
   lastEventAt: t.option(t.timestamp()),
+  updatedAt: t.timestamp(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+});
+
+const myPartnerPersonalityRow = t.row('MyPartnerPersonalityRow', {
+  petId: t.uuid().primaryKey(),
+  developmentState: t.string(),
+  eventCount: t.u32(),
+  primaryLabelKey: t.option(t.string()),
+  primaryDisplayName: t.option(t.string()),
+  secondaryLabelKey: t.option(t.string()),
+  secondaryDisplayName: t.option(t.string()),
+  lastImpulseKey: t.option(t.string()),
+  lastImpulseDisplayName: t.option(t.string()),
+  lastActionKey: t.option(t.string()),
+  lastImpulseAt: t.option(t.timestamp()),
   updatedAt: t.timestamp(),
   contentRelease: t.string(),
   rulesetVersion: t.string(),
@@ -318,6 +395,8 @@ const spacetimedb = schema({
   careEvidenceEvent,
   partnerBondState,
   partnerBondEvent,
+  partnerPersonalityState,
+  partnerPersonalityEvent,
   processedCommand,
 });
 
@@ -369,11 +448,29 @@ type StoredPartnerBondState = NonNullable<
 type StoredPartnerBondEvent = NonNullable<
   ReturnType<GameReducerContext['db']['partnerBondEvent']['id']['find']>
 >;
+type StoredPartnerPersonalityState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerPersonalityState']['petId']['find']>
+>;
+type StoredPartnerPersonalityEvent = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerPersonalityEvent']['id']['find']>
+>;
 
 const careRates = Object.freeze({
   awake: pulseglassCareRuleset.awakeRatesPerHour,
   asleep: pulseglassCareRuleset.asleepRatesPerHour,
 });
+
+const personalityLabelDefinitions = Object.freeze(
+  pulseglassPersonalityRuleset.axes.map((axis) =>
+    Object.freeze({
+      axis: axis.key,
+      positiveLabelKey: axis.positiveLabelKey,
+      positiveDisplayName: axis.positiveDisplayName,
+      negativeLabelKey: axis.negativeLabelKey,
+      negativeDisplayName: axis.negativeDisplayName,
+    }),
+  ),
+);
 
 function requirePlayer(ctx: GameReducerContext): StoredPlayer {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
@@ -587,6 +684,138 @@ function recordBondEvent(
     occurredAt: ctx.timestamp,
     contentRelease: pulseglassBondRuleset.contentRelease,
     rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
+}
+
+function personalityAxesFromState(state: StoredPartnerPersonalityState): PersonalityAxes {
+  return Object.freeze({
+    courage: state.courage,
+    discipline: state.discipline,
+    curiosity: state.curiosity,
+    sociability: state.sociability,
+    patience: state.patience,
+    aggression: state.aggression,
+    playfulness: state.playfulness,
+    resilience: state.resilience,
+  });
+}
+
+function ensurePartnerPersonalityState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerPersonalityState {
+  const existing = ctx.db.partnerPersonalityState.petId.find(currentPet.id);
+  if (existing) return existing;
+  return ctx.db.partnerPersonalityState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    courage: pulseglassPersonalityRuleset.initialState.courage,
+    discipline: pulseglassPersonalityRuleset.initialState.discipline,
+    curiosity: pulseglassPersonalityRuleset.initialState.curiosity,
+    sociability: pulseglassPersonalityRuleset.initialState.sociability,
+    patience: pulseglassPersonalityRuleset.initialState.patience,
+    aggression: pulseglassPersonalityRuleset.initialState.aggression,
+    playfulness: pulseglassPersonalityRuleset.initialState.playfulness,
+    resilience: pulseglassPersonalityRuleset.initialState.resilience,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassPersonalityRuleset.contentRelease,
+    rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
+  });
+}
+
+function priorConsecutiveCareActionCount(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  kind: CareEvidenceKind,
+  actionKey: string,
+): number {
+  const events = Array.from(ctx.db.careEvidenceEvent.petId.filter(currentPet.id)).sort(
+    (left, right) => right.stateRevisionAfter - left.stateRevisionAfter,
+  );
+  let count = 0;
+  for (const event of events) {
+    if (event.kind !== kind || event.actionKey !== actionKey) break;
+    count += 1;
+  }
+  return count;
+}
+
+function recordPersonalityImpulse(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  commandId: string,
+  sourceKind: 'train',
+  sourceActionKey: string,
+): void {
+  const impulse = pulseglassPersonalityRuleset.impulses.find(
+    (candidate) =>
+      candidate.sourceKind === sourceKind && candidate.sourceActionKey === sourceActionKey,
+  );
+  if (!impulse) return;
+  const eventId = `${commandKey}:personality`;
+  if (ctx.db.partnerPersonalityEvent.id.find(eventId)) return;
+
+  const currentState = ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
+  const application = applyPersonalityImpulse({
+    current: personalityAxesFromState(currentState),
+    baseDeltas: impulse.deltas,
+    priorConsecutiveIdenticalActions: priorConsecutiveCareActionCount(
+      ctx,
+      currentPet,
+      sourceKind,
+      sourceActionKey,
+    ),
+    axisScale: pulseglassPersonalityRuleset.axisScale,
+    repetitionMultipliers: pulseglassPersonalityRuleset.repetitionMultipliers,
+  });
+
+  ctx.db.partnerPersonalityState.petId.update({
+    ...currentState,
+    courage: application.next.courage,
+    discipline: application.next.discipline,
+    curiosity: application.next.curiosity,
+    sociability: application.next.sociability,
+    patience: application.next.patience,
+    aggression: application.next.aggression,
+    playfulness: application.next.playfulness,
+    resilience: application.next.resilience,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassPersonalityRuleset.contentRelease,
+    rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
+  });
+  ctx.db.partnerPersonalityEvent.insert({
+    id: eventId,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    commandId: commandId.trim().toLowerCase(),
+    formSequence: currentFormSequence(ctx, currentPet),
+    impulseKey: impulse.key,
+    sourceKind,
+    sourceActionKey,
+    repetitionIndex: application.repetitionIndex,
+    multiplier: application.multiplier,
+    courageDelta: application.deltas.courage,
+    disciplineDelta: application.deltas.discipline,
+    curiosityDelta: application.deltas.curiosity,
+    sociabilityDelta: application.deltas.sociability,
+    patienceDelta: application.deltas.patience,
+    aggressionDelta: application.deltas.aggression,
+    playfulnessDelta: application.deltas.playfulness,
+    resilienceDelta: application.deltas.resilience,
+    courageAfter: application.next.courage,
+    disciplineAfter: application.next.discipline,
+    curiosityAfter: application.next.curiosity,
+    sociabilityAfter: application.next.sociability,
+    patienceAfter: application.next.patience,
+    aggressionAfter: application.next.aggression,
+    playfulnessAfter: application.next.playfulness,
+    resilienceAfter: application.next.resilience,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassPersonalityRuleset.contentRelease,
+    rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
   });
 }
 
@@ -981,6 +1210,21 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     contentRelease: pulseglassBondRuleset.contentRelease,
     rulesetVersion: pulseglassBondRuleset.rulesetVersion,
   });
+  ctx.db.partnerPersonalityState.insert({
+    petId,
+    playerId: currentPlayer.id,
+    courage: pulseglassPersonalityRuleset.initialState.courage,
+    discipline: pulseglassPersonalityRuleset.initialState.discipline,
+    curiosity: pulseglassPersonalityRuleset.initialState.curiosity,
+    sociability: pulseglassPersonalityRuleset.initialState.sociability,
+    patience: pulseglassPersonalityRuleset.initialState.patience,
+    aggression: pulseglassPersonalityRuleset.initialState.aggression,
+    playfulness: pulseglassPersonalityRuleset.initialState.playfulness,
+    resilience: pulseglassPersonalityRuleset.initialState.resilience,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassPersonalityRuleset.contentRelease,
+    rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
+  });
   ctx.db.activePartner.insert({
     playerId: currentPlayer.id,
     petId,
@@ -1161,6 +1405,59 @@ export const myPartnerBond = spacetimedb.view(
   },
 );
 
+export const myPartnerPersonality = spacetimedb.view(
+  { name: 'my_partner_personality', public: true },
+  t.option(myPartnerPersonalityRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+    const state = ctx.db.partnerPersonalityState.petId.find(currentPet.id);
+    if (!state) return undefined;
+
+    const tendencies = derivePersonalityTendencies({
+      axes: personalityAxesFromState(state),
+      axisScale: pulseglassPersonalityRuleset.axisScale,
+      stableLabelThreshold: pulseglassPersonalityRuleset.stableLabelThreshold,
+      definitions: personalityLabelDefinitions,
+    });
+    let lastEvent: StoredPartnerPersonalityEvent | undefined;
+    let eventCount = 0;
+    for (const event of ctx.db.partnerPersonalityEvent.petId.filter(currentPet.id)) {
+      eventCount += 1;
+      if (!lastEvent || event.occurredAt.toMillis() > lastEvent.occurredAt.toMillis()) {
+        lastEvent = event;
+      }
+    }
+    const labelsVisible = currentPet.speciesKey !== blinkseedPollenPolicy.fromSpeciesKey;
+    const lastImpulse = lastEvent
+      ? pulseglassPersonalityRuleset.impulses.find(
+          (impulse) => impulse.key === lastEvent?.impulseKey,
+        )
+      : undefined;
+
+    return {
+      petId: currentPet.id,
+      developmentState: labelsVisible ? tendencies.developmentState : 'forming',
+      eventCount,
+      primaryLabelKey: labelsVisible ? tendencies.primary?.key : undefined,
+      primaryDisplayName: labelsVisible ? tendencies.primary?.displayName : undefined,
+      secondaryLabelKey: labelsVisible ? tendencies.secondary?.key : undefined,
+      secondaryDisplayName: labelsVisible ? tendencies.secondary?.displayName : undefined,
+      lastImpulseKey: lastEvent?.impulseKey,
+      lastImpulseDisplayName: lastImpulse?.displayName,
+      lastActionKey: lastEvent?.sourceActionKey,
+      lastImpulseAt: lastEvent?.occurredAt,
+      updatedAt: state.updatedAt,
+      contentRelease: state.contentRelease,
+      rulesetVersion: state.rulesetVersion,
+    };
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -1170,6 +1467,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   if (!currentPet) return;
 
   ensurePartnerBondState(ctx, currentPlayer, currentPet);
+  ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -1335,6 +1633,15 @@ export const trainPartner = spacetimedb.reducer(
       currentPet,
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
+    );
+    recordPersonalityImpulse(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'train',
+      training.key,
     );
     recordCareEvidence(
       ctx,

@@ -78,6 +78,20 @@ const partnerBond = computed(() => {
   const current = session.partnerBond;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const partnerPersonality = computed(() => {
+  const current = session.partnerPersonality;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const personalityStateDisplay = computed(() => {
+  switch (partnerPersonality.value?.developmentState) {
+    case 'stable':
+      return 'Stable pattern';
+    case 'emerging':
+      return 'Emerging pattern';
+    default:
+      return 'Signals forming';
+  }
+});
 const bondProgressPercent = computed(() => {
   const current = partnerBond.value;
   if (!current || current.experienceForNextLevel === null) return 100;
@@ -370,6 +384,59 @@ async function evolve(): Promise<void> {
             {{ new Date(partnerBond.lastEventAt).toLocaleString() }}
           </span>
         </div>
+      </section>
+
+      <section
+        v-if="partnerPersonality"
+        class="mt-8 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"
+        aria-labelledby="personality-heading"
+        data-testid="partner-personality-summary"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
+              Emerging personality
+            </p>
+            <h3 id="personality-heading" class="mt-2 text-xl font-semibold">
+              <span v-if="partnerPersonality.primaryDisplayName" data-testid="personality-primary">
+                {{ partnerPersonality.primaryDisplayName }}
+              </span>
+              <span v-else data-testid="personality-primary">No stable label yet</span>
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              Repeated actions shape bounded tendencies with diminishing impact. Hidden route scores
+              and raw personality axes remain server-private.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-cyan-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="personality-state"
+          >
+            {{ personalityStateDisplay }}
+          </span>
+        </div>
+        <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Secondary tendency</dt>
+            <dd class="mt-1 font-semibold" data-testid="personality-secondary">
+              {{ partnerPersonality.secondaryDisplayName ?? 'Not stable yet' }}
+            </dd>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Recorded impulses</dt>
+            <dd class="mt-1 font-semibold" data-testid="personality-event-count">
+              {{ partnerPersonality.eventCount }}
+            </dd>
+          </div>
+        </dl>
+        <p v-if="partnerPersonality.lastImpulseAt" class="mt-4 text-xs text-stone-600">
+          Latest impulse:
+          <span class="font-semibold text-stone-800" data-testid="personality-last-impulse">
+            {{ partnerPersonality.lastImpulseDisplayName ?? partnerPersonality.lastImpulseKey }}
+          </span>
+          from {{ partnerPersonality.lastActionKey }} ·
+          {{ new Date(partnerPersonality.lastImpulseAt).toLocaleString() }}
+        </p>
       </section>
 
       <section

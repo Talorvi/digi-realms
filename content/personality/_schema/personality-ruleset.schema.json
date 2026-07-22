@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/personality-ruleset.schema.json",
+  "title": "Digital Realms personality ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "axisScale",
+    "stableLabelThreshold",
+    "repetitionMultipliers",
+    "axes",
+    "initialState",
+    "impulses"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "rulesetKey": { "type": "string", "pattern": "^personality\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "axisScale": { "const": 1000 },
+    "stableLabelThreshold": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "repetitionMultipliers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "integer", "minimum": 1, "maximum": 1000 }
+    },
+    "axes": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "positiveLabelKey",
+          "positiveDisplayName",
+          "negativeLabelKey",
+          "negativeDisplayName"
+        ],
+        "properties": {
+          "key": {
+            "enum": [
+              "courage",
+              "discipline",
+              "curiosity",
+              "sociability",
+              "patience",
+              "aggression",
+              "playfulness",
+              "resilience"
+            ]
+          },
+          "positiveLabelKey": { "type": "string", "pattern": "^personality\\.label\\." },
+          "positiveDisplayName": { "type": "string", "minLength": 1 },
+          "negativeLabelKey": { "type": ["string", "null"] },
+          "negativeDisplayName": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "initialState": { "$ref": "#/$defs/axisValues" },
+    "impulses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "displayName",
+          "sourceKind",
+          "sourceActionKey",
+          "deltas"
+        ],
+        "properties": {
+          "key": { "type": "string", "pattern": "^personality\\." },
+          "displayName": { "type": "string", "minLength": 1 },
+          "sourceKind": { "enum": ["train"] },
+          "sourceActionKey": { "type": "string", "pattern": "^training\\." },
+          "deltas": { "$ref": "#/$defs/axisValues" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "axisValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "courage",
+        "discipline",
+        "curiosity",
+        "sociability",
+        "patience",
+        "aggression",
+        "playfulness",
+        "resilience"
+      ],
+      "properties": {
+        "courage": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "discipline": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "curiosity": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "sociability": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "patience": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "aggression": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "playfulness": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "resilience": { "type": "integer", "minimum": -1000, "maximum": 1000 }
+      }
+    }
+  }
+}
+

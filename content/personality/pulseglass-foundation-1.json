@@ -1,0 +1,97 @@
+{
+  "$schema": "./_schema/personality-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "personality.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "axisScale": 1000,
+  "stableLabelThreshold": 200,
+  "repetitionMultipliers": [1000, 750, 500, 250, 100],
+  "axes": [
+    {
+      "key": "courage",
+      "positiveLabelKey": "personality.label.brave",
+      "positiveDisplayName": "Brave",
+      "negativeLabelKey": "personality.label.cautious",
+      "negativeDisplayName": "Cautious"
+    },
+    {
+      "key": "discipline",
+      "positiveLabelKey": "personality.label.disciplined",
+      "positiveDisplayName": "Disciplined",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    },
+    {
+      "key": "curiosity",
+      "positiveLabelKey": "personality.label.curious",
+      "positiveDisplayName": "Curious",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    },
+    {
+      "key": "sociability",
+      "positiveLabelKey": "personality.label.protective",
+      "positiveDisplayName": "Protective",
+      "negativeLabelKey": "personality.label.independent",
+      "negativeDisplayName": "Independent"
+    },
+    {
+      "key": "patience",
+      "positiveLabelKey": "personality.label.calm",
+      "positiveDisplayName": "Calm",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    },
+    {
+      "key": "aggression",
+      "positiveLabelKey": "personality.label.fierce",
+      "positiveDisplayName": "Fierce",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    },
+    {
+      "key": "playfulness",
+      "positiveLabelKey": "personality.label.playful",
+      "positiveDisplayName": "Playful",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    },
+    {
+      "key": "resilience",
+      "positiveLabelKey": "personality.label.adaptable",
+      "positiveDisplayName": "Adaptable",
+      "negativeLabelKey": null,
+      "negativeDisplayName": null
+    }
+  ],
+  "initialState": {
+    "courage": 0,
+    "discipline": 0,
+    "curiosity": 0,
+    "sociability": 0,
+    "patience": 0,
+    "aggression": 0,
+    "playfulness": 0,
+    "resilience": 0
+  },
+  "impulses": [
+    {
+      "key": "personality.training.pulse_focus",
+      "displayName": "Focused repetition",
+      "sourceKind": "train",
+      "sourceActionKey": "training.pulse_focus",
+      "deltas": {
+        "courage": 0,
+        "discipline": 120,
+        "curiosity": 0,
+        "sociability": 0,
+        "patience": 100,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 0
+      }
+    }
+  ]
+}

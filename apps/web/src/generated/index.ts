@@ -56,6 +56,7 @@ import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyEggsRow from "./my_eggs_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
+import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -108,6 +109,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerFormHistoryRow),
+  myPartnerPersonality: __table({
+    name: 'my_partner_personality',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerPersonalityRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [

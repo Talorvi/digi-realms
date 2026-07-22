@@ -230,3 +230,47 @@ export interface BondRuleset {
   readonly levels: readonly BondLevelDefinition[];
   readonly events: readonly BondEventDefinition[];
 }
+
+export const personalityAxisKeys = [
+  'courage',
+  'discipline',
+  'curiosity',
+  'sociability',
+  'patience',
+  'aggression',
+  'playfulness',
+  'resilience',
+] as const;
+
+export type PersonalityAxisKey = (typeof personalityAxisKeys)[number];
+export type PersonalityAxisValues = Readonly<Record<PersonalityAxisKey, number>>;
+
+export interface PersonalityAxisDefinition {
+  readonly key: PersonalityAxisKey;
+  readonly positiveLabelKey: string;
+  readonly positiveDisplayName: string;
+  readonly negativeLabelKey: string | null;
+  readonly negativeDisplayName: string | null;
+}
+
+export interface PersonalityImpulseDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly sourceKind: 'train';
+  readonly sourceActionKey: string;
+  readonly deltas: PersonalityAxisValues;
+}
+
+export interface PersonalityRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly axisScale: 1000;
+  readonly stableLabelThreshold: number;
+  readonly repetitionMultipliers: readonly number[];
+  readonly axes: readonly PersonalityAxisDefinition[];
+  readonly initialState: PersonalityAxisValues;
+  readonly impulses: readonly PersonalityImpulseDefinition[];
+}
