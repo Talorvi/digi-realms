@@ -183,5 +183,5 @@ The remaining tasks implement starter content, owned eggs, hatch readiness, part
 - DR-0245: completed — UUID command ledger and duplicate/reuse protection implemented.
 - DR-0246: completed — responsive Habitat care interface implemented.
 - DR-0250: completed locally — unit, browser, private-projection, reconnect, and unavailable-backend tests pass.
-- DR-0251: local gate and Maincloud schema-2 migration passed; matching Vercel deployment remains for final G2 closure.
+- DR-0251: completed — local gate, Maincloud schema-2 migration, matching Vercel deployment, and canonical 600-second external loop verified.
 

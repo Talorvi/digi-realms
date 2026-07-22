@@ -111,6 +111,20 @@ PLAYWRIGHT_BASE_URL=https://digi-realms-web-2j65.vercel.app \
   apps/web/e2e-cross-stack/spacetime-diagnostic.spec.ts
 ```
 
+Run the explicit canonical 600-second G2 loop only against shared staging:
+
+```bash
+PATH="$PWD/node_modules/.bin:$PATH" \
+PLAYWRIGHT_BASE_URL=https://digi-realms-web-2j65.vercel.app \
+DIGITAL_REALMS_REMOTE_CANONICAL_LOOP=true \
+  bash tools/playwright/run-e2e.sh \
+  --config=playwright.cross-stack.config.ts \
+  apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts
+```
+
+The test is skipped by default because it creates staging data and waits for the real incubation
+window.
+
 Inspect the shared staging projection with:
 
 ```bash

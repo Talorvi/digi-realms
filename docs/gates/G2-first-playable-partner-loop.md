@@ -1,6 +1,6 @@
 # G2 — First Playable Partner Loop
 
-STATUS: LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
+STATUS: PASSED
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0201 through DR-0251
@@ -74,11 +74,6 @@ The local cross-stack script publishes a temporary module copy with a zero-secon
 so the complete hatch path finishes quickly. The tracked production module and generated content
 retain the canonical 600-second hatch requirement.
 
-## Remaining external verification
-
-- deploy the matching generated bindings and Habitat UI to Vercel;
-- verify Vercel → Maincloud against the canonical 600-second incubation window and a care action.
-
 ## Shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -88,4 +83,24 @@ retain the canonical 600-second hatch requirement.
 - schema version: `2`;
 - private tables and caller-scoped views passed the staging schema gate;
 - committed generated bindings match the published Maincloud schema.
+
+## Vercel → Maincloud canonical-loop evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 10.1 minutes;
+- new staging identity registered player `g2_mrwb7f7x`;
+- Pulseglass Egg preserved the canonical 600-second incubation window;
+- acknowledgement persisted across reload;
+- hatch became available only after the authoritative `ready_at` threshold;
+- hatch created active `species.blinkseed` at stage `Fresh`;
+- `feed_partner` advanced the partner revision through the private realtime projection;
+- reload preserved the same active partner;
+- Maincloud SQL confirmed partner state revision `3` and one `feed_partner` ledger entry.
+
+## Gate decision
+
+G2 is `PASSED`. DR-0201 through DR-0251 now provide the first complete playable partner loop across
+versioned content, deterministic domain logic, private SpaceTimeDB persistence, generated bindings,
+responsive PWA UI, local verification, Maincloud migration, and Vercel production hosting.
 
