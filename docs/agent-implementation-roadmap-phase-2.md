@@ -10,6 +10,7 @@ Blinkseed care
 → server-side evolution evaluation
 → Pollen
 → relationship and care evidence
+→ stage-aware random events and player choices
 → deterministic Rookie route readiness
 ```
 
@@ -28,8 +29,10 @@ G3 passes only when a player can:
 4. inspect a private form history proving the transition and pinned ruleset;
 5. accumulate the minimum care, bond, personality, and environment evidence needed by Pollen;
 6. receive deterministic Cinderlyn/Mirebit route evaluation without hidden client-side rules;
-7. disconnect and return with the same evolved form and evidence;
-8. complete the path on desktop and mobile against shared staging.
+7. receive and resolve at least one stage-eligible random event whose selection and effects are
+   authoritative, versioned, idempotent, and preserved as evidence;
+8. disconnect and return with the same evolved form, pending choices, and resolved evidence;
+9. complete the path on desktop and mobile against shared staging.
 
 ## Dependency graph
 
@@ -46,6 +49,9 @@ DR-0300 Phase 2 contracts and G3 gate
 ├── DR-0331 Bond foundation
 ├── DR-0332 Personality impulse foundation
 ├── DR-0333 Environment affinity foundation
+├── DR-0334 Stage-aware random-event catalog and eligibility
+│   ├── DR-0335 Pending events, player choices, and expiry resolution
+│   └── DR-0336 Bounded event outcomes and evidence integration
 ├── DR-0340 Pollen → Cinderlyn requirement completion
 ├── DR-0341 Pollen → Mirebit requirement definition
 ├── DR-0342 Deterministic multi-route evaluation and tie-break
@@ -77,6 +83,59 @@ not yet sufficient executable balance content. Environment affinity, care-call s
 requirement set, resonance threshold, and route-choice UX must still be completed together before
 either Rookie route becomes executable.
 
+## Random-event slice
+
+DR-0334 through DR-0336 add a reusable event system without moving randomness or outcome authority
+into the browser. Event definitions are versioned content and are eligible by partner form, stage,
+age band, care state, environment, personality, bond, prior event history, cooldown, and release.
+
+The first G3 event pool may contain:
+
+- automatic low-impact events;
+- two-to-four-option player-choice events;
+- timed choices with a declared safe default;
+- effects on care statistics, personality impulses, bond or memories, environment affinity,
+  evolution evidence, and bounded growth timers;
+- event-only flavour, journal observations, and research clues.
+
+The framework must support typed future outcomes for items, health conditions, injuries, and lifespan
+adjustments, but those operators remain inactive until the inventory, health, death, and revival
+domains exist. Extreme lifespan changes require explicit caps, audit records, player-facing warnings,
+and must never create silent instant death.
+
+Random events are not login rewards and cannot be farmed by reconnecting. Selection uses explicit
+server-side randomness with a persisted roll or seed, event cooldowns, duplicate protection, and a
+maximum pending-choice policy. Resolving an event uses a client-generated command ID and is safe
+against retries.
+
+### DR-0334 — Stage-aware random-event catalog and eligibility
+
+- define JSON Schema and typed content for event pools, rarity weights, eligibility, choices, and
+  outcome operators;
+- implement a pure eligibility and weighted-selection domain engine with injected randomness;
+- persist the selected definition version, eligible pool, roll evidence, trigger reason, and partner
+  form sequence;
+- ensure the client cannot request a specific event or reroll by reconnecting.
+
+### DR-0335 — Pending events, player choices, and expiry resolution
+
+- persist one private event instance with `offered`, `resolved`, `expired`, or `dismissed` state;
+- support automatic events and two-to-four-option choices;
+- support an optional response deadline and a content-declared safe default;
+- expose only the active player's public event copy and legal choices;
+- resolve choices transactionally and idempotently.
+
+### DR-0336 — Bounded event outcomes and evidence integration
+
+- apply supported effects through the owning domain rather than directly mutating unrelated tables;
+- record immutable event outcome evidence and resulting state revisions;
+- allow G3-safe effects on care, personality, bond or memories, environment affinity, growth timing,
+  and evolution evidence;
+- reject content containing item, condition, injury, or lifespan effects until those capabilities are
+  enabled by later phases;
+- add Habitat presentation, return-session restoration, local smoke coverage, and a shared-staging
+  choice-event verification.
+
 ## Status
 
 - DR-0300: completed — Phase 2 scope and G3 criteria frozen.
@@ -90,4 +149,4 @@ either Rookie route becomes executable.
 - DR-0330: completed — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, schema-4 migration, and canonical Vercel → Maincloud form-scoped evidence flow verified.
 - DR-0331: completed — versioned bond ruleset, deterministic progression, private state/event persistence, migration-safe Familiar initialization, idempotent evolution-memory award, caller-scoped summary, Habitat projection, schema-5 gates, non-destructive Maincloud migration, and canonical Vercel → Maincloud bond flow verified.
 - DR-0332: completed — versioned eight-axis personality ruleset, bounded deterministic impulses, diminishing returns, private state/event persistence, migration-safe initialization, caller-scoped label summary, Habitat projection, schema-6 gates, non-destructive Maincloud migration, matching Vercel deployment, and canonical Vercel → Maincloud personality flow verified.
-- DR-0333 through DR-0351: pending.
+- DR-0333 through DR-0336 and DR-0340 through DR-0351: pending.

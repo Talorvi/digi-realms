@@ -27,9 +27,17 @@ identity. Pulse Focus is the only currently justified impulse source and applies
 and patience deltas with deterministic diminishing returns. Raw axes and events remain private;
 the client receives only safe derived tendencies and never receives route scores.
 
+The fifth slice adds stage-aware random events. Event definitions, eligibility, weighted selection,
+pending choices, expiry defaults, and outcomes are server-authoritative and versioned. The first G3
+pool is limited to bounded care, personality, bond or memory, environment, growth-timer, research,
+and evolution-evidence effects. Item, health-condition, injury, and lifespan operators are reserved
+for later phases that own those invariants.
+
 ## Gate blockers
 
 - environment evidence foundation;
+- random-event catalog, authoritative selection, player-choice resolution, cooldowns, and outcome
+  evidence;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.

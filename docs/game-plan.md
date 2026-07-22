@@ -1332,6 +1332,8 @@ All consequential commands require:
 - categorized training activities with energy, stress, injury, personality, and evolution impact;
 - safe client prediction with authoritative server reconciliation;
 - vacation and comeback safeguards.
+- a small stage-aware event pool with server-side rolls, cooldowns, safe defaults, and only bounded,
+  recoverable care effects.
 
 ### Phase B — Personality, bond, and partner identity
 
@@ -1341,6 +1343,8 @@ All consequential commands require:
 - major partner memories;
 - personality and bond influence on evolution, expeditions, habitat behaviour, and automated combat strategy;
 - explicit caps that prevent personality from becoming hidden competitive power.
+- choice events that can create personality impulses, bond milestones, preferences, and permanent
+  memories without exposing raw hidden route scores.
 
 ### Phase C — Data-driven evolution and collection journal
 
@@ -1352,6 +1356,8 @@ All consequential commands require:
 - collection journal states such as Seen, Raised, Evolved, and Mastered;
 - species, technique, evolution-family, and individual partner archive views;
 - content validation and reachability simulations.
+- event outcomes as explicit evolution evidence, research observations, route hints, and journal
+  memories, with deterministic audit records.
 
 ### Phase D — Partner library and habitat
 
@@ -1364,6 +1370,8 @@ All consequential commands require:
 - functional effect budget and competitive whitelist;
 - habitat projects, customization rewards, trophies, and memorial displays;
 - library roster terminal and battle-ready snapshot generation.
+- habitat- and resident-specific event pools, including item, cosmetic, material, and project-timer
+  outcomes once inventory ownership is available.
 
 ### Phase E — Combat and PvE foundation
 
@@ -1375,6 +1383,7 @@ All consequential commands require:
 - automated strategy profiles;
 - practice battles, role trials, rotating challenges, battle tower foundation, and first multi-phase boss;
 - technique and species observations feeding the journal.
+- post-battle and recovery events whose effects are declared outside ranked combat resolution.
 
 ### Phase F — Expeditions
 
@@ -1386,6 +1395,8 @@ All consequential commands require:
 - encounter-generated research and journal updates;
 - bounded fatigue, injury, partial success, and rescue objectives;
 - habitat materials and habitat preparation integration.
+- reusable event-choice resolution shared with lifecycle events while expedition snapshots retain
+  their own deterministic encounter sequence.
 
 ### Phase G — Asynchronous PvP
 
@@ -1406,6 +1417,8 @@ All consequential commands require:
 - assignment of a legacy to a future egg;
 - ancestry history without exponential bonus stacking;
 - lineage pages in the collection journal.
+- rare and capped events that may extend or shorten lifespan, always with immutable evidence,
+  explicit warnings, lifecycle invariants, and no silent instant death.
 
 ### Phase I — Content and event expansion
 
@@ -1415,6 +1428,8 @@ All consequential commands require:
 - seasonal expedition routes and habitat themes;
 - mastery objectives and community research;
 - later team combat and live battle formats using the shared engine.
+- expanded species-, stage-, habitat-, expedition-, and season-specific event chains with returning
+  access to important rewards.
 
 ## 16. Minimum enjoyable release
 

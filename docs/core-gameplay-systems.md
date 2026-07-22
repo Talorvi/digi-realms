@@ -658,6 +658,68 @@ The UI should distinguish:
 - pending command;
 - confirmed authoritative result.
 
+### 5.11 Stage-aware random events
+
+Random events make an individual partner history feel less mechanical, but they must remain
+server-authoritative, inspectable, and bounded. The browser never rolls an event and never submits a
+desired event key. It may only resolve a choice that the server has already offered.
+
+Eligibility may depend on:
+
+- species, stage, current form sequence, and age band;
+- current care snapshot, sleep state, health, mood, and stress;
+- bond level, personality tendencies, preferences, and memories;
+- habitat zone, active objects, environment affinity, expedition state, and season;
+- prior event history, cooldowns, exclusions, and content release;
+- whether another unresolved choice is already pending.
+
+Useful event shapes include:
+
+- **ambient event** — resolves automatically and creates a small visible consequence;
+- **choice event** — offers two to four legal responses with different trade-offs;
+- **timed choice** — expires into a declared safe default rather than an arbitrary punishment;
+- **chain event** — unlocks a later event or permanent memory after an earlier resolution;
+- **rare milestone event** — produces a large but capped consequence with clear presentation.
+
+Possible typed outcomes include:
+
+- bounded changes to satiety, energy, hygiene, mood, stress, health, or weight;
+- personality impulses, bond experience, preferences, memories, or environment affinity;
+- evolution evidence, research observations, route hints, and journal entries;
+- item, material, cosmetic, or habitat-object grants once inventory ownership exists;
+- bounded changes to incubation, maturity, recovery, or project timers;
+- sickness, injury, recovery, or temporary conditions once health systems exist;
+- lifespan adjustment once death and revival systems exist.
+
+Lifespan outcomes are exceptional. They must be rare, capped by content and domain rules, recorded in
+an immutable ledger, and surfaced clearly to the player. A random event must never silently kill a
+healthy partner, bypass revival rules, or turn a brief absence into irreversible loss. Large negative
+effects should normally include a choice, warning, mitigation path, or recovery opportunity.
+
+### 5.12 Randomness, fairness, and anti-farming
+
+Selection uses an explicit injected random source and persists enough evidence to reproduce or audit
+the result, such as a selection seed, roll value, eligible definition set, and event-pool version.
+Randomness is evaluated at authoritative boundaries such as care reconciliation, completed actions,
+stage transitions, scheduled deadlines, expedition resolution, or explicit world ticks. It is not
+rerolled by page reload, reconnect, or opening the same screen repeatedly.
+
+Required safeguards:
+
+- per-pool and per-event cooldowns;
+- one or a small bounded number of pending choices;
+- idempotent choice resolution using `command_id`;
+- no paid reroll loop and no reconnect farming;
+- no hidden competitive combat modifier outside declared combat snapshots;
+- no event outcome that violates inventory capacity, lifecycle invariants, or content-release rules;
+- safe defaults for expired choices;
+- event-frequency caps and optional bad-luck protection for required progression events;
+- separate flavour randomness from reward-bearing randomness.
+
+The event resolver emits explicit outcome commands or domain events to the owning subsystem. It does
+not directly edit personality, inventory, evolution, lifecycle, or bond tables owned by another
+domain.
+
 ## 6. Expeditions
 
 ### 6.1 Goals
@@ -1549,6 +1611,7 @@ without exposing private inventory, strategy, account identity, or hidden resear
 | Source system | Produces | Used by |
 |---|---|---|
 | Care | health, training, stress, personality events | evolution, expeditions, bond, journal |
+| Random events | choices, memories, bounded modifiers, rewards, event evidence | care, personality, evolution, habitat, expeditions, journal, legacy |
 | Personality and bond | tendencies, preferences, relationship milestones | evolution, combat AI, habitat, legacy |
 | Battles | experience, technique observations, species research, memories | evolution research, journal, legacy |
 | Asynchronous PvP | rating, competitive records, research observations | journal, events, habitat trophies |
@@ -1581,6 +1644,19 @@ Owns:
 - bond;
 - memories;
 - revival and legacy eligibility.
+
+### Event Orchestration
+
+Owns:
+
+- versioned event pools and eligibility evaluation;
+- authoritative weighted selection and persisted roll evidence;
+- pending event instances, legal choices, deadlines, and safe defaults;
+- immutable event-resolution and outcome ledgers;
+- event chains, cooldowns, exclusions, and anti-farming policy.
+
+Event Orchestration requests typed effects from the owning domain. It does not directly mutate care,
+personality, evolution, inventory, combat, or legacy state.
 
 ### Evolution and Research
 
@@ -1666,6 +1742,15 @@ Cross-domain changes occur through explicit commands and domain events, not dire
 - `partner_bond_event`
 - `partner_memory`
 
+### Random events
+
+- `random_event_definition`
+- `random_event_pool_definition`
+- `partner_random_event`
+- `partner_random_event_choice`
+- `partner_random_event_outcome`
+- `partner_random_event_cooldown`
+
 ### Evolution and research
 
 - `evolution_route_definition`
@@ -1736,6 +1821,12 @@ Cross-domain changes occur through explicit commands and domain events, not dire
 - `set_active_partner`
 - `store_partner`
 
+### Random events
+
+- `acknowledge_random_event`
+- `resolve_random_event_choice`
+- `dismiss_random_event`
+
 ### Evolution and research
 
 - `pin_evolution_route`
@@ -1794,6 +1885,12 @@ Important events include:
 - `PersonalityChanged`
 - `BondLevelReached`
 - `PartnerMemoryCreated`
+- `RandomEventOffered`
+- `RandomEventChoiceResolved`
+- `RandomEventExpired`
+- `RandomEventOutcomeApplied`
+- `PartnerLifespanAdjusted`
+- `EventRewardGranted`
 - `ResearchObservationRecorded`
 - `EvolutionHintUnlocked`
 - `EvolutionRouteMastered`
@@ -1822,6 +1919,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - mood and stress basics;
 - active partner screen;
 - care calls and safe offline behaviour.
+- low-impact stage-aware ambient events with cooldown and no irreversible outcomes.
 
 ### Phase 2 — Personality, bond, and evolution discovery
 
@@ -1831,6 +1929,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - data-driven evolution evaluator;
 - route hints and research dossier;
 - initial journal.
+- choice events that create personality, bond, memory, environment, and evolution evidence.
 
 ### Phase 3 — Combat and PvE foundation
 
@@ -1840,6 +1939,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - deterministic replay;
 - practice battles;
 - first challenge modes.
+- post-training, recovery, and PvE encounter events that never alter ranked combat secretly.
 
 ### Phase 4 — Library, expeditions, and habitat
 
@@ -1848,6 +1948,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - habitat slots and objects;
 - habitat projects;
 - expedition and habitat cross-rewards.
+- region, habitat, and partner-library event pools with item and material outcomes.
 
 ### Phase 5 — Asynchronous PvP
 
@@ -1866,6 +1967,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - legacy choices;
 - egg inheritance;
 - lineage journal.
+- rare, capped lifespan and recovery events integrated with revival, memorial, and legacy rules.
 
 ### Phase 7 — Content expansion
 
@@ -1875,6 +1977,7 @@ Consumers must be idempotent. A domain event is not a request to infer state by 
 - more expedition regions;
 - deeper habitat customization;
 - seasonal but returning content.
+- additional stage-, species-, habitat-, expedition-, and season-specific event chains.
 
 ## 19. Minimum enjoyable content target
 
@@ -1888,6 +1991,7 @@ The first cohesive public alpha should contain at least:
 - 30 to 40 techniques;
 - 12 or more statuses;
 - five represented battle roles;
+- 18 to 24 lifecycle random events, including at least eight meaningful player-choice events;
 - asynchronous one-versus-one PvP;
 - practice battles, one trial series, and one multi-phase boss;
 - three expedition regions;
