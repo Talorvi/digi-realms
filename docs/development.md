@@ -62,3 +62,30 @@ corepack pnpm smoke:db:local
 ```
 
 `verify` checks formatting, linting, TypeScript, architecture boundaries, content, generated-binding drift, unit tests, and builds. E2E and local database smoke tests remain separate because they start external processes.
+
+## Verified shared staging targets
+
+G1 was verified against:
+
+- Vercel: `https://digi-realms-web-2j65.vercel.app/`;
+- SpaceTimeDB server: `maincloud`;
+- SpaceTimeDB database: `digital-realms-staging-talorvi`;
+- module: `digital-realms-game`;
+- schema version: `1`.
+
+Run the remote browser smoke test with:
+
+```bash
+PLAYWRIGHT_BASE_URL=https://digi-realms-web-2j65.vercel.app \
+  corepack pnpm exec playwright test \
+  --config=playwright.cross-stack.config.ts \
+  apps/web/e2e-cross-stack/spacetime-diagnostic.spec.ts
+```
+
+Inspect the shared staging projection with:
+
+```bash
+~/.local/bin/spacetime sql --no-config --server maincloud \
+  digital-realms-staging-talorvi \
+  "SELECT module_name, module_version, schema_version, ping_count, last_ping_request_id FROM module_info"
+```

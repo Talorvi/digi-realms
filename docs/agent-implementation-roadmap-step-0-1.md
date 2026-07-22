@@ -1190,7 +1190,8 @@ Najbezpieczniejszy pierwszy task dla agenta to **DR-0001**. Jest read-heavy, nie
 
 - DR-0001 through DR-0009: completed; G0 passed.
 - DR-0101 through DR-0116: completed locally and represented in CI.
-- DR-0117: Vercel configuration, build, rewrite, and static smoke completed; authenticated Preview deployment pending.
-- DR-0118: staging configuration, non-destructive publish script, schema inspection, and isolated smoke completed; shared staging publish pending.
-- DR-0119: generated-client cross-stack connection, subscription, reducer, unavailable-backend handling, and SQL confirmation completed.
-- DR-0120: implementation artifact completed; formal G1 status remains blocked by the two external deployment checks recorded in `docs/gates/G1-implementation-foundation.md`.
+- DR-0117: completed; Vercel deployment verified at `https://digi-realms-web-2j65.vercel.app/`, including SPA deep links and the staging diagnostic route.
+- DR-0118: completed; module published non-destructively to Maincloud database `digital-realms-staging-talorvi` and verified through schema inspection, reducer call, and SQL.
+- DR-0119: completed locally and remotely; the Vercel client connected through generated bindings, subscribed to `module_info`, called the reducer, and observed the update.
+- DR-0120: completed; formal G1 status is `PASSED` as recorded in `docs/gates/G1-implementation-foundation.md`.
+- Step 1 is closed. Further gameplay work requires a successor roadmap beginning with the first vertical slice.

@@ -1,8 +1,8 @@
 # G1 — Implementation Foundation Gate
 
-STATUS: BLOCKED
+STATUS: PASSED
 
-IMPLEMENTATION STATUS: READY FOR CLOUD VERIFICATION
+IMPLEMENTATION STATUS: COMPLETE
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0101 through DR-0120
@@ -10,12 +10,12 @@ IMPLEMENTATION STATUS: READY FOR CLOUD VERIFICATION
 
 ## Decision
 
-The local and CI-testable implementation foundation is complete. The formal G1 gate remains blocked only because the roadmap requires successful deployment to two external targets:
+The implementation foundation and both required external deployment checks are complete.
 
-1. a linked Vercel Preview project;
-2. an authenticated SpaceTimeDB staging database.
-
-Neither external deployment was performed during this implementation session. No production or shared-cloud resource was created or modified without explicit target approval and credentials.
+1. The Vue application is deployed on Vercel and its SPA deep links are reachable.
+2. The SpaceTimeDB module is published to the approved Maincloud staging database.
+3. A remote browser connected through the generated bindings, subscribed to `module_info`, called `development_ping`, and observed the resulting update.
+4. A direct Maincloud SQL query confirmed the module version, schema version, incremented ping count, and browser-generated request ID.
 
 ## Completed implementation
 
@@ -73,28 +73,38 @@ Neither external deployment was performed during this implementation session. No
 - GitHub Actions workflow covers formatting, lint, types, architecture, content, bindings, unit tests, builds, local database smoke tests, Vercel static preview, cross-stack browser smoke, and regular E2E;
 - runbooks exist for development, environments, bindings, Playwright WSL, CI, Vercel, staging, and cross-stack testing.
 
-## External blockers
+## External verification
 
-### Vercel Preview
+### Vercel staging deployment
 
-The repository contains a validated `vercel.json`, a production-mode build, SPA rewrites, a static-preview smoke test, and a fail-fast deployment wrapper.
+Verified target:
 
-G1 still requires:
+- URL: `https://digi-realms-web-2j65.vercel.app/`;
+- source branch: `main`;
+- verified application commit: `07c32b9`;
+- configured application environment: `staging`.
 
-- linking the repository to the intended Vercel project;
-- configuring Preview environment variables;
-- running an authenticated Preview deployment;
-- verifying all nested routes on the returned Preview URL.
+Verification evidence:
+
+- `GET /habitat` returned HTTP 200 and the Vite application shell;
+- `GET /journal` returned HTTP 200 and the Vite application shell;
+- `GET /__diagnostics/spacetime` returned HTTP 200 and the Vite application shell;
+- remote Playwright reached diagnostic state `ready`;
+- the diagnostic view reported module `digital-realms-game` and schema version `1`;
+- the browser successfully called `development_ping` and observed the updated subscription row.
 
 ### SpaceTimeDB staging
 
-The repository contains `spacetime.staging.json`, an authenticated fail-fast publish script, non-destructive update policy, schema inspection, binding drift check, reducer smoke, and SQL confirmation.
+Verified target:
 
-G1 still requires:
+- server: `maincloud` (`https://maincloud.spacetimedb.com`);
+- database: `digital-realms-staging-talorvi`;
+- database identity: `c20075f64d80ad58369374392332c0dc3b96872b389deee365ef4873927f8132`;
+- module: `digital-realms-game`;
+- module version: `0.1.0-foundation`;
+- schema version: `1`.
 
-- confirmation of the intended shared staging server and database ownership;
-- an authenticated publish to that target;
-- successful staging schema, ping, and SQL verification against the shared service.
+The authenticated staging publish completed with `--delete-data=never`. After the remote browser smoke test, Maincloud SQL returned `ping_count = 3` and `last_ping_request_id = web-diagnostic-c4965190-1b7c-4d00-8ad1-90de3014c726`.
 
 ## Commands already passing locally
 
@@ -107,16 +117,24 @@ corepack pnpm smoke:web:spacetime
 corepack pnpm test:e2e
 ```
 
-## Commands required to unblock G1
-
-After the external projects and credentials are explicitly available:
+## Remote verification commands
 
 ```bash
-corepack pnpm deploy:web:preview
 corepack pnpm deploy:db:staging
+
+PLAYWRIGHT_BASE_URL=https://digi-realms-web-2j65.vercel.app \
+  corepack pnpm exec playwright test \
+  --config=playwright.cross-stack.config.ts \
+  apps/web/e2e-cross-stack/spacetime-diagnostic.spec.ts
+
+~/.local/bin/spacetime sql --no-config --server maincloud \
+  digital-realms-staging-talorvi \
+  "SELECT module_name, module_version, schema_version, ping_count, last_ping_request_id FROM module_info"
 ```
 
-Record the resulting Preview URL, staging server/database, deployment identifiers, and smoke-test evidence in this document. Change `STATUS` to `PASSED` only after both remote checks succeed.
+## Gate result
+
+All twelve G1 acceptance checks are complete. Step 1 is closed and the project may proceed to the first gameplay vertical slice.
 
 ## Deferred gameplay
 

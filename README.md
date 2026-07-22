@@ -78,7 +78,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Content validator and requirement-set contract established
 - [x] G0 foundation-readiness gate passed
 - [x] G1 local implementation foundation ready
-- [ ] G1 external Vercel Preview and SpaceTimeDB staging verified
+- [x] G1 external Vercel and SpaceTimeDB staging verified
+- [x] G1 implementation-foundation gate passed
 - [x] Workspace scaffolded
 - [x] SpaceTimeDB module initialized
 - [x] Web application initialized

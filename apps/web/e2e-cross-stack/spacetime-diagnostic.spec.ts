@@ -10,11 +10,12 @@ test('connects through generated bindings and observes an explicit reducer call'
   await expect(page.getByTestId('schema-version')).toHaveText('1');
 
   const count = page.getByTestId('ping-count');
-  await expect(count).toHaveText('0');
+  const initialCount = Number.parseInt((await count.textContent()) ?? '', 10);
+  expect(Number.isNaN(initialCount)).toBe(false);
 
   await page.getByRole('button', { name: 'Send diagnostic ping' }).click();
 
-  await expect(count).toHaveText('1', { timeout: 10_000 });
+  await expect(count).toHaveText(String(initialCount + 1), { timeout: 10_000 });
   await expect(page.getByTestId('last-ping-request-id')).toContainText('web-diagnostic-');
   await expect(page.getByRole('button', { name: 'Send diagnostic ping' })).toBeEnabled();
 });
