@@ -1,0 +1,22 @@
+# Copy this file beside every reviewed asset and replace placeholder values.
+assetId: asset.example
+creatureStableKey: species.example
+lineKey: line.pulseglass
+purpose: concept
+viewOrState: three-quarter
+revision: 1
+status: draft
+provenance: generated
+creator: null
+createdAt: null
+sourceRevision: null
+usageRights: review-required
+intendedScreens: []
+resolution: null
+spoilerVisibility: internal
+file: null
+derivedFrom: []
+approval:
+  approvedBy: null
+  approvedAt: null
+notes: []

@@ -1,0 +1,147 @@
+export const evolutionStages = [
+  'Egg',
+  'Fresh',
+  'In-Training',
+  'Rookie',
+  'Champion',
+  'Ultimate',
+  'Mega',
+] as const;
+
+export type EvolutionStage = (typeof evolutionStages)[number];
+export type ContentStatus = 'concept' | 'review' | 'approved' | 'production' | 'released';
+export type LaunchAvailability = 'available' | 'hidden' | 'future';
+export type RouteAvailability = 'launch' | 'hidden' | 'future';
+export type RouteMethod =
+  | 'standard'
+  | 'care'
+  | 'personality'
+  | 'combat'
+  | 'environment'
+  | 'recovery'
+  | 'fusion'
+  | 'mode'
+  | 'lateral'
+  | 'awakening'
+  | 'corruption';
+
+export interface EvolutionNode {
+  readonly key: string;
+  readonly displayName: string;
+  readonly stage: EvolutionStage;
+  readonly alignment: string | null;
+  readonly primaryRole: string | null;
+  readonly secondaryRoles: readonly string[];
+  readonly document: string;
+  readonly assetDirectory: string;
+  readonly launchAvailability: LaunchAvailability;
+}
+
+export interface EvolutionRoute {
+  readonly key: string;
+  readonly from: string;
+  readonly to: string;
+  readonly method: RouteMethod;
+  readonly availability: RouteAvailability;
+  readonly hintSummary: string;
+  readonly requirementSetKey: string | null;
+  readonly inherits: readonly string[];
+}
+
+export interface EvolutionLineManifest {
+  readonly schemaVersion: string;
+  readonly lineKey: string;
+  readonly displayName: string;
+  readonly status: ContentStatus;
+  readonly starterLine: boolean;
+  readonly contentRelease: string | null;
+  readonly summary: string;
+  readonly primaryConcept: string;
+  readonly secondaryConcept: string;
+  readonly recurringMotifs: readonly string[];
+  readonly stages: readonly EvolutionStage[];
+  readonly nodes: readonly EvolutionNode[];
+  readonly routes: readonly EvolutionRoute[];
+}
+
+export type ConditionOperator =
+  | 'eq'
+  | 'neq'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'in'
+  | 'not_in'
+  | 'between'
+  | 'exists'
+  | 'not_exists';
+
+export type ConditionPrimitive = string | number | boolean | null;
+export type ConditionValue = ConditionPrimitive | readonly Exclude<ConditionPrimitive, null>[];
+
+export interface EvolutionCondition {
+  readonly metric: string;
+  readonly operator: ConditionOperator;
+  readonly value?: ConditionValue;
+  readonly secondValue?: ConditionValue;
+}
+
+export interface HardGate {
+  readonly id: string;
+  readonly condition: EvolutionCondition;
+  readonly failureCode: string;
+  readonly evidenceKey: string;
+  readonly publicCategory: string | null;
+}
+
+export interface WeightedSignal {
+  readonly id: string;
+  readonly condition: EvolutionCondition;
+  readonly weight: number;
+  readonly cap: number | null;
+  readonly group: string | null;
+  readonly evidenceKey: string;
+}
+
+export interface EvolutionTieBreak {
+  readonly strategy: 'highest_score' | 'route_priority' | 'stable_key';
+  readonly priority: number;
+  readonly fallbackRouteKey: string | null;
+}
+
+export interface EvolutionPublicHints {
+  readonly recognized: string;
+  readonly observed: string;
+  readonly researched: string;
+  readonly mastered: string;
+}
+
+export interface EvolutionEvidenceDescriptor {
+  readonly key: string;
+  readonly metric: string;
+  readonly visibility: 'hidden' | 'category' | 'approximate' | 'exact';
+  readonly aggregation:
+    'latest' | 'count' | 'sum' | 'average' | 'minimum' | 'maximum' | 'band' | 'boolean';
+  readonly labelKey: string | null;
+}
+
+export interface EvolutionRequirementSet {
+  readonly schemaVersion: string;
+  readonly requirementSetKey: string;
+  readonly rulesetVersion: string;
+  readonly routeKey: string;
+  readonly evaluationVisibility: 'server_private';
+  readonly hardGates: readonly HardGate[];
+  readonly weightedSignals: readonly WeightedSignal[];
+  readonly tieBreak: EvolutionTieBreak;
+  readonly publicHints: EvolutionPublicHints;
+  readonly evidence: readonly EvolutionEvidenceDescriptor[];
+}
+
+export interface ContentReleaseMetadata {
+  readonly version: string;
+  readonly activatedAt: string | null;
+  readonly lineKeys: readonly string[];
+  readonly rulesetVersions: readonly string[];
+}

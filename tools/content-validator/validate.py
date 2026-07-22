@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""Validate Digital Realms evolution-line content without modifying project files."""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+try:
+    import yaml
+except ImportError as exc:  # pragma: no cover - environment guard
+    raise SystemExit("PyYAML is required for frontmatter validation: python3 -m pip install pyyaml") from exc
+
+STAGES = ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+CORE_SECTIONS = ["## Digipedia summary", "## Evolution", "## Production notes"]
+FULL_SECTIONS = [
+    "## Digipedia summary",
+    "## Concept and purpose",
+    "## Visual design",
+    "## Personality and bond",
+    "## Care profile",
+    "## Habitat behaviour",
+    "## Combat identity",
+    "## World and ecology",
+    "## Evolution",
+    "## Collection journal",
+    "## Production notes",
+    "## Originality review",
+]
+FIRST_SESSION_KEYS = {
+    "egg.pulseglass.first_signal",
+    "species.blinkseed",
+    "species.pollen",
+    "species.cinderlyn",
+    "species.mirebit",
+}
+
+
+@dataclass
+class ValidationReport:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    def error(self, message: str) -> None:
+        self.errors.append(message)
+
+    def warning(self, message: str) -> None:
+        self.warnings.append(message)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def load_json(path: Path, report: ValidationReport) -> Any | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        report.error(f"{path}: file does not exist")
+    except json.JSONDecodeError as exc:
+        report.error(f"{path}:{exc.lineno}:{exc.colno}: invalid JSON: {exc.msg}")
+    return None
+
+
+def resolve_ref(root_schema: dict[str, Any], ref: str) -> dict[str, Any]:
+    if not ref.startswith("#/"):
+        raise ValueError(f"unsupported external schema reference {ref!r}")
+    value: Any = root_schema
+    for part in ref[2:].split("/"):
+        value = value[part.replace("~1", "/").replace("~0", "~")]
+    if not isinstance(value, dict):
+        raise ValueError(f"schema reference {ref!r} does not resolve to an object")
+    return value
+
+
+def type_matches(value: Any, expected: str) -> bool:
+    return {
+        "null": value is None,
+        "object": isinstance(value, dict),
+        "array": isinstance(value, list),
+        "string": isinstance(value, str),
+        "boolean": isinstance(value, bool),
+        "integer": isinstance(value, int) and not isinstance(value, bool),
+        "number": isinstance(value, (int, float)) and not isinstance(value, bool),
+    }.get(expected, False)
+
+
+def validate_schema_value(
+    value: Any,
+    schema: dict[str, Any],
+    root_schema: dict[str, Any],
+    location: str,
+    errors: list[str],
+) -> None:
+    if "$ref" in schema:
+        try:
+            schema = resolve_ref(root_schema, schema["$ref"])
+        except (KeyError, ValueError) as exc:
+            errors.append(f"{location}: {exc}")
+            return
+
+    if "oneOf" in schema:
+        matches = 0
+        for option in schema["oneOf"]:
+            local: list[str] = []
+            validate_schema_value(value, option, root_schema, location, local)
+            if not local:
+                matches += 1
+        if matches != 1:
+            errors.append(f"{location}: must match exactly one schema option, matched {matches}")
+            return
+
+    if "anyOf" in schema:
+        for option in schema["anyOf"]:
+            local: list[str] = []
+            validate_schema_value(value, option, root_schema, location, local)
+            if not local:
+                break
+        else:
+            errors.append(f"{location}: does not match any schema option")
+            return
+
+    if "const" in schema and value != schema["const"]:
+        errors.append(f"{location}: expected constant {schema['const']!r}, got {value!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        errors.append(f"{location}: {value!r} is not one of {schema['enum']!r}")
+
+    expected_type = schema.get("type")
+    if expected_type is not None:
+        expected_types = [expected_type] if isinstance(expected_type, str) else expected_type
+        if not any(type_matches(value, item) for item in expected_types):
+            errors.append(f"{location}: expected type {expected_types!r}, got {type(value).__name__}")
+            return
+
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0):
+            errors.append(f"{location}: string is shorter than minLength")
+        pattern = schema.get("pattern")
+        if pattern and re.search(pattern, value) is None:
+            errors.append(f"{location}: {value!r} does not match pattern {pattern!r}")
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in schema and value < schema["minimum"]:
+            errors.append(f"{location}: {value} is lower than minimum {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            errors.append(f"{location}: {value} is greater than maximum {schema['maximum']}")
+
+    if isinstance(value, list):
+        if len(value) < schema.get("minItems", 0):
+            errors.append(f"{location}: array has fewer items than minItems")
+        if schema.get("uniqueItems"):
+            normalized = [json.dumps(item, sort_keys=True) for item in value]
+            if len(normalized) != len(set(normalized)):
+                errors.append(f"{location}: array items must be unique")
+        prefix = schema.get("prefixItems", [])
+        for index, item_schema in enumerate(prefix):
+            if index < len(value):
+                validate_schema_value(value[index], item_schema, root_schema, f"{location}[{index}]", errors)
+        items = schema.get("items")
+        if items is False and len(value) > len(prefix):
+            errors.append(f"{location}: additional array items are not allowed")
+        elif isinstance(items, dict):
+            start = len(prefix) if prefix else 0
+            for index, item in enumerate(value[start:], start=start):
+                validate_schema_value(item, items, root_schema, f"{location}[{index}]", errors)
+
+    if isinstance(value, dict):
+        properties = schema.get("properties", {})
+        for required in schema.get("required", []):
+            if required not in value:
+                errors.append(f"{location}: missing required property {required!r}")
+        if schema.get("additionalProperties") is False:
+            extras = sorted(set(value) - set(properties))
+            for extra in extras:
+                errors.append(f"{location}: unknown property {extra!r}")
+        for key, child in value.items():
+            child_schema = properties.get(key)
+            if isinstance(child_schema, dict):
+                validate_schema_value(child, child_schema, root_schema, f"{location}.{key}", errors)
+
+
+def validate_against_schema(instance: Any, schema: dict[str, Any], label: str, report: ValidationReport) -> None:
+    errors: list[str] = []
+    validate_schema_value(instance, schema, schema, label, errors)
+    for error in errors:
+        report.error(error)
+
+
+def parse_frontmatter(path: Path, report: ValidationReport) -> tuple[dict[str, Any], str] | None:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        report.error(f"{path}: creature document is missing")
+        return None
+    if not text.startswith("---\n"):
+        report.error(f"{path}: missing YAML frontmatter")
+        return None
+    parts = text.split("---", 2)
+    if len(parts) != 3:
+        report.error(f"{path}: unterminated YAML frontmatter")
+        return None
+    try:
+        frontmatter = yaml.safe_load(parts[1]) or {}
+    except yaml.YAMLError as exc:
+        report.error(f"{path}: invalid YAML frontmatter: {exc}")
+        return None
+    if not isinstance(frontmatter, dict):
+        report.error(f"{path}: frontmatter must be an object")
+        return None
+    return frontmatter, parts[2]
+
+
+def find_duplicate(values: Iterable[str]) -> set[str]:
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for value in values:
+        if value in seen:
+            duplicates.add(value)
+        seen.add(value)
+    return duplicates
+
+
+def validate_markdown_links(project_root: Path, report: ValidationReport) -> None:
+    pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    for path in project_root.rglob("*.md"):
+        if any(part in {".git", "node_modules"} for part in path.parts):
+            continue
+        text = path.read_text(encoding="utf-8")
+        for target in pattern.findall(text):
+            clean = target.split("#", 1)[0].strip()
+            if not clean or clean.startswith(("http://", "https://", "mailto:", "sandbox:")):
+                continue
+            candidate = (path.parent / clean).resolve()
+            if not candidate.exists():
+                report.error(f"{path}: broken local Markdown link {target!r}")
+
+
+def validate_requirements(project_root: Path, line_root: Path, route_keys: set[str], report: ValidationReport) -> None:
+    requirements_dir = line_root / "requirements"
+    schema_path = project_root / "content/evolution-lines/_schema/evolution-requirements.schema.json"
+    if not requirements_dir.exists():
+        report.warning(f"{requirements_dir}: no machine-readable requirement definitions yet")
+        return
+    if not schema_path.exists():
+        report.error(f"{schema_path}: requirements directory exists but schema is missing")
+        return
+    schema = load_json(schema_path, report)
+    if schema is None:
+        return
+    keys: list[str] = []
+    for path in sorted(requirements_dir.glob("*.json")):
+        data = load_json(path, report)
+        if data is None:
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("requirementSetKey")
+        if isinstance(key, str):
+            keys.append(key)
+        route_key = data.get("routeKey")
+        if route_key not in route_keys:
+            report.error(f"{path}: unknown routeKey {route_key!r}")
+    for duplicate in sorted(find_duplicate(keys)):
+        report.error(f"duplicate requirementSetKey {duplicate!r}")
+
+
+def validate_project(project_root: Path) -> ValidationReport:
+    project_root = project_root.resolve()
+    report = ValidationReport()
+    line_root = project_root / "content/evolution-lines/pulseglass"
+    manifest_path = line_root / "manifest.json"
+    schema_path = project_root / "content/evolution-lines/_schema/evolution-line.schema.json"
+
+    manifest = load_json(manifest_path, report)
+    schema = load_json(schema_path, report)
+    if manifest is None or schema is None:
+        return report
+    validate_against_schema(manifest, schema, str(manifest_path), report)
+
+    nodes = manifest.get("nodes", [])
+    routes = manifest.get("routes", [])
+    node_keys = [node.get("key") for node in nodes if isinstance(node.get("key"), str)]
+    route_keys = [route.get("key") for route in routes if isinstance(route.get("key"), str)]
+    for duplicate in sorted(find_duplicate(node_keys)):
+        report.error(f"duplicate node key {duplicate!r}")
+    for duplicate in sorted(find_duplicate(route_keys)):
+        report.error(f"duplicate route key {duplicate!r}")
+
+    node_map = {node.get("key"): node for node in nodes if isinstance(node.get("key"), str)}
+    incoming: dict[str, list[str]] = {key: [] for key in node_map}
+    outgoing: dict[str, list[str]] = {key: [] for key in node_map}
+    for route in routes:
+        source, target = route.get("from"), route.get("to")
+        if source not in node_map:
+            report.error(f"{manifest_path}: route {route.get('key')!r} has missing source {source!r}")
+        if target not in node_map:
+            report.error(f"{manifest_path}: route {route.get('key')!r} has missing target {target!r}")
+        if source in node_map and target in node_map:
+            outgoing[source].append(target)
+            incoming[target].append(source)
+            source_stage = node_map[source].get("stage")
+            target_stage = node_map[target].get("stage")
+            if source_stage in STAGES and target_stage in STAGES and STAGES.index(target_stage) <= STAGES.index(source_stage):
+                report.error(f"{manifest_path}: route {route.get('key')!r} does not move to a later stage")
+
+    for node in nodes:
+        key = node.get("key")
+        document = node.get("document")
+        if not isinstance(document, str):
+            continue
+        document_path = line_root / document
+        parsed = parse_frontmatter(document_path, report)
+        if parsed is None:
+            continue
+        frontmatter, body = parsed
+        comparisons = {
+            "stableKey": key,
+            "lineKey": manifest.get("lineKey"),
+            "stage": node.get("stage"),
+            "alignment": node.get("alignment"),
+            "primaryRole": node.get("primaryRole"),
+            "secondaryRoles": node.get("secondaryRoles", []),
+            "previousForms": incoming.get(key, []),
+            "nextForms": outgoing.get(key, []),
+            "assetDirectory": node.get("assetDirectory"),
+        }
+        for field_name, expected in comparisons.items():
+            if frontmatter.get(field_name) != expected:
+                report.error(
+                    f"{document_path}: frontmatter {field_name}={frontmatter.get(field_name)!r}; expected {expected!r}"
+                )
+        for section in CORE_SECTIONS:
+            if section not in body:
+                report.error(f"{document_path}: missing required section {section!r}")
+        missing_full = [section for section in FULL_SECTIONS if section not in body]
+        if key in FIRST_SESSION_KEYS:
+            for section in missing_full:
+                report.error(f"{document_path}: frozen first-session brief is missing {section!r}")
+        else:
+            for section in missing_full:
+                report.warning(f"{document_path}: concept record is missing template section {section!r}")
+
+        asset_directory = node.get("assetDirectory")
+        if isinstance(asset_directory, str):
+            asset_path = line_root / asset_directory
+            if not asset_path.is_dir():
+                report.error(f"{asset_path}: asset directory declared by {key!r} is missing")
+            elif not (asset_path / "README.md").is_file():
+                report.error(f"{asset_path}: asset workspace README.md is missing")
+
+    validate_requirements(project_root, line_root, set(route_keys), report)
+    validate_markdown_links(project_root, report)
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project_root", nargs="?", default=".", type=Path)
+    parser.add_argument("--warnings-as-errors", action="store_true")
+    args = parser.parse_args(argv)
+    report = validate_project(args.project_root)
+    for warning in report.warnings:
+        print(f"WARNING: {warning}")
+    for error in report.errors:
+        print(f"ERROR: {error}")
+    print(f"Validation complete: {len(report.errors)} error(s), {len(report.warnings)} warning(s)")
+    if report.errors or (args.warnings_as_errors and report.warnings):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

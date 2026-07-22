@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/evolution-line.schema.json",
+  "title": "Digital Realms Evolution Line",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "lineKey",
+    "displayName",
+    "status",
+    "stages",
+    "nodes",
+    "routes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "type": "string"
+    },
+    "lineKey": {
+      "type": "string",
+      "pattern": "^line\\.[a-z0-9_]+$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "concept",
+        "review",
+        "approved",
+        "production",
+        "released"
+      ]
+    },
+    "starterLine": {
+      "type": "boolean"
+    },
+    "contentRelease": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    },
+    "primaryConcept": {
+      "type": "string"
+    },
+    "secondaryConcept": {
+      "type": "string"
+    },
+    "recurringMotifs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "stages": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "Egg"
+        },
+        {
+          "const": "Fresh"
+        },
+        {
+          "const": "In-Training"
+        },
+        {
+          "const": "Rookie"
+        },
+        {
+          "const": "Champion"
+        },
+        {
+          "const": "Ultimate"
+        },
+        {
+          "const": "Mega"
+        }
+      ],
+      "items": false
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "displayName",
+          "stage",
+          "document"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "Egg",
+              "Fresh",
+              "In-Training",
+              "Rookie",
+              "Champion",
+              "Ultimate",
+              "Mega"
+            ]
+          },
+          "alignment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "primaryRole": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "secondaryRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "document": {
+            "type": "string"
+          },
+          "assetDirectory": {
+            "type": "string"
+          },
+          "launchAvailability": {
+            "enum": [
+              "available",
+              "hidden",
+              "future"
+            ]
+          }
+        }
+      }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "from",
+          "to",
+          "method",
+          "availability",
+          "hintSummary"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^route\\.[a-z0-9_]+\\.[a-z0-9_]+$"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "standard",
+              "care",
+              "personality",
+              "combat",
+              "environment",
+              "recovery",
+              "fusion",
+              "mode",
+              "lateral",
+              "awakening",
+              "corruption"
+            ]
+          },
+          "availability": {
+            "enum": [
+              "launch",
+              "hidden",
+              "future"
+            ]
+          },
+          "hintSummary": {
+            "type": "string"
+          },
+          "requirementSetKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inherits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  }
+}

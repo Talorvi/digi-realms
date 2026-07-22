@@ -1,0 +1,67 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+
+export const primaryRoutes = [
+  { path: '/habitat', name: 'habitat', label: 'Habitat' },
+  { path: '/partners', name: 'partners', label: 'Partners' },
+  { path: '/expeditions', name: 'expeditions', label: 'Expeditions' },
+  { path: '/battle', name: 'battle', label: 'Battle' },
+  { path: '/journal', name: 'journal', label: 'Journal' },
+] as const;
+
+const routes: RouteRecordRaw[] = [
+  { path: '/', redirect: '/habitat' },
+  {
+    path: '/habitat',
+    name: 'habitat',
+    component: () => import('../views/HabitatView.vue'),
+    meta: { title: 'Habitat' },
+  },
+  {
+    path: '/partners',
+    name: 'partners',
+    component: () => import('../views/PartnersView.vue'),
+    meta: { title: 'Partners' },
+  },
+  {
+    path: '/expeditions',
+    name: 'expeditions',
+    component: () => import('../views/ExpeditionsView.vue'),
+    meta: { title: 'Expeditions' },
+  },
+  {
+    path: '/battle',
+    name: 'battle',
+    component: () => import('../views/BattleView.vue'),
+    meta: { title: 'Battle' },
+  },
+  {
+    path: '/journal',
+    name: 'journal',
+    component: () => import('../views/JournalView.vue'),
+    meta: { title: 'Journal' },
+  },
+  {
+    path: '/__diagnostics/spacetime',
+    name: 'spacetime-diagnostic',
+    component: () => import('../views/diagnostics/SpacetimeDiagnosticView.vue'),
+    beforeEnter: () => (import.meta.env.DEV ? true : '/habitat'),
+    meta: { title: 'SpaceTimeDB diagnostic' },
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('../views/NotFoundView.vue'),
+    meta: { title: 'Not found' },
+  },
+];
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 }),
+});
+
+router.afterEach((to) => {
+  const title = typeof to.meta.title === 'string' ? to.meta.title : 'Digital Realms';
+  document.title = title === 'Digital Realms' ? title : `${title} · Digital Realms`;
+});

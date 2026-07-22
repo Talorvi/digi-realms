@@ -1,0 +1,19 @@
+{
+  "name": "@digital-realms/test-support",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@digital-realms/domain": "workspace:*"
+  },
+  "description": "Deterministic Digital Realms test helpers",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "types": "./src/index.ts",
+  "sideEffects": false
+}

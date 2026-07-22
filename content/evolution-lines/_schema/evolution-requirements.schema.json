@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/evolution-requirements.schema.json",
+  "title": "Digital Realms Evolution Requirement Set",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "requirementSetKey",
+    "rulesetVersion",
+    "routeKey",
+    "evaluationVisibility",
+    "hardGates",
+    "weightedSignals",
+    "tieBreak",
+    "publicHints",
+    "evidence"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "requirementSetKey": { "type": "string", "pattern": "^requirements\\.[a-z0-9_.]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "routeKey": { "type": "string", "pattern": "^route\\.[a-z0-9_]+\\.[a-z0-9_]+$" },
+    "evaluationVisibility": { "const": "server_private" },
+    "hardGates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/hardGate" }
+    },
+    "weightedSignals": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/weightedSignal" }
+    },
+    "tieBreak": { "$ref": "#/$defs/tieBreak" },
+    "publicHints": { "$ref": "#/$defs/publicHints" },
+    "evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidenceDescriptor" }
+    }
+  },
+  "$defs": {
+    "conditionValue": {
+      "anyOf": [
+        { "type": "string" },
+        { "type": "number" },
+        { "type": "boolean" },
+        { "type": "null" },
+        {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              { "type": "string" },
+              { "type": "number" },
+              { "type": "boolean" }
+            ]
+          }
+        }
+      ]
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "operator"],
+      "properties": {
+        "metric": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+        "operator": {
+          "enum": [
+            "eq",
+            "neq",
+            "gt",
+            "gte",
+            "lt",
+            "lte",
+            "in",
+            "not_in",
+            "between",
+            "exists",
+            "not_exists"
+          ]
+        },
+        "value": { "$ref": "#/$defs/conditionValue" },
+        "secondValue": { "$ref": "#/$defs/conditionValue" }
+      }
+    },
+    "hardGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "condition", "failureCode", "evidenceKey"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "condition": { "$ref": "#/$defs/condition" },
+        "failureCode": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+        "evidenceKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+        "publicCategory": { "type": ["string", "null"] }
+      }
+    },
+    "weightedSignal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "condition", "weight", "evidenceKey"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "condition": { "$ref": "#/$defs/condition" },
+        "weight": { "type": "number", "minimum": -100, "maximum": 100 },
+        "cap": { "type": ["number", "null"] },
+        "group": { "type": ["string", "null"] },
+        "evidenceKey": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" }
+      }
+    },
+    "tieBreak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "priority"],
+      "properties": {
+        "strategy": { "enum": ["highest_score", "route_priority", "stable_key"] },
+        "priority": { "type": "integer", "minimum": 0 },
+        "fallbackRouteKey": {
+          "type": ["string", "null"],
+          "pattern": "^route\\.[a-z0-9_]+\\.[a-z0-9_]+$"
+        }
+      }
+    },
+    "publicHints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recognized", "observed", "researched", "mastered"],
+      "properties": {
+        "recognized": { "type": "string", "minLength": 1 },
+        "observed": { "type": "string", "minLength": 1 },
+        "researched": { "type": "string", "minLength": 1 },
+        "mastered": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidenceDescriptor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "metric", "visibility", "aggregation"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+        "metric": { "type": "string", "pattern": "^[a-z][a-z0-9_.]*$" },
+        "visibility": { "enum": ["hidden", "category", "approximate", "exact"] },
+        "aggregation": { "enum": ["latest", "count", "sum", "average", "minimum", "maximum", "band", "boolean"] },
+        "labelKey": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

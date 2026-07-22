@@ -1,0 +1,60 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.pulseglass.hatch",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.pulseglass_first_signal.blinkseed",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "minimum_elapsed_time",
+      "condition": {
+        "metric": "incubation.elapsed_seconds",
+        "operator": "gte",
+        "value": 600
+      },
+      "failureCode": "evolution.hatch.not_mature",
+      "evidenceKey": "hatch.elapsed_time",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "acknowledgement_complete",
+      "condition": {
+        "metric": "onboarding.acknowledgement_completed",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.hatch.acknowledgement_missing",
+      "evidenceKey": "hatch.acknowledgement",
+      "publicCategory": "interaction"
+    }
+  ],
+  "weightedSignals": [],
+  "tieBreak": {
+    "strategy": "stable_key",
+    "priority": 0,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "A dormant signal is forming inside.",
+    "observed": "Its rhythm becomes clearer when acknowledged.",
+    "researched": "Readiness depends on elapsed time and completing the first acknowledgement loop.",
+    "mastered": "The Egg becomes ready after the configured maturity window and a completed acknowledgement interaction."
+  },
+  "evidence": [
+    {
+      "key": "hatch.elapsed_time",
+      "metric": "incubation.elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.hatch_elapsed"
+    },
+    {
+      "key": "hatch.acknowledgement",
+      "metric": "onboarding.acknowledgement_completed",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.acknowledgement"
+    }
+  ]
+}

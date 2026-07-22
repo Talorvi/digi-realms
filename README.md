@@ -1,0 +1,85 @@
+# Digital Realms
+
+Digital Realms is a browser-first virtual-pet and creature-battling game inspired by classic handheld digital-pet devices.
+
+This repository is the planned replacement for the legacy Laravel project in:
+
+```text
+~/private/devspace/legacy/digital-realms
+```
+
+## Target architecture
+
+- **Frontend:** Vue 3, Vite, TypeScript, Vue Router, Pinia, Tailwind CSS
+- **Frontend hosting:** Vercel
+- **Backend and database:** SpaceTimeDB TypeScript module
+- **Realtime transport:** SpaceTimeDB subscriptions and generated client bindings
+- **Authentication:** OIDC identity connected to a SpaceTimeDB player account
+- **Testing:** Vitest, Playwright, domain-level scenario tests
+- **Repository:** pnpm workspace monorepo
+
+## Architectural direction
+
+The application is a **modular monolith**, not a collection of microservices. Game state and authoritative rules live in one SpaceTimeDB module, but the source code is divided into explicit domains with strict dependency rules.
+
+Core principles:
+
+1. The server is authoritative.
+2. Game rules are deterministic and independently testable.
+3. Species, items, techniques, and evolution paths are data-driven.
+4. Time-based pet state is calculated from elapsed time, not updated every minute.
+5. Reducers are thin application commands, not containers for game rules.
+6. Public subscriptions expose purpose-built projections, not internal tables.
+7. Balance rules and content releases are versioned.
+8. New gameplay systems should be added as modules without modifying unrelated domains.
+
+## Product scope
+
+The first production milestone recreates and improves the proven legacy loop:
+
+- account creation and login;
+- starter egg selection and hatching;
+- feeding, training, cleaning, sleeping, sickness, injury, and death;
+- branching evolution from Baby through Mega;
+- experience and levels;
+- species and technique collection;
+- server-authoritative asynchronous battles;
+- evolution tree and encyclopedia;
+- player statistics and achievements;
+- installable responsive PWA.
+
+Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, and Jogress are planned as later modules.
+
+## Documentation
+
+- [Game systems plan](docs/game-plan.md)
+- [Detailed core gameplay systems](docs/core-gameplay-systems.md)
+- [Creature design principles](docs/creature-design-principles.md)
+- [First Egg creature roster](docs/first-egg-creature-roster.md)
+- [Evolution lines content library](content/evolution-lines/README.md)
+- [Pulseglass evolution line](content/evolution-lines/pulseglass/README.md)
+- [UI, UX and navigation plan](docs/ui-ux-navigation-plan.md)
+- [Architecture and implementation plan](docs/architecture-plan.md)
+- [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
+- [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
+- [Canonical content policy](docs/content-source-of-truth.md)
+- [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
+- [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
+- [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
+
+## Status
+
+- [x] Legacy README and code structure reviewed
+- [x] Target platform selected
+- [x] Expandable domain architecture planned
+- [x] Evolution-line content library established
+- [x] Git repository and agent governance established
+- [x] First-session Pulseglass art direction frozen
+- [x] Content validator and requirement-set contract established
+- [x] G0 foundation-readiness gate passed
+- [x] G1 local implementation foundation ready
+- [ ] G1 external Vercel Preview and SpaceTimeDB staging verified
+- [x] Workspace scaffolded
+- [x] SpaceTimeDB module initialized
+- [x] Web application initialized
+- [ ] First vertical slice implemented

@@ -1,0 +1,10 @@
+{
+  "database": "digital-realms",
+  "module-path": "./modules/game",
+  "generate": [
+    {
+      "language": "typescript",
+      "out-dir": "./apps/web/src/generated"
+    }
+  ]
+}

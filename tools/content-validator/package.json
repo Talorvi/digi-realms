@@ -1,0 +1,11 @@
+{
+  "name": "@digital-realms/content-validator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "python3 validate.py ../..",
+    "validate:pulseglass": "python3 validate.py ../..",
+    "test": "python3 tests/test_validator.py"
+  }
+}

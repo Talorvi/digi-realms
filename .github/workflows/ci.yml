@@ -1,0 +1,122 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Foundation quality gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    env:
+      CI: 'true'
+      VITE_DIGITAL_REALMS_ENV: production
+      VITE_LOG_LEVEL: info
+      VITE_SPACETIME_SERVER_URL: https://spacetime.example.invalid
+      VITE_SPACETIME_DATABASE: digital-realms-production-build
+      VITE_CONTENT_RELEASE: ci-validation
+      VITE_RULESET_VERSION: pulseglass-foundation-1
+      VITE_OIDC_ISSUER: ''
+      VITE_OIDC_CLIENT_ID: ''
+      PLAYWRIGHT_VITE_MODE: production
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Set up Python validator dependencies
+        run: python3 -m pip install --disable-pip-version-check --requirement requirements-dev.txt
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install SpaceTimeDB CLI
+        run: |
+          curl --silent --show-error --fail https://install.spacetimedb.com --output /tmp/install-spacetimedb.sh
+          sh /tmp/install-spacetimedb.sh --yes
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install Chromium and operating-system dependencies
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Lint source
+        run: pnpm lint
+
+      - name: Type-check workspace
+        run: pnpm typecheck
+
+      - name: Validate environment and Vercel contracts
+        run: |
+          pnpm env:check:example
+          pnpm vercel:check
+
+      - name: Check architecture boundaries
+        run: |
+          pnpm architecture:check
+          pnpm architecture:test
+
+      - name: Validate content
+        run: |
+          pnpm content:validate
+          pnpm content:test
+
+      - name: Check generated bindings
+        run: pnpm bindings:check
+
+      - name: Run unit and integration tests
+        run: pnpm test
+
+      - name: Build web application in production mode
+        run: pnpm --filter @digital-realms/web build:production
+
+      - name: Build SpaceTimeDB module
+        run: pnpm build:db
+
+      - name: Run local SpaceTimeDB smoke tests
+        run: |
+          pnpm smoke:db:local
+          pnpm staging:smoke
+
+      - name: Run Vercel-compatible static preview smoke test
+        run: pnpm vercel:smoke
+
+      - name: Run web-to-SpaceTimeDB cross-stack smoke test
+        run: pnpm smoke:web:spacetime
+
+      - name: Run browser E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14

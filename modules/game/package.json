@@ -1,0 +1,19 @@
+{
+  "name": "@digital-realms/game-module",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "PATH=\"$HOME/.local/bin:$PATH\" spacetime build --module-path .",
+    "publish:local": "PATH=\"$HOME/.local/bin:$PATH\" spacetime publish --module-path . --server local --yes digital-realms-development",
+    "call:ping": "PATH=\"$HOME/.local/bin:$PATH\" spacetime call --server local --yes digital-realms-development development_ping"
+  },
+  "dependencies": {
+    "spacetimedb": "2.6.1"
+  },
+  "description": "Authoritative Digital Realms SpaceTimeDB module",
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
