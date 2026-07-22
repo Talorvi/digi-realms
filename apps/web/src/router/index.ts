@@ -13,6 +13,12 @@ export const primaryRoutes = [
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/habitat' },
   {
+    path: '/onboarding',
+    name: 'onboarding',
+    component: () => import('../views/OnboardingView.vue'),
+    meta: { title: 'Create player profile' },
+  },
+  {
     path: '/habitat',
     name: 'habitat',
     component: () => import('../views/HabitatView.vue'),

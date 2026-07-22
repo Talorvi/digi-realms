@@ -1,9 +1,18 @@
+import type {
+  MyPlayerProfile,
+  PlayerId,
+  PlayerStatus,
+  RegisterPlayerInput,
+  UpdatePlayerProfileInput,
+} from '@digital-realms/contracts';
+
 import { DbConnection, type SubscriptionHandle } from './module-bindings';
 import {
   checkFoundationContract,
   type FoundationModuleInfo,
   reconnectDelayMilliseconds,
 } from './foundation-contract';
+import type { SpacetimeTokenStore } from './token-store';
 
 export type FoundationConnectionState =
   | 'idle'
@@ -18,6 +27,7 @@ export type FoundationConnectionState =
 export interface FoundationClientConfig {
   readonly uri: string;
   readonly database: string;
+  readonly tokenStore?: SpacetimeTokenStore;
 }
 
 export interface FoundationClientSnapshot {
@@ -25,6 +35,19 @@ export interface FoundationClientSnapshot {
   readonly message: string | null;
   readonly identity: string | null;
   readonly moduleInfo: FoundationModuleInfo | null;
+  readonly player: MyPlayerProfile | null;
+}
+
+interface MyPlayerRowLike {
+  readonly playerId: { toString(): string };
+  readonly username: string;
+  readonly displayName: string;
+  readonly timezone: string;
+  readonly locale: string;
+  readonly status: string;
+  readonly tutorialStep: number;
+  readonly createdAt: { toISOString(): string };
+  readonly updatedAt: { toISOString(): string };
 }
 
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
@@ -41,6 +64,7 @@ export class FoundationSpacetimeClient {
   #token: string | undefined;
   #identity: string | null = null;
   #moduleInfo: FoundationModuleInfo | null = null;
+  #player: MyPlayerProfile | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -52,6 +76,7 @@ export class FoundationSpacetimeClient {
   public constructor(config: FoundationClientConfig, listener: FoundationClientListener) {
     this.#config = config;
     this.#listener = listener;
+    this.#token = config.tokenStore?.load();
   }
 
   public connect(): void {
@@ -89,6 +114,20 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.developmentPing({ requestId });
   }
 
+  public async registerPlayer(input: RegisterPlayerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.registerPlayer(input);
+  }
+
+  public async updatePlayerProfile(input: UpdatePlayerProfileInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.updatePlayerProfile(input);
+  }
+
   #openConnection(isReconnect: boolean): void {
     this.#setState(isReconnect ? 'reconnecting' : 'connecting', null);
 
@@ -102,6 +141,7 @@ export class FoundationSpacetimeClient {
           this.#clearConnectTimeout();
           this.#connection = connection;
           this.#token = token;
+          this.#config.tokenStore?.save(token);
           this.#identity = identity.toHexString();
           this.#setState('subscribing', null);
           this.#subscribe(connection);
@@ -156,22 +196,56 @@ export class FoundationSpacetimeClient {
   #subscribe(connection: DbConnection): void {
     connection.db.moduleInfo.onInsert((_context, row) => this.#acceptModuleInfo(row));
     connection.db.moduleInfo.onUpdate((_context, _oldRow, row) => this.#acceptModuleInfo(row));
+    connection.db.myPlayer.onInsert((_context, row) => this.#acceptPlayer(row));
+    connection.db.myPlayer.onUpdate((_context, _oldRow, row) => this.#acceptPlayer(row));
+    connection.db.myPlayer.onDelete(() => {
+      this.#player = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
       .onApplied(() => {
         this.#reconnectAttempt = 0;
+        const player = connection.db.myPlayer.iter().next().value;
+        this.#player = player ? this.#mapPlayer(player) : null;
+
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
           this.#acceptModuleInfo(row);
         } else {
           this.#setState('connection-error', 'The module_info foundation row is missing');
+          return;
         }
       })
       .onError(() => {
         this.#setState('connection-error', 'The module_info subscription was rejected');
       })
-      .subscribe('SELECT * FROM module_info');
+      .subscribe(['SELECT * FROM module_info', 'SELECT * FROM my_player']);
+  }
+
+  #mapPlayer(row: MyPlayerRowLike): MyPlayerProfile {
+    const allowedStatuses: readonly PlayerStatus[] = ['active', 'restricted', 'disabled'];
+    if (!allowedStatuses.includes(row.status as PlayerStatus)) {
+      throw new Error(`Unsupported player status: ${row.status}`);
+    }
+
+    return Object.freeze({
+      playerId: row.playerId.toString() as PlayerId,
+      username: row.username,
+      displayName: row.displayName,
+      timezone: row.timezone,
+      locale: row.locale,
+      status: row.status as PlayerStatus,
+      tutorialStep: row.tutorialStep,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #acceptPlayer(row: MyPlayerRowLike): void {
+    this.#player = this.#mapPlayer(row);
+    this.#emitSnapshot();
   }
 
   #acceptModuleInfo(row: {
@@ -213,12 +287,17 @@ export class FoundationSpacetimeClient {
   #setState(state: FoundationConnectionState, message: string | null): void {
     this.#state = state;
     this.#message = message;
+    this.#emitSnapshot();
+  }
+
+  #emitSnapshot(): void {
     this.#listener(
       Object.freeze({
         state: this.#state,
         message: this.#message,
         identity: this.#identity,
         moduleInfo: this.#moduleInfo,
+        player: this.#player,
       }),
     );
   }

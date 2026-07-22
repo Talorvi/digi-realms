@@ -10,6 +10,7 @@
     "call:ping": "PATH=\"$HOME/.local/bin:$PATH\" spacetime call --server local --yes digital-realms-development development_ping"
   },
   "dependencies": {
+    "@digital-realms/domain": "workspace:*",
     "spacetimedb": "2.6.1"
   },
   "description": "Authoritative Digital Realms SpaceTimeDB module",

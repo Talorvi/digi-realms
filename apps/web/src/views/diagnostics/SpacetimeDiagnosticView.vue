@@ -2,14 +2,14 @@
 import { computed, inject } from 'vue';
 
 import { webEnvironmentKey } from '../../config/environment';
-import { useSpacetimeDiagnosticStore } from '../../features/diagnostics/spacetime-diagnostic-store';
+import { useSpacetimeSessionStore } from '../../stores/spacetime-session';
 
 const environment = inject(webEnvironmentKey);
 if (!environment) {
   throw new Error('Web environment was not provided');
 }
 
-const diagnostics = useSpacetimeDiagnosticStore();
+const diagnostics = useSpacetimeSessionStore();
 const shortIdentity = computed(() =>
   diagnostics.identity ? `${diagnostics.identity.slice(0, 12)}…` : 'Not assigned',
 );
@@ -44,7 +44,7 @@ const shortIdentity = computed(() =>
       </div>
       <div class="rounded-2xl border border-stone-200 bg-white p-5">
         <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Identity</dt>
-        <dd class="mt-2 font-mono text-sm">{{ shortIdentity }}</dd>
+        <dd class="mt-2 font-mono text-sm" data-testid="identity">{{ shortIdentity }}</dd>
       </div>
       <div class="rounded-2xl border border-stone-200 bg-white p-5">
         <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Module</dt>
@@ -59,6 +59,18 @@ const shortIdentity = computed(() =>
         <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Schema</dt>
         <dd class="mt-2 font-mono text-sm" data-testid="schema-version">
           {{ diagnostics.moduleInfo?.schemaVersion ?? 'Waiting…' }}
+        </dd>
+      </div>
+      <div class="rounded-2xl border border-stone-200 bg-white p-5">
+        <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Player ID</dt>
+        <dd class="mt-2 break-all font-mono text-sm" data-testid="player-id">
+          {{ diagnostics.player?.playerId ?? 'Not registered' }}
+        </dd>
+      </div>
+      <div class="rounded-2xl border border-stone-200 bg-white p-5">
+        <dt class="text-xs font-semibold uppercase tracking-wider text-stone-500">Username</dt>
+        <dd class="mt-2 font-mono text-sm" data-testid="player-username">
+          {{ diagnostics.player?.username ?? 'Not registered' }}
         </dd>
       </div>
     </dl>

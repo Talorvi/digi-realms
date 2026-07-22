@@ -62,10 +62,12 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Architecture and implementation plan](docs/architecture-plan.md)
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
+- [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
+- [G2 first playable partner loop](docs/gates/G2-first-playable-partner-loop.md)
 
 ## Status
 
@@ -80,7 +82,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G1 local implementation foundation ready
 - [x] G1 external Vercel and SpaceTimeDB staging verified
 - [x] G1 implementation-foundation gate passed
+- [ ] G2 first playable partner loop verified
 - [x] Workspace scaffolded
 - [x] SpaceTimeDB module initialized
 - [x] Web application initialized
+- [x] Player identity mapping and profile onboarding implemented
 - [ ] First vertical slice implemented

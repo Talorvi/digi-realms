@@ -20,3 +20,34 @@ export const ModuleInfo = __t.object("ModuleInfo", {
 });
 export type ModuleInfo = __Infer<typeof ModuleInfo>;
 
+export const MyPlayer = __t.object("MyPlayer", {});
+export type MyPlayer = __Infer<typeof MyPlayer>;
+
+export const MyPlayerProfileRow = __t.object("MyPlayerProfileRow", {
+  playerId: __t.uuid(),
+  username: __t.string(),
+  displayName: __t.string(),
+  timezone: __t.string(),
+  locale: __t.string(),
+  status: __t.string(),
+  tutorialStep: __t.u16(),
+  createdAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPlayerProfileRow = __Infer<typeof MyPlayerProfileRow>;
+
+export const Player = __t.object("Player", {
+  id: __t.uuid(),
+  identity: __t.identity(),
+  username: __t.string(),
+  displayName: __t.string(),
+  timezone: __t.string(),
+  locale: __t.string(),
+  status: __t.string(),
+  tutorialStep: __t.u16(),
+  createdAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+  lastSeenAt: __t.timestamp(),
+});
+export type Player = __Infer<typeof Player>;
+

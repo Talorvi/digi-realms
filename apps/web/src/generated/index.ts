@@ -35,11 +35,14 @@ import {
 
 // Import all reducer arg schemas
 import DevelopmentPingReducer from "./development_ping_reducer";
+import RegisterPlayerReducer from "./register_player_reducer";
+import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
 
 // Import all procedure arg schemas
 
 // Import all table schema definitions
 import ModuleInfoRow from "./module_info_table";
+import MyPlayerRow from "./my_player_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -56,11 +59,20 @@ const tablesSchema = __schema({
       { name: 'module_info_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, ModuleInfoRow),
+  myPlayer: __table({
+    name: 'my_player',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPlayerRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
   __reducerSchema("development_ping", DevelopmentPingReducer),
+  __reducerSchema("register_player", RegisterPlayerReducer),
+  __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
 );
 
 /** The schema information for all procedures in this module. This is defined the same way as the procedures would have been defined in the server. */

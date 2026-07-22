@@ -90,7 +90,7 @@ done
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.config.ts \
-  --grep='connects through generated bindings' 
+  --grep='connects through generated bindings|registers a private player' 
 
 RESULT="$(spacetime sql \
   --no-config \
@@ -101,6 +101,59 @@ printf '%s\n' "$RESULT"
 grep -Eq '^[[:space:]]*1[[:space:]]*\|' <<<"$RESULT"
 grep -q 'web-diagnostic-' <<<"$RESULT"
 
+CLI_USERNAME="cli_$(date +%s)_$(( $$ % 1000 ))"
+spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  register_player \
+  "$CLI_USERNAME" \
+  'CLI Player' \
+  UTC \
+  en
+
+set +e
+DUPLICATE_REGISTRATION="$(spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  register_player \
+  "${CLI_USERNAME}_other" \
+  'Duplicate CLI Player' \
+  UTC \
+  en 2>&1)"
+DUPLICATE_STATUS=$?
+set -e
+if [[ "$DUPLICATE_STATUS" -eq 0 ]]; then
+  printf '%s\n' 'Repeated registration unexpectedly succeeded.' >&2
+  exit 1
+fi
+grep -q 'player.already_registered' <<<"$DUPLICATE_REGISTRATION"
+
+spacetime call \
+  --no-config \
+  --server "$DB_SERVER" \
+  --yes \
+  "$DATABASE" \
+  update_player_profile \
+  'CLI Updated' \
+  Europe/Warsaw \
+  pl-PL
+
+PLAYER_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT username, display_name, timezone, locale, status, tutorial_step FROM player')"
+printf '%s\n' "$PLAYER_RESULT"
+grep -q 'player_' <<<"$PLAYER_RESULT"
+grep -q '"CLI Updated"' <<<"$PLAYER_RESULT"
+grep -q '"Europe/Warsaw"' <<<"$PLAYER_RESULT"
+grep -q '"pl-PL"' <<<"$PLAYER_RESULT"
+grep -q '"active"' <<<"$PLAYER_RESULT"
+
 kill "$DB_PID"
 wait "$DB_PID" 2>/dev/null || true
 DB_PID=""
@@ -110,4 +163,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB foundation and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB foundation, player identity, and unavailable-backend smoke tests passed.'

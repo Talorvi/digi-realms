@@ -12,6 +12,33 @@ export type PlayerId = Identifier<'PlayerId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
 
+export type PlayerStatus = 'active' | 'restricted' | 'disabled';
+
+export interface RegisterPlayerInput {
+  readonly username: string;
+  readonly displayName: string;
+  readonly timezone: string;
+  readonly locale: string;
+}
+
+export interface UpdatePlayerProfileInput {
+  readonly displayName: string;
+  readonly timezone: string;
+  readonly locale: string;
+}
+
+export interface MyPlayerProfile {
+  readonly playerId: PlayerId;
+  readonly username: string;
+  readonly displayName: string;
+  readonly timezone: string;
+  readonly locale: string;
+  readonly status: PlayerStatus;
+  readonly tutorialStep: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 export type ConnectionStatus =
   | 'initializing'
   | 'unauthenticated'

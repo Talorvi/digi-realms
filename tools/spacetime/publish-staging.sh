@@ -57,6 +57,11 @@ with open(path, encoding="utf-8") as handle:
 
 tables = {table.get("name"): table for table in schema.get("tables", [])}
 reducers = {reducer.get("name"): reducer for reducer in schema.get("reducers", [])}
+views = {
+    item["View"].get("name"): item["View"]
+    for item in schema.get("misc_exports", [])
+    if isinstance(item, dict) and isinstance(item.get("View"), dict)
+}
 errors = []
 
 module_info = tables.get("module_info")
@@ -70,12 +75,31 @@ if "development_ping" not in reducers:
 if "init" not in reducers:
     errors.append("published schema is missing lifecycle reducer init")
 
+player = tables.get("player")
+if player is None:
+    errors.append("published schema is missing private table player")
+elif "Private" not in player.get("table_access", {}):
+    errors.append("published table player must remain private")
+
+for reducer_name in ("register_player", "update_player_profile"):
+    if reducer_name not in reducers:
+        errors.append(f"published schema is missing reducer {reducer_name}")
+
+my_player = views.get("my_player")
+if my_player is None:
+    errors.append("published schema is missing view my_player")
+else:
+    if not my_player.get("is_public"):
+        errors.append("published view my_player is not public")
+    if my_player.get("is_anonymous"):
+        errors.append("published view my_player must be scoped to the sender")
+
 if errors:
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required foundation surface.")
+print("Published staging schema contains the required foundation and player identity surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then

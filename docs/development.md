@@ -63,6 +63,28 @@ corepack pnpm smoke:db:local
 
 `verify` checks formatting, linting, TypeScript, architecture boundaries, content, generated-binding drift, unit tests, and builds. E2E and local database smoke tests remain separate because they start external processes.
 
+## Player identity during Phase 1
+
+The first vertical slice maps a SpaceTimeDB `Identity` to a stable UUID v7 player ID. A newly connected identity is redirected to `/onboarding`; after `register_player` succeeds and the `my_player` subscription updates, the browser enters Habitat.
+
+During the pre-OIDC phase, the SpaceTimeDB session token is stored in browser local storage under a key scoped by server origin and database. This preserves the same identity across reloads and later visits to the same deployment. Clearing site data intentionally creates a new anonymous identity.
+
+The token is a credential:
+
+- never log it;
+- never put it in `.env` files;
+- never copy it into support reports;
+- never use it as a domain player ID;
+- replace this temporary persistence boundary with OIDC account linking before production account recovery is promised.
+
+The identity smoke test is included in:
+
+```bash
+corepack pnpm smoke:web:spacetime
+```
+
+It verifies registration, private projection isolation, username uniqueness, repeated-registration rejection, profile update, identity persistence after reload, and backend-unavailable behavior.
+
 ## Verified shared staging targets
 
 G1 was verified against:

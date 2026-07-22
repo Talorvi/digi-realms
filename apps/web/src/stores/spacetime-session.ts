@@ -1,25 +1,33 @@
+import type {
+  MyPlayerProfile,
+  RegisterPlayerInput,
+  UpdatePlayerProfileInput,
+} from '@digital-realms/contracts';
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
 
-import type { WebEnvironment } from '../../config/environment';
+import type { WebEnvironment } from '../config/environment';
 import {
   FoundationSpacetimeClient,
   type FoundationClientSnapshot,
-} from '../../services/spacetime/foundation-client';
-import type { FoundationModuleInfo } from '../../services/spacetime/foundation-contract';
-import { useSystemStatusStore } from '../../stores/system-status';
+} from '../services/spacetime/foundation-client';
+import type { FoundationModuleInfo } from '../services/spacetime/foundation-contract';
+import { createSpacetimeTokenStore } from '../services/spacetime/token-store';
+import { useSystemStatusStore } from './system-status';
 
 function createRequestId(): string {
   return `web-diagnostic-${crypto.randomUUID()}`;
 }
 
-export const useSpacetimeDiagnosticStore = defineStore('spacetime-diagnostic', () => {
+export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const systemStatus = useSystemStatusStore();
   const state = ref<FoundationClientSnapshot['state']>('idle');
   const message = ref<string | null>(null);
   const identity = ref<string | null>(null);
   const moduleInfo = ref<FoundationModuleInfo | null>(null);
+  const player = ref<MyPlayerProfile | null>(null);
   const pendingRequestId = ref<string | null>(null);
+  const profileCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -30,6 +38,7 @@ export const useSpacetimeDiagnosticStore = defineStore('spacetime-diagnostic', (
     message.value = snapshot.message;
     identity.value = snapshot.identity;
     moduleInfo.value = snapshot.moduleInfo;
+    player.value = snapshot.player;
 
     if (
       pendingRequestId.value &&
@@ -65,6 +74,10 @@ export const useSpacetimeDiagnosticStore = defineStore('spacetime-diagnostic', (
       {
         uri: environment.spacetimeServerUrl,
         database: environment.spacetimeDatabase,
+        tokenStore: createSpacetimeTokenStore({
+          uri: environment.spacetimeServerUrl,
+          database: environment.spacetimeDatabase,
+        }),
       },
       acceptSnapshot,
     );
@@ -76,6 +89,27 @@ export const useSpacetimeDiagnosticStore = defineStore('spacetime-diagnostic', (
     client.value?.disconnect();
     client.value = null;
     pendingRequestId.value = null;
+    profileCommandPending.value = false;
+  }
+
+  async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
+    if (!client.value || !isReady.value || profileCommandPending.value) return;
+    profileCommandPending.value = true;
+    try {
+      await client.value.registerPlayer(input);
+    } finally {
+      profileCommandPending.value = false;
+    }
+  }
+
+  async function updatePlayerProfile(input: UpdatePlayerProfileInput): Promise<void> {
+    if (!client.value || !isReady.value || profileCommandPending.value) return;
+    profileCommandPending.value = true;
+    try {
+      await client.value.updatePlayerProfile(input);
+    } finally {
+      profileCommandPending.value = false;
+    }
   }
 
   async function sendPing(): Promise<void> {
@@ -96,11 +130,15 @@ export const useSpacetimeDiagnosticStore = defineStore('spacetime-diagnostic', (
     message,
     identity,
     moduleInfo,
+    player,
     pendingRequestId,
+    profileCommandPending,
     isReady,
     isPinging,
     connect,
     disconnect,
+    registerPlayer,
+    updatePlayerProfile,
     sendPing,
   };
 });

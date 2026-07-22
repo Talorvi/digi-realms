@@ -7,6 +7,10 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
 import DevelopmentPingReducer from "../development_ping_reducer";
+import RegisterPlayerReducer from "../register_player_reducer";
+import UpdatePlayerProfileReducer from "../update_player_profile_reducer";
 
 export type DevelopmentPingParams = __Infer<typeof DevelopmentPingReducer>;
+export type RegisterPlayerParams = __Infer<typeof RegisterPlayerReducer>;
+export type UpdatePlayerProfileParams = __Infer<typeof UpdatePlayerProfileReducer>;
 
