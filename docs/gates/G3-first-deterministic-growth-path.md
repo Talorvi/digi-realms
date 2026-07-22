@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: BOND FOUNDATION LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
+STATUS: BOND FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
@@ -115,6 +115,23 @@ events.
 - existing player, Egg, partner, form-history, care-evidence, and command-ledger data were preserved;
 - committed generated bindings match the published Maincloud schema.
 
+## Vercel → Maincloud bond evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrwg99f9`;
+- active partner remained `019f8b3e-915a-7000-8000-0000472f01c1` across Blinkseed and Pollen;
+- hatch initialized Familiar with `0` experience;
+- Blinkseed feed created care evidence but did not alter bond;
+- Blinkseed → Pollen created exactly one `bond.memory.evolution` event at form sequence `1`;
+- the event applied `100` experience (`0 → 100`) and remained at Familiar as configured;
+- the UI reported `100 / 250 toward Trusted` and the same latest shared milestone;
+- Pollen training created form-scoped care evidence but bond remained exactly `100` experience;
+- reload restored Pollen, Familiar, `100` experience, next-level progress, and the same event;
+- Maincloud SQL confirmed one bond event and separate feed/training care events for form sequences
+  `0` and `1`.
+
 ## Vercel → Maincloud care-evidence evidence
 
 - deployment: `https://digi-realms-web-2j65.vercel.app/`;
@@ -166,6 +183,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0330 are externally verified. DR-0331 has passed locally and on Maincloud and
-awaits matching Vercel verification. G3 remains open because the phase gate also requires
-personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit route evaluation.
+DR-0300 through DR-0331 are externally verified. G3 remains open because the phase gate also
+requires personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit route
+evaluation.

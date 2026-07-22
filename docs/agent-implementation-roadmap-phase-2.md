@@ -87,5 +87,5 @@ becomes executable.
 - DR-0322: completed — caller-scoped readiness and form-history projections added.
 - DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
 - DR-0330: completed — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, schema-4 migration, and canonical Vercel → Maincloud form-scoped evidence flow verified.
-- DR-0331: local + Maincloud pass — versioned bond ruleset, deterministic progression, private state/event persistence, migration-safe Familiar initialization, idempotent evolution-memory award, caller-scoped summary, Habitat projection, schema-5 gates, and non-destructive Maincloud migration completed; matching Vercel verification pending.
+- DR-0331: completed — versioned bond ruleset, deterministic progression, private state/event persistence, migration-safe Familiar initialization, idempotent evolution-memory award, caller-scoped summary, Habitat projection, schema-5 gates, non-destructive Maincloud migration, and canonical Vercel → Maincloud bond flow verified.
 - DR-0332 through DR-0351: pending.
