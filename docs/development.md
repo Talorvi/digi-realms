@@ -86,7 +86,8 @@ corepack pnpm smoke:web:spacetime
 It verifies registration, private projection isolation, username uniqueness, profile update, identity
 persistence, starter selection, acknowledgement, hatch, Blinkseed → Pollen evolution, private form
 history, every care action, command idempotency, reconnect reconciliation, and backend-unavailable
-behavior.
+behavior. It also verifies Familiar bond initialization, one idempotent evolution-memory award, and
+bond-summary persistence after reload.
 
 The cross-stack smoke publishes a temporary copy of the module with zero-second overrides for Egg
 incubation and Blinkseed stage maturity so the full growth loop can finish quickly. It never modifies
@@ -101,8 +102,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.4.0-care-evidence`;
-- schema version: `4`.
+- module version: `0.5.0-bond-foundation`;
+- schema version: `5`.
 
 Run the remote browser smoke test with:
 

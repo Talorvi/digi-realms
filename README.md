@@ -93,3 +93,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [ ] G3 first deterministic growth path verified
 - [x] G3 Blinkseed → Pollen slice externally verified
 - [x] G3 care evidence slice externally verified
+- [ ] G3 bond foundation Vercel verification pending

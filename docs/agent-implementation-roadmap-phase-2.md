@@ -67,12 +67,14 @@ The first slice covers DR-0300 through DR-0323 only. Blinkseed → Pollen is int
 
 ## Evidence-foundation slice
 
-DR-0330 records neutral, immutable evidence for successful care commands. It deliberately does not
-invent response consistency, unresolved calls, or care mistakes before care-call and grace-period
-semantics exist. Existing `pollen-cinderlyn.json` remains a design example, not yet sufficient
-executable balance content. Bond progression, personality impulses, environment affinity, the
-Mirebit requirement set, resonance threshold, and route-choice UX must still be completed together
-before either Rookie route becomes executable.
+DR-0330 records neutral, immutable evidence for successful care commands. DR-0331 adds a versioned
+five-level bond foundation and one canonical event source: a shared evolution memory. It deliberately
+does not award bond for ordinary feed, clean, sleep, or wake commands before legitimate care calls,
+favourite activities, recovery, and other meaningful-event semantics exist. Existing
+`pollen-cinderlyn.json` remains a design example, not yet sufficient executable balance content.
+Personality impulses, environment affinity, care-call semantics, the Mirebit requirement set,
+resonance threshold, and route-choice UX must still be completed together before either Rookie route
+becomes executable.
 
 ## Status
 
@@ -85,4 +87,5 @@ before either Rookie route becomes executable.
 - DR-0322: completed — caller-scoped readiness and form-history projections added.
 - DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
 - DR-0330: completed — immutable care evidence ledger, current-form summary, retry safety, reload persistence, responsive Habitat projection, schema-4 migration, and canonical Vercel → Maincloud form-scoped evidence flow verified.
-- DR-0331 through DR-0351: pending.
+- DR-0331: local + Maincloud pass — versioned bond ruleset, deterministic progression, private state/event persistence, migration-safe Familiar initialization, idempotent evolution-memory award, caller-scoped summary, Habitat projection, schema-5 gates, and non-destructive Maincloud migration completed; matching Vercel verification pending.
+- DR-0332 through DR-0351: pending.

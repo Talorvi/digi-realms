@@ -412,6 +412,69 @@ def validate_care_rulesets(project_root: Path, report: ValidationReport) -> None
         report.error(f"duplicate care ruleset key {duplicate!r}")
 
 
+def validate_bond_rulesets(project_root: Path, report: ValidationReport) -> None:
+    bond_root = project_root / "content/bond"
+    schema_path = bond_root / "_schema/bond-ruleset.schema.json"
+    if not bond_root.exists():
+        report.error(f"{bond_root}: bond ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in bond_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{bond_root}: no bond rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        levels = data.get("levels", [])
+        if isinstance(levels, list):
+            level_keys = [
+                level.get("key")
+                for level in levels
+                if isinstance(level, dict) and isinstance(level.get("key"), str)
+            ]
+            for duplicate in sorted(find_duplicate(level_keys)):
+                report.error(f"{path}: duplicate bond level key {duplicate!r}")
+        events = data.get("events", [])
+        if isinstance(events, list):
+            event_keys = [
+                event.get("key")
+                for event in events
+                if isinstance(event, dict) and isinstance(event.get("key"), str)
+            ]
+            for duplicate in sorted(find_duplicate(event_keys)):
+                report.error(f"{path}: duplicate bond event key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate bond ruleset key {duplicate!r}")
+
+
 def validate_project(project_root: Path) -> ValidationReport:
     project_root = project_root.resolve()
     report = ValidationReport()
@@ -500,6 +563,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     requirement_sets = validate_requirements(project_root, line_root, set(route_keys), report)
     validate_starter_catalogs(project_root, manifest, node_map, route_map, requirement_sets, report)
     validate_care_rulesets(project_root, report)
+    validate_bond_rulesets(project_root, report)
     validate_markdown_links(project_root, report)
     return report
 

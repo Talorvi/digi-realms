@@ -206,3 +206,27 @@ export interface CareRuleset {
   readonly trainingActivities: readonly CareOptionDefinition[];
   readonly cleaning: CleaningDefinition;
 }
+
+export interface BondLevelDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly minimumExperience: number;
+  readonly normalizedLevel: number;
+}
+
+export interface BondEventDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly experienceDelta: number;
+}
+
+export interface BondRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly normalizedScale: 1000;
+  readonly levels: readonly BondLevelDefinition[];
+  readonly events: readonly BondEventDefinition[];
+}

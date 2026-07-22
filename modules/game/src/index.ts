@@ -4,10 +4,12 @@ import { schema, SenderError, table, t } from 'spacetimedb/server';
 import {
   blinkseedPollenPolicy,
   blinkseedPollenRequirementSet,
+  pulseglassBondRuleset,
   pulseglassCareRuleset,
   pulseglassFoundationStarterCatalog,
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
+import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
 import {
   advancePartnerCareState,
@@ -28,8 +30,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.4.0-care-evidence';
-const SCHEMA_VERSION = 4;
+const MODULE_VERSION = '0.5.0-bond-foundation';
+const SCHEMA_VERSION = 5;
 
 const player = table(
   {},
@@ -188,6 +190,40 @@ const careEvidenceEvent = table(
   },
 );
 
+const partnerBondState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    experience: t.u32(),
+    levelKey: t.string(),
+    normalizedLevel: t.u16(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerBondEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    formSequence: t.u16(),
+    eventKey: t.string(),
+    experienceDelta: t.u32(),
+    experienceBefore: t.u32(),
+    experienceAfter: t.u32(),
+    levelKeyBefore: t.string(),
+    levelKeyAfter: t.string(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -216,6 +252,24 @@ const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
   lastActionKind: t.option(t.string()),
   lastActionKey: t.option(t.string()),
   lastActionAt: t.option(t.timestamp()),
+});
+
+const myPartnerBondRow = t.row('MyPartnerBondRow', {
+  petId: t.uuid().primaryKey(),
+  experience: t.u32(),
+  levelKey: t.string(),
+  levelDisplayName: t.string(),
+  normalizedLevel: t.u16(),
+  nextLevelKey: t.option(t.string()),
+  nextLevelDisplayName: t.option(t.string()),
+  nextLevelMinimumExperience: t.option(t.u32()),
+  experienceIntoLevel: t.u32(),
+  experienceForNextLevel: t.option(t.u32()),
+  lastEventKey: t.option(t.string()),
+  lastEventAt: t.option(t.timestamp()),
+  updatedAt: t.timestamp(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
 });
 
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
@@ -262,6 +316,8 @@ const spacetimedb = schema({
   activePartner,
   petFormHistory,
   careEvidenceEvent,
+  partnerBondState,
+  partnerBondEvent,
   processedCommand,
 });
 
@@ -306,6 +362,12 @@ type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['i
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
 type StoredPetFormHistory = NonNullable<
   ReturnType<GameReducerContext['db']['petFormHistory']['id']['find']>
+>;
+type StoredPartnerBondState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerBondState']['petId']['find']>
+>;
+type StoredPartnerBondEvent = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerBondEvent']['id']['find']>
 >;
 
 const careRates = Object.freeze({
@@ -451,6 +513,81 @@ function currentPetFormHistory(
 
 function currentFormEnteredAt(ctx: GameReducerContext, currentPet: StoredPet): Timestamp {
   return currentPetFormHistory(ctx, currentPet)?.enteredAt ?? currentPet.bornAt;
+}
+
+function initialBondProgress() {
+  return resolveBondProgress(0, pulseglassBondRuleset.levels);
+}
+
+function ensurePartnerBondState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerBondState {
+  const existing = ctx.db.partnerBondState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const initial = initialBondProgress();
+  return ctx.db.partnerBondState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    experience: initial.experience,
+    levelKey: initial.levelKey,
+    normalizedLevel: initial.normalizedLevel,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassBondRuleset.contentRelease,
+    rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
+}
+
+function recordBondEvent(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandId: string,
+  eventKey: string,
+): void {
+  const eventDefinition = pulseglassBondRuleset.events.find((event) => event.key === eventKey);
+  if (!eventDefinition) {
+    reducerError('bond.event_unknown', 'The requested bond event is not available');
+  }
+  const normalizedCommandId = commandId.trim().toLowerCase();
+  const eventId = `${currentPet.id.toString()}:${normalizedCommandId}:${eventKey}`;
+  if (ctx.db.partnerBondEvent.id.find(eventId)) return;
+
+  const currentState = ensurePartnerBondState(ctx, currentPlayer, currentPet);
+  const before = resolveBondProgress(currentState.experience, pulseglassBondRuleset.levels);
+  const after = applyBondEvent({
+    currentExperience: currentState.experience,
+    experienceDelta: eventDefinition.experienceDelta,
+    levels: pulseglassBondRuleset.levels,
+  });
+  const formSequence = currentPetFormHistory(ctx, currentPet)?.sequence ?? 0;
+
+  ctx.db.partnerBondState.petId.update({
+    ...currentState,
+    experience: after.experience,
+    levelKey: after.levelKey,
+    normalizedLevel: after.normalizedLevel,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassBondRuleset.contentRelease,
+    rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
+  ctx.db.partnerBondEvent.insert({
+    id: eventId,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    commandId: normalizedCommandId,
+    formSequence,
+    eventKey,
+    experienceDelta: eventDefinition.experienceDelta,
+    experienceBefore: before.experience,
+    experienceAfter: after.experience,
+    levelKeyBefore: before.levelKey,
+    levelKeyAfter: after.levelKey,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassBondRuleset.contentRelease,
+    rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
 }
 
 function currentFormSequence(ctx: GameReducerContext, currentPet: StoredPet): number {
@@ -833,6 +970,17 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     contentRelease: egg.contentRelease,
     rulesetVersion: egg.rulesetVersion,
   });
+  const initialBond = initialBondProgress();
+  ctx.db.partnerBondState.insert({
+    petId,
+    playerId: currentPlayer.id,
+    experience: initialBond.experience,
+    levelKey: initialBond.levelKey,
+    normalizedLevel: initialBond.normalizedLevel,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassBondRuleset.contentRelease,
+    rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
   ctx.db.activePartner.insert({
     playerId: currentPlayer.id,
     petId,
@@ -972,6 +1120,47 @@ export const myCareEvidenceSummary = spacetimedb.view(
   },
 );
 
+export const myPartnerBond = spacetimedb.view(
+  { name: 'my_partner_bond', public: true },
+  t.option(myPartnerBondRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+    const state = ctx.db.partnerBondState.petId.find(currentPet.id);
+    if (!state) return undefined;
+
+    const progress = resolveBondProgress(state.experience, pulseglassBondRuleset.levels);
+    let lastEvent: StoredPartnerBondEvent | undefined;
+    for (const event of ctx.db.partnerBondEvent.petId.filter(currentPet.id)) {
+      if (!lastEvent || event.occurredAt.toMillis() > lastEvent.occurredAt.toMillis()) {
+        lastEvent = event;
+      }
+    }
+
+    return {
+      petId: currentPet.id,
+      experience: progress.experience,
+      levelKey: progress.levelKey,
+      levelDisplayName: progress.levelDisplayName,
+      normalizedLevel: progress.normalizedLevel,
+      nextLevelKey: progress.nextLevelKey ?? undefined,
+      nextLevelDisplayName: progress.nextLevelDisplayName ?? undefined,
+      nextLevelMinimumExperience: progress.nextLevelMinimumExperience ?? undefined,
+      experienceIntoLevel: progress.experienceIntoLevel,
+      experienceForNextLevel: progress.experienceForNextLevel ?? undefined,
+      lastEventKey: lastEvent?.eventKey,
+      lastEventAt: lastEvent?.occurredAt,
+      updatedAt: state.updatedAt,
+      contentRelease: state.contentRelease,
+      rulesetVersion: state.rulesetVersion,
+    };
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -979,6 +1168,8 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   if (!selection) return;
   const currentPet = ctx.db.pet.id.find(selection.petId);
   if (!currentPet) return;
+
+  ensurePartnerBondState(ctx, currentPlayer, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -1048,6 +1239,7 @@ export const evolvePartner = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       lastSeenAt: ctx.timestamp,
     });
+    recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
     recordProcessedCommand(
       ctx,
       currentPlayer,

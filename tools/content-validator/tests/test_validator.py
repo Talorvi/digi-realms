@@ -55,6 +55,11 @@ class ValidatorFixtureTests(unittest.TestCase):
             care = json.loads(care_path.read_text(encoding="utf-8"))
             care["rulesetVersion"] = "pulseglass-mismatched-rules"
             care_path.write_text(json.dumps(care, indent=2) + "\n", encoding="utf-8")
+        elif mutation == "bond_version_mismatch":
+            bond_path = project / "content/bond/pulseglass-foundation-1.json"
+            bond = json.loads(bond_path.read_text(encoding="utf-8"))
+            bond["rulesetVersion"] = "pulseglass-mismatched-rules"
+            bond_path.write_text(json.dumps(bond, indent=2) + "\n", encoding="utf-8")
         else:
             raise AssertionError(f"unknown fixture mutation {mutation}")
         if mutation not in {
@@ -62,6 +67,7 @@ class ValidatorFixtureTests(unittest.TestCase):
             "missing_section",
             "starter_missing_requirement",
             "care_version_mismatch",
+            "bond_version_mismatch",
         }:
             manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 

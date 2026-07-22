@@ -82,6 +82,8 @@ for table_name in (
     "pet",
     "pet_form_history",
     "care_evidence_event",
+    "partner_bond_state",
+    "partner_bond_event",
     "active_partner",
     "processed_command",
 ):
@@ -113,6 +115,7 @@ for view_name in (
     "my_active_partner",
     "my_partner_form_history",
     "my_care_evidence_summary",
+    "my_partner_bond",
 ):
     view = views.get(view_name)
     if view is None:
@@ -128,7 +131,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required care-evidence surface.")
+print("Published staging schema contains the required bond-foundation surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -152,7 +155,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.4.0-care-evidence' <<<"$RESULT"
-grep -Eq '[|[:space:]]4[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.5.0-bond-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]5[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

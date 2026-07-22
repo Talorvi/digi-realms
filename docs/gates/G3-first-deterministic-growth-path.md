@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: CARE EVIDENCE EXTERNALLY VERIFIED — PHASE CONTINUES
+STATUS: BOND FOUNDATION LOCAL + MAINCLOUD PASS — VERCEL VERIFICATION PENDING
 
 - Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
@@ -17,9 +17,14 @@ command records one immutable event keyed by the same idempotent `command_id`. E
 to the partner form active when the command succeeds. The client receives only a caller-scoped
 summary; raw events and future route interpretation remain private.
 
+The third slice adds bond foundations. Bond uses five versioned levels and integer experience. The
+foundation grants bond only for the shared evolution memory, because current care buttons are not
+yet tied to legitimate care calls, favourite activities, recovery, or other canonical meaningful
+events.
+
 ## Gate blockers
 
-- bond, personality, and environment evidence foundations;
+- personality and environment evidence foundations;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
@@ -73,6 +78,43 @@ summary; raw events and future route interpretation remain private.
 - committed generated bindings match the published Maincloud schema;
 - matching Vercel client verification passed.
 
+## Bond-foundation local evidence
+
+- ADR `0003-bond-foundation-progression.md` records the explicit progression decision;
+- versioned `bond.pulseglass.foundation` content defines Familiar, Trusted, Close, Devoted, and
+  Unbreakable levels with normalized values `0 / 0.25 / 0.5 / 0.75 / 1`;
+- shared evolution memory grants `100` experience while Trusted begins at `250`, so one evolution
+  creates visible progress without satisfying the route signal by itself;
+- pure bond domain logic has 4 focused tests covering initial state, event application, threshold
+  transitions, final-level behavior, and invalid inputs;
+- private `partner_bond_state` and immutable `partner_bond_event` tables are absent from generated
+  client bindings;
+- new partners start at Familiar with zero experience;
+- existing partners receive migration-safe Familiar initialization on reconnect;
+- successful `evolve_partner` records one `bond.memory.evolution` event at the entered Pollen form;
+- retrying the same evolution command creates no duplicate bond event or experience;
+- caller-scoped `my_partner_bond` exposes current level, experience, next-level progress, and latest
+  shared milestone without exposing raw events;
+- Habitat displays relationship level and progress while ordinary care actions do not alter bond;
+- local browser smoke verifies Familiar at hatch, `100 / 250` after evolution, and reload persistence;
+- SQL smoke verifies one state row and one event row despite duplicate evolution retry;
+- `corepack pnpm verify` passed with 56/56 Vitest tests;
+- standard Playwright passed 18/18 desktop/mobile tests;
+- production Vue/PWA build passed;
+- local staging schema gate passed for module `0.5.0-bond-foundation`, schema `5`.
+
+## Bond-foundation shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.5.0-bond-foundation`;
+- schema version: `5`;
+- `partner_bond_state` and `partner_bond_event` were created as private tables;
+- both tables have indexes by partner and player where required;
+- `my_partner_bond` was created as a caller-scoped, non-anonymous view;
+- existing player, Egg, partner, form-history, care-evidence, and command-ledger data were preserved;
+- committed generated bindings match the published Maincloud schema.
+
 ## Vercel → Maincloud care-evidence evidence
 
 - deployment: `https://digi-realms-web-2j65.vercel.app/`;
@@ -124,6 +166,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0330 are externally verified. G3 remains open because the phase gate also
-requires bond, personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit
-route evaluation.
+DR-0300 through DR-0330 are externally verified. DR-0331 has passed locally and on Maincloud and
+awaits matching Vercel verification. G3 remains open because the phase gate also requires
+personality, environment, care-call semantics, and deterministic Cinderlyn/Mirebit route evaluation.

@@ -127,6 +127,24 @@ export interface MyCareEvidenceSummary {
   readonly lastActionAt: string | null;
 }
 
+export interface MyPartnerBond {
+  readonly petId: PetId;
+  readonly experience: number;
+  readonly levelKey: string;
+  readonly levelDisplayName: string;
+  readonly normalizedLevel: number;
+  readonly nextLevelKey: string | null;
+  readonly nextLevelDisplayName: string | null;
+  readonly nextLevelMinimumExperience: number | null;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | null;
+  readonly lastEventKey: string | null;
+  readonly lastEventAt: string | null;
+  readonly updatedAt: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;

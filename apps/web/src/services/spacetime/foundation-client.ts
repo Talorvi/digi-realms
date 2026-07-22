@@ -10,6 +10,7 @@ import type {
   MyActivePartner,
   MyCareEvidenceSummary,
   MyOwnedEgg,
+  MyPartnerBond,
   MyPlayerProfile,
   OwnedEggStatus,
   PartnerFormHistoryEntry,
@@ -58,6 +59,7 @@ export interface FoundationClientSnapshot {
   readonly activePartner: MyActivePartner | null;
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
+  readonly partnerBond: MyPartnerBond | null;
 }
 
 interface MyPlayerRowLike {
@@ -142,6 +144,24 @@ interface MyCareEvidenceSummaryRowLike {
   readonly lastActionAt: { toISOString(): string } | undefined;
 }
 
+interface MyPartnerBondRowLike {
+  readonly petId: { toString(): string };
+  readonly experience: number;
+  readonly levelKey: string;
+  readonly levelDisplayName: string;
+  readonly normalizedLevel: number;
+  readonly nextLevelKey: string | undefined;
+  readonly nextLevelDisplayName: string | undefined;
+  readonly nextLevelMinimumExperience: number | undefined;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | undefined;
+  readonly lastEventKey: string | undefined;
+  readonly lastEventAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -161,6 +181,7 @@ export class FoundationSpacetimeClient {
   #activePartner: MyActivePartner | null = null;
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
+  #partnerBond: MyPartnerBond | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -416,6 +437,12 @@ export class FoundationSpacetimeClient {
       this.#careEvidenceSummary = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerBond.onInsert((_context, row) => this.#acceptPartnerBond(row));
+    connection.db.myPartnerBond.onUpdate((_context, _oldRow, row) => this.#acceptPartnerBond(row));
+    connection.db.myPartnerBond.onDelete(() => {
+      this.#partnerBond = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -437,6 +464,8 @@ export class FoundationSpacetimeClient {
         this.#careEvidenceSummary = careEvidenceSummary
           ? this.#mapCareEvidenceSummary(careEvidenceSummary)
           : null;
+        const partnerBond = connection.db.myPartnerBond.iter().next().value;
+        this.#partnerBond = partnerBond ? this.#mapPartnerBond(partnerBond) : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -456,6 +485,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_active_partner',
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_care_evidence_summary',
+        'SELECT * FROM my_partner_bond',
       ]);
   }
 
@@ -544,6 +574,31 @@ export class FoundationSpacetimeClient {
 
   #acceptCareEvidenceSummary(row: MyCareEvidenceSummaryRowLike): void {
     this.#careEvidenceSummary = this.#mapCareEvidenceSummary(row);
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerBond(row: MyPartnerBondRowLike): MyPartnerBond {
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      experience: row.experience,
+      levelKey: row.levelKey,
+      levelDisplayName: row.levelDisplayName,
+      normalizedLevel: row.normalizedLevel,
+      nextLevelKey: row.nextLevelKey ?? null,
+      nextLevelDisplayName: row.nextLevelDisplayName ?? null,
+      nextLevelMinimumExperience: row.nextLevelMinimumExperience ?? null,
+      experienceIntoLevel: row.experienceIntoLevel,
+      experienceForNextLevel: row.experienceForNextLevel ?? null,
+      lastEventKey: row.lastEventKey ?? null,
+      lastEventAt: row.lastEventAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #acceptPartnerBond(row: MyPartnerBondRowLike): void {
+    this.#partnerBond = this.#mapPartnerBond(row);
     this.#emitSnapshot();
   }
 
@@ -653,6 +708,7 @@ export class FoundationSpacetimeClient {
         activePartner: this.#activePartner,
         partnerFormHistory: this.#partnerFormHistory,
         careEvidenceSummary: this.#careEvidenceSummary,
+        partnerBond: this.#partnerBond,
       }),
     );
   }

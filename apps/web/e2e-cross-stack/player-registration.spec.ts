@@ -44,6 +44,9 @@ test('registers a private player and restores the same identity after reload', a
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
   await expect(page.getByTestId('partner-state-revision')).toHaveText('1');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
+  await expect(page.getByTestId('partner-bond-summary')).toBeVisible();
+  await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('0 bond experience');
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
   await page.getByTestId('evolve-partner').click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
@@ -51,6 +54,10 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-state-revision')).toHaveText('2');
   await expect(page.getByTestId('partner-growth')).toBeHidden();
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+  await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('partner-bond-next')).toContainText('100 / 250 toward Trusted');
+  await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
   await expect(page.getByTestId('care-evidence-summary')).toBeVisible();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('0');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');
@@ -72,6 +79,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('5');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('5');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-cleaning')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-sleep-routine')).toHaveText('2');

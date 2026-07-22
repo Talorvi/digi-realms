@@ -358,6 +358,32 @@ if grep -qE '[|[:space:]]1[[:space:]]*\|' <<<"$CARE_EVIDENCE_RESULT"; then
   exit 1
 fi
 
+BOND_STATE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_bond_state.experience, partner_bond_state.level_key, partner_bond_state.normalized_level, partner_bond_state.content_release, partner_bond_state.ruleset_version FROM partner_bond_state JOIN player ON partner_bond_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$BOND_STATE_RESULT"
+grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
+grep -q '"bond.familiar"' <<<"$BOND_STATE_RESULT"
+grep -Eq '[|[:space:]]0[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$BOND_STATE_RESULT"
+
+BOND_EVENT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_bond_event.command_id, partner_bond_event.form_sequence, partner_bond_event.event_key, partner_bond_event.experience_delta, partner_bond_event.experience_before, partner_bond_event.experience_after, partner_bond_event.level_key_before, partner_bond_event.level_key_after FROM partner_bond_event JOIN player ON partner_bond_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$BOND_EVENT_RESULT"
+grep -q "$EVOLVE_COMMAND_ID" <<<"$BOND_EVENT_RESULT"
+grep -q '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT"
+grep -Eq '[|[:space:]]1[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
+grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
+if [[ "$(grep -c '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate evolution command created duplicate bond evidence.' >&2
+  exit 1
+fi
+
 PLAYER_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -429,4 +455,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, idempotent care evidence, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond foundation, and unavailable-backend smoke tests passed.'

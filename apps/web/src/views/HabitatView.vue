@@ -74,6 +74,19 @@ const careEvidenceMetrics = computed(() => {
     { label: 'Action variety', value: current.currentFormDistinctActionCount },
   ];
 });
+const partnerBond = computed(() => {
+  const current = session.partnerBond;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const bondProgressPercent = computed(() => {
+  const current = partnerBond.value;
+  if (!current || current.experienceForNextLevel === null) return 100;
+  if (current.experienceForNextLevel <= 0) return 100;
+  return Math.min(
+    100,
+    Math.max(0, Math.round((current.experienceIntoLevel / current.experienceForNextLevel) * 100)),
+  );
+});
 const careDisabled = computed(() => !session.isReady || session.careCommandPending);
 
 onMounted(() => {
@@ -310,6 +323,54 @@ async function evolve(): Promise<void> {
           Waiting for authoritative update…
         </span>
       </div>
+
+      <section
+        v-if="partnerBond"
+        class="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5"
+        aria-labelledby="bond-heading"
+        data-testid="partner-bond-summary"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+              Relationship
+            </p>
+            <h3
+              id="bond-heading"
+              class="mt-2 text-xl font-semibold"
+              data-testid="partner-bond-level"
+            >
+              {{ partnerBond.levelDisplayName }}
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              Bond grows from meaningful shared events. Ordinary absence does not reduce it.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="partner-bond-experience"
+          >
+            {{ partnerBond.experience }} bond experience
+          </span>
+        </div>
+        <div class="mt-5 h-2 overflow-hidden rounded-full bg-amber-100" aria-hidden="true">
+          <div
+            class="h-full rounded-full bg-amber-600 transition-[width]"
+            :style="{ width: `${bondProgressPercent}%` }"
+          ></div>
+        </div>
+        <div class="mt-3 flex flex-wrap justify-between gap-3 text-xs text-stone-600">
+          <span v-if="partnerBond.nextLevelDisplayName" data-testid="partner-bond-next">
+            {{ partnerBond.experienceIntoLevel }} / {{ partnerBond.experienceForNextLevel }} toward
+            {{ partnerBond.nextLevelDisplayName }}
+          </span>
+          <span v-else data-testid="partner-bond-next">Highest bond level reached</span>
+          <span v-if="partnerBond.lastEventAt" data-testid="partner-bond-last-event">
+            Last shared milestone: {{ partnerBond.lastEventKey }} ·
+            {{ new Date(partnerBond.lastEventAt).toLocaleString() }}
+          </span>
+        </div>
+      </section>
 
       <section
         v-if="careEvidence"

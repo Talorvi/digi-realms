@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ContentValidationError } from './errors.js';
 import {
+  loadBondRulesetFile,
   loadCareRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
@@ -16,6 +17,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const pulseglass = `${root}content/evolution-lines/pulseglass`;
 const starters = `${root}content/starters`;
 const care = `${root}content/care`;
+const bond = `${root}content/bond`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -87,5 +89,22 @@ describe('content registry', () => {
     expect(ruleset.trainingActivities).toHaveLength(2);
     expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
     expect(Object.isFrozen(ruleset)).toBe(true);
+  });
+
+  it('loads the versioned Pulseglass bond ruleset', async () => {
+    const ruleset = await loadBondRulesetFile(`${bond}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetVersion).toBe('pulseglass-foundation-1');
+    expect(ruleset.levels.map((level) => level.displayName)).toEqual([
+      'Familiar',
+      'Trusted',
+      'Close',
+      'Devoted',
+      'Unbreakable',
+    ]);
+    expect(ruleset.events).toEqual([
+      expect.objectContaining({ key: 'bond.memory.evolution', experienceDelta: 100 }),
+    ]);
+    expect(Object.isFrozen(ruleset.levels)).toBe(true);
   });
 });

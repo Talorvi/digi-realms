@@ -111,6 +111,28 @@ export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
 });
 export type MyOwnedEggRow = __Infer<typeof MyOwnedEggRow>;
 
+export const MyPartnerBond = __t.object("MyPartnerBond", {});
+export type MyPartnerBond = __Infer<typeof MyPartnerBond>;
+
+export const MyPartnerBondRow = __t.object("MyPartnerBondRow", {
+  petId: __t.uuid(),
+  experience: __t.u32(),
+  levelKey: __t.string(),
+  levelDisplayName: __t.string(),
+  normalizedLevel: __t.u16(),
+  nextLevelKey: __t.option(__t.string()),
+  nextLevelDisplayName: __t.option(__t.string()),
+  nextLevelMinimumExperience: __t.option(__t.u32()),
+  experienceIntoLevel: __t.u32(),
+  experienceForNextLevel: __t.option(__t.u32()),
+  lastEventKey: __t.option(__t.string()),
+  lastEventAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyPartnerBondRow = __Infer<typeof MyPartnerBondRow>;
+
 export const MyPartnerFormHistory = __t.object("MyPartnerFormHistory", {});
 export type MyPartnerFormHistory = __Infer<typeof MyPartnerFormHistory>;
 
@@ -161,6 +183,36 @@ export const OwnedEgg = __t.object("OwnedEgg", {
   hatchedAt: __t.option(__t.timestamp()),
 });
 export type OwnedEgg = __Infer<typeof OwnedEgg>;
+
+export const PartnerBondEvent = __t.object("PartnerBondEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  formSequence: __t.u16(),
+  eventKey: __t.string(),
+  experienceDelta: __t.u32(),
+  experienceBefore: __t.u32(),
+  experienceAfter: __t.u32(),
+  levelKeyBefore: __t.string(),
+  levelKeyAfter: __t.string(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerBondEvent = __Infer<typeof PartnerBondEvent>;
+
+export const PartnerBondState = __t.object("PartnerBondState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  experience: __t.u32(),
+  levelKey: __t.string(),
+  normalizedLevel: __t.u16(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerBondState = __Infer<typeof PartnerBondState>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),
