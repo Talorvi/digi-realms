@@ -82,5 +82,5 @@ route becomes executable.
 - DR-0320: completed — private immutable partner form history added with migration-safe fallback.
 - DR-0321: completed — idempotent `evolve_partner` reducer added.
 - DR-0322: completed — caller-scoped readiness and form-history projections added.
-- DR-0323: local and Maincloud backend verification complete; matching Vercel deployment pending.
+- DR-0323: completed — canonical Vercel → Maincloud growth loop verified across two real 600-second windows.
 - DR-0330 through DR-0351: deferred until the first growth transition is verified.

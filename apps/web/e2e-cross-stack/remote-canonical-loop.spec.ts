@@ -5,14 +5,14 @@ test.skip(
   'Canonical incubation runs only when explicitly enabled against shared staging.',
 );
 
-test('completes the canonical Vercel to Maincloud partner loop', async ({ page }) => {
-  test.setTimeout(15 * 60 * 1000);
-  const username = `g2_${Date.now().toString(36)}`;
+test('completes the canonical Vercel to Maincloud growth loop', async ({ page }) => {
+  test.setTimeout(25 * 60 * 1000);
+  const username = `g3_${Date.now().toString(36)}`;
 
   await page.goto('/habitat');
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
   await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Display name').fill('G2 First Signal');
+  await page.getByLabel('Display name').fill('G3 Growth Signal');
   await page.getByRole('button', { name: 'Create profile' }).click();
 
   await expect(page).toHaveURL(/\/starter$/, { timeout: 20_000 });
@@ -53,7 +53,35 @@ test('completes the canonical Vercel to Maincloud partner loop', async ({ page }
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
   expect(Number(await page.getByTestId('partner-state-revision').textContent())).toBeGreaterThan(
     beforeCareRevision,
   );
+
+  const growthCountdownText = await page.getByTestId('evolution-countdown').textContent();
+  const growthCountdown = Number(growthCountdownText?.replace(/\D/g, ''));
+  expect(growthCountdown).toBeGreaterThan(0);
+  expect(growthCountdown).toBeLessThanOrEqual(620);
+
+  await expect(page.getByTestId('evolve-partner')).toBeVisible({
+    timeout: (growthCountdown + 30) * 1000,
+  });
+  const beforeEvolutionRevision = Number(
+    await page.getByTestId('partner-state-revision').textContent(),
+  );
+  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', {
+    timeout: 30_000,
+  });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-state-revision')).toHaveText(
+    String(beforeEvolutionRevision + 1),
+  );
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
 });

@@ -1,8 +1,8 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: FIRST SLICE LOCAL + MAINCLOUD PASS — VERCEL PENDING
+STATUS: FIRST SLICE EXTERNALLY VERIFIED — PHASE CONTINUES
 
-- Evaluation date: pending
+- Evaluation date: 2026-07-22
 - Scope: DR-0300 through DR-0351
 - Previous gate: G2 `PASSED`
 
@@ -16,7 +16,7 @@ recording an immutable form-history transition.
 
 - Pollen evidence foundations;
 - complete Cinderlyn and Mirebit executable routes;
-- shared-staging desktop/mobile verification.
+- shared-staging desktop/mobile verification of the complete Pollen branching flow.
 
 ## First-slice local evidence
 
@@ -50,4 +50,26 @@ Blinkseed stage maturity.
 - `evolve_partner` and committed generated bindings passed the staging schema gate.
 
 The view-shape change intentionally disconnected existing clients once. Matching Vercel bindings
-must be deployed before the first slice is marked externally verified.
+were deployed before external growth verification began.
+
+## Vercel → Maincloud canonical growth evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrwcmvc4`;
+- Egg incubation used the real 600-second authoritative window;
+- Blinkseed stage maturity used a second real 600-second authoritative window;
+- the evolution action was unavailable before the target timestamp;
+- `evolve_partner` transformed the active partner into `species.pollen` / `In-Training`;
+- `pet_id` remained `019f8ae1-bc11-7000-8000-00006a222152` across both forms;
+- care state, active ownership, content release, and ruleset remained attached to the same partner;
+- form history contains sequence `0` Blinkseed and sequence `1` Pollen;
+- the Pollen entry records `route.blinkseed.pollen` and `requirements.blinkseed.pollen`;
+- the command ledger contains one `feed_partner` and one `evolve_partner` entry for the same partner;
+- reload restored Pollen and both private history rows.
+
+## First-slice decision
+
+DR-0300 through DR-0323 are externally verified. G3 remains open because the phase gate also
+requires Pollen evidence foundations and deterministic Cinderlyn/Mirebit route evaluation.

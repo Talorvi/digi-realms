@@ -84,12 +84,14 @@ corepack pnpm smoke:web:spacetime
 ```
 
 It verifies registration, private projection isolation, username uniqueness, profile update, identity
-persistence, starter selection, acknowledgement, hatch, active-partner creation, every care action,
-command idempotency, reconnect reconciliation, and backend-unavailable behavior.
+persistence, starter selection, acknowledgement, hatch, Blinkseed → Pollen evolution, private form
+history, every care action, command idempotency, reconnect reconciliation, and backend-unavailable
+behavior.
 
-The cross-stack smoke publishes a temporary copy of the module with a zero-second incubation override
-so the full loop can finish quickly. It never modifies the tracked module or generated runtime
-content. Local development, staging, and production retain the canonical 600-second hatch window.
+The cross-stack smoke publishes a temporary copy of the module with zero-second overrides for Egg
+incubation and Blinkseed stage maturity so the full growth loop can finish quickly. It never modifies
+the tracked module or generated runtime content. Local development, staging, and production retain
+both canonical 600-second windows.
 
 ## Verified shared staging targets
 
@@ -111,7 +113,7 @@ PLAYWRIGHT_BASE_URL=https://digi-realms-web-2j65.vercel.app \
   apps/web/e2e-cross-stack/spacetime-diagnostic.spec.ts
 ```
 
-Run the explicit canonical 600-second G2 loop only against shared staging:
+Run the explicit canonical growth loop only against shared staging:
 
 ```bash
 PATH="$PWD/node_modules/.bin:$PATH" \
@@ -122,8 +124,8 @@ DIGITAL_REALMS_REMOTE_CANONICAL_LOOP=true \
   apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts
 ```
 
-The test is skipped by default because it creates staging data and waits for the real incubation
-window.
+The test is skipped by default because it creates staging data and waits for two real 600-second
+windows: Egg incubation and Blinkseed stage maturity.
 
 Inspect the shared staging projection with:
 
