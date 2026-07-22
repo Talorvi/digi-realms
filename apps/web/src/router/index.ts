@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
+import { canAccessDiagnostics } from './diagnostic-access';
+
 export const primaryRoutes = [
   { path: '/habitat', name: 'habitat', label: 'Habitat' },
   { path: '/partners', name: 'partners', label: 'Partners' },
@@ -44,7 +46,8 @@ const routes: RouteRecordRaw[] = [
     path: '/__diagnostics/spacetime',
     name: 'spacetime-diagnostic',
     component: () => import('../views/diagnostics/SpacetimeDiagnosticView.vue'),
-    beforeEnter: () => (import.meta.env.DEV ? true : '/habitat'),
+    beforeEnter: () =>
+      canAccessDiagnostics(import.meta.env.VITE_DIGITAL_REALMS_ENV) ? true : '/habitat',
     meta: { title: 'SpaceTimeDB diagnostic' },
   },
   {
