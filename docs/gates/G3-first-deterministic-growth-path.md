@@ -280,6 +280,20 @@ inferred from the current species.
 - local cross-stack and local staging schema gate passed for module
   `0.8.0-random-event-eligibility`, schema `8`.
 
+## Random-event eligibility migration evidence
+
+- `tools/spacetime/smoke-random-event-migration.sh` first publishes historical commit `a1e2291` as
+  module `0.7.0-environment-foundation`, schema `7`;
+- one stable CLI identity creates and evolves a genuine pre-provenance partner to Pollen;
+- the same database is migrated to schema `8` using `--delete-data=never`;
+- the same identity reconnects after migration and triggers lazy provenance backfill only;
+- player ownership, partner ID, origin Egg ID, species, stage, and foundation versions remain
+  unchanged across the migration;
+- `partner_provenance` records the original Egg, starter, `line.pulseglass`, and source
+  `migration_backfill`;
+- `random_event_selection` count remains exactly `0`, proving reconnect does not execute a roll;
+- the migrated database reports module `0.8.0-random-event-eligibility`, schema `8`.
+
 ## Random-event eligibility shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -296,6 +310,9 @@ inferred from the current species.
   backfill provenance or execute a random roll;
 - migration-safe provenance backfill remains restricted to authenticated reconnect, while selection
   remains restricted to a successful form transition;
+- the historical `talorvi` Pollen still had zero selections after publish and diagnostics; its lazy
+  provenance row remained absent because that player's own identity had not reconnected, so no
+  Maincloud backfill is claimed for that specific row;
 - committed generated bindings match the published Maincloud schema.
 
 ## Vercel → Maincloud personality evidence
