@@ -59,6 +59,8 @@ replacements = {
       ),
     },
     {""",
+    "nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),": "nextInteger: (maxExclusive) => maxExclusive - 1, // smoke-only deterministic event roll",
+    "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // smoke-only expiry window",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:
@@ -403,6 +405,88 @@ if [[ "$(grep -c 'true' <<<"$RANDOM_EVENT_CANDIDATE_RESULT")" -ne 1 ]]; then
   exit 1
 fi
 
+RANDOM_EVENT_INSTANCE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT random_event_instance.id, random_event_instance.event_key, random_event_instance.definition_version, random_event_instance.shape, random_event_instance.status, random_event_instance.display_name, random_event_instance.summary, random_event_instance.response_deadline, random_event_instance.default_choice_key, random_event_instance.resolved_choice_key, random_event_instance.resolution_source, random_event_instance.resolved_at FROM random_event_instance JOIN player ON random_event_instance.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$RANDOM_EVENT_INSTANCE_RESULT"
+grep -Eq '"event\.(universal\.quiet_observation|pulseglass\.first_pulse_echo|pollen\.repeated_reply)"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
+grep -Eq '"(automatic|choice|timed_choice)"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
+RANDOM_EVENT_INSTANCE_ID="$(grep -oE '"[^"]+:random_event:[0-9]+"' <<<"$RANDOM_EVENT_INSTANCE_RESULT" | head -n 1 | tr -d '"')"
+if [[ -z "$RANDOM_EVENT_INSTANCE_ID" ]]; then
+  printf '%s\n' 'The selected definition did not materialize exactly one event instance.' >&2
+  exit 1
+fi
+
+RANDOM_EVENT_CHOICE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT choice_key, display_name, summary, ordinal, is_default FROM random_event_instance_choice WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+printf '%s\n' "$RANDOM_EVENT_CHOICE_RESULT"
+
+if grep -q '"offered"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"; then
+  if [[ "$(grep -c '"choice\.' <<<"$RANDOM_EVENT_CHOICE_RESULT")" -ne 2 ]]; then
+    printf '%s\n' 'An offered event did not expose exactly two snapshotted legal choices.' >&2
+    exit 1
+  fi
+  RANDOM_EVENT_CHOICE_KEY="$(grep -oE '"choice\.[^"]+"' <<<"$RANDOM_EVENT_CHOICE_RESULT" | head -n 1 | tr -d '"')"
+  sleep 2
+  RESOLVE_EVENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+  spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+    resolve_random_event "$RESOLVE_EVENT_COMMAND_ID" "$RANDOM_EVENT_INSTANCE_ID" "$RANDOM_EVENT_CHOICE_KEY"
+  spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+    resolve_random_event "$RESOLVE_EVENT_COMMAND_ID" "$RANDOM_EVENT_INSTANCE_ID" "$RANDOM_EVENT_CHOICE_KEY"
+
+  RANDOM_EVENT_RESOLUTION_RESULT="$(spacetime sql \
+    --no-config \
+    --server "$DB_SERVER" \
+    "$DATABASE" \
+    "SELECT status, resolved_choice_key, resolution_source, resolved_at FROM random_event_instance WHERE id = '$RANDOM_EVENT_INSTANCE_ID'")"
+  printf '%s\n' "$RANDOM_EVENT_RESOLUTION_RESULT"
+  grep -q '"expired"' <<<"$RANDOM_EVENT_RESOLUTION_RESULT"
+  grep -q '"choice.pollen.wait"' <<<"$RANDOM_EVENT_RESOLUTION_RESULT"
+  grep -q '"expiry_default"' <<<"$RANDOM_EVENT_RESOLUTION_RESULT"
+
+  RESOLVE_EVENT_LEDGER="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+    "SELECT command_id, reducer_name, result_ref FROM processed_command WHERE command_id = '$RESOLVE_EVENT_COMMAND_ID'")"
+  printf '%s\n' "$RESOLVE_EVENT_LEDGER"
+  grep -q '"resolve_random_event"' <<<"$RESOLVE_EVENT_LEDGER"
+  if [[ "$(grep -c "$RESOLVE_EVENT_COMMAND_ID" <<<"$RESOLVE_EVENT_LEDGER")" -ne 1 ]]; then
+    printf '%s\n' 'A retried event resolution was recorded more than once.' >&2
+    exit 1
+  fi
+else
+  grep -q '"automatic"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
+  grep -q '"resolved"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
+  grep -q '"automatic"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
+  if grep -q '"choice\.' <<<"$RANDOM_EVENT_CHOICE_RESULT"; then
+    printf '%s\n' 'An automatic event unexpectedly exposed choices.' >&2
+    exit 1
+  fi
+fi
+
+DISMISS_EVENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  dismiss_random_event "$DISMISS_EVENT_COMMAND_ID" "$RANDOM_EVENT_INSTANCE_ID"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  dismiss_random_event "$DISMISS_EVENT_COMMAND_ID" "$RANDOM_EVENT_INSTANCE_ID"
+
+RANDOM_EVENT_DISMISS_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT status, dismissed_at FROM random_event_instance WHERE id = '$RANDOM_EVENT_INSTANCE_ID'")"
+printf '%s\n' "$RANDOM_EVENT_DISMISS_RESULT"
+grep -q '"dismissed"' <<<"$RANDOM_EVENT_DISMISS_RESULT"
+
+DISMISS_EVENT_LEDGER="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT command_id, reducer_name, result_ref FROM processed_command WHERE command_id = '$DISMISS_EVENT_COMMAND_ID'")"
+printf '%s\n' "$DISMISS_EVENT_LEDGER"
+grep -q '"dismiss_random_event"' <<<"$DISMISS_EVENT_LEDGER"
+if [[ "$(grep -c "$DISMISS_EVENT_COMMAND_ID" <<<"$DISMISS_EVENT_LEDGER")" -ne 1 ]]; then
+  printf '%s\n' 'A retried event dismissal was recorded more than once.' >&2
+  exit 1
+fi
+
 CARE_EVIDENCE_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -585,6 +669,14 @@ if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 
   exit 1
 fi
 
+GLOBAL_INSTANCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT event_key, shape, status FROM random_event_instance')"
+printf '%s\n' "$GLOBAL_INSTANCE_RESULT"
+if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Each selected definition did not produce exactly one persistent event instance.' >&2
+  exit 1
+fi
+
 kill "$DB_PID"
 wait "$DB_PID" 2>/dev/null || true
 DB_PID=""
@@ -594,4 +686,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, layered random-event selection, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, persistent random-event instances, and unavailable-backend smoke tests passed.'

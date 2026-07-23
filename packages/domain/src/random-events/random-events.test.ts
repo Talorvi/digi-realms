@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { RandomSource } from '../common/random.js';
 import {
+  createRandomEventInstanceLifecycle,
+  dismissRandomEventInstance,
+  expireRandomEventInstance,
   isRandomEventEligible,
+  resolveRandomEventInstance,
   selectRandomEvent,
   type RandomEventDefinition,
   type RandomEventEligibilityContext,
@@ -237,5 +241,91 @@ describe('random-event eligibility and selection', () => {
       eventRoll: null,
       eventTotalWeight: 0,
     });
+  });
+});
+
+describe('random-event instance lifecycle', () => {
+  it('resolves automatic events immediately and permits dismissal', () => {
+    const lifecycle = createRandomEventInstanceLifecycle({
+      definition: {
+        shape: 'automatic',
+        choiceKeys: [],
+        responseWindowSeconds: null,
+        defaultChoiceKey: null,
+      },
+      offeredAtMilliseconds: 10_000,
+    });
+
+    expect(lifecycle).toMatchObject({
+      status: 'resolved',
+      resolutionSource: 'automatic',
+      resolvedAtMilliseconds: 10_000,
+    });
+    expect(dismissRandomEventInstance({ lifecycle, nowMilliseconds: 11_000 })).toMatchObject({
+      status: 'dismissed',
+      dismissedAtMilliseconds: 11_000,
+    });
+  });
+
+  it('accepts only legal choices before the response deadline', () => {
+    const lifecycle = createRandomEventInstanceLifecycle({
+      definition: {
+        shape: 'choice',
+        choiceKeys: ['choice.listen', 'choice.answer'],
+        responseWindowSeconds: null,
+        defaultChoiceKey: null,
+      },
+      offeredAtMilliseconds: 20_000,
+    });
+
+    expect(
+      resolveRandomEventInstance({
+        lifecycle,
+        legalChoiceKeys: ['choice.listen', 'choice.answer'],
+        requestedChoiceKey: 'choice.answer',
+        nowMilliseconds: 21_000,
+      }),
+    ).toMatchObject({
+      status: 'resolved',
+      resolvedChoiceKey: 'choice.answer',
+      resolutionSource: 'player',
+    });
+    expect(() =>
+      resolveRandomEventInstance({
+        lifecycle,
+        legalChoiceKeys: ['choice.listen', 'choice.answer'],
+        requestedChoiceKey: 'choice.hidden',
+        nowMilliseconds: 21_000,
+      }),
+    ).toThrowError(/not legal/);
+  });
+
+  it('expires timed choices into the declared safe default', () => {
+    const lifecycle = createRandomEventInstanceLifecycle({
+      definition: {
+        shape: 'timed_choice',
+        choiceKeys: ['choice.compare', 'choice.wait'],
+        responseWindowSeconds: 15,
+        defaultChoiceKey: 'choice.wait',
+      },
+      offeredAtMilliseconds: 30_000,
+    });
+
+    expect(lifecycle.responseDeadlineMilliseconds).toBe(45_000);
+    expect(
+      resolveRandomEventInstance({
+        lifecycle,
+        legalChoiceKeys: ['choice.compare', 'choice.wait'],
+        requestedChoiceKey: 'choice.compare',
+        nowMilliseconds: 45_000,
+      }),
+    ).toMatchObject({
+      status: 'expired',
+      resolvedChoiceKey: 'choice.wait',
+      resolutionSource: 'expiry_default',
+    });
+    expect(() => expireRandomEventInstance({ lifecycle, nowMilliseconds: 44_999 })).toThrowError(
+      /has not elapsed/,
+    );
   });
 });

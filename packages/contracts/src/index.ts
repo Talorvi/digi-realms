@@ -11,6 +11,7 @@ export type IdempotencyKey = Identifier<'IdempotencyKey'>;
 export type PlayerId = Identifier<'PlayerId'>;
 export type EggId = Identifier<'EggId'>;
 export type PetId = Identifier<'PetId'>;
+export type RandomEventInstanceId = Identifier<'RandomEventInstanceId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
 
@@ -183,6 +184,41 @@ export interface MyPartnerEnvironment {
   readonly rulesetVersion: string;
 }
 
+export type RandomEventInstanceShape = 'automatic' | 'choice' | 'timed_choice';
+export type RandomEventInstanceStatus = 'offered' | 'resolved' | 'expired';
+export type RandomEventResolutionSource = 'automatic' | 'player' | 'expiry_default';
+
+export interface MyRandomEvent {
+  readonly id: RandomEventInstanceId;
+  readonly petId: PetId;
+  readonly eventKey: string;
+  readonly definitionVersion: string;
+  readonly shape: RandomEventInstanceShape;
+  readonly status: RandomEventInstanceStatus;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly offeredAt: string;
+  readonly responseDeadline: string | null;
+  readonly resolvedChoiceKey: string | null;
+  readonly resolvedChoiceDisplayName: string | null;
+  readonly resolutionSource: RandomEventResolutionSource | null;
+  readonly resolvedAt: string | null;
+  readonly canResolve: boolean;
+  readonly canDismiss: boolean;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
+export interface MyRandomEventChoice {
+  readonly id: string;
+  readonly instanceId: RandomEventInstanceId;
+  readonly choiceKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly ordinal: number;
+  readonly isDefault: boolean;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;
@@ -206,6 +242,17 @@ export interface EvolvePartnerInput extends PartnerCommandInput {
 
 export interface InteractWithEnvironmentInput extends PartnerCommandInput {
   readonly exposureKey: string;
+}
+
+export interface ResolveRandomEventInput {
+  readonly commandId: CommandId;
+  readonly instanceId: RandomEventInstanceId;
+  readonly choiceKey: string;
+}
+
+export interface DismissRandomEventInput {
+  readonly commandId: CommandId;
+  readonly instanceId: RandomEventInstanceId;
 }
 
 export type ConnectionStatus =

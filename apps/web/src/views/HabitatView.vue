@@ -4,7 +4,7 @@ import {
   pulseglassCareRuleset,
   pulseglassEnvironmentRuleset,
 } from '@digital-realms/content/generated';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
@@ -13,6 +13,8 @@ const now = ref(Date.now());
 const careError = ref<string | null>(null);
 const evolutionError = ref<string | null>(null);
 const environmentError = ref<string | null>(null);
+const randomEventError = ref<string | null>(null);
+const expiryRequestInstanceId = ref<string | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const egg = computed(() => session.eggs[0] ?? null);
@@ -91,6 +93,20 @@ const partnerEnvironment = computed(() => {
   const current = session.partnerEnvironment;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const randomEvent = computed(() => {
+  const current = session.randomEvent;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const randomEventChoices = computed(() => {
+  const instanceId = randomEvent.value?.id;
+  return instanceId
+    ? session.randomEventChoices.filter((choice) => choice.instanceId === instanceId)
+    : [];
+});
+const randomEventRemainingSeconds = computed(() => {
+  const deadline = randomEvent.value?.responseDeadline;
+  return deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - now.value) / 1000)) : null;
+});
 const availableEnvironmentExposures = computed(() => {
   const current = partner.value;
   if (!current) return [];
@@ -143,6 +159,26 @@ onUnmounted(() => {
   if (timer) clearInterval(timer);
 });
 
+watch(
+  [randomEvent, randomEventRemainingSeconds, () => session.randomEventCommandPending],
+  ([event, remaining, commandPending]) => {
+    if (
+      !event ||
+      event.status !== 'offered' ||
+      event.shape !== 'timed_choice' ||
+      remaining !== 0 ||
+      commandPending ||
+      expiryRequestInstanceId.value === event.id
+    ) {
+      return;
+    }
+    const safeDefault = randomEventChoices.value.find((choice) => choice.isDefault);
+    if (!safeDefault) return;
+    expiryRequestInstanceId.value = event.id;
+    void resolveEvent(safeDefault.choiceKey);
+  },
+);
+
 async function acknowledge(): Promise<void> {
   if (!egg.value) return;
   await session.acknowledgeEgg({ eggId: egg.value.eggId });
@@ -180,6 +216,27 @@ async function interactWithEnvironment(exposureKey: string): Promise<void> {
   } catch (error) {
     environmentError.value =
       error instanceof Error ? error.message : 'Environment interaction failed';
+  }
+}
+
+async function resolveEvent(choiceKey: string): Promise<void> {
+  randomEventError.value = null;
+  try {
+    await session.resolveRandomEvent(choiceKey);
+  } catch (error) {
+    expiryRequestInstanceId.value = null;
+    randomEventError.value =
+      error instanceof Error ? error.message : 'Random-event choice could not be resolved';
+  }
+}
+
+async function dismissEvent(): Promise<void> {
+  randomEventError.value = null;
+  try {
+    await session.dismissRandomEvent();
+  } catch (error) {
+    randomEventError.value =
+      error instanceof Error ? error.message : 'Random event could not be dismissed';
   }
 }
 </script>
@@ -292,6 +349,98 @@ async function interactWithEnvironment(exposureKey: string): Promise<void> {
           data-testid="evolution-error"
         >
           {{ evolutionError }}
+        </p>
+      </section>
+
+      <section
+        v-if="randomEvent"
+        class="mt-8 rounded-2xl border border-violet-200 bg-violet-50 p-5"
+        aria-labelledby="random-event-heading"
+        data-testid="random-event-card"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-800">
+              Habitat signal
+            </p>
+            <h3
+              id="random-event-heading"
+              class="mt-2 text-xl font-semibold text-stone-950"
+              data-testid="random-event-title"
+            >
+              {{ randomEvent.displayName }}
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              {{ randomEvent.summary }}
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-violet-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="random-event-status"
+          >
+            {{ randomEvent.status }}
+          </span>
+        </div>
+
+        <p
+          v-if="randomEventRemainingSeconds !== null && randomEvent.status === 'offered'"
+          class="mt-4 font-mono text-xs text-violet-900"
+          data-testid="random-event-deadline"
+        >
+          {{ randomEventRemainingSeconds }}s to respond. The marked safe default is applied after
+          the deadline.
+        </p>
+
+        <div v-if="randomEvent.status === 'offered'" class="mt-5 grid gap-3 sm:grid-cols-2">
+          <button
+            v-for="choice in randomEventChoices"
+            :key="choice.id"
+            type="button"
+            class="rounded-2xl border border-violet-200 bg-white p-4 text-left transition hover:border-violet-600 disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="session.randomEventCommandPending"
+            :data-testid="`random-event-choice-${choice.choiceKey}`"
+            @click="resolveEvent(choice.choiceKey)"
+          >
+            <span class="flex items-center justify-between gap-3 font-semibold">
+              {{ choice.displayName }}
+              <span
+                v-if="choice.isDefault"
+                class="rounded-full bg-violet-100 px-2 py-1 text-[10px] uppercase tracking-wider text-violet-800"
+              >
+                Safe default
+              </span>
+            </span>
+            <span class="mt-1 block text-sm leading-6 text-stone-600">{{ choice.summary }}</span>
+          </button>
+        </div>
+
+        <div v-else class="mt-5 flex flex-wrap items-center gap-4">
+          <p class="text-sm text-stone-700" data-testid="random-event-selected-choice">
+            <template v-if="randomEvent.resolvedChoiceDisplayName">
+              Recorded response: <strong>{{ randomEvent.resolvedChoiceDisplayName }}</strong
+              >.
+            </template>
+            <template v-else> This ambient event resolved automatically. </template>
+          </p>
+          <button
+            v-if="randomEvent.canDismiss"
+            type="button"
+            class="rounded-xl bg-violet-800 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="session.randomEventCommandPending"
+            data-testid="dismiss-random-event"
+            @click="dismissEvent"
+          >
+            {{ session.randomEventCommandPending ? 'Recording…' : 'Continue' }}
+          </button>
+        </div>
+
+        <p
+          v-if="randomEventError"
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          role="alert"
+          data-testid="random-event-error"
+        >
+          {{ randomEventError }}
         </p>
       </section>
 

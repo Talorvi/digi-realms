@@ -91,6 +91,8 @@ for table_name in (
     "partner_provenance",
     "random_event_selection",
     "random_event_selection_candidate",
+    "random_event_instance",
+    "random_event_instance_choice",
     "active_partner",
     "processed_command",
 ):
@@ -113,6 +115,8 @@ for reducer_name in (
     "clean_partner",
     "put_partner_to_sleep",
     "wake_partner",
+    "resolve_random_event",
+    "dismiss_random_event",
 ):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
@@ -126,6 +130,8 @@ for view_name in (
     "my_partner_bond",
     "my_partner_personality",
     "my_partner_environment",
+    "my_random_event",
+    "my_random_event_choices",
 ):
     view = views.get(view_name)
     if view is None:
@@ -141,7 +147,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required random-event eligibility surface.")
+print("Published staging schema contains the required random-event instance surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -165,7 +171,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.8.0-random-event-eligibility' <<<"$RESULT"
-grep -Eq '[|[:space:]]8[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.9.0-random-event-instances' <<<"$RESULT"
+grep -Eq '[|[:space:]]9[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

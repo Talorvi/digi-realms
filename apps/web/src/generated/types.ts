@@ -209,6 +209,45 @@ export const MyPlayerProfileRow = __t.object("MyPlayerProfileRow", {
 });
 export type MyPlayerProfileRow = __Infer<typeof MyPlayerProfileRow>;
 
+export const MyRandomEvent = __t.object("MyRandomEvent", {});
+export type MyRandomEvent = __Infer<typeof MyRandomEvent>;
+
+export const MyRandomEventChoiceRow = __t.object("MyRandomEventChoiceRow", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  choiceKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  ordinal: __t.u8(),
+  isDefault: __t.bool(),
+});
+export type MyRandomEventChoiceRow = __Infer<typeof MyRandomEventChoiceRow>;
+
+export const MyRandomEventChoices = __t.object("MyRandomEventChoices", {});
+export type MyRandomEventChoices = __Infer<typeof MyRandomEventChoices>;
+
+export const MyRandomEventRow = __t.object("MyRandomEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  eventKey: __t.string(),
+  definitionVersion: __t.string(),
+  shape: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  offeredAt: __t.timestamp(),
+  responseDeadline: __t.option(__t.timestamp()),
+  resolvedChoiceKey: __t.option(__t.string()),
+  resolvedChoiceDisplayName: __t.option(__t.string()),
+  resolutionSource: __t.option(__t.string()),
+  resolvedAt: __t.option(__t.timestamp()),
+  canResolve: __t.bool(),
+  canDismiss: __t.bool(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyRandomEventRow = __Infer<typeof MyRandomEventRow>;
+
 export const OwnedEgg = __t.object("OwnedEgg", {
   id: __t.uuid(),
   playerId: __t.uuid(),
@@ -420,6 +459,42 @@ export const ProcessedCommand = __t.object("ProcessedCommand", {
   processedAt: __t.timestamp(),
 });
 export type ProcessedCommand = __Infer<typeof ProcessedCommand>;
+
+export const RandomEventInstance = __t.object("RandomEventInstance", {
+  id: __t.string(),
+  selectionId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  eventKey: __t.string(),
+  definitionVersion: __t.string(),
+  shape: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  offeredAt: __t.timestamp(),
+  responseDeadline: __t.option(__t.timestamp()),
+  defaultChoiceKey: __t.option(__t.string()),
+  resolvedChoiceKey: __t.option(__t.string()),
+  resolutionSource: __t.option(__t.string()),
+  resolvedAt: __t.option(__t.timestamp()),
+  dismissedAt: __t.option(__t.timestamp()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type RandomEventInstance = __Infer<typeof RandomEventInstance>;
+
+export const RandomEventInstanceChoice = __t.object("RandomEventInstanceChoice", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  choiceKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  ordinal: __t.u8(),
+  isDefault: __t.bool(),
+});
+export type RandomEventInstanceChoice = __Infer<typeof RandomEventInstanceChoice>;
 
 export const RandomEventSelection = __t.object("RandomEventSelection", {
   id: __t.string(),

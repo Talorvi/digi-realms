@@ -38,12 +38,14 @@ import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
 import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
 import CleanPartnerReducer from "./clean_partner_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
+import DismissRandomEventReducer from "./dismiss_random_event_reducer";
 import EvolvePartnerReducer from "./evolve_partner_reducer";
 import FeedPartnerReducer from "./feed_partner_reducer";
 import HatchEggReducer from "./hatch_egg_reducer";
 import InteractWithEnvironmentReducer from "./interact_with_environment_reducer";
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
+import ResolveRandomEventReducer from "./resolve_random_event_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
 import WakePartnerReducer from "./wake_partner_reducer";
@@ -60,6 +62,8 @@ import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
+import MyRandomEventRow from "./my_random_event_table";
+import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -132,6 +136,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPlayerRow),
+  myRandomEvent: __table({
+    name: 'my_random_event',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyRandomEventRow),
+  myRandomEventChoices: __table({
+    name: 'my_random_event_choices',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyRandomEventChoicesRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
@@ -140,12 +158,14 @@ const reducersSchema = __reducers(
   __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
   __reducerSchema("clean_partner", CleanPartnerReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
+  __reducerSchema("dismiss_random_event", DismissRandomEventReducer),
   __reducerSchema("evolve_partner", EvolvePartnerReducer),
   __reducerSchema("feed_partner", FeedPartnerReducer),
   __reducerSchema("hatch_egg", HatchEggReducer),
   __reducerSchema("interact_with_environment", InteractWithEnvironmentReducer),
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
+  __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
   __reducerSchema("wake_partner", WakePartnerReducer),

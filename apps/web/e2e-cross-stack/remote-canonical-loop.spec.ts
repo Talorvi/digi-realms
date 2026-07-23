@@ -106,6 +106,40 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
   await expect(page.getByTestId('environment-event-count')).toHaveText('0');
 
+  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 30_000 });
+  const randomEventTitle = await page.getByTestId('random-event-title').textContent();
+  const randomEventStatusBeforeReload = await page.getByTestId('random-event-status').textContent();
+  expect(randomEventTitle).not.toBeNull();
+  expect(randomEventStatusBeforeReload).toMatch(/offered|resolved|expired/);
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('random-event-card')).toBeVisible();
+  await expect(page.getByTestId('random-event-title')).toHaveText(randomEventTitle ?? '');
+  await expect(page.getByTestId('random-event-status')).toHaveText(
+    randomEventStatusBeforeReload ?? '',
+  );
+
+  if (randomEventStatusBeforeReload === 'offered') {
+    const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
+    await expect(eventChoices).toHaveCount(2);
+    await eventChoices.first().click();
+    await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
+  }
+  await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('random-event-title')).toHaveText(randomEventTitle ?? '');
+  await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
+  await page.getByTestId('dismiss-random-event').click();
+  await expect(page.getByTestId('random-event-card')).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('random-event-card')).toBeHidden();
+
   await page.getByTestId('environment-exposure-environment.warm_lamp').click();
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
   await expect(page.getByTestId('environment-event-count')).toHaveText('1');

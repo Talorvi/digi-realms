@@ -13,6 +13,7 @@ import {
 } from '@digital-realms/content/generated';
 import { pulseglassRandomEventCatalog } from '@digital-realms/content/generated/server';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
+import { DomainInvariantError } from '@digital-realms/domain/common';
 import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
 import {
   applyEnvironmentExposure,
@@ -24,7 +25,14 @@ import {
   derivePersonalityTendencies,
   type PersonalityAxes,
 } from '@digital-realms/domain/personality';
-import { selectRandomEvent } from '@digital-realms/domain/random-events';
+import {
+  createRandomEventInstanceLifecycle,
+  dismissRandomEventInstance,
+  expireRandomEventInstance,
+  resolveRandomEventInstance,
+  selectRandomEvent,
+  type RandomEventInstanceLifecycle,
+} from '@digital-realms/domain/random-events';
 import {
   advancePartnerCareState,
   applyCareAction,
@@ -44,8 +52,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.8.0-random-event-eligibility';
-const SCHEMA_VERSION = 8;
+const MODULE_VERSION = '0.9.0-random-event-instances';
+const SCHEMA_VERSION = 9;
 
 const player = table(
   {},
@@ -390,6 +398,46 @@ const randomEventSelectionCandidate = table(
   },
 );
 
+const randomEventInstance = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    selectionId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    eventKey: t.string(),
+    definitionVersion: t.string(),
+    shape: t.string(),
+    status: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    offeredAt: t.timestamp(),
+    responseDeadline: t.option(t.timestamp()),
+    defaultChoiceKey: t.option(t.string()),
+    resolvedChoiceKey: t.option(t.string()),
+    resolutionSource: t.option(t.string()),
+    resolvedAt: t.option(t.timestamp()),
+    dismissedAt: t.option(t.timestamp()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const randomEventInstanceChoice = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    choiceKey: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    ordinal: t.u8(),
+    isDefault: t.bool(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -472,6 +520,37 @@ const myPartnerEnvironmentRow = t.row('MyPartnerEnvironmentRow', {
   rulesetVersion: t.string(),
 });
 
+const myRandomEventRow = t.row('MyRandomEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  eventKey: t.string(),
+  definitionVersion: t.string(),
+  shape: t.string(),
+  status: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  offeredAt: t.timestamp(),
+  responseDeadline: t.option(t.timestamp()),
+  resolvedChoiceKey: t.option(t.string()),
+  resolvedChoiceDisplayName: t.option(t.string()),
+  resolutionSource: t.option(t.string()),
+  resolvedAt: t.option(t.timestamp()),
+  canResolve: t.bool(),
+  canDismiss: t.bool(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+});
+
+const myRandomEventChoiceRow = t.row('MyRandomEventChoiceRow', {
+  id: t.string().primaryKey(),
+  instanceId: t.string(),
+  choiceKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  ordinal: t.u8(),
+  isDefault: t.bool(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -525,6 +604,8 @@ const spacetimedb = schema({
   partnerProvenance,
   randomEventSelection,
   randomEventSelectionCandidate,
+  randomEventInstance,
+  randomEventInstanceChoice,
   processedCommand,
 });
 
@@ -593,6 +674,12 @@ type StoredPartnerProvenance = NonNullable<
 >;
 type StoredRandomEventSelection = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventSelection']['id']['find']>
+>;
+type StoredRandomEventInstance = NonNullable<
+  ReturnType<GameReducerContext['db']['randomEventInstance']['id']['find']>
+>;
+type StoredRandomEventInstanceChoice = NonNullable<
+  ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
 >;
 
 const careRates = Object.freeze({
@@ -1148,6 +1235,168 @@ function priorRandomEventSelections(
   );
 }
 
+function randomEventLifecycleFromRow(
+  instance: StoredRandomEventInstance,
+): RandomEventInstanceLifecycle {
+  return Object.freeze({
+    shape: instance.shape as RandomEventInstanceLifecycle['shape'],
+    status: instance.status as RandomEventInstanceLifecycle['status'],
+    offeredAtMilliseconds: Number(instance.offeredAt.toMillis()),
+    responseDeadlineMilliseconds: instance.responseDeadline
+      ? Number(instance.responseDeadline.toMillis())
+      : null,
+    defaultChoiceKey: instance.defaultChoiceKey ?? null,
+    resolvedChoiceKey: instance.resolvedChoiceKey ?? null,
+    resolutionSource:
+      (instance.resolutionSource as RandomEventInstanceLifecycle['resolutionSource']) ?? null,
+    resolvedAtMilliseconds: instance.resolvedAt ? Number(instance.resolvedAt.toMillis()) : null,
+    dismissedAtMilliseconds: instance.dismissedAt ? Number(instance.dismissedAt.toMillis()) : null,
+  });
+}
+
+function timestampFromMilliseconds(milliseconds: number): Timestamp {
+  return Timestamp.fromDate(new Date(milliseconds));
+}
+
+function persistRandomEventLifecycle(
+  ctx: GameReducerContext,
+  instance: StoredRandomEventInstance,
+  lifecycle: RandomEventInstanceLifecycle,
+): StoredRandomEventInstance {
+  return ctx.db.randomEventInstance.id.update({
+    ...instance,
+    status: lifecycle.status,
+    responseDeadline:
+      lifecycle.responseDeadlineMilliseconds === null
+        ? undefined
+        : timestampFromMilliseconds(lifecycle.responseDeadlineMilliseconds),
+    defaultChoiceKey: lifecycle.defaultChoiceKey ?? undefined,
+    resolvedChoiceKey: lifecycle.resolvedChoiceKey ?? undefined,
+    resolutionSource: lifecycle.resolutionSource ?? undefined,
+    resolvedAt:
+      lifecycle.resolvedAtMilliseconds === null
+        ? undefined
+        : timestampFromMilliseconds(lifecycle.resolvedAtMilliseconds),
+    dismissedAt:
+      lifecycle.dismissedAtMilliseconds === null
+        ? undefined
+        : timestampFromMilliseconds(lifecycle.dismissedAtMilliseconds),
+  });
+}
+
+function randomEventChoicesForInstance(
+  ctx: GameReducerContext,
+  instance: StoredRandomEventInstance,
+): readonly StoredRandomEventInstanceChoice[] {
+  return Object.freeze(
+    Array.from(ctx.db.randomEventInstanceChoice.instanceId.filter(instance.id)).sort(
+      (left, right) => left.ordinal - right.ordinal,
+    ),
+  );
+}
+
+function activeRandomEventInstance(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): StoredRandomEventInstance | null {
+  let active: StoredRandomEventInstance | null = null;
+  for (const instance of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+    if (instance.status === 'dismissed') continue;
+    if (!active || instance.offeredAt.toMillis() > active.offeredAt.toMillis()) active = instance;
+  }
+  return active;
+}
+
+function reconcileRandomEventExpiry(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): StoredRandomEventInstance | null {
+  const instance = activeRandomEventInstance(ctx, currentPet);
+  if (
+    !instance ||
+    instance.status !== 'offered' ||
+    instance.shape !== 'timed_choice' ||
+    !instance.responseDeadline ||
+    ctx.timestamp.toMillis() < instance.responseDeadline.toMillis()
+  ) {
+    return instance;
+  }
+  try {
+    return persistRandomEventLifecycle(
+      ctx,
+      instance,
+      expireRandomEventInstance({
+        lifecycle: randomEventLifecycleFromRow(instance),
+        nowMilliseconds: Number(ctx.timestamp.toMillis()),
+      }),
+    );
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+}
+
+function materializeRandomEventInstance(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  selectionId: string,
+  definition: (typeof pulseglassRandomEventCatalog.events)[number],
+): StoredRandomEventInstance {
+  const existing = ctx.db.randomEventInstance.id.find(selectionId);
+  if (existing) return existing;
+  const lifecycle = createRandomEventInstanceLifecycle({
+    definition: {
+      shape: definition.shape,
+      choiceKeys: definition.choices.map((choice) => choice.key),
+      responseWindowSeconds: definition.responseWindowSeconds,
+      defaultChoiceKey: definition.defaultChoiceKey,
+    },
+    offeredAtMilliseconds: Number(ctx.timestamp.toMillis()),
+  });
+  const instance = ctx.db.randomEventInstance.insert({
+    id: selectionId,
+    selectionId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    eventKey: definition.key,
+    definitionVersion: definition.definitionVersion,
+    shape: definition.shape,
+    status: lifecycle.status,
+    displayName: definition.displayName,
+    summary: definition.summary,
+    offeredAt: ctx.timestamp,
+    responseDeadline:
+      lifecycle.responseDeadlineMilliseconds === null
+        ? undefined
+        : timestampFromMilliseconds(lifecycle.responseDeadlineMilliseconds),
+    defaultChoiceKey: lifecycle.defaultChoiceKey ?? undefined,
+    resolvedChoiceKey: lifecycle.resolvedChoiceKey ?? undefined,
+    resolutionSource: lifecycle.resolutionSource ?? undefined,
+    resolvedAt:
+      lifecycle.resolvedAtMilliseconds === null
+        ? undefined
+        : timestampFromMilliseconds(lifecycle.resolvedAtMilliseconds),
+    dismissedAt: undefined,
+    contentRelease: pulseglassRandomEventCatalog.contentRelease,
+    rulesetVersion: pulseglassRandomEventCatalog.rulesetVersion,
+  });
+  definition.choices.forEach((choice, ordinal) => {
+    ctx.db.randomEventInstanceChoice.insert({
+      id: `${selectionId}:${choice.key}`,
+      instanceId: selectionId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      choiceKey: choice.key,
+      displayName: choice.displayName,
+      summary: choice.summary,
+      ordinal,
+      isDefault: choice.key === definition.defaultChoiceKey,
+    });
+  });
+  return instance;
+}
+
 function selectRandomEventForFormTransition(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -1158,6 +1407,7 @@ function selectRandomEventForFormTransition(
   const formSequence = currentFormSequence(ctx, currentPet);
   const selectionId = `${commandKey}:random_event:${formSequence}`;
   if (ctx.db.randomEventSelection.id.find(selectionId)) return;
+  if (reconcileRandomEventExpiry(ctx, currentPet)) return;
 
   const provenance = ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
   const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
@@ -1256,6 +1506,7 @@ function selectRandomEventForFormTransition(
       selected: candidate.eventKey === selected.key,
     });
   }
+  materializeRandomEventInstance(ctx, currentPlayer, currentPet, selectionId, selected);
 }
 
 function currentFormSequence(ctx: GameReducerContext, currentPet: StoredPet): number {
@@ -1962,6 +2213,85 @@ export const myPartnerEnvironment = spacetimedb.view(
   },
 );
 
+export const myRandomEvent = spacetimedb.view(
+  { name: 'my_random_event', public: true },
+  t.option(myRandomEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+    let instance: StoredRandomEventInstance | undefined;
+    for (const candidate of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+      if (candidate.status === 'dismissed') continue;
+      if (!instance || candidate.offeredAt.toMillis() > instance.offeredAt.toMillis()) {
+        instance = candidate;
+      }
+    }
+    if (!instance) return undefined;
+    const resolvedChoice = instance.resolvedChoiceKey
+      ? Array.from(ctx.db.randomEventInstanceChoice.instanceId.filter(instance.id)).find(
+          (choice) => choice.choiceKey === instance.resolvedChoiceKey,
+        )
+      : undefined;
+
+    return {
+      id: instance.id,
+      petId: instance.petId,
+      eventKey: instance.eventKey,
+      definitionVersion: instance.definitionVersion,
+      shape: instance.shape,
+      status: instance.status,
+      displayName: instance.displayName,
+      summary: instance.summary,
+      offeredAt: instance.offeredAt,
+      responseDeadline: instance.responseDeadline,
+      resolvedChoiceKey: instance.resolvedChoiceKey,
+      resolvedChoiceDisplayName: resolvedChoice?.displayName,
+      resolutionSource: instance.resolutionSource,
+      resolvedAt: instance.resolvedAt,
+      canResolve: instance.status === 'offered',
+      canDismiss: instance.status === 'resolved' || instance.status === 'expired',
+      contentRelease: instance.contentRelease,
+      rulesetVersion: instance.rulesetVersion,
+    };
+  },
+);
+
+export const myRandomEventChoices = spacetimedb.view(
+  { name: 'my_random_event_choices', public: true },
+  t.array(myRandomEventChoiceRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return [];
+    let instance: StoredRandomEventInstance | undefined;
+    for (const candidate of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+      if (candidate.status === 'dismissed') continue;
+      if (!instance || candidate.offeredAt.toMillis() > instance.offeredAt.toMillis()) {
+        instance = candidate;
+      }
+    }
+    if (!instance || instance.status !== 'offered') return [];
+    return Array.from(ctx.db.randomEventInstanceChoice.instanceId.filter(instance.id))
+      .sort((left, right) => left.ordinal - right.ordinal)
+      .map((choice) => ({
+        id: choice.id,
+        instanceId: choice.instanceId,
+        choiceKey: choice.choiceKey,
+        displayName: choice.displayName,
+        summary: choice.summary,
+        ordinal: choice.ordinal,
+        isDefault: choice.isDefault,
+      }));
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -1974,6 +2304,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
   ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
   ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
+  reconcileRandomEventExpiry(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -2058,6 +2389,104 @@ export const evolvePartner = spacetimedb.reducer(
       commandId,
       'evolve_partner',
       currentPet.id.toString(),
+    );
+  },
+);
+
+export const resolveRandomEvent = spacetimedb.reducer(
+  { commandId: t.string(), instanceId: t.string(), choiceKey: t.string() },
+  (ctx, { commandId, instanceId, choiceKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'resolve_random_event');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    let instance = ctx.db.randomEventInstance.id.find(instanceId);
+    if (
+      !instance ||
+      instance.playerId.toString() !== currentPlayer.id.toString() ||
+      instance.petId.toString() !== currentPet.id.toString()
+    ) {
+      reducerError('random_event.instance.not_found', 'The active random event could not be found');
+    }
+    const activeInstance = reconcileRandomEventExpiry(ctx, currentPet);
+    if (!activeInstance || activeInstance.id !== instance.id) {
+      reducerError('random_event.instance.not_active', 'The random event is no longer active');
+    }
+    instance = activeInstance;
+    if (instance.status === 'expired') {
+      recordProcessedCommand(
+        ctx,
+        currentPlayer,
+        command.key,
+        commandId,
+        'resolve_random_event',
+        instance.id,
+      );
+      return;
+    }
+    try {
+      persistRandomEventLifecycle(
+        ctx,
+        instance,
+        resolveRandomEventInstance({
+          lifecycle: randomEventLifecycleFromRow(instance),
+          legalChoiceKeys: randomEventChoicesForInstance(ctx, instance).map(
+            (choice) => choice.choiceKey,
+          ),
+          requestedChoiceKey: choiceKey,
+          nowMilliseconds: Number(ctx.timestamp.toMillis()),
+        }),
+      );
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'resolve_random_event',
+      instance.id,
+    );
+  },
+);
+
+export const dismissRandomEvent = spacetimedb.reducer(
+  { commandId: t.string(), instanceId: t.string() },
+  (ctx, { commandId, instanceId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'dismiss_random_event');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    const activeInstance = reconcileRandomEventExpiry(ctx, currentPet);
+    if (
+      !activeInstance ||
+      activeInstance.id !== instanceId ||
+      activeInstance.playerId.toString() !== currentPlayer.id.toString()
+    ) {
+      reducerError('random_event.instance.not_active', 'The random event is no longer active');
+    }
+    try {
+      persistRandomEventLifecycle(
+        ctx,
+        activeInstance,
+        dismissRandomEventInstance({
+          lifecycle: randomEventLifecycleFromRow(activeInstance),
+          nowMilliseconds: Number(ctx.timestamp.toMillis()),
+        }),
+      );
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'dismiss_random_event',
+      activeInstance.id,
     );
   },
 );

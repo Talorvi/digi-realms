@@ -5,9 +5,9 @@ export PATH="$HOME/.local/bin:$PATH"
 PORT="${SPACETIME_RANDOM_EVENT_MIGRATION_PORT:-3105}"
 SERVER="http://127.0.0.1:${PORT}"
 DATABASE="digital-realms-event-migration-$(date +%s)-$$"
-BASELINE_COMMIT="${SPACETIME_RANDOM_EVENT_BASELINE_COMMIT:-a1e2291}"
+BASELINE_COMMIT="${SPACETIME_RANDOM_EVENT_BASELINE_COMMIT:-1ddfaaa}"
 TEMP_DIR="$(mktemp -d)"
-BASELINE_MODULE="$TEMP_DIR/schema-7-module"
+BASELINE_MODULE="$TEMP_DIR/schema-8-module"
 SERVER_LOG="$TEMP_DIR/spacetimedb.log"
 SERVER_PID=""
 
@@ -138,8 +138,9 @@ spacetime publish \
   --yes \
   "$DATABASE"
 
-# The same CLI identity reconnects. onClientConnected may backfill provenance,
-# but must not create a random-event selection.
+# The same CLI identity reconnects. Schema 9 must preserve the schema-8
+# selection ledger without inventing an interactive instance for a historical
+# selection that was already completed before event instances existed.
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
   development_ping "migration-backfill-$USERNAME"
 
@@ -157,18 +158,23 @@ grep -q "$PET_ID" <<<"$PROVENANCE_RESULT"
 grep -q "$EGG_ID" <<<"$PROVENANCE_RESULT"
 grep -q '"starter.pulseglass.first_signal"' <<<"$PROVENANCE_RESULT"
 grep -q '"line.pulseglass"' <<<"$PROVENANCE_RESULT"
-grep -q '"migration_backfill"' <<<"$PROVENANCE_RESULT"
+grep -q '"hatch"' <<<"$PROVENANCE_RESULT"
 grep -q '"pulseglass-foundation-1"' <<<"$PROVENANCE_RESULT"
 
 SELECTION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS selection_count FROM random_event_selection JOIN player ON random_event_selection.player_id = player.id WHERE player.username = '$USERNAME'")"
 printf '%s\n' "$SELECTION_COUNT"
-grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$SELECTION_COUNT")"
+grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$SELECTION_COUNT")"
+
+INSTANCE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS instance_count FROM random_event_instance JOIN player ON random_event_instance.player_id = player.id WHERE player.username = '$USERNAME'")"
+printf '%s\n' "$INSTANCE_COUNT"
+grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$INSTANCE_COUNT")"
 
 MODULE_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT module_version, schema_version FROM module_info')"
 printf '%s\n' "$MODULE_RESULT"
-grep -q '"0.8.0-random-event-eligibility"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]8[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.9.0-random-event-instances"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]9[[:space:]]*$' <<<"$MODULE_RESULT"
 
-printf '%s\n' 'Schema 7 to 8 provenance backfill preserved the partner and created no reconnect roll.'
+printf '%s\n' 'Schema 8 to 9 preserved the partner and selection ledger without retroactive event materialization.'

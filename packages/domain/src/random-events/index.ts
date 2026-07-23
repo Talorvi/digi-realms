@@ -382,3 +382,219 @@ export function selectRandomEvent<Definition extends RandomEventDefinition>(inpu
     eventTotalWeight,
   });
 }
+
+export const randomEventInstanceStatuses = ['offered', 'resolved', 'expired', 'dismissed'] as const;
+
+export type RandomEventInstanceStatus = (typeof randomEventInstanceStatuses)[number];
+export type RandomEventInstanceShape = 'automatic' | 'choice' | 'timed_choice';
+export type RandomEventResolutionSource = 'automatic' | 'player' | 'expiry_default';
+
+export interface RandomEventInstanceLifecycle {
+  readonly shape: RandomEventInstanceShape;
+  readonly status: RandomEventInstanceStatus;
+  readonly offeredAtMilliseconds: number;
+  readonly responseDeadlineMilliseconds: number | null;
+  readonly defaultChoiceKey: string | null;
+  readonly resolvedChoiceKey: string | null;
+  readonly resolutionSource: RandomEventResolutionSource | null;
+  readonly resolvedAtMilliseconds: number | null;
+  readonly dismissedAtMilliseconds: number | null;
+}
+
+export interface RandomEventInstanceDefinition {
+  readonly shape: RandomEventInstanceShape;
+  readonly choiceKeys: readonly string[];
+  readonly responseWindowSeconds: number | null;
+  readonly defaultChoiceKey: string | null;
+}
+
+function validateInstanceDefinition(definition: RandomEventInstanceDefinition): void {
+  const uniqueChoiceCount = new Set(definition.choiceKeys).size;
+  if (uniqueChoiceCount !== definition.choiceKeys.length) {
+    throw new DomainInvariantError(
+      'random_event.instance.duplicate_choice',
+      'Random-event instance choices must be unique',
+    );
+  }
+
+  if (definition.shape === 'automatic') {
+    if (
+      definition.choiceKeys.length > 0 ||
+      definition.responseWindowSeconds !== null ||
+      definition.defaultChoiceKey !== null
+    ) {
+      throw new DomainInvariantError(
+        'random_event.instance.invalid_automatic',
+        'Automatic events must not define choices or response deadlines',
+      );
+    }
+    return;
+  }
+
+  if (definition.choiceKeys.length < 2 || definition.choiceKeys.length > 4) {
+    throw new DomainInvariantError(
+      'random_event.instance.invalid_choice_count',
+      'Choice events must define between two and four choices',
+    );
+  }
+
+  if (definition.shape === 'choice') {
+    if (definition.responseWindowSeconds !== null || definition.defaultChoiceKey !== null) {
+      throw new DomainInvariantError(
+        'random_event.instance.invalid_choice_deadline',
+        'Untimed choice events must not define a response deadline or default choice',
+      );
+    }
+    return;
+  }
+
+  if (
+    definition.responseWindowSeconds === null ||
+    definition.responseWindowSeconds <= 0 ||
+    definition.defaultChoiceKey === null ||
+    !definition.choiceKeys.includes(definition.defaultChoiceKey)
+  ) {
+    throw new DomainInvariantError(
+      'random_event.instance.invalid_timed_choice',
+      'Timed choice events require a positive deadline and a legal safe default',
+    );
+  }
+}
+
+export function createRandomEventInstanceLifecycle(input: {
+  readonly definition: RandomEventInstanceDefinition;
+  readonly offeredAtMilliseconds: number;
+}): RandomEventInstanceLifecycle {
+  validateInstanceDefinition(input.definition);
+  if (!Number.isSafeInteger(input.offeredAtMilliseconds) || input.offeredAtMilliseconds < 0) {
+    throw new DomainInvariantError(
+      'random_event.instance.invalid_offer_time',
+      'Random-event offer time must be a non-negative safe integer',
+    );
+  }
+
+  if (input.definition.shape === 'automatic') {
+    return Object.freeze({
+      shape: input.definition.shape,
+      status: 'resolved',
+      offeredAtMilliseconds: input.offeredAtMilliseconds,
+      responseDeadlineMilliseconds: null,
+      defaultChoiceKey: null,
+      resolvedChoiceKey: null,
+      resolutionSource: 'automatic',
+      resolvedAtMilliseconds: input.offeredAtMilliseconds,
+      dismissedAtMilliseconds: null,
+    });
+  }
+
+  const responseDeadlineMilliseconds =
+    input.definition.shape === 'timed_choice'
+      ? input.offeredAtMilliseconds + input.definition.responseWindowSeconds! * 1000
+      : null;
+  return Object.freeze({
+    shape: input.definition.shape,
+    status: 'offered',
+    offeredAtMilliseconds: input.offeredAtMilliseconds,
+    responseDeadlineMilliseconds,
+    defaultChoiceKey: input.definition.defaultChoiceKey,
+    resolvedChoiceKey: null,
+    resolutionSource: null,
+    resolvedAtMilliseconds: null,
+    dismissedAtMilliseconds: null,
+  });
+}
+
+function validateLifecycleNow(nowMilliseconds: number): void {
+  if (!Number.isSafeInteger(nowMilliseconds) || nowMilliseconds < 0) {
+    throw new DomainInvariantError(
+      'random_event.instance.invalid_resolution_time',
+      'Random-event resolution time must be a non-negative safe integer',
+    );
+  }
+}
+
+export function expireRandomEventInstance(input: {
+  readonly lifecycle: RandomEventInstanceLifecycle;
+  readonly nowMilliseconds: number;
+}): RandomEventInstanceLifecycle {
+  validateLifecycleNow(input.nowMilliseconds);
+  if (input.lifecycle.status !== 'offered') return input.lifecycle;
+  if (
+    input.lifecycle.shape !== 'timed_choice' ||
+    input.lifecycle.responseDeadlineMilliseconds === null ||
+    input.lifecycle.defaultChoiceKey === null
+  ) {
+    throw new DomainInvariantError(
+      'random_event.instance.not_expirable',
+      'Only offered timed choices can expire',
+    );
+  }
+  if (input.nowMilliseconds < input.lifecycle.responseDeadlineMilliseconds) {
+    throw new DomainInvariantError(
+      'random_event.instance.deadline_open',
+      'The random-event response deadline has not elapsed',
+    );
+  }
+  return Object.freeze({
+    ...input.lifecycle,
+    status: 'expired',
+    resolvedChoiceKey: input.lifecycle.defaultChoiceKey,
+    resolutionSource: 'expiry_default',
+    resolvedAtMilliseconds: input.nowMilliseconds,
+  });
+}
+
+export function resolveRandomEventInstance(input: {
+  readonly lifecycle: RandomEventInstanceLifecycle;
+  readonly legalChoiceKeys: readonly string[];
+  readonly requestedChoiceKey: string;
+  readonly nowMilliseconds: number;
+}): RandomEventInstanceLifecycle {
+  validateLifecycleNow(input.nowMilliseconds);
+  if (input.lifecycle.status !== 'offered') {
+    throw new DomainInvariantError(
+      'random_event.instance.not_offered',
+      'Only an offered random event can accept a choice',
+    );
+  }
+  if (
+    input.lifecycle.responseDeadlineMilliseconds !== null &&
+    input.nowMilliseconds >= input.lifecycle.responseDeadlineMilliseconds
+  ) {
+    return expireRandomEventInstance({
+      lifecycle: input.lifecycle,
+      nowMilliseconds: input.nowMilliseconds,
+    });
+  }
+  if (!input.legalChoiceKeys.includes(input.requestedChoiceKey)) {
+    throw new DomainInvariantError(
+      'random_event.instance.choice_illegal',
+      'The requested random-event choice is not legal for this instance',
+    );
+  }
+  return Object.freeze({
+    ...input.lifecycle,
+    status: 'resolved',
+    resolvedChoiceKey: input.requestedChoiceKey,
+    resolutionSource: 'player',
+    resolvedAtMilliseconds: input.nowMilliseconds,
+  });
+}
+
+export function dismissRandomEventInstance(input: {
+  readonly lifecycle: RandomEventInstanceLifecycle;
+  readonly nowMilliseconds: number;
+}): RandomEventInstanceLifecycle {
+  validateLifecycleNow(input.nowMilliseconds);
+  if (input.lifecycle.status !== 'resolved' && input.lifecycle.status !== 'expired') {
+    throw new DomainInvariantError(
+      'random_event.instance.not_dismissible',
+      'Only resolved or expired random events can be dismissed',
+    );
+  }
+  return Object.freeze({
+    ...input.lifecycle,
+    status: 'dismissed',
+    dismissedAtMilliseconds: input.nowMilliseconds,
+  });
+}

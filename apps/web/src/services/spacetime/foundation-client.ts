@@ -3,6 +3,7 @@ import type {
   CareEvidenceKind,
   CleanPartnerInput,
   ChooseStarterEggInput,
+  DismissRandomEventInput,
   EggId,
   EnvironmentDevelopmentState,
   EvolvePartnerInput,
@@ -15,6 +16,8 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerPersonality,
+  MyRandomEvent,
+  MyRandomEventChoice,
   PersonalityDevelopmentState,
   MyPlayerProfile,
   OwnedEggStatus,
@@ -23,7 +26,12 @@ import type {
   PlayerId,
   PlayerStatus,
   PutPartnerToSleepInput,
+  RandomEventInstanceId,
+  RandomEventInstanceShape,
+  RandomEventInstanceStatus,
+  RandomEventResolutionSource,
   RegisterPlayerInput,
+  ResolveRandomEventInput,
   TrainPartnerInput,
   UpdatePlayerProfileInput,
   WakePartnerInput,
@@ -67,6 +75,8 @@ export interface FoundationClientSnapshot {
   readonly partnerBond: MyPartnerBond | null;
   readonly partnerPersonality: MyPartnerPersonality | null;
   readonly partnerEnvironment: MyPartnerEnvironment | null;
+  readonly randomEvent: MyRandomEvent | null;
+  readonly randomEventChoices: readonly MyRandomEventChoice[];
 }
 
 interface MyPlayerRowLike {
@@ -203,6 +213,37 @@ interface MyPartnerEnvironmentRowLike {
   readonly rulesetVersion: string;
 }
 
+interface MyRandomEventRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly eventKey: string;
+  readonly definitionVersion: string;
+  readonly shape: string;
+  readonly status: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly offeredAt: { toISOString(): string };
+  readonly responseDeadline: { toISOString(): string } | undefined;
+  readonly resolvedChoiceKey: string | undefined;
+  readonly resolvedChoiceDisplayName: string | undefined;
+  readonly resolutionSource: string | undefined;
+  readonly resolvedAt: { toISOString(): string } | undefined;
+  readonly canResolve: boolean;
+  readonly canDismiss: boolean;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
+interface MyRandomEventChoiceRowLike {
+  readonly id: string;
+  readonly instanceId: string;
+  readonly choiceKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly ordinal: number;
+  readonly isDefault: boolean;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -225,6 +266,8 @@ export class FoundationSpacetimeClient {
   #partnerBond: MyPartnerBond | null = null;
   #partnerPersonality: MyPartnerPersonality | null = null;
   #partnerEnvironment: MyPartnerEnvironment | null = null;
+  #randomEvent: MyRandomEvent | null = null;
+  #randomEventChoices: readonly MyRandomEventChoice[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -383,6 +426,27 @@ export class FoundationSpacetimeClient {
     });
   }
 
+  public async resolveRandomEvent(input: ResolveRandomEventInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.resolveRandomEvent({
+      commandId: input.commandId,
+      instanceId: input.instanceId,
+      choiceKey: input.choiceKey,
+    });
+  }
+
+  public async dismissRandomEvent(input: DismissRandomEventInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.dismissRandomEvent({
+      commandId: input.commandId,
+      instanceId: input.instanceId,
+    });
+  }
+
   #openConnection(isReconnect: boolean): void {
     this.#setState(isReconnect ? 'reconnecting' : 'connecting', null);
 
@@ -517,6 +581,25 @@ export class FoundationSpacetimeClient {
       this.#partnerEnvironment = null;
       this.#emitSnapshot();
     });
+    connection.db.myRandomEvent.onInsert((_context, row) => this.#acceptRandomEvent(row));
+    connection.db.myRandomEvent.onUpdate((_context, _oldRow, row) => this.#acceptRandomEvent(row));
+    connection.db.myRandomEvent.onDelete(() => {
+      this.#randomEvent = null;
+      this.#randomEventChoices = Object.freeze([]);
+      this.#emitSnapshot();
+    });
+    connection.db.myRandomEventChoices.onInsert((_context, row) =>
+      this.#upsertRandomEventChoice(row),
+    );
+    connection.db.myRandomEventChoices.onUpdate((_context, _oldRow, row) =>
+      this.#upsertRandomEventChoice(row),
+    );
+    connection.db.myRandomEventChoices.onDelete((_context, row) => {
+      this.#randomEventChoices = Object.freeze(
+        this.#randomEventChoices.filter((choice) => choice.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -548,6 +631,13 @@ export class FoundationSpacetimeClient {
         this.#partnerEnvironment = partnerEnvironment
           ? this.#mapPartnerEnvironment(partnerEnvironment)
           : null;
+        const randomEvent = connection.db.myRandomEvent.iter().next().value;
+        this.#randomEvent = randomEvent ? this.#mapRandomEvent(randomEvent) : null;
+        this.#randomEventChoices = Object.freeze(
+          Array.from(connection.db.myRandomEventChoices.iter())
+            .map((choice) => this.#mapRandomEventChoice(choice))
+            .sort((left, right) => left.ordinal - right.ordinal),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -570,6 +660,8 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_partner_bond',
         'SELECT * FROM my_partner_personality',
         'SELECT * FROM my_partner_environment',
+        'SELECT * FROM my_random_event',
+        'SELECT * FROM my_random_event_choices',
       ]);
   }
 
@@ -744,6 +836,84 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapRandomEvent(row: MyRandomEventRowLike): MyRandomEvent {
+    const allowedShapes: readonly RandomEventInstanceShape[] = [
+      'automatic',
+      'choice',
+      'timed_choice',
+    ];
+    const allowedStatuses: readonly RandomEventInstanceStatus[] = [
+      'offered',
+      'resolved',
+      'expired',
+    ];
+    const allowedSources: readonly RandomEventResolutionSource[] = [
+      'automatic',
+      'player',
+      'expiry_default',
+    ];
+    if (!allowedShapes.includes(row.shape as RandomEventInstanceShape)) {
+      throw new Error(`Unsupported random-event shape: ${row.shape}`);
+    }
+    if (!allowedStatuses.includes(row.status as RandomEventInstanceStatus)) {
+      throw new Error(`Unsupported random-event status: ${row.status}`);
+    }
+    if (
+      row.resolutionSource &&
+      !allowedSources.includes(row.resolutionSource as RandomEventResolutionSource)
+    ) {
+      throw new Error(`Unsupported random-event resolution source: ${row.resolutionSource}`);
+    }
+
+    return Object.freeze({
+      id: row.id as RandomEventInstanceId,
+      petId: row.petId.toString() as PetId,
+      eventKey: row.eventKey,
+      definitionVersion: row.definitionVersion,
+      shape: row.shape as RandomEventInstanceShape,
+      status: row.status as RandomEventInstanceStatus,
+      displayName: row.displayName,
+      summary: row.summary,
+      offeredAt: row.offeredAt.toISOString(),
+      responseDeadline: row.responseDeadline?.toISOString() ?? null,
+      resolvedChoiceKey: row.resolvedChoiceKey ?? null,
+      resolvedChoiceDisplayName: row.resolvedChoiceDisplayName ?? null,
+      resolutionSource: (row.resolutionSource as RandomEventResolutionSource | undefined) ?? null,
+      resolvedAt: row.resolvedAt?.toISOString() ?? null,
+      canResolve: row.canResolve,
+      canDismiss: row.canDismiss,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #acceptRandomEvent(row: MyRandomEventRowLike): void {
+    this.#randomEvent = this.#mapRandomEvent(row);
+    this.#emitSnapshot();
+  }
+
+  #mapRandomEventChoice(row: MyRandomEventChoiceRowLike): MyRandomEventChoice {
+    return Object.freeze({
+      id: row.id,
+      instanceId: row.instanceId as RandomEventInstanceId,
+      choiceKey: row.choiceKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      ordinal: row.ordinal,
+      isDefault: row.isDefault,
+    });
+  }
+
+  #upsertRandomEventChoice(row: MyRandomEventChoiceRowLike): void {
+    const next = this.#mapRandomEventChoice(row);
+    this.#randomEventChoices = Object.freeze(
+      [...this.#randomEventChoices.filter((choice) => choice.id !== next.id), next].sort(
+        (left, right) => left.ordinal - right.ordinal,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
   #mapEgg(row: MyEggRowLike): MyOwnedEgg {
     const allowedStatuses: readonly OwnedEggStatus[] = ['incubating', 'hatched'];
     if (!allowedStatuses.includes(row.status as OwnedEggStatus)) {
@@ -853,6 +1023,8 @@ export class FoundationSpacetimeClient {
         partnerBond: this.#partnerBond,
         partnerPersonality: this.#partnerPersonality,
         partnerEnvironment: this.#partnerEnvironment,
+        randomEvent: this.#randomEvent,
+        randomEventChoices: this.#randomEventChoices,
       }),
     );
   }

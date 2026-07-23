@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: RANDOM-EVENT ELIGIBILITY ON MAINCLOUD — VERCEL VERIFICATION PENDING
+STATUS: RANDOM-EVENT INSTANCES ON MAINCLOUD — VERCEL VERIFICATION PENDING
 
 - Evaluation date: 2026-07-23
 - Scope: DR-0300 through DR-0351
@@ -43,10 +43,14 @@ partner's persistent Egg-family provenance (`line.pulseglass`), and one Pollen-s
 be eligible through the same engine. A stable `originLineKey` must survive evolution and must not be
 inferred from the current species.
 
+The seventh slice materializes the selected definition as one durable private event instance. The
+client receives only a caller-scoped event copy and its currently legal choices. Automatic events
+resolve immediately, ordinary choices wait for a player command, and timed choices use a stored
+deadline plus a content-declared safe default. Outcome mutation remains deferred to DR-0336.
+
 ## Gate blockers
 
-- player-facing pending-event instances, legal choice resolution, expiry defaults, and outcome
-  evidence;
+- authoritative event outcome application and immutable outcome evidence;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
@@ -280,6 +284,61 @@ inferred from the current species.
 - local cross-stack and local staging schema gate passed for module
   `0.8.0-random-event-eligibility`, schema `8`.
 
+## Random-event instance local evidence
+
+- ADR `0008-random-event-instance-lifecycle.md` freezes the offered/resolved/expired/dismissed
+  lifecycle, one-non-dismissed-instance policy, snapshot semantics, retry boundary, and DR-0336
+  outcome separation;
+- pure domain lifecycle validates automatic, choice, and timed-choice definitions, legal choices,
+  deadline handling, safe-default expiry, and dismissal transitions;
+- private `random_event_instance` snapshots the selected definition version, player-facing copy,
+  lifecycle timestamps, resolution source, and pinned release/ruleset;
+- private `random_event_instance_choice` snapshots two-to-four legal choices and the declared safe
+  default so later content edits cannot mutate an offered interaction;
+- caller-scoped `my_random_event` exposes only the active player's latest non-dismissed copy;
+- caller-scoped `my_random_event_choices` exposes only choices that are still offered;
+- `resolve_random_event` rejects illegal, stale, and cross-player choices and records one processed
+  command for any retry sequence;
+- late resolution uses the server transaction timestamp and records the declared default with
+  `expired` status and source `expiry_default`, regardless of the requested alternative;
+- `dismiss_random_event` is independently idempotent and removes the instance from the public view
+  without deleting its private audit row;
+- Habitat restores offered/resolved/expired copies after reload, displays a timed countdown, marks
+  the safe default, and sends only instance ID plus choice key;
+- deterministic local smoke forced the Pollen timed choice with a one-second test-only window, then
+  submitted the non-default choice after expiry; SQL confirmed `choice.pollen.wait`,
+  `expiry_default`, one resolve ledger row, one dismiss ledger row, and final `dismissed` state;
+- browser and CLI partners each produced exactly one persistent instance for one selection; both
+  survived reload/retry without duplicate rows;
+- schema-8-to-9 migration with `--delete-data=never` preserved the existing Pollen, starter-derived
+  provenance, and one schema-8 selection while creating no retroactive interactive instance;
+- generated bindings expose the two caller-scoped views and resolve/dismiss reducers but no private
+  event-instance tables;
+- module and web typechecks, local schema build, and cross-stack browser/CLI smoke passed for module
+  `0.9.0-random-event-instances`, schema `9`;
+- `corepack pnpm verify` passed with 77/77 Vitest tests, 127 modules and 207 dependencies with zero
+  architecture violations, successful SpaceTimeDB and PWA builds, and no private catalog content in
+  the browser bundle;
+- standard Playwright passed 18/18 desktop/mobile tests.
+
+## Random-event instance shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.9.0-random-event-instances`;
+- schema version: `9`;
+- private `random_event_instance` and `random_event_instance_choice` tables were created with
+  required selection, partner, player, and instance indexes;
+- public non-anonymous `my_random_event` and `my_random_event_choices` views were published;
+- `resolve_random_event` and `dismiss_random_event` reducers were published and match committed
+  generated bindings;
+- migration preserved exactly 10 players, 9 partners, 2 historical selections, and 6 candidate
+  rows;
+- both new tables remained empty immediately after publish: instance count `0`, choice count `0`;
+- historical schema-8 selections were not retroactively materialized, matching ADR 0008;
+- existing player, Egg, partner, form-history, care-evidence, bond, personality, environment,
+  provenance, selection, candidate, and processed-command data remained intact.
+
 ## Random-event eligibility migration evidence
 
 - `tools/spacetime/smoke-random-event-migration.sh` first publishes historical commit `a1e2291` as
@@ -314,6 +373,33 @@ inferred from the current species.
   provenance row remained absent because that player's own identity had not reconnected, so no
   Maincloud backfill is claimed for that specific row;
 - committed generated bindings match the published Maincloud schema.
+
+## Vercel → Maincloud random-event eligibility evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrx9py93`;
+- active partner remained `019f8e31-a6be-7000-8000-00007a5e5f3d` across Blinkseed and Pollen;
+- origin Egg remained `019f8e28-7d07-7000-8000-0000098002c1`;
+- Egg and Blinkseed each respected the canonical 600-second server-authoritative timer;
+- hatch persisted provenance source `hatch`, starter `starter.pulseglass.first_signal`, and origin line
+  `line.pulseglass` before any random-event selection existed;
+- selection count remained exactly `0` throughout Egg incubation and the complete Blinkseed stage;
+- successful Blinkseed → Pollen created exactly one selection at form sequence `1` with trigger
+  `evolution.entered_form`;
+- catalog `event_catalog.pulseglass.foundation` version `pulseglass-foundation-1` produced exactly
+  three eligible definitions from universal, Pulseglass origin-line, and Pollen species layers;
+- scope roll `355 / 440` selected the species layer;
+- event roll `29 / 70` selected `event.pollen.repeated_reply` definition `1.0.0`;
+- candidate ledger retained `event.universal.quiet_observation` with budget `100`,
+  `event.pulseglass.first_pulse_echo` with budget `160`, and `event.pollen.repeated_reply` with budget
+  `180`, marking exactly one candidate selected;
+- final browser reload preserved the same Pollen and all prior care, bond, personality, and
+  environment state while selection count remained `1` and candidate count remained `3`;
+- the browser bundle exposed neither catalog definitions nor provenance/selection ledger markers;
+- Maincloud SQL confirmed the seed timestamp, both integer rolls, full eligible pool, and exact
+  one-selection-per-transition invariant.
 
 ## Vercel → Maincloud personality evidence
 

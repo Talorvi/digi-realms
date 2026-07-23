@@ -62,6 +62,20 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-next')).toContainText('100 / 250 toward Trusted');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
+  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('random-event-title')).not.toHaveText('');
+  const randomEventStatus = await page.getByTestId('random-event-status').textContent();
+  if (randomEventStatus === 'offered') {
+    const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
+    await expect(eventChoices).toHaveCount(2);
+    await eventChoices.first().click();
+    await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
+    await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
+  } else {
+    expect(randomEventStatus).toMatch(/resolved|expired/);
+  }
+  await page.getByTestId('dismiss-random-event').click();
+  await expect(page.getByTestId('random-event-card')).toBeHidden();
   await expect(page.getByTestId('care-evidence-summary')).toBeVisible();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('0');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');
