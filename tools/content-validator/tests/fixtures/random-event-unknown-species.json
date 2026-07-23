@@ -1,0 +1,4 @@
+{
+  "mutation": "random_event_unknown_species",
+  "expected": "random event references unknown species 'species.missing'"
+}

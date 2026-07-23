@@ -342,6 +342,19 @@ export const PartnerPersonalityState = __t.object("PartnerPersonalityState", {
 });
 export type PartnerPersonalityState = __Infer<typeof PartnerPersonalityState>;
 
+export const PartnerProvenance = __t.object("PartnerProvenance", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  originEggId: __t.uuid(),
+  starterKey: __t.string(),
+  originLineKey: __t.string(),
+  provenanceSource: __t.string(),
+  establishedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerProvenance = __Infer<typeof PartnerProvenance>;
+
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),
   playerId: __t.uuid(),
@@ -407,6 +420,45 @@ export const ProcessedCommand = __t.object("ProcessedCommand", {
   processedAt: __t.timestamp(),
 });
 export type ProcessedCommand = __Infer<typeof ProcessedCommand>;
+
+export const RandomEventSelection = __t.object("RandomEventSelection", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  triggerReason: __t.string(),
+  triggerRef: __t.string(),
+  formSequence: __t.u16(),
+  originLineKey: __t.string(),
+  catalogKey: __t.string(),
+  catalogVersion: __t.string(),
+  eligibleCount: __t.u16(),
+  selectedEventKey: __t.string(),
+  selectedDefinitionVersion: __t.string(),
+  selectedScope: __t.string(),
+  scopeRoll: __t.u32(),
+  scopeTotalWeight: __t.u32(),
+  eventRoll: __t.u32(),
+  eventTotalWeight: __t.u32(),
+  randomSeedAt: __t.timestamp(),
+  selectedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type RandomEventSelection = __Infer<typeof RandomEventSelection>;
+
+export const RandomEventSelectionCandidate = __t.object("RandomEventSelectionCandidate", {
+  id: __t.string(),
+  selectionId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  eventKey: __t.string(),
+  definitionVersion: __t.string(),
+  primaryScope: __t.string(),
+  rarityWeight: __t.u32(),
+  scopeBudget: __t.u32(),
+  selected: __t.bool(),
+});
+export type RandomEventSelectionCandidate = __Infer<typeof RandomEventSelectionCandidate>;
 
 export const StarterSelection = __t.object("StarterSelection", {
   playerId: __t.uuid(),

@@ -74,6 +74,11 @@ class ValidatorFixtureTests(unittest.TestCase):
             environment_path.write_text(
                 json.dumps(environment, indent=2) + "\n", encoding="utf-8"
             )
+        elif mutation == "random_event_unknown_species":
+            events_path = project / "content/events/pulseglass-foundation-1.json"
+            events = json.loads(events_path.read_text(encoding="utf-8"))
+            events["events"][2]["eligibility"]["speciesKeys"] = ["species.missing"]
+            events_path.write_text(json.dumps(events, indent=2) + "\n", encoding="utf-8")
         else:
             raise AssertionError(f"unknown fixture mutation {mutation}")
         if mutation not in {
@@ -84,6 +89,7 @@ class ValidatorFixtureTests(unittest.TestCase):
             "bond_version_mismatch",
             "personality_unknown_training",
             "environment_unknown_species",
+            "random_event_unknown_species",
         }:
             manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 

@@ -1,0 +1,362 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/random-event-catalog.schema.json",
+  "title": "Digital Realms random-event catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "catalogKey",
+    "catalogVersion",
+    "contentRelease",
+    "rulesetVersion",
+    "status",
+    "scopeBudgets",
+    "enabledOutcomeCapabilities",
+    "events"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "catalogKey": { "type": "string", "pattern": "^event_catalog\\.[a-z0-9_.-]+$" },
+    "catalogVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "scopeBudgets": { "$ref": "#/$defs/scopeBudgets" },
+    "enabledOutcomeCapabilities": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/outcomeCapability" },
+      "uniqueItems": true
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/eventDefinition" }
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "string",
+      "enum": ["universal", "stage", "origin_line", "species", "route_history", "contextual"]
+    },
+    "scopeBudgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["universal", "stage", "origin_line", "species", "route_history", "contextual"],
+      "properties": {
+        "universal": { "type": "integer", "minimum": 0 },
+        "stage": { "type": "integer", "minimum": 0 },
+        "origin_line": { "type": "integer", "minimum": 0 },
+        "species": { "type": "integer", "minimum": 0 },
+        "route_history": { "type": "integer", "minimum": 0 },
+        "contextual": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "outcomeCapability": {
+      "type": "string",
+      "enum": [
+        "care",
+        "personality",
+        "bond",
+        "environment",
+        "evolution",
+        "growth_timer",
+        "journal",
+        "research",
+        "inventory",
+        "health",
+        "lifespan"
+      ]
+    },
+    "nullableInteger": { "type": ["integer", "null"] },
+    "nullableBoolean": { "type": ["boolean", "null"] },
+    "numericRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimum", "maximum"],
+      "properties": {
+        "minimum": { "$ref": "#/$defs/nullableInteger" },
+        "maximum": { "$ref": "#/$defs/nullableInteger" }
+      }
+    },
+    "careEligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asleep", "satiety", "energy", "hygiene", "mood"],
+      "properties": {
+        "asleep": { "$ref": "#/$defs/nullableBoolean" },
+        "satiety": { "$ref": "#/$defs/numericRange" },
+        "energy": { "$ref": "#/$defs/numericRange" },
+        "hygiene": { "$ref": "#/$defs/numericRange" },
+        "mood": { "$ref": "#/$defs/numericRange" }
+      }
+    },
+    "axisSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "minimum", "maximum"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "minimum": { "$ref": "#/$defs/nullableInteger" },
+        "maximum": { "$ref": "#/$defs/nullableInteger" }
+      }
+    },
+    "contextEligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["habitatKeys", "regionKeys", "seasonKeys", "expeditionStates", "healthStates"],
+      "properties": {
+        "habitatKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "regionKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "seasonKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "expeditionStates": { "$ref": "#/$defs/uniqueStringArray" },
+        "healthStates": { "$ref": "#/$defs/uniqueStringArray" }
+      }
+    },
+    "uniqueStringArray": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stages",
+        "speciesKeys",
+        "originLineKeys",
+        "requiredRouteKeys",
+        "minimumFormSequence",
+        "maximumFormSequence",
+        "minimumAgeSeconds",
+        "maximumAgeSeconds",
+        "care",
+        "minimumBondExperience",
+        "maximumBondExperience",
+        "bondLevelKeys",
+        "personalityAxes",
+        "environmentAffinities",
+        "requiredPriorEventKeys",
+        "excludedPriorEventKeys",
+        "context"
+      ],
+      "properties": {
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+          },
+          "uniqueItems": true
+        },
+        "speciesKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "originLineKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "requiredRouteKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "minimumFormSequence": { "$ref": "#/$defs/nullableInteger" },
+        "maximumFormSequence": { "$ref": "#/$defs/nullableInteger" },
+        "minimumAgeSeconds": { "$ref": "#/$defs/nullableInteger" },
+        "maximumAgeSeconds": { "$ref": "#/$defs/nullableInteger" },
+        "care": { "$ref": "#/$defs/careEligibility" },
+        "minimumBondExperience": { "$ref": "#/$defs/nullableInteger" },
+        "maximumBondExperience": { "$ref": "#/$defs/nullableInteger" },
+        "bondLevelKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "personalityAxes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/axisSelector" }
+        },
+        "environmentAffinities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/axisSelector" }
+        },
+        "requiredPriorEventKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "excludedPriorEventKeys": { "$ref": "#/$defs/uniqueStringArray" },
+        "context": { "$ref": "#/$defs/contextEligibility" }
+      }
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "observationKey", "text"],
+          "properties": {
+            "operator": { "const": "journal_observation" },
+            "observationKey": { "type": "string", "pattern": "^journal\\.[a-z0-9_.-]+$" },
+            "text": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "clueKey", "text"],
+          "properties": {
+            "operator": { "const": "research_clue" },
+            "clueKey": { "type": "string", "pattern": "^research\\.[a-z0-9_.-]+$" },
+            "text": { "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "satiety", "energy", "hygiene", "mood"],
+          "properties": {
+            "operator": { "const": "care_delta" },
+            "satiety": { "type": "integer" },
+            "energy": { "type": "integer" },
+            "hygiene": { "type": "integer" },
+            "mood": { "type": "integer" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "impulseKey"],
+          "properties": {
+            "operator": { "const": "personality_impulse" },
+            "impulseKey": { "type": "string", "pattern": "^personality\\.[a-z0-9_.-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "eventKey"],
+          "properties": {
+            "operator": { "const": "bond_event" },
+            "eventKey": { "type": "string", "pattern": "^bond\\.[a-z0-9_.-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "exposureKey"],
+          "properties": {
+            "operator": { "const": "environment_exposure" },
+            "exposureKey": { "type": "string", "pattern": "^environment\\.[a-z0-9_.-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "evidenceKey", "delta"],
+          "properties": {
+            "operator": { "const": "evolution_evidence" },
+            "evidenceKey": { "type": "string", "pattern": "^evidence\\.[a-z0-9_.-]+$" },
+            "delta": { "type": "integer" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "secondsDelta"],
+          "properties": {
+            "operator": { "const": "growth_timer_delta" },
+            "secondsDelta": { "type": "integer" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "itemKey", "quantity"],
+          "properties": {
+            "operator": { "const": "item_grant" },
+            "itemKey": { "type": "string", "pattern": "^item\\.[a-z0-9_.-]+$" },
+            "quantity": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "conditionKey"],
+          "properties": {
+            "operator": { "const": "health_condition" },
+            "conditionKey": { "type": "string", "pattern": "^condition\\.[a-z0-9_.-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "injuryKey"],
+          "properties": {
+            "operator": { "const": "injury" },
+            "injuryKey": { "type": "string", "pattern": "^injury\\.[a-z0-9_.-]+$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "secondsDelta"],
+          "properties": {
+            "operator": { "const": "lifespan_delta" },
+            "secondsDelta": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "outcomes"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^choice\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "outcomes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/outcome" }
+        }
+      }
+    },
+    "eventDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "definitionVersion",
+        "displayName",
+        "summary",
+        "primaryScope",
+        "shape",
+        "rarityKey",
+        "rarityWeight",
+        "cooldownSeconds",
+        "eligibility",
+        "automaticOutcomes",
+        "choices",
+        "responseWindowSeconds",
+        "defaultChoiceKey"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^event\\.[a-z0-9_.-]+$" },
+        "definitionVersion": { "type": "string", "minLength": 1 },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "primaryScope": { "$ref": "#/$defs/scope" },
+        "shape": {
+          "type": "string",
+          "enum": ["automatic", "choice", "timed_choice", "chain", "milestone"]
+        },
+        "rarityKey": { "type": "string", "pattern": "^rarity\\.[a-z0-9_.-]+$" },
+        "rarityWeight": { "type": "integer", "minimum": 1 },
+        "cooldownSeconds": { "type": "integer", "minimum": 0 },
+        "eligibility": { "$ref": "#/$defs/eligibility" },
+        "automaticOutcomes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/outcome" }
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/choice" }
+        },
+        "responseWindowSeconds": { "$ref": "#/$defs/nullableInteger" },
+        "defaultChoiceKey": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

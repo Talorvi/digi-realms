@@ -1,0 +1,214 @@
+{
+  "$schema": "./_schema/random-event-catalog.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "event_catalog.pulseglass.foundation",
+  "catalogVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "status": "review",
+  "scopeBudgets": {
+    "universal": 100,
+    "stage": 110,
+    "origin_line": 160,
+    "species": 180,
+    "route_history": 130,
+    "contextual": 120
+  },
+  "enabledOutcomeCapabilities": ["journal", "research"],
+  "events": [
+    {
+      "key": "event.universal.quiet_observation",
+      "definitionVersion": "1.0.0",
+      "displayName": "A quiet interval",
+      "summary": "The partner pauses long enough to notice a faint rhythm hidden beneath ordinary habitat noise.",
+      "primaryScope": "universal",
+      "shape": "automatic",
+      "rarityKey": "rarity.common",
+      "rarityWeight": 100,
+      "cooldownSeconds": 21600,
+      "eligibility": {
+        "stages": ["In-Training"],
+        "speciesKeys": [],
+        "originLineKeys": [],
+        "requiredRouteKeys": [],
+        "minimumFormSequence": 1,
+        "maximumFormSequence": null,
+        "minimumAgeSeconds": null,
+        "maximumAgeSeconds": null,
+        "care": {
+          "asleep": false,
+          "satiety": { "minimum": null, "maximum": null },
+          "energy": { "minimum": null, "maximum": null },
+          "hygiene": { "minimum": null, "maximum": null },
+          "mood": { "minimum": null, "maximum": null }
+        },
+        "minimumBondExperience": null,
+        "maximumBondExperience": null,
+        "bondLevelKeys": [],
+        "personalityAxes": [],
+        "environmentAffinities": [],
+        "requiredPriorEventKeys": [],
+        "excludedPriorEventKeys": [],
+        "context": {
+          "habitatKeys": [],
+          "regionKeys": [],
+          "seasonKeys": [],
+          "expeditionStates": [],
+          "healthStates": []
+        }
+      },
+      "automaticOutcomes": [
+        {
+          "operator": "journal_observation",
+          "observationKey": "journal.event.quiet_observation",
+          "text": "For a moment, the habitat's background noise aligned into a clear repeating interval."
+        }
+      ],
+      "choices": [],
+      "responseWindowSeconds": null,
+      "defaultChoiceKey": null
+    },
+    {
+      "key": "event.pulseglass.first_pulse_echo",
+      "definitionVersion": "1.0.0",
+      "displayName": "Echo of the First Pulse",
+      "summary": "A weak short-short-long reply returns from somewhere the partner cannot see.",
+      "primaryScope": "origin_line",
+      "shape": "choice",
+      "rarityKey": "rarity.uncommon",
+      "rarityWeight": 80,
+      "cooldownSeconds": 43200,
+      "eligibility": {
+        "stages": ["In-Training"],
+        "speciesKeys": [],
+        "originLineKeys": ["line.pulseglass"],
+        "requiredRouteKeys": [],
+        "minimumFormSequence": 1,
+        "maximumFormSequence": null,
+        "minimumAgeSeconds": null,
+        "maximumAgeSeconds": null,
+        "care": {
+          "asleep": false,
+          "satiety": { "minimum": null, "maximum": null },
+          "energy": { "minimum": null, "maximum": null },
+          "hygiene": { "minimum": null, "maximum": null },
+          "mood": { "minimum": null, "maximum": null }
+        },
+        "minimumBondExperience": null,
+        "maximumBondExperience": null,
+        "bondLevelKeys": [],
+        "personalityAxes": [],
+        "environmentAffinities": [],
+        "requiredPriorEventKeys": [],
+        "excludedPriorEventKeys": [],
+        "context": {
+          "habitatKeys": [],
+          "regionKeys": [],
+          "seasonKeys": [],
+          "expeditionStates": [],
+          "healthStates": []
+        }
+      },
+      "automaticOutcomes": [],
+      "choices": [
+        {
+          "key": "choice.pulseglass.listen",
+          "displayName": "Listen without answering",
+          "summary": "Give the partner time to compare the echo with its own pulse.",
+          "outcomes": [
+            {
+              "operator": "research_clue",
+              "clueKey": "research.pulseglass.echo_listener",
+              "text": "The returning signal matched the family rhythm but carried a different environmental texture."
+            }
+          ]
+        },
+        {
+          "key": "choice.pulseglass.answer",
+          "displayName": "Answer the echo",
+          "summary": "Encourage the partner to send the rhythm back once.",
+          "outcomes": [
+            {
+              "operator": "journal_observation",
+              "observationKey": "journal.event.first_pulse_answer",
+              "text": "The reply returned softer, as though the unseen source had moved farther away."
+            }
+          ]
+        }
+      ],
+      "responseWindowSeconds": null,
+      "defaultChoiceKey": null
+    },
+    {
+      "key": "event.pollen.repeated_reply",
+      "definitionVersion": "1.0.0",
+      "displayName": "The repeated reply",
+      "summary": "Pollen copies a habitat notification, notices the imitation is wrong, and waits for guidance.",
+      "primaryScope": "species",
+      "shape": "timed_choice",
+      "rarityKey": "rarity.uncommon",
+      "rarityWeight": 70,
+      "cooldownSeconds": 43200,
+      "eligibility": {
+        "stages": ["In-Training"],
+        "speciesKeys": ["species.pollen"],
+        "originLineKeys": [],
+        "requiredRouteKeys": [],
+        "minimumFormSequence": 1,
+        "maximumFormSequence": null,
+        "minimumAgeSeconds": null,
+        "maximumAgeSeconds": null,
+        "care": {
+          "asleep": false,
+          "satiety": { "minimum": null, "maximum": null },
+          "energy": { "minimum": null, "maximum": null },
+          "hygiene": { "minimum": null, "maximum": null },
+          "mood": { "minimum": null, "maximum": null }
+        },
+        "minimumBondExperience": null,
+        "maximumBondExperience": null,
+        "bondLevelKeys": [],
+        "personalityAxes": [],
+        "environmentAffinities": [],
+        "requiredPriorEventKeys": [],
+        "excludedPriorEventKeys": [],
+        "context": {
+          "habitatKeys": [],
+          "regionKeys": [],
+          "seasonKeys": [],
+          "expeditionStates": [],
+          "healthStates": []
+        }
+      },
+      "automaticOutcomes": [],
+      "choices": [
+        {
+          "key": "choice.pollen.compare",
+          "displayName": "Replay the original sound",
+          "summary": "Let Pollen compare its imitation against the real notification.",
+          "outcomes": [
+            {
+              "operator": "research_clue",
+              "clueKey": "research.pollen.sound_comparison",
+              "text": "Pollen corrected the timing before it corrected the pitch."
+            }
+          ]
+        },
+        {
+          "key": "choice.pollen.wait",
+          "displayName": "Wait and observe",
+          "summary": "Allow Pollen to decide whether the imperfect copy still has value.",
+          "outcomes": [
+            {
+              "operator": "journal_observation",
+              "observationKey": "journal.event.pollen_imperfect_reply",
+              "text": "Pollen kept the altered rhythm and used it as a separate listening cue."
+            }
+          ]
+        }
+      ],
+      "responseWindowSeconds": 900,
+      "defaultChoiceKey": "choice.pollen.wait"
+    }
+  ]
+}

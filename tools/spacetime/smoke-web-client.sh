@@ -350,6 +350,59 @@ if [[ "$(grep -c "$EVOLVE_COMMAND_ID" <<<"$EVOLUTION_IDEMPOTENCY_RESULT")" -ne 1
   exit 1
 fi
 
+PROVENANCE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_provenance.origin_egg_id, partner_provenance.starter_key, partner_provenance.origin_line_key, partner_provenance.provenance_source, partner_provenance.content_release, partner_provenance.ruleset_version FROM partner_provenance JOIN player ON partner_provenance.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$PROVENANCE_RESULT"
+grep -q "$CLI_EGG_ID" <<<"$PROVENANCE_RESULT"
+grep -q '"starter.pulseglass.first_signal"' <<<"$PROVENANCE_RESULT"
+grep -q '"line.pulseglass"' <<<"$PROVENANCE_RESULT"
+grep -q '"hatch"' <<<"$PROVENANCE_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$PROVENANCE_RESULT"
+
+RANDOM_EVENT_SELECTION_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT random_event_selection.trigger_reason, random_event_selection.trigger_ref, random_event_selection.form_sequence, random_event_selection.origin_line_key, random_event_selection.catalog_key, random_event_selection.catalog_version, random_event_selection.eligible_count, random_event_selection.selected_event_key, random_event_selection.selected_definition_version, random_event_selection.selected_scope, random_event_selection.scope_roll, random_event_selection.scope_total_weight, random_event_selection.event_roll, random_event_selection.event_total_weight, random_event_selection.random_seed_at FROM random_event_selection JOIN player ON random_event_selection.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$RANDOM_EVENT_SELECTION_RESULT"
+grep -q '"evolution.entered_form"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -q "$EVOLVE_COMMAND_ID" <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -q '"line.pulseglass"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -q '"event_catalog.pulseglass.foundation"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -Eq '[|[:space:]]3[[:space:]]*\|' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -Eq '"event\.(universal\.quiet_observation|pulseglass\.first_pulse_echo|pollen\.repeated_reply)"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -Eq '"(universal|origin_line|species)"' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+grep -Eq '[|[:space:]]440[[:space:]]*\|' <<<"$RANDOM_EVENT_SELECTION_RESULT"
+if [[ "$(grep -c '"evolution.entered_form"' <<<"$RANDOM_EVENT_SELECTION_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate evolution command created duplicate event selections.' >&2
+  exit 1
+fi
+
+RANDOM_EVENT_CANDIDATE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT random_event_selection_candidate.event_key, random_event_selection_candidate.definition_version, random_event_selection_candidate.primary_scope, random_event_selection_candidate.rarity_weight, random_event_selection_candidate.scope_budget, random_event_selection_candidate.selected FROM random_event_selection_candidate JOIN player ON random_event_selection_candidate.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"event.universal.quiet_observation"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"event.pulseglass.first_pulse_echo"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"event.pollen.repeated_reply"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"universal"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"origin_line"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+grep -q '"species"' <<<"$RANDOM_EVENT_CANDIDATE_RESULT"
+if [[ "$(grep -c '"event\.' <<<"$RANDOM_EVENT_CANDIDATE_RESULT")" -ne 3 ]]; then
+  printf '%s\n' 'The Pollen event selection did not persist exactly three eligible candidates.' >&2
+  exit 1
+fi
+if [[ "$(grep -c 'true' <<<"$RANDOM_EVENT_CANDIDATE_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The event candidate ledger did not mark exactly one selected definition.' >&2
+  exit 1
+fi
+
 CARE_EVIDENCE_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -521,6 +574,17 @@ ACTIVE_RESULT="$(spacetime sql \
 printf '%s\n' "$ACTIVE_RESULT"
 grep -q "$CLI_PET_ID" <<<"$ACTIVE_RESULT"
 
+GLOBAL_SELECTION_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT trigger_reason, selected_event_key FROM random_event_selection')"
+printf '%s\n' "$GLOBAL_SELECTION_RESULT"
+if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Reload or duplicate commands changed the expected one-selection-per-partner count.' >&2
+  exit 1
+fi
+
 kill "$DB_PID"
 wait "$DB_PID" 2>/dev/null || true
 DB_PID=""
@@ -530,4 +594,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, layered random-event selection, and unavailable-backend smoke tests passed.'

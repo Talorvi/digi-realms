@@ -4,6 +4,7 @@ export * from './personality.js';
 export * from './care.js';
 export * from './environment.js';
 export * from './manifest.js';
+export * from './random-events.js';
 export * from './registry.js';
 export * from './requirements.js';
 export * from './starters.js';

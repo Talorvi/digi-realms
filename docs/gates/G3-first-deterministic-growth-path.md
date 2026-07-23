@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: ENVIRONMENT FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
+STATUS: RANDOM-EVENT ELIGIBILITY ON MAINCLOUD — VERCEL VERIFICATION PENDING
 
 - Evaluation date: 2026-07-23
 - Scope: DR-0300 through DR-0351
@@ -32,8 +32,8 @@ persist on the stable partner identity. Three explicit Pollen habitat interactio
 affinity deltas with deterministic diminishing returns. Raw axes and event rows remain private;
 the client receives only safe derived labels and the latest confirmed exposure.
 
-The sixth slice adds stage-aware random events. Event definitions, eligibility, weighted selection,
-pending choices, expiry defaults, and outcomes are server-authoritative and versioned. The first G3
+The sixth slice adds stage-aware random-event eligibility and selection. Event definitions,
+eligibility, scope budgets, rarity weights, and server rolls are versioned. The first G3
 pool is limited to bounded care, personality, bond or memory, environment, growth-timer, research,
 and evolution-evidence effects. Item, health-condition, injury, and lifespan operators are reserved
 for later phases that own those invariants.
@@ -45,10 +45,8 @@ inferred from the current species.
 
 ## Gate blockers
 
-- random-event catalog, authoritative selection, player-choice resolution, cooldowns, and outcome
+- player-facing pending-event instances, legal choice resolution, expiry defaults, and outcome
   evidence;
-- migration-safe Egg-family provenance and balanced composition of universal, origin-line, and
-  species-specific event scopes;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
@@ -235,6 +233,66 @@ inferred from the current species.
   evidence, personality, and bond;
 - Maincloud SQL confirmed exactly two environment events with distinct command IDs and the expected
   multipliers and deltas.
+
+## Random-event eligibility local evidence
+
+- ADR `0005-layered-random-event-scopes.md` defines universal, stage, origin-line, species,
+  route-history, and contextual layers with per-scope budgets;
+- ADR `0007-first-random-event-trigger.md` fixes successful form transition as the first trigger and
+  explicitly excludes reconnect, reload, and Habitat opening from roll boundaries;
+- versioned `event_catalog.pulseglass.foundation` content contains one universal definition, one
+  `line.pulseglass` definition, and one Pollen-specific definition;
+- JSON Schema and typed parser cover rarity weights, cooldowns, all six eligibility layers,
+  automatic/choice/timed-choice shapes, defaults, response windows, and typed outcome operators;
+- current catalog enables only journal and research outcomes while care, personality, bond,
+  environment, evolution, growth-timer, inventory, health, and lifespan capabilities remain typed
+  but inactive until their owning slices apply them;
+- validator cross-checks species, canonical stages, line keys, route keys, prior event references,
+  scope selectors, timed-choice defaults, capability activation, and global event-key uniqueness;
+- pure domain engine has 7 focused tests covering layered eligibility, persistent origin-line
+  provenance, scope-budget selection, route/context/history/cooldown conditions, and empty pools;
+- scope and event rolls use injected `RandomSource` integer rolls and return complete audit evidence;
+- private `partner_provenance` stores stable `originLineKey` derived only from
+  `originEggId → starterKey → starter.lineKey`;
+- new partners receive provenance at hatch; existing partners receive migration-safe provenance
+  backfill on reconnect without selecting an event;
+- private `random_event_selection` persists trigger reason/reference, form sequence, origin line,
+  catalog/definition versions, seed timestamp, eligible count, selected scope/event, and both rolls;
+- private `random_event_selection_candidate` persists the complete eligible definition set and marks
+  exactly one selected candidate;
+- successful Blinkseed → Pollen evolution is the only current roll trigger;
+- duplicate evolution commands and browser reloads create no duplicate selection;
+- local browser plus CLI smoke produced exactly two selections and six candidates: universal,
+  Pulseglass origin-line, and Pollen species definitions for each partner;
+- CLI SQL confirmed form sequence `1`, origin line `line.pulseglass`, scope total `440`, three
+  eligible definitions, one selected candidate, and persisted random seed timestamp;
+- private provenance and roll tables have no generated client table accessors or subscription
+  surface; generated schema types alone do not make their rows queryable;
+- `corepack pnpm verify` passed with 74/74 Vitest tests;
+- architecture check passed with 123 modules, 200 dependencies, and 0 violations;
+- standard Playwright passed 18/18 desktop/mobile tests;
+- production Vue/PWA build passed;
+- the production browser bundle contains none of the private catalog key or event-definition keys;
+- local cross-stack and local staging schema gate passed for module
+  `0.8.0-random-event-eligibility`, schema `8`.
+
+## Random-event eligibility shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.8.0-random-event-eligibility`;
+- schema version: `8`;
+- private `partner_provenance`, `random_event_selection`, and
+  `random_event_selection_candidate` tables were created with the required partner, player, and
+  selection indexes;
+- existing counts were preserved exactly across migration: 8 players, 8 Eggs, 7 pets, 12 form
+  history rows, 13 care-evidence rows, 4 bond states, 3 personality states, 2 environment states,
+  and 26 processed commands;
+- all three new tables remained empty immediately after publish, proving deployment itself does not
+  backfill provenance or execute a random roll;
+- migration-safe provenance backfill remains restricted to authenticated reconnect, while selection
+  remains restricted to a successful form transition;
+- committed generated bindings match the published Maincloud schema.
 
 ## Vercel → Maincloud personality evidence
 

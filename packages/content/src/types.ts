@@ -309,3 +309,181 @@ export interface EnvironmentRuleset {
   readonly initialState: EnvironmentAffinityValues;
   readonly exposures: readonly EnvironmentExposureDefinition[];
 }
+
+export const randomEventScopeKeys = [
+  'universal',
+  'stage',
+  'origin_line',
+  'species',
+  'route_history',
+  'contextual',
+] as const;
+
+export type RandomEventScope = (typeof randomEventScopeKeys)[number];
+export type RandomEventScopeBudgets = Readonly<Record<RandomEventScope, number>>;
+
+export const randomEventShapeKeys = [
+  'automatic',
+  'choice',
+  'timed_choice',
+  'chain',
+  'milestone',
+] as const;
+
+export type RandomEventShape = (typeof randomEventShapeKeys)[number];
+
+export const randomEventOutcomeCapabilities = [
+  'care',
+  'personality',
+  'bond',
+  'environment',
+  'evolution',
+  'growth_timer',
+  'journal',
+  'research',
+  'inventory',
+  'health',
+  'lifespan',
+] as const;
+
+export type RandomEventOutcomeCapability = (typeof randomEventOutcomeCapabilities)[number];
+
+export interface RandomEventNumericRange {
+  readonly minimum: number | null;
+  readonly maximum: number | null;
+}
+
+export interface RandomEventCareEligibility {
+  readonly asleep: boolean | null;
+  readonly satiety: RandomEventNumericRange;
+  readonly energy: RandomEventNumericRange;
+  readonly hygiene: RandomEventNumericRange;
+  readonly mood: RandomEventNumericRange;
+}
+
+export interface RandomEventAxisEligibility<Key extends string = string> {
+  readonly key: Key;
+  readonly minimum: number | null;
+  readonly maximum: number | null;
+}
+
+export interface RandomEventContextEligibility {
+  readonly habitatKeys: readonly string[];
+  readonly regionKeys: readonly string[];
+  readonly seasonKeys: readonly string[];
+  readonly expeditionStates: readonly string[];
+  readonly healthStates: readonly string[];
+}
+
+export interface RandomEventEligibility {
+  readonly stages: readonly EvolutionStage[];
+  readonly speciesKeys: readonly string[];
+  readonly originLineKeys: readonly string[];
+  readonly requiredRouteKeys: readonly string[];
+  readonly minimumFormSequence: number | null;
+  readonly maximumFormSequence: number | null;
+  readonly minimumAgeSeconds: number | null;
+  readonly maximumAgeSeconds: number | null;
+  readonly care: RandomEventCareEligibility;
+  readonly minimumBondExperience: number | null;
+  readonly maximumBondExperience: number | null;
+  readonly bondLevelKeys: readonly string[];
+  readonly personalityAxes: readonly RandomEventAxisEligibility<PersonalityAxisKey>[];
+  readonly environmentAffinities: readonly RandomEventAxisEligibility<EnvironmentAffinityKey>[];
+  readonly requiredPriorEventKeys: readonly string[];
+  readonly excludedPriorEventKeys: readonly string[];
+  readonly context: RandomEventContextEligibility;
+}
+
+export type RandomEventOutcome =
+  | {
+      readonly operator: 'journal_observation';
+      readonly observationKey: string;
+      readonly text: string;
+    }
+  | {
+      readonly operator: 'research_clue';
+      readonly clueKey: string;
+      readonly text: string;
+    }
+  | {
+      readonly operator: 'care_delta';
+      readonly satiety: number;
+      readonly energy: number;
+      readonly hygiene: number;
+      readonly mood: number;
+    }
+  | {
+      readonly operator: 'personality_impulse';
+      readonly impulseKey: string;
+    }
+  | {
+      readonly operator: 'bond_event';
+      readonly eventKey: string;
+    }
+  | {
+      readonly operator: 'environment_exposure';
+      readonly exposureKey: string;
+    }
+  | {
+      readonly operator: 'evolution_evidence';
+      readonly evidenceKey: string;
+      readonly delta: number;
+    }
+  | {
+      readonly operator: 'growth_timer_delta';
+      readonly secondsDelta: number;
+    }
+  | {
+      readonly operator: 'item_grant';
+      readonly itemKey: string;
+      readonly quantity: number;
+    }
+  | {
+      readonly operator: 'health_condition';
+      readonly conditionKey: string;
+    }
+  | {
+      readonly operator: 'injury';
+      readonly injuryKey: string;
+    }
+  | {
+      readonly operator: 'lifespan_delta';
+      readonly secondsDelta: number;
+    };
+
+export interface RandomEventChoiceDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly outcomes: readonly RandomEventOutcome[];
+}
+
+export interface RandomEventDefinition {
+  readonly key: string;
+  readonly definitionVersion: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly primaryScope: RandomEventScope;
+  readonly shape: RandomEventShape;
+  readonly rarityKey: string;
+  readonly rarityWeight: number;
+  readonly cooldownSeconds: number;
+  readonly eligibility: RandomEventEligibility;
+  readonly automaticOutcomes: readonly RandomEventOutcome[];
+  readonly choices: readonly RandomEventChoiceDefinition[];
+  readonly responseWindowSeconds: number | null;
+  readonly defaultChoiceKey: string | null;
+}
+
+export interface RandomEventCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly catalogVersion: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly scopeBudgets: RandomEventScopeBudgets;
+  readonly enabledOutcomeCapabilities: readonly RandomEventOutcomeCapability[];
+  readonly events: readonly RandomEventDefinition[];
+}

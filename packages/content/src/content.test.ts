@@ -9,6 +9,7 @@ import {
   loadEnvironmentRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
+  loadRandomEventCatalogFile,
   loadStarterCatalogFile,
   loadPersonalityRulesetFile,
 } from './node.js';
@@ -22,6 +23,7 @@ const care = `${root}content/care`;
 const bond = `${root}content/bond`;
 const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
+const events = `${root}content/events`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -156,5 +158,28 @@ describe('content registry', () => {
       deltas: { warmth: 120 },
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
+  });
+
+  it('loads the layered Pulseglass random-event catalog', async () => {
+    const catalog = await loadRandomEventCatalogFile(`${events}/pulseglass-foundation-1.json`);
+
+    expect(catalog.catalogVersion).toBe('pulseglass-foundation-1');
+    expect(catalog.enabledOutcomeCapabilities).toEqual(['journal', 'research']);
+    expect(catalog.events.map((event) => [event.key, event.primaryScope])).toEqual([
+      ['event.universal.quiet_observation', 'universal'],
+      ['event.pulseglass.first_pulse_echo', 'origin_line'],
+      ['event.pollen.repeated_reply', 'species'],
+    ]);
+    expect(catalog.events[1]?.eligibility.originLineKeys).toEqual(['line.pulseglass']);
+    expect(catalog.events[2]).toMatchObject({
+      shape: 'timed_choice',
+      responseWindowSeconds: 900,
+      defaultChoiceKey: 'choice.pollen.wait',
+      eligibility: {
+        stages: ['In-Training'],
+        speciesKeys: ['species.pollen'],
+      },
+    });
+    expect(Object.isFrozen(catalog.events[2]?.choices[0]?.outcomes)).toBe(true);
   });
 });

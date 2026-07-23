@@ -88,6 +88,9 @@ for table_name in (
     "partner_personality_event",
     "partner_environment_state",
     "partner_environment_event",
+    "partner_provenance",
+    "random_event_selection",
+    "random_event_selection_candidate",
     "active_partner",
     "processed_command",
 ):
@@ -138,7 +141,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required environment-affinity surface.")
+print("Published staging schema contains the required random-event eligibility surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -162,7 +165,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.7.0-environment-foundation' <<<"$RESULT"
-grep -Eq '[|[:space:]]7[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.8.0-random-event-eligibility' <<<"$RESULT"
+grep -Eq '[|[:space:]]8[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

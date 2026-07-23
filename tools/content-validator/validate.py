@@ -625,6 +625,227 @@ def validate_environment_rulesets(project_root: Path, report: ValidationReport) 
         report.error(f"duplicate environment ruleset key {duplicate!r}")
 
 
+def validate_random_event_catalogs(
+    project_root: Path,
+    manifest: dict,
+    node_map: dict[str, dict],
+    route_map: dict[str, dict],
+    report: ValidationReport,
+) -> None:
+    events_root = project_root / "content/events"
+    schema_path = events_root / "_schema/random-event-catalog.schema.json"
+    if not events_root.exists():
+        report.error(f"{events_root}: random-event catalog directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    operator_capabilities = {
+        "journal_observation": "journal",
+        "research_clue": "research",
+        "care_delta": "care",
+        "personality_impulse": "personality",
+        "bond_event": "bond",
+        "environment_exposure": "environment",
+        "evolution_evidence": "evolution",
+        "growth_timer_delta": "growth_timer",
+        "item_grant": "inventory",
+        "health_condition": "health",
+        "injury": "health",
+        "lifespan_delta": "lifespan",
+    }
+    line_key = manifest.get("lineKey")
+    catalog_keys: list[str] = []
+    all_event_keys: list[str] = []
+    prior_references: list[tuple[Path, str]] = []
+    foundation_scopes: set[str] = set()
+    foundation_has_line = False
+    foundation_has_pollen = False
+
+    catalog_paths = sorted(path for path in events_root.glob("*.json") if path.is_file())
+    if not catalog_paths:
+        report.error(f"{events_root}: no random-event catalogs found")
+        return
+
+    for path in catalog_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        catalog_key = data.get("catalogKey")
+        if isinstance(catalog_key, str):
+            catalog_keys.append(catalog_key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+        if data.get("catalogVersion") != version:
+            report.error(f"{path}: catalogVersion must match rulesetVersion")
+
+        enabled_capabilities = set(data.get("enabledOutcomeCapabilities", []))
+        event_keys: list[str] = []
+        for event in data.get("events", []):
+            if not isinstance(event, dict):
+                continue
+            event_key = event.get("key")
+            if isinstance(event_key, str):
+                event_keys.append(event_key)
+                all_event_keys.append(event_key)
+            primary_scope = event.get("primaryScope")
+            eligibility = event.get("eligibility")
+            if not isinstance(eligibility, dict):
+                continue
+
+            stages = set(eligibility.get("stages", []))
+            species_keys = eligibility.get("speciesKeys", [])
+            origin_line_keys = eligibility.get("originLineKeys", [])
+            required_route_keys = eligibility.get("requiredRouteKeys", [])
+            required_prior_keys = eligibility.get("requiredPriorEventKeys", [])
+            excluded_prior_keys = eligibility.get("excludedPriorEventKeys", [])
+            context = eligibility.get("context", {})
+
+            for species_key in species_keys:
+                if not isinstance(species_key, str):
+                    continue
+                node = node_map.get(species_key)
+                if node is None:
+                    report.error(f"{path}: random event references unknown species {species_key!r}")
+                    continue
+                stage = node.get("stage")
+                if stages and stage not in stages:
+                    report.error(
+                        f"{path}: random event {event_key!r} excludes canonical stage {stage!r} of {species_key!r}"
+                    )
+            for origin_line_key in origin_line_keys:
+                if origin_line_key != line_key:
+                    report.error(
+                        f"{path}: random event references unknown origin line {origin_line_key!r}"
+                    )
+            for route_key in required_route_keys:
+                if route_key not in route_map:
+                    report.error(f"{path}: random event references unknown route {route_key!r}")
+            for prior_key in [*required_prior_keys, *excluded_prior_keys]:
+                if isinstance(prior_key, str):
+                    prior_references.append((path, prior_key))
+            overlap = set(required_prior_keys) & set(excluded_prior_keys)
+            for prior_key in sorted(overlap):
+                report.error(
+                    f"{path}: prior event {prior_key!r} cannot be both required and excluded"
+                )
+
+            selector_present = {
+                "universal": True,
+                "stage": bool(stages),
+                "origin_line": bool(origin_line_keys),
+                "species": bool(species_keys),
+                "route_history": bool(required_route_keys or required_prior_keys),
+                "contextual": isinstance(context, dict)
+                and any(bool(context.get(key, [])) for key in (
+                    "habitatKeys",
+                    "regionKeys",
+                    "seasonKeys",
+                    "expeditionStates",
+                    "healthStates",
+                )),
+            }
+            if primary_scope in selector_present and not selector_present[primary_scope]:
+                report.error(
+                    f"{path}: primary scope {primary_scope!r} requires a matching selector"
+                )
+
+            shape = event.get("shape")
+            choices = event.get("choices", [])
+            automatic_outcomes = event.get("automaticOutcomes", [])
+            response_window = event.get("responseWindowSeconds")
+            default_choice = event.get("defaultChoiceKey")
+            choice_keys = [
+                choice.get("key")
+                for choice in choices
+                if isinstance(choice, dict) and isinstance(choice.get("key"), str)
+            ]
+            if len(choice_keys) != len(set(choice_keys)):
+                report.error(f"{path}: event {event_key!r} has duplicate choice keys")
+            if shape in {"choice", "timed_choice"}:
+                if not 2 <= len(choices) <= 4:
+                    report.error(
+                        f"{path}: event {event_key!r} must define two to four choices"
+                    )
+                if automatic_outcomes:
+                    report.error(
+                        f"{path}: choice event {event_key!r} must not define automatic outcomes"
+                    )
+            else:
+                if choices:
+                    report.error(f"{path}: event {event_key!r} must not define choices")
+                if not automatic_outcomes:
+                    report.error(f"{path}: event {event_key!r} must define an automatic outcome")
+            if shape == "timed_choice":
+                if not isinstance(response_window, int) or response_window <= 0:
+                    report.error(
+                        f"{path}: timed event {event_key!r} requires a positive response window"
+                    )
+                if default_choice not in choice_keys:
+                    report.error(
+                        f"{path}: timed event {event_key!r} requires a legal default choice"
+                    )
+            elif response_window is not None or default_choice is not None:
+                report.error(
+                    f"{path}: only timed events may define a response window or default choice"
+                )
+
+            outcomes = list(automatic_outcomes)
+            for choice in choices:
+                if isinstance(choice, dict):
+                    outcomes.extend(choice.get("outcomes", []))
+            for outcome in outcomes:
+                if not isinstance(outcome, dict):
+                    continue
+                operator = outcome.get("operator")
+                capability = operator_capabilities.get(operator)
+                if capability is not None and capability not in enabled_capabilities:
+                    report.error(
+                        f"{path}: event {event_key!r} uses disabled outcome capability {capability!r}"
+                    )
+
+            if data.get("catalogVersion") == "pulseglass-foundation-1":
+                if isinstance(primary_scope, str):
+                    foundation_scopes.add(primary_scope)
+                if primary_scope == "origin_line" and line_key in origin_line_keys:
+                    foundation_has_line = True
+                if primary_scope == "species" and "species.pollen" in species_keys:
+                    foundation_has_pollen = True
+
+        for duplicate in sorted(find_duplicate(event_keys)):
+            report.error(f"{path}: duplicate random-event key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(catalog_keys)):
+        report.error(f"duplicate random-event catalog key {duplicate!r}")
+    for duplicate in sorted(find_duplicate(all_event_keys)):
+        report.error(f"duplicate global random-event key {duplicate!r}")
+    known_event_keys = set(all_event_keys)
+    for path, prior_key in prior_references:
+        if prior_key not in known_event_keys:
+            report.error(f"{path}: random event references unknown prior event {prior_key!r}")
+    if "universal" not in foundation_scopes:
+        report.error("foundation random-event catalog must include a universal definition")
+    if not foundation_has_line:
+        report.error("foundation random-event catalog must include a Pulseglass origin-line definition")
+    if not foundation_has_pollen:
+        report.error("foundation random-event catalog must include a Pollen species definition")
+
+
 def validate_project(project_root: Path) -> ValidationReport:
     project_root = project_root.resolve()
     report = ValidationReport()
@@ -716,6 +937,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_bond_rulesets(project_root, report)
     validate_personality_rulesets(project_root, report)
     validate_environment_rulesets(project_root, report)
+    validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report
 

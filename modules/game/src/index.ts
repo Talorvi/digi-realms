@@ -11,6 +11,7 @@ import {
   pulseglassHatchPolicy,
   pulseglassPersonalityRuleset,
 } from '@digital-realms/content/generated';
+import { pulseglassRandomEventCatalog } from '@digital-realms/content/generated/server';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
 import {
@@ -23,6 +24,7 @@ import {
   derivePersonalityTendencies,
   type PersonalityAxes,
 } from '@digital-realms/domain/personality';
+import { selectRandomEvent } from '@digital-realms/domain/random-events';
 import {
   advancePartnerCareState,
   applyCareAction,
@@ -42,8 +44,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.7.0-environment-foundation';
-const SCHEMA_VERSION = 7;
+const MODULE_VERSION = '0.8.0-random-event-eligibility';
+const SCHEMA_VERSION = 8;
 
 const player = table(
   {},
@@ -330,6 +332,64 @@ const partnerEnvironmentEvent = table(
   },
 );
 
+const partnerProvenance = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    originEggId: t.uuid(),
+    starterKey: t.string(),
+    originLineKey: t.string(),
+    provenanceSource: t.string(),
+    establishedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const randomEventSelection = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    triggerReason: t.string(),
+    triggerRef: t.string(),
+    formSequence: t.u16(),
+    originLineKey: t.string(),
+    catalogKey: t.string(),
+    catalogVersion: t.string(),
+    eligibleCount: t.u16(),
+    selectedEventKey: t.string(),
+    selectedDefinitionVersion: t.string(),
+    selectedScope: t.string(),
+    scopeRoll: t.u32(),
+    scopeTotalWeight: t.u32(),
+    eventRoll: t.u32(),
+    eventTotalWeight: t.u32(),
+    randomSeedAt: t.timestamp(),
+    selectedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const randomEventSelectionCandidate = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    selectionId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    eventKey: t.string(),
+    definitionVersion: t.string(),
+    primaryScope: t.string(),
+    rarityWeight: t.u32(),
+    scopeBudget: t.u32(),
+    selected: t.bool(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -462,6 +522,9 @@ const spacetimedb = schema({
   partnerPersonalityEvent,
   partnerEnvironmentState,
   partnerEnvironmentEvent,
+  partnerProvenance,
+  randomEventSelection,
+  randomEventSelectionCandidate,
   processedCommand,
 });
 
@@ -524,6 +587,12 @@ type StoredPartnerEnvironmentState = NonNullable<
 >;
 type StoredPartnerEnvironmentEvent = NonNullable<
   ReturnType<GameReducerContext['db']['partnerEnvironmentEvent']['id']['find']>
+>;
+type StoredPartnerProvenance = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerProvenance']['petId']['find']>
+>;
+type StoredRandomEventSelection = NonNullable<
+  ReturnType<GameReducerContext['db']['randomEventSelection']['id']['find']>
 >;
 
 const careRates = Object.freeze({
@@ -1019,6 +1088,176 @@ function recordEnvironmentExposure(
   });
 }
 
+function ensurePartnerProvenance(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  provenanceSource: 'hatch' | 'migration_backfill',
+): StoredPartnerProvenance {
+  const originEgg = ctx.db.ownedEgg.id.find(currentPet.originEggId);
+  if (!originEgg || originEgg.playerId.toString() !== currentPlayer.id.toString()) {
+    throw new Error('provenance.origin_egg_missing: partner origin Egg could not be resolved');
+  }
+  const starter = pulseglassFoundationStarterCatalog.starters.find(
+    (candidate) => candidate.key === originEgg.starterKey,
+  );
+  if (!starter) {
+    throw new Error('provenance.starter_unknown: partner starter provenance is not canonical');
+  }
+  const starterRecord = ctx.db.starterSelection.playerId.find(currentPlayer.id);
+  if (
+    !starterRecord ||
+    starterRecord.eggId.toString() !== originEgg.id.toString() ||
+    starterRecord.starterKey !== starter.key
+  ) {
+    throw new Error('provenance.selection_mismatch: partner starter selection is inconsistent');
+  }
+
+  const existing = ctx.db.partnerProvenance.petId.find(currentPet.id);
+  if (existing) {
+    if (
+      existing.playerId.toString() !== currentPlayer.id.toString() ||
+      existing.originEggId.toString() !== originEgg.id.toString() ||
+      existing.starterKey !== starter.key ||
+      existing.originLineKey !== starter.lineKey
+    ) {
+      throw new Error('provenance.origin_mismatch: stored partner provenance is inconsistent');
+    }
+    return existing;
+  }
+
+  return ctx.db.partnerProvenance.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    originEggId: originEgg.id,
+    starterKey: starter.key,
+    originLineKey: starter.lineKey,
+    provenanceSource,
+    establishedAt: provenanceSource === 'hatch' ? ctx.timestamp : currentPet.bornAt,
+    contentRelease: originEgg.contentRelease,
+    rulesetVersion: originEgg.rulesetVersion,
+  });
+}
+
+function priorRandomEventSelections(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): readonly StoredRandomEventSelection[] {
+  return Array.from(ctx.db.randomEventSelection.petId.filter(currentPet.id)).sort((left, right) =>
+    Number(left.selectedAt.toMillis() - right.selectedAt.toMillis()),
+  );
+}
+
+function selectRandomEventForFormTransition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  triggerReason: string,
+): void {
+  const formSequence = currentFormSequence(ctx, currentPet);
+  const selectionId = `${commandKey}:random_event:${formSequence}`;
+  if (ctx.db.randomEventSelection.id.find(selectionId)) return;
+
+  const provenance = ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
+  const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+  const bond = ensurePartnerBondState(ctx, currentPlayer, currentPet);
+  const personality = ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
+  const environment = ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
+  const formHistory = Array.from(ctx.db.petFormHistory.petId.filter(currentPet.id)).sort(
+    (left, right) => left.sequence - right.sequence,
+  );
+  const routeHistory = formHistory.flatMap((row) =>
+    row.enteredViaRouteKey ? [row.enteredViaRouteKey] : [],
+  );
+  const previousSelections = priorRandomEventSelections(ctx, currentPet);
+  const result = selectRandomEvent({
+    definitions: pulseglassRandomEventCatalog.events,
+    scopeBudgets: pulseglassRandomEventCatalog.scopeBudgets,
+    context: {
+      nowMilliseconds: Number(ctx.timestamp.toMillis()),
+      speciesKey: currentPet.speciesKey,
+      stage: currentPet.stage,
+      originLineKey: provenance.originLineKey,
+      formSequence,
+      ageSeconds: Math.max(
+        0,
+        Math.floor(Number(ctx.timestamp.toMillis() - currentPet.bornAt.toMillis()) / 1000),
+      ),
+      routeHistory,
+      priorSelections: previousSelections.map((selection) => ({
+        eventKey: selection.selectedEventKey,
+        selectedAtMilliseconds: Number(selection.selectedAt.toMillis()),
+      })),
+      care: currentCare.snapshot,
+      bond: {
+        experience: bond.experience,
+        levelKey: bond.levelKey,
+      },
+      personality: personalityAxesFromState(personality),
+      environment: environmentValuesFromState(environment),
+      context: {
+        habitatKey: null,
+        regionKey: null,
+        seasonKey: null,
+        expeditionState: null,
+        healthState: null,
+      },
+    },
+    random: {
+      nextFloat: () => ctx.random(),
+      nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),
+    },
+  });
+  const selected = result.selectedDefinition;
+  if (
+    !selected ||
+    result.selectedScope === null ||
+    result.scopeRoll === null ||
+    result.eventRoll === null
+  ) {
+    return;
+  }
+
+  ctx.db.randomEventSelection.insert({
+    id: selectionId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    triggerReason,
+    triggerRef: commandKey,
+    formSequence,
+    originLineKey: provenance.originLineKey,
+    catalogKey: pulseglassRandomEventCatalog.catalogKey,
+    catalogVersion: pulseglassRandomEventCatalog.catalogVersion,
+    eligibleCount: result.candidates.length,
+    selectedEventKey: selected.key,
+    selectedDefinitionVersion: selected.definitionVersion,
+    selectedScope: result.selectedScope,
+    scopeRoll: result.scopeRoll,
+    scopeTotalWeight: result.scopeTotalWeight,
+    eventRoll: result.eventRoll,
+    eventTotalWeight: result.eventTotalWeight,
+    randomSeedAt: ctx.timestamp,
+    selectedAt: ctx.timestamp,
+    contentRelease: pulseglassRandomEventCatalog.contentRelease,
+    rulesetVersion: pulseglassRandomEventCatalog.rulesetVersion,
+  });
+  for (const candidate of result.candidates) {
+    ctx.db.randomEventSelectionCandidate.insert({
+      id: `${selectionId}:${candidate.eventKey}`,
+      selectionId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      eventKey: candidate.eventKey,
+      definitionVersion: candidate.definitionVersion,
+      primaryScope: candidate.primaryScope,
+      rarityWeight: candidate.rarityWeight,
+      scopeBudget: candidate.scopeBudget,
+      selected: candidate.eventKey === selected.key,
+    });
+  }
+}
+
 function currentFormSequence(ctx: GameReducerContext, currentPet: StoredPet): number {
   return currentPetFormHistory(ctx, currentPet)?.sequence ?? 0;
 }
@@ -1362,7 +1601,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   }
 
   const petId = ctx.newUuidV7();
-  ctx.db.pet.insert({
+  const insertedPet = ctx.db.pet.insert({
     id: petId,
     playerId: currentPlayer.id,
     originEggId: egg.id,
@@ -1385,6 +1624,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     moodRemainder: 0n,
     asleep: false,
   });
+  ensurePartnerProvenance(ctx, currentPlayer, insertedPet, 'hatch');
   ctx.db.petFormHistory.insert({
     id: petFormHistoryId(petId, 0),
     petId,
@@ -1733,6 +1973,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerBondState(ctx, currentPlayer, currentPet);
   ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
   ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
+  ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -1778,7 +2019,7 @@ export const evolvePartner = spacetimedb.reducer(
 
     const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
     closeCurrentFormAndEnterPollen(ctx, currentPlayer, currentPet);
-    ctx.db.pet.id.update({
+    const evolvedPet = ctx.db.pet.id.update({
       ...currentPet,
       speciesKey: blinkseedPollenPolicy.targetSpeciesKey,
       stage: blinkseedPollenPolicy.targetStage,
@@ -1803,6 +2044,13 @@ export const evolvePartner = spacetimedb.reducer(
       lastSeenAt: ctx.timestamp,
     });
     recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
+    selectRandomEventForFormTransition(
+      ctx,
+      currentPlayer,
+      evolvedPet,
+      command.key,
+      'evolution.entered_form',
+    );
     recordProcessedCommand(
       ctx,
       currentPlayer,
