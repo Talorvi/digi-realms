@@ -256,6 +256,10 @@ inferred from the current species.
   `originEggId → starterKey → starter.lineKey`;
 - new partners receive provenance at hatch; existing partners receive migration-safe provenance
   backfill on reconnect without selecting an event;
+- `corepack pnpm smoke:migration:random-events` publishes the schema-7 baseline, raises a real Pollen,
+  migrates the populated database to schema 8 with `--delete-data=never`, and verifies the same
+  `pet_id`, `origin_egg_id`, starter-derived `line.pulseglass`, `migration_backfill` source, and zero
+  random-event selections after reconnect;
 - private `random_event_selection` persists trigger reason/reference, form sequence, origin line,
   catalog/definition versions, seed timestamp, eligible count, selected scope/event, and both rolls;
 - private `random_event_selection_candidate` persists the complete eligible definition set and marks
