@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: ENVIRONMENT FOUNDATION ON MAINCLOUD — VERCEL VERIFICATION PENDING
+STATUS: ENVIRONMENT FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
 
 - Evaluation date: 2026-07-23
 - Scope: DR-0300 through DR-0351
@@ -213,6 +213,28 @@ inferred from the current species.
 - existing player, Egg, partner, form-history, care-evidence, bond, personality, and command-ledger
   data were preserved;
 - committed generated bindings match the published Maincloud schema.
+
+## Vercel → Maincloud environment-affinity evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.1 minutes;
+- staging player: `g3_mrx6e881`;
+- active partner remained `019f8ddc-6bc2-7000-8000-00003d97623d` across Blinkseed and Pollen;
+- Egg and Blinkseed each respected the canonical 600-second server-authoritative timer;
+- Pollen started with zero environment events and no stable affinity label;
+- first warm-lamp exposure created one form-sequence `1` event at multiplier `1000`, warmth `+120`,
+  and UI state `Affinity emerging`;
+- second consecutive exposure created one event at multiplier `750`, warmth `+90`, final warmth
+  `210`, and UI state `Stable affinity` with primary label `Warm-attuned`;
+- moisture and exploration remained zero;
+- both environment commands left lifetime care evidence unchanged until the later explicit training
+  commands;
+- bond remained Familiar with `100` experience throughout the environment interactions;
+- reload restored Pollen, the same partner identity, Warm-attuned, two environment events, care
+  evidence, personality, and bond;
+- Maincloud SQL confirmed exactly two environment events with distinct command IDs and the expected
+  multipliers and deltas.
 
 ## Vercel → Maincloud personality evidence
 
