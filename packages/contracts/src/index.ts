@@ -164,6 +164,25 @@ export interface MyPartnerPersonality {
   readonly rulesetVersion: string;
 }
 
+export type EnvironmentDevelopmentState = 'forming' | 'emerging' | 'stable';
+
+export interface MyPartnerEnvironment {
+  readonly petId: PetId;
+  readonly stateRevision: number;
+  readonly developmentState: EnvironmentDevelopmentState;
+  readonly eventCount: number;
+  readonly primaryAffinityKey: string | null;
+  readonly primaryDisplayName: string | null;
+  readonly secondaryAffinityKey: string | null;
+  readonly secondaryDisplayName: string | null;
+  readonly lastExposureKey: string | null;
+  readonly lastExposureDisplayName: string | null;
+  readonly lastExposureAt: string | null;
+  readonly updatedAt: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;
@@ -183,6 +202,10 @@ export type WakePartnerInput = PartnerCommandInput;
 
 export interface EvolvePartnerInput extends PartnerCommandInput {
   readonly routeKey: string;
+}
+
+export interface InteractWithEnvironmentInput extends PartnerCommandInput {
+  readonly exposureKey: string;
 }
 
 export type ConnectionStatus =

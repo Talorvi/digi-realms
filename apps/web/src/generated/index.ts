@@ -41,6 +41,7 @@ import DevelopmentPingReducer from "./development_ping_reducer";
 import EvolvePartnerReducer from "./evolve_partner_reducer";
 import FeedPartnerReducer from "./feed_partner_reducer";
 import HatchEggReducer from "./hatch_egg_reducer";
+import InteractWithEnvironmentReducer from "./interact_with_environment_reducer";
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
@@ -55,6 +56,7 @@ import MyActivePartnerRow from "./my_active_partner_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyEggsRow from "./my_eggs_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
+import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
@@ -102,6 +104,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerBondRow),
+  myPartnerEnvironment: __table({
+    name: 'my_partner_environment',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerEnvironmentRow),
   myPartnerFormHistory: __table({
     name: 'my_partner_form_history',
     indexes: [
@@ -134,6 +143,7 @@ const reducersSchema = __reducers(
   __reducerSchema("evolve_partner", EvolvePartnerReducer),
   __reducerSchema("feed_partner", FeedPartnerReducer),
   __reducerSchema("hatch_egg", HatchEggReducer),
+  __reducerSchema("interact_with_environment", InteractWithEnvironmentReducer),
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),

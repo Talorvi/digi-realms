@@ -86,6 +86,8 @@ for table_name in (
     "partner_bond_event",
     "partner_personality_state",
     "partner_personality_event",
+    "partner_environment_state",
+    "partner_environment_event",
     "active_partner",
     "processed_command",
 ):
@@ -102,6 +104,7 @@ for reducer_name in (
     "acknowledge_egg",
     "hatch_egg",
     "evolve_partner",
+    "interact_with_environment",
     "feed_partner",
     "train_partner",
     "clean_partner",
@@ -119,6 +122,7 @@ for view_name in (
     "my_care_evidence_summary",
     "my_partner_bond",
     "my_partner_personality",
+    "my_partner_environment",
 ):
     view = views.get(view_name)
     if view is None:
@@ -134,7 +138,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required personality-foundation surface.")
+print("Published staging schema contains the required environment-affinity surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -158,7 +162,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.6.0-personality-foundation' <<<"$RESULT"
-grep -Eq '[|[:space:]]6[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.7.0-environment-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]7[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

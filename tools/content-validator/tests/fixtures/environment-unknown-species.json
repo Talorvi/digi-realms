@@ -1,0 +1,4 @@
+{
+  "mutation": "environment_unknown_species",
+  "expected": "environment exposure references unknown species 'species.missing'"
+}

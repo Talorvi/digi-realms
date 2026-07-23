@@ -101,6 +101,25 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
   await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
   await expect(page.getByTestId('personality-event-count')).toHaveText('0');
+  await expect(page.getByTestId('partner-environment-summary')).toBeVisible();
+  await expect(page.getByTestId('environment-state')).toHaveText('Environment unknown');
+  await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
+  await expect(page.getByTestId('environment-event-count')).toHaveText('0');
+
+  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
+  await expect(page.getByTestId('environment-event-count')).toHaveText('1');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
+  await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
+  await expect(page.getByTestId('environment-secondary')).toHaveText('Not stable yet');
+  await expect(page.getByTestId('environment-event-count')).toHaveText('2');
+  await expect(page.getByTestId('environment-revision')).toHaveText('2');
+  await expect(page.getByTestId('environment-last-exposure')).toHaveText('Study a warm lamp');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
 
   await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
@@ -139,4 +158,8 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
+  await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
+  await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
+  await expect(page.getByTestId('environment-event-count')).toHaveText('2');
+  await expect(page.getByTestId('environment-revision')).toHaveText('2');
 });

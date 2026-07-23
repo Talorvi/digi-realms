@@ -306,6 +306,15 @@ spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   evolve_partner "$EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.blinkseed.pollen
 
+ENVIRONMENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+SECOND_ENVIRONMENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  interact_with_environment "$ENVIRONMENT_COMMAND_ID" "$CLI_PET_ARG" environment.warm_lamp
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  interact_with_environment "$SECOND_ENVIRONMENT_COMMAND_ID" "$CLI_PET_ARG" environment.warm_lamp
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  interact_with_environment "$SECOND_ENVIRONMENT_COMMAND_ID" "$CLI_PET_ARG" environment.warm_lamp
+
 set +e
 REUSED_COMMAND="$(spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   clean_partner "$FEED_COMMAND_ID" "$CLI_PET_ARG" 2>&1)"
@@ -391,6 +400,36 @@ grep -Eq '[|[:space:]]90[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
 grep -Eq '[|[:space:]]75[[:space:]]*\|' <<<"$PERSONALITY_EVENT_RESULT"
 if [[ "$(grep -c '"personality.training.pulse_focus"' <<<"$PERSONALITY_EVENT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'The duplicate training command created duplicate personality evidence.' >&2
+  exit 1
+fi
+
+ENVIRONMENT_STATE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_environment_state.state_revision, partner_environment_state.warmth, partner_environment_state.moisture, partner_environment_state.exploration, partner_environment_state.content_release, partner_environment_state.ruleset_version FROM partner_environment_state JOIN player ON partner_environment_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]]2[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]]210[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]]0[[:space:]]*\|[[:space:]]0[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$ENVIRONMENT_STATE_RESULT"
+
+ENVIRONMENT_EVENT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_environment_event.command_id, partner_environment_event.form_sequence, partner_environment_event.exposure_key, partner_environment_event.repetition_index, partner_environment_event.multiplier, partner_environment_event.state_revision_before, partner_environment_event.state_revision_after, partner_environment_event.warmth_delta, partner_environment_event.moisture_delta, partner_environment_event.exploration_delta, partner_environment_event.warmth_after FROM partner_environment_event JOIN player ON partner_environment_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$ENVIRONMENT_EVENT_RESULT"
+grep -q "$ENVIRONMENT_COMMAND_ID" <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -q "$SECOND_ENVIRONMENT_COMMAND_ID" <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -q '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]]1000[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]]750[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]]120[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]]90[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]]210[[:space:]]*$' <<<"$ENVIRONMENT_EVENT_RESULT"
+if [[ "$(grep -c '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'The duplicate environment command created duplicate affinity evidence.' >&2
   exit 1
 fi
 
@@ -491,4 +530,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality impulses, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, and unavailable-backend smoke tests passed.'

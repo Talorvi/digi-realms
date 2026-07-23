@@ -133,6 +133,27 @@ export const MyPartnerBondRow = __t.object("MyPartnerBondRow", {
 });
 export type MyPartnerBondRow = __Infer<typeof MyPartnerBondRow>;
 
+export const MyPartnerEnvironment = __t.object("MyPartnerEnvironment", {});
+export type MyPartnerEnvironment = __Infer<typeof MyPartnerEnvironment>;
+
+export const MyPartnerEnvironmentRow = __t.object("MyPartnerEnvironmentRow", {
+  petId: __t.uuid(),
+  stateRevision: __t.u32(),
+  developmentState: __t.string(),
+  eventCount: __t.u32(),
+  primaryAffinityKey: __t.option(__t.string()),
+  primaryDisplayName: __t.option(__t.string()),
+  secondaryAffinityKey: __t.option(__t.string()),
+  secondaryDisplayName: __t.option(__t.string()),
+  lastExposureKey: __t.option(__t.string()),
+  lastExposureDisplayName: __t.option(__t.string()),
+  lastExposureAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyPartnerEnvironmentRow = __Infer<typeof MyPartnerEnvironmentRow>;
+
 export const MyPartnerFormHistory = __t.object("MyPartnerFormHistory", {});
 export type MyPartnerFormHistory = __Infer<typeof MyPartnerFormHistory>;
 
@@ -234,6 +255,42 @@ export const PartnerBondState = __t.object("PartnerBondState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerBondState = __Infer<typeof PartnerBondState>;
+
+export const PartnerEnvironmentEvent = __t.object("PartnerEnvironmentEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  formSequence: __t.u16(),
+  exposureKey: __t.string(),
+  repetitionIndex: __t.u16(),
+  multiplier: __t.u16(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  warmthDelta: __t.u32(),
+  moistureDelta: __t.u32(),
+  explorationDelta: __t.u32(),
+  warmthAfter: __t.u32(),
+  moistureAfter: __t.u32(),
+  explorationAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEnvironmentEvent = __Infer<typeof PartnerEnvironmentEvent>;
+
+export const PartnerEnvironmentState = __t.object("PartnerEnvironmentState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  stateRevision: __t.u32(),
+  warmth: __t.u32(),
+  moisture: __t.u32(),
+  exploration: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEnvironmentState = __Infer<typeof PartnerEnvironmentState>;
 
 export const PartnerPersonalityEvent = __t.object("PartnerPersonalityEvent", {
   id: __t.string(),

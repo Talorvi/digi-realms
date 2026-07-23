@@ -1,8 +1,8 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: PERSONALITY FOUNDATION EXTERNALLY VERIFIED — PHASE CONTINUES
+STATUS: ENVIRONMENT FOUNDATION ON MAINCLOUD — VERCEL VERIFICATION PENDING
 
-- Evaluation date: 2026-07-22
+- Evaluation date: 2026-07-23
 - Scope: DR-0300 through DR-0351
 - Previous gate: G2 `PASSED`
 
@@ -27,7 +27,12 @@ identity. Pulse Focus is the only currently justified impulse source and applies
 and patience deltas with deterministic diminishing returns. Raw axes and events remain private;
 the client receives only safe derived tendencies and never receives route scores.
 
-The fifth slice adds stage-aware random events. Event definitions, eligibility, weighted selection,
+The fifth slice adds continuous environment-affinity foundations. Warmth, moisture, and exploration
+persist on the stable partner identity. Three explicit Pollen habitat interactions apply bounded
+affinity deltas with deterministic diminishing returns. Raw axes and event rows remain private;
+the client receives only safe derived labels and the latest confirmed exposure.
+
+The sixth slice adds stage-aware random events. Event definitions, eligibility, weighted selection,
 pending choices, expiry defaults, and outcomes are server-authoritative and versioned. The first G3
 pool is limited to bounded care, personality, bond or memory, environment, growth-timer, research,
 and evolution-evidence effects. Item, health-condition, injury, and lifespan operators are reserved
@@ -40,7 +45,6 @@ inferred from the current species.
 
 ## Gate blockers
 
-- environment evidence foundation;
 - random-event catalog, authoritative selection, player-choice resolution, cooldowns, and outcome
   evidence;
 - migration-safe Egg-family provenance and balanced composition of universal, origin-line, and
@@ -163,6 +167,51 @@ inferred from the current species.
 - `my_partner_personality` was created as a caller-scoped, non-anonymous view;
 - existing player, Egg, partner, form-history, care-evidence, bond, and command-ledger data were
   preserved;
+- committed generated bindings match the published Maincloud schema.
+
+## Environment-foundation local evidence
+
+- ADR `0006-environment-affinity-foundation.md` freezes warmth, moisture, and exploration on a
+  `0..1000` scale, stable-label threshold `200`, and diminishing multipliers
+  `1000 / 750 / 500 / 250 / 100`;
+- versioned `environment.pulseglass.foundation` content defines three Pollen interactions derived
+  directly from its canonical care profile: warm lamp, shallow water, and supervised exploration;
+- content validation cross-checks every eligible species and stage against the Pulseglass manifest;
+- pure environment domain logic has 4 focused tests for diminishing returns, scale clamping,
+  deterministic primary/secondary ordering, and emerging state below the stable threshold;
+- private `partner_environment_state` and immutable `partner_environment_event` tables remain absent
+  from generated client bindings;
+- new partners start with all affinities at zero and existing partners receive migration-safe
+  initialization on reconnect;
+- `interact_with_environment` validates ownership, active/awake state, species, stage, release,
+  ruleset, and client-generated `command_id` without accepting final affinity values;
+- duplicate retries create no additional event or affinity gain;
+- caller-scoped `my_partner_environment` exposes only forming/emerging/stable state, safe labels,
+  event count, revision, and latest exposure;
+- Blinkseed receives no environment action UI; Pollen receives only currently eligible interactions;
+- local browser smoke verifies zero state, first emerging warm exposure, second stable Warm-attuned
+  result, care/bond independence, and reload persistence;
+- SQL smoke verifies exactly two event rows despite retry, multipliers `1000 / 750`, warmth deltas
+  `120 / 90`, form sequence `1`, and final private warmth state `210`;
+- `corepack pnpm verify` passed with 66/66 Vitest tests;
+- architecture check passed with 119 modules, 188 dependencies, and 0 violations;
+- standard Playwright passed 18/18 desktop/mobile tests;
+- production Vue/PWA build passed;
+- local cross-stack and local staging schema gate passed for module
+  `0.7.0-environment-foundation`, schema `7`.
+
+## Environment-foundation shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.7.0-environment-foundation`;
+- schema version: `7`;
+- `partner_environment_state` and `partner_environment_event` were created as private tables with
+  required partner/player indexes;
+- `my_partner_environment` was created as a caller-scoped, non-anonymous view;
+- `interact_with_environment` is present in the published reducer surface;
+- existing player, Egg, partner, form-history, care-evidence, bond, personality, and command-ledger
+  data were preserved;
 - committed generated bindings match the published Maincloud schema.
 
 ## Vercel → Maincloud personality evidence

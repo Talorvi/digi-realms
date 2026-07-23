@@ -6,6 +6,7 @@ import { ContentValidationError } from './errors.js';
 import {
   loadBondRulesetFile,
   loadCareRulesetFile,
+  loadEnvironmentRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadStarterCatalogFile,
@@ -20,6 +21,7 @@ const starters = `${root}content/starters`;
 const care = `${root}content/care`;
 const bond = `${root}content/bond`;
 const personality = `${root}content/personality`;
+const environment = `${root}content/environment`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -131,5 +133,28 @@ describe('content registry', () => {
       deltas: { discipline: 120, patience: 100 },
     });
     expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
+  });
+
+  it('loads the versioned Pulseglass environment ruleset', async () => {
+    const ruleset = await loadEnvironmentRulesetFile(`${environment}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetVersion).toBe('pulseglass-foundation-1');
+    expect(ruleset.affinities.map((affinity) => affinity.key)).toEqual([
+      'warmth',
+      'moisture',
+      'exploration',
+    ]);
+    expect(ruleset.repetitionMultipliers).toEqual([1000, 750, 500, 250, 100]);
+    expect(ruleset.exposures.map((exposure) => exposure.key)).toEqual([
+      'environment.warm_lamp',
+      'environment.shallow_water',
+      'environment.supervised_exploration',
+    ]);
+    expect(ruleset.exposures[0]).toMatchObject({
+      eligibleSpeciesKeys: ['species.pollen'],
+      eligibleStages: ['In-Training'],
+      deltas: { warmth: 120 },
+    });
+    expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
   });
 });

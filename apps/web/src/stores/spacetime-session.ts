@@ -6,6 +6,7 @@ import type {
   MyActivePartner,
   MyCareEvidenceSummary,
   MyPartnerBond,
+  MyPartnerEnvironment,
   MyPartnerPersonality,
   PartnerFormHistoryEntry,
   MyPlayerProfile,
@@ -42,11 +43,13 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const partnerBond = ref<MyPartnerBond | null>(null);
   const partnerPersonality = ref<MyPartnerPersonality | null>(null);
+  const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
   const careCommandPending = ref(false);
   const evolutionCommandPending = ref(false);
+  const environmentCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -64,6 +67,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     partnerBond.value = snapshot.partnerBond;
     partnerPersonality.value = snapshot.partnerPersonality;
+    partnerEnvironment.value = snapshot.partnerEnvironment;
 
     if (
       pendingRequestId.value &&
@@ -118,6 +122,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     eggCommandPending.value = false;
     careCommandPending.value = false;
     evolutionCommandPending.value = false;
+    environmentCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -237,6 +242,29 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function interactWithEnvironment(exposureKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      environmentCommandPending.value ||
+      !exposureKey
+    ) {
+      return;
+    }
+    environmentCommandPending.value = true;
+    try {
+      await client.value.interactWithEnvironment({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        exposureKey,
+      });
+    } finally {
+      environmentCommandPending.value = false;
+    }
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -262,11 +290,13 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary,
     partnerBond,
     partnerPersonality,
+    partnerEnvironment,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,
     careCommandPending,
     evolutionCommandPending,
+    environmentCommandPending,
     isReady,
     isPinging,
     connect,
@@ -282,6 +312,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     putPartnerToSleep,
     wakePartner,
     evolvePartner,
+    interactWithEnvironment,
     sendPing,
   };
 });

@@ -1,0 +1,74 @@
+{
+  "$schema": "./_schema/environment-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "environment.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "affinityScale": 1000,
+  "stableLabelThreshold": 200,
+  "repetitionMultipliers": [1000, 750, 500, 250, 100],
+  "affinities": [
+    {
+      "key": "warmth",
+      "labelKey": "environment.affinity.warm",
+      "displayName": "Warm-attuned"
+    },
+    {
+      "key": "moisture",
+      "labelKey": "environment.affinity.moisture",
+      "displayName": "Moisture-attuned"
+    },
+    {
+      "key": "exploration",
+      "labelKey": "environment.affinity.exploration",
+      "displayName": "Exploratory"
+    }
+  ],
+  "initialState": {
+    "warmth": 0,
+    "moisture": 0,
+    "exploration": 0
+  },
+  "exposures": [
+    {
+      "key": "environment.warm_lamp",
+      "displayName": "Study a warm lamp",
+      "summary": "Let Pollen observe a steady source of warmth and reflected signal light.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "deltas": {
+        "warmth": 120,
+        "moisture": 0,
+        "exploration": 0
+      }
+    },
+    {
+      "key": "environment.shallow_water",
+      "displayName": "Explore shallow water",
+      "summary": "Supervise Pollen while it studies ripples, moisture, and reflected data currents.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 120,
+        "exploration": 0
+      }
+    },
+    {
+      "key": "environment.supervised_exploration",
+      "displayName": "Take a supervised walk",
+      "summary": "Guide Pollen through a short route filled with unfamiliar surfaces and signals.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 0,
+        "exploration": 120
+      }
+    }
+  ]
+}

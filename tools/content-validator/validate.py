@@ -546,6 +546,85 @@ def validate_personality_rulesets(project_root: Path, report: ValidationReport) 
         report.error(f"duplicate personality ruleset key {duplicate!r}")
 
 
+def validate_environment_rulesets(project_root: Path, report: ValidationReport) -> None:
+    environment_root = project_root / "content/environment"
+    schema_path = environment_root / "_schema/environment-ruleset.schema.json"
+    if not environment_root.exists():
+        report.error(f"{environment_root}: environment ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    manifest_path = project_root / "content/evolution-lines/pulseglass/manifest.json"
+    manifest = load_json(manifest_path, report)
+    node_map: dict[str, dict] = {}
+    if isinstance(manifest, dict):
+        node_map = {
+            node.get("key"): node
+            for node in manifest.get("nodes", [])
+            if isinstance(node, dict) and isinstance(node.get("key"), str)
+        }
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in environment_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{environment_root}: no environment rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        exposure_keys: list[str] = []
+        for exposure in data.get("exposures", []):
+            if not isinstance(exposure, dict):
+                continue
+            exposure_key = exposure.get("key")
+            if isinstance(exposure_key, str):
+                exposure_keys.append(exposure_key)
+            eligible_stages = set(exposure.get("eligibleStages", []))
+            for species_key in exposure.get("eligibleSpeciesKeys", []):
+                if not isinstance(species_key, str):
+                    continue
+                node = node_map.get(species_key)
+                if node is None:
+                    report.error(
+                        f"{path}: environment exposure references unknown species {species_key!r}"
+                    )
+                    continue
+                stage = node.get("stage")
+                if stage not in eligible_stages:
+                    report.error(
+                        f"{path}: environment exposure {exposure_key!r} does not include species stage {stage!r}"
+                    )
+        for duplicate in sorted(find_duplicate(exposure_keys)):
+            report.error(f"{path}: duplicate environment exposure key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate environment ruleset key {duplicate!r}")
+
+
 def validate_project(project_root: Path) -> ValidationReport:
     project_root = project_root.resolve()
     report = ValidationReport()
@@ -636,6 +715,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_care_rulesets(project_root, report)
     validate_bond_rulesets(project_root, report)
     validate_personality_rulesets(project_root, report)
+    validate_environment_rulesets(project_root, report)
     validate_markdown_links(project_root, report)
     return report
 

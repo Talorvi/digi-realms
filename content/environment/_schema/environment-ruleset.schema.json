@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/environment-ruleset.schema.json",
+  "title": "Digital Realms environment affinity ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "affinityScale",
+    "stableLabelThreshold",
+    "repetitionMultipliers",
+    "affinities",
+    "initialState",
+    "exposures"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "rulesetKey": { "type": "string", "pattern": "^environment\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "affinityScale": { "type": "integer", "const": 1000 },
+    "stableLabelThreshold": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "repetitionMultipliers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "integer", "minimum": 1, "maximum": 1000 }
+    },
+    "affinities": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "labelKey", "displayName"],
+        "properties": {
+          "key": { "type": "string", "enum": ["warmth", "moisture", "exploration"] },
+          "labelKey": { "type": "string", "pattern": "^environment\\.affinity\\.[a-z0-9_.-]+$" },
+          "displayName": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "initialState": { "$ref": "#/$defs/affinityValues" },
+    "exposures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "displayName",
+          "summary",
+          "sourceKind",
+          "eligibleSpeciesKeys",
+          "eligibleStages",
+          "deltas"
+        ],
+        "properties": {
+          "key": { "type": "string", "pattern": "^environment\\.[a-z0-9_.-]+$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "sourceKind": { "type": "string", "const": "habitat_interaction" },
+          "eligibleSpeciesKeys": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" },
+            "uniqueItems": true
+          },
+          "eligibleStages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+            },
+            "uniqueItems": true
+          },
+          "deltas": { "$ref": "#/$defs/affinityValues" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "affinityValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["warmth", "moisture", "exploration"],
+      "properties": {
+        "warmth": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "moisture": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "exploration": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    }
+  }
+}

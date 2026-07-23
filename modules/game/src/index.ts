@@ -6,12 +6,18 @@ import {
   blinkseedPollenRequirementSet,
   pulseglassBondRuleset,
   pulseglassCareRuleset,
+  pulseglassEnvironmentRuleset,
   pulseglassFoundationStarterCatalog,
   pulseglassHatchPolicy,
   pulseglassPersonalityRuleset,
 } from '@digital-realms/content/generated';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
+import {
+  applyEnvironmentExposure,
+  deriveEnvironmentAffinities,
+  type EnvironmentAffinityValues,
+} from '@digital-realms/domain/environment';
 import {
   applyPersonalityImpulse,
   derivePersonalityTendencies,
@@ -36,8 +42,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.6.0-personality-foundation';
-const SCHEMA_VERSION = 6;
+const MODULE_VERSION = '0.7.0-environment-foundation';
+const SCHEMA_VERSION = 7;
 
 const player = table(
   {},
@@ -284,6 +290,46 @@ const partnerPersonalityEvent = table(
   },
 );
 
+const partnerEnvironmentState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    stateRevision: t.u32(),
+    warmth: t.u32(),
+    moisture: t.u32(),
+    exploration: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerEnvironmentEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    formSequence: t.u16(),
+    exposureKey: t.string(),
+    repetitionIndex: t.u16(),
+    multiplier: t.u16(),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    warmthDelta: t.u32(),
+    moistureDelta: t.u32(),
+    explorationDelta: t.u32(),
+    warmthAfter: t.u32(),
+    moistureAfter: t.u32(),
+    explorationAfter: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -349,6 +395,23 @@ const myPartnerPersonalityRow = t.row('MyPartnerPersonalityRow', {
   rulesetVersion: t.string(),
 });
 
+const myPartnerEnvironmentRow = t.row('MyPartnerEnvironmentRow', {
+  petId: t.uuid().primaryKey(),
+  stateRevision: t.u32(),
+  developmentState: t.string(),
+  eventCount: t.u32(),
+  primaryAffinityKey: t.option(t.string()),
+  primaryDisplayName: t.option(t.string()),
+  secondaryAffinityKey: t.option(t.string()),
+  secondaryDisplayName: t.option(t.string()),
+  lastExposureKey: t.option(t.string()),
+  lastExposureDisplayName: t.option(t.string()),
+  lastExposureAt: t.option(t.timestamp()),
+  updatedAt: t.timestamp(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -397,6 +460,8 @@ const spacetimedb = schema({
   partnerBondEvent,
   partnerPersonalityState,
   partnerPersonalityEvent,
+  partnerEnvironmentState,
+  partnerEnvironmentEvent,
   processedCommand,
 });
 
@@ -454,6 +519,12 @@ type StoredPartnerPersonalityState = NonNullable<
 type StoredPartnerPersonalityEvent = NonNullable<
   ReturnType<GameReducerContext['db']['partnerPersonalityEvent']['id']['find']>
 >;
+type StoredPartnerEnvironmentState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerEnvironmentState']['petId']['find']>
+>;
+type StoredPartnerEnvironmentEvent = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerEnvironmentEvent']['id']['find']>
+>;
 
 const careRates = Object.freeze({
   awake: pulseglassCareRuleset.awakeRatesPerHour,
@@ -468,6 +539,16 @@ const personalityLabelDefinitions = Object.freeze(
       positiveDisplayName: axis.positiveDisplayName,
       negativeLabelKey: axis.negativeLabelKey,
       negativeDisplayName: axis.negativeDisplayName,
+    }),
+  ),
+);
+
+const environmentAffinityDefinitions = Object.freeze(
+  pulseglassEnvironmentRuleset.affinities.map((affinity) =>
+    Object.freeze({
+      affinity: affinity.key,
+      key: affinity.labelKey,
+      displayName: affinity.displayName,
     }),
   ),
 );
@@ -816,6 +897,125 @@ function recordPersonalityImpulse(
     occurredAt: ctx.timestamp,
     contentRelease: pulseglassPersonalityRuleset.contentRelease,
     rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
+  });
+}
+
+function environmentValuesFromState(
+  state: StoredPartnerEnvironmentState,
+): EnvironmentAffinityValues {
+  return Object.freeze({
+    warmth: state.warmth,
+    moisture: state.moisture,
+    exploration: state.exploration,
+  });
+}
+
+function ensurePartnerEnvironmentState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerEnvironmentState {
+  const existing = ctx.db.partnerEnvironmentState.petId.find(currentPet.id);
+  if (existing) return existing;
+  return ctx.db.partnerEnvironmentState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    stateRevision: 0,
+    warmth: pulseglassEnvironmentRuleset.initialState.warmth,
+    moisture: pulseglassEnvironmentRuleset.initialState.moisture,
+    exploration: pulseglassEnvironmentRuleset.initialState.exploration,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+    rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+  });
+}
+
+function priorConsecutiveEnvironmentExposureCount(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  exposureKey: string,
+): number {
+  const events = Array.from(ctx.db.partnerEnvironmentEvent.petId.filter(currentPet.id)).sort(
+    (left, right) => right.stateRevisionAfter - left.stateRevisionAfter,
+  );
+  let count = 0;
+  for (const event of events) {
+    if (event.exposureKey !== exposureKey) break;
+    count += 1;
+  }
+  return count;
+}
+
+function recordEnvironmentExposure(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  commandId: string,
+  exposureKey: string,
+): void {
+  const exposure = pulseglassEnvironmentRuleset.exposures.find(
+    (candidate) => candidate.key === exposureKey,
+  );
+  if (!exposure) {
+    reducerError(
+      'environment.exposure_unknown',
+      'The requested environment exposure is unavailable',
+    );
+  }
+  if (!exposure.eligibleSpeciesKeys.some((speciesKey) => speciesKey === currentPet.speciesKey)) {
+    reducerError('environment.species_ineligible', 'The active partner cannot use this exposure');
+  }
+  if (!exposure.eligibleStages.some((stage) => stage === currentPet.stage)) {
+    reducerError('environment.stage_ineligible', 'The active partner is at the wrong stage');
+  }
+  const eventId = `${commandKey}:environment`;
+  if (ctx.db.partnerEnvironmentEvent.id.find(eventId)) return;
+
+  const currentState = ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
+  const application = applyEnvironmentExposure({
+    current: environmentValuesFromState(currentState),
+    baseDeltas: exposure.deltas,
+    priorConsecutiveIdenticalExposures: priorConsecutiveEnvironmentExposureCount(
+      ctx,
+      currentPet,
+      exposure.key,
+    ),
+    affinityScale: pulseglassEnvironmentRuleset.affinityScale,
+    repetitionMultipliers: pulseglassEnvironmentRuleset.repetitionMultipliers,
+  });
+  const nextRevision = currentState.stateRevision + 1;
+
+  ctx.db.partnerEnvironmentState.petId.update({
+    ...currentState,
+    stateRevision: nextRevision,
+    warmth: application.next.warmth,
+    moisture: application.next.moisture,
+    exploration: application.next.exploration,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+    rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+  });
+  ctx.db.partnerEnvironmentEvent.insert({
+    id: eventId,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    commandId: commandId.trim().toLowerCase(),
+    formSequence: currentFormSequence(ctx, currentPet),
+    exposureKey: exposure.key,
+    repetitionIndex: application.repetitionIndex,
+    multiplier: application.multiplier,
+    stateRevisionBefore: currentState.stateRevision,
+    stateRevisionAfter: nextRevision,
+    warmthDelta: application.deltas.warmth,
+    moistureDelta: application.deltas.moisture,
+    explorationDelta: application.deltas.exploration,
+    warmthAfter: application.next.warmth,
+    moistureAfter: application.next.moisture,
+    explorationAfter: application.next.exploration,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+    rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
   });
 }
 
@@ -1225,6 +1425,17 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     contentRelease: pulseglassPersonalityRuleset.contentRelease,
     rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
   });
+  ctx.db.partnerEnvironmentState.insert({
+    petId,
+    playerId: currentPlayer.id,
+    stateRevision: 0,
+    warmth: pulseglassEnvironmentRuleset.initialState.warmth,
+    moisture: pulseglassEnvironmentRuleset.initialState.moisture,
+    exploration: pulseglassEnvironmentRuleset.initialState.exploration,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+    rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+  });
   ctx.db.activePartner.insert({
     playerId: currentPlayer.id,
     petId,
@@ -1458,6 +1669,59 @@ export const myPartnerPersonality = spacetimedb.view(
   },
 );
 
+export const myPartnerEnvironment = spacetimedb.view(
+  { name: 'my_partner_environment', public: true },
+  t.option(myPartnerEnvironmentRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+    const state = ctx.db.partnerEnvironmentState.petId.find(currentPet.id);
+    if (!state) return undefined;
+
+    const affinities = deriveEnvironmentAffinities({
+      values: environmentValuesFromState(state),
+      affinityScale: pulseglassEnvironmentRuleset.affinityScale,
+      stableLabelThreshold: pulseglassEnvironmentRuleset.stableLabelThreshold,
+      definitions: environmentAffinityDefinitions,
+    });
+    let lastEvent: StoredPartnerEnvironmentEvent | undefined;
+    let eventCount = 0;
+    for (const event of ctx.db.partnerEnvironmentEvent.petId.filter(currentPet.id)) {
+      eventCount += 1;
+      if (!lastEvent || event.occurredAt.toMillis() > lastEvent.occurredAt.toMillis()) {
+        lastEvent = event;
+      }
+    }
+    const labelsVisible = currentPet.speciesKey !== blinkseedPollenPolicy.fromSpeciesKey;
+    const lastExposure = lastEvent
+      ? pulseglassEnvironmentRuleset.exposures.find(
+          (exposure) => exposure.key === lastEvent?.exposureKey,
+        )
+      : undefined;
+
+    return {
+      petId: currentPet.id,
+      stateRevision: state.stateRevision,
+      developmentState: labelsVisible ? affinities.developmentState : 'forming',
+      eventCount,
+      primaryAffinityKey: labelsVisible ? affinities.primary?.key : undefined,
+      primaryDisplayName: labelsVisible ? affinities.primary?.displayName : undefined,
+      secondaryAffinityKey: labelsVisible ? affinities.secondary?.key : undefined,
+      secondaryDisplayName: labelsVisible ? affinities.secondary?.displayName : undefined,
+      lastExposureKey: lastEvent?.exposureKey,
+      lastExposureDisplayName: lastExposure?.displayName,
+      lastExposureAt: lastEvent?.occurredAt,
+      updatedAt: state.updatedAt,
+      contentRelease: state.contentRelease,
+      rulesetVersion: state.rulesetVersion,
+    };
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -1468,6 +1732,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
 
   ensurePartnerBondState(ctx, currentPlayer, currentPet);
   ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
+  ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -1544,6 +1809,39 @@ export const evolvePartner = spacetimedb.reducer(
       command.key,
       commandId,
       'evolve_partner',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const interactWithEnvironment = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), exposureKey: t.string() },
+  (ctx, { commandId, petId, exposureKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'interact_with_environment',
+    );
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+
+    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    if (currentCare.snapshot.asleep) {
+      reducerError('partner.asleep', 'Wake the partner before an environment interaction');
+    }
+    persistCurrentCare(ctx, currentPet, currentCare, 1);
+    recordEnvironmentExposure(ctx, currentPlayer, currentPet, command.key, commandId, exposureKey);
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'interact_with_environment',
       currentPet.id.toString(),
     );
   },

@@ -4,13 +4,16 @@ import type {
   CleanPartnerInput,
   ChooseStarterEggInput,
   EggId,
+  EnvironmentDevelopmentState,
   EvolvePartnerInput,
   FeedPartnerInput,
   HatchEggInput,
+  InteractWithEnvironmentInput,
   MyActivePartner,
   MyCareEvidenceSummary,
   MyOwnedEgg,
   MyPartnerBond,
+  MyPartnerEnvironment,
   MyPartnerPersonality,
   PersonalityDevelopmentState,
   MyPlayerProfile,
@@ -63,6 +66,7 @@ export interface FoundationClientSnapshot {
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly partnerBond: MyPartnerBond | null;
   readonly partnerPersonality: MyPartnerPersonality | null;
+  readonly partnerEnvironment: MyPartnerEnvironment | null;
 }
 
 interface MyPlayerRowLike {
@@ -182,6 +186,23 @@ interface MyPartnerPersonalityRowLike {
   readonly rulesetVersion: string;
 }
 
+interface MyPartnerEnvironmentRowLike {
+  readonly petId: { toString(): string };
+  readonly stateRevision: number;
+  readonly developmentState: string;
+  readonly eventCount: number;
+  readonly primaryAffinityKey: string | undefined;
+  readonly primaryDisplayName: string | undefined;
+  readonly secondaryAffinityKey: string | undefined;
+  readonly secondaryDisplayName: string | undefined;
+  readonly lastExposureKey: string | undefined;
+  readonly lastExposureDisplayName: string | undefined;
+  readonly lastExposureAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -203,6 +224,7 @@ export class FoundationSpacetimeClient {
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #partnerBond: MyPartnerBond | null = null;
   #partnerPersonality: MyPartnerPersonality | null = null;
+  #partnerEnvironment: MyPartnerEnvironment | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -295,6 +317,17 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       petId: Uuid.parse(input.petId),
       routeKey: input.routeKey,
+    });
+  }
+
+  public async interactWithEnvironment(input: InteractWithEnvironmentInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.interactWithEnvironment({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      exposureKey: input.exposureKey,
     });
   }
 
@@ -474,6 +507,16 @@ export class FoundationSpacetimeClient {
       this.#partnerPersonality = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerEnvironment.onInsert((_context, row) =>
+      this.#acceptPartnerEnvironment(row),
+    );
+    connection.db.myPartnerEnvironment.onUpdate((_context, _oldRow, row) =>
+      this.#acceptPartnerEnvironment(row),
+    );
+    connection.db.myPartnerEnvironment.onDelete(() => {
+      this.#partnerEnvironment = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -501,6 +544,10 @@ export class FoundationSpacetimeClient {
         this.#partnerPersonality = partnerPersonality
           ? this.#mapPartnerPersonality(partnerPersonality)
           : null;
+        const partnerEnvironment = connection.db.myPartnerEnvironment.iter().next().value;
+        this.#partnerEnvironment = partnerEnvironment
+          ? this.#mapPartnerEnvironment(partnerEnvironment)
+          : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -522,6 +569,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_partner_bond',
         'SELECT * FROM my_partner_personality',
+        'SELECT * FROM my_partner_environment',
       ]);
   }
 
@@ -667,6 +715,35 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapPartnerEnvironment(row: MyPartnerEnvironmentRowLike): MyPartnerEnvironment {
+    const allowedStates: readonly EnvironmentDevelopmentState[] = ['forming', 'emerging', 'stable'];
+    if (!allowedStates.includes(row.developmentState as EnvironmentDevelopmentState)) {
+      throw new Error(`Unsupported environment development state: ${row.developmentState}`);
+    }
+
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      stateRevision: row.stateRevision,
+      developmentState: row.developmentState as EnvironmentDevelopmentState,
+      eventCount: row.eventCount,
+      primaryAffinityKey: row.primaryAffinityKey ?? null,
+      primaryDisplayName: row.primaryDisplayName ?? null,
+      secondaryAffinityKey: row.secondaryAffinityKey ?? null,
+      secondaryDisplayName: row.secondaryDisplayName ?? null,
+      lastExposureKey: row.lastExposureKey ?? null,
+      lastExposureDisplayName: row.lastExposureDisplayName ?? null,
+      lastExposureAt: row.lastExposureAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #acceptPartnerEnvironment(row: MyPartnerEnvironmentRowLike): void {
+    this.#partnerEnvironment = this.#mapPartnerEnvironment(row);
+    this.#emitSnapshot();
+  }
+
   #mapEgg(row: MyEggRowLike): MyOwnedEgg {
     const allowedStatuses: readonly OwnedEggStatus[] = ['incubating', 'hatched'];
     if (!allowedStatuses.includes(row.status as OwnedEggStatus)) {
@@ -775,6 +852,7 @@ export class FoundationSpacetimeClient {
         careEvidenceSummary: this.#careEvidenceSummary,
         partnerBond: this.#partnerBond,
         partnerPersonality: this.#partnerPersonality,
+        partnerEnvironment: this.#partnerEnvironment,
       }),
     );
   }

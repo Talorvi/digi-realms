@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { blinkseedPollenPolicy, pulseglassCareRuleset } from '@digital-realms/content/generated';
+import {
+  blinkseedPollenPolicy,
+  pulseglassCareRuleset,
+  pulseglassEnvironmentRuleset,
+} from '@digital-realms/content/generated';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
@@ -8,6 +12,7 @@ const session = useSpacetimeSessionStore();
 const now = ref(Date.now());
 const careError = ref<string | null>(null);
 const evolutionError = ref<string | null>(null);
+const environmentError = ref<string | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 const egg = computed(() => session.eggs[0] ?? null);
@@ -82,6 +87,19 @@ const partnerPersonality = computed(() => {
   const current = session.partnerPersonality;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const partnerEnvironment = computed(() => {
+  const current = session.partnerEnvironment;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const availableEnvironmentExposures = computed(() => {
+  const current = partner.value;
+  if (!current) return [];
+  return pulseglassEnvironmentRuleset.exposures.filter(
+    (exposure) =>
+      exposure.eligibleSpeciesKeys.some((speciesKey) => speciesKey === current.speciesKey) &&
+      exposure.eligibleStages.some((stage) => stage === current.stage),
+  );
+});
 const personalityStateDisplay = computed(() => {
   switch (partnerPersonality.value?.developmentState) {
     case 'stable':
@@ -90,6 +108,16 @@ const personalityStateDisplay = computed(() => {
       return 'Emerging pattern';
     default:
       return 'Signals forming';
+  }
+});
+const environmentStateDisplay = computed(() => {
+  switch (partnerEnvironment.value?.developmentState) {
+    case 'stable':
+      return 'Stable affinity';
+    case 'emerging':
+      return 'Affinity emerging';
+    default:
+      return 'Environment unknown';
   }
 });
 const bondProgressPercent = computed(() => {
@@ -102,6 +130,9 @@ const bondProgressPercent = computed(() => {
   );
 });
 const careDisabled = computed(() => !session.isReady || session.careCommandPending);
+const environmentDisabled = computed(
+  () => !session.isReady || session.environmentCommandPending || partner.value?.asleep === true,
+);
 
 onMounted(() => {
   timer = setInterval(() => {
@@ -139,6 +170,16 @@ async function evolve(): Promise<void> {
     await session.evolvePartner(routeKey);
   } catch (error) {
     evolutionError.value = error instanceof Error ? error.message : 'Evolution failed';
+  }
+}
+
+async function interactWithEnvironment(exposureKey: string): Promise<void> {
+  environmentError.value = null;
+  try {
+    await session.interactWithEnvironment(exposureKey);
+  } catch (error) {
+    environmentError.value =
+      error instanceof Error ? error.message : 'Environment interaction failed';
   }
 }
 </script>
@@ -436,6 +477,92 @@ async function evolve(): Promise<void> {
           </span>
           from {{ partnerPersonality.lastActionKey }} ·
           {{ new Date(partnerPersonality.lastImpulseAt).toLocaleString() }}
+        </p>
+      </section>
+
+      <section
+        v-if="partnerEnvironment && availableEnvironmentExposures.length"
+        class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"
+        aria-labelledby="environment-heading"
+        data-testid="partner-environment-summary"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
+              Environmental affinity
+            </p>
+            <h3 id="environment-heading" class="mt-2 text-xl font-semibold">
+              <span v-if="partnerEnvironment.primaryDisplayName" data-testid="environment-primary">
+                {{ partnerEnvironment.primaryDisplayName }}
+              </span>
+              <span v-else data-testid="environment-primary">No stable affinity yet</span>
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              Supervised habitat interactions create bounded environmental evidence. Repeating one
+              exposure has diminishing impact, and raw affinity values remain server-private.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="environment-state"
+          >
+            {{ environmentStateDisplay }}
+          </span>
+        </div>
+
+        <div class="mt-5 grid gap-3 md:grid-cols-3">
+          <button
+            v-for="exposure in availableEnvironmentExposures"
+            :key="exposure.key"
+            type="button"
+            class="rounded-2xl border border-emerald-200 bg-white p-4 text-left transition hover:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
+            :disabled="environmentDisabled"
+            :data-testid="`environment-exposure-${exposure.key}`"
+            @click="interactWithEnvironment(exposure.key)"
+          >
+            <span class="block font-semibold">{{ exposure.displayName }}</span>
+            <span class="mt-1 block text-sm leading-6 text-stone-600">{{ exposure.summary }}</span>
+          </button>
+        </div>
+
+        <dl class="mt-5 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Secondary affinity</dt>
+            <dd class="mt-1 font-semibold" data-testid="environment-secondary">
+              {{ partnerEnvironment.secondaryDisplayName ?? 'Not stable yet' }}
+            </dd>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Recorded exposures</dt>
+            <dd class="mt-1 font-semibold" data-testid="environment-event-count">
+              {{ partnerEnvironment.eventCount }}
+            </dd>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Affinity revision</dt>
+            <dd class="mt-1 font-semibold" data-testid="environment-revision">
+              {{ partnerEnvironment.stateRevision }}
+            </dd>
+          </div>
+        </dl>
+
+        <p v-if="partnerEnvironment.lastExposureAt" class="mt-4 text-xs text-stone-600">
+          Latest exposure:
+          <span class="font-semibold text-stone-800" data-testid="environment-last-exposure">
+            {{ partnerEnvironment.lastExposureDisplayName ?? partnerEnvironment.lastExposureKey }}
+          </span>
+          · {{ new Date(partnerEnvironment.lastExposureAt).toLocaleString() }}
+        </p>
+        <p
+          v-if="environmentError"
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          role="alert"
+          data-testid="environment-error"
+        >
+          {{ environmentError }}
+        </p>
+        <p v-if="session.environmentCommandPending" class="mt-4 text-sm text-emerald-800">
+          Waiting for authoritative affinity update…
         </p>
       </section>
 

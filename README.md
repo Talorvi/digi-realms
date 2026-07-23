@@ -95,3 +95,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G3 care evidence slice externally verified
 - [x] G3 bond foundation externally verified
 - [x] G3 personality foundation externally verified
+- [ ] G3 environment affinity foundation externally verified

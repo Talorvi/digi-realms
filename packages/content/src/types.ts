@@ -274,3 +274,38 @@ export interface PersonalityRuleset {
   readonly initialState: PersonalityAxisValues;
   readonly impulses: readonly PersonalityImpulseDefinition[];
 }
+
+export const environmentAffinityKeys = ['warmth', 'moisture', 'exploration'] as const;
+
+export type EnvironmentAffinityKey = (typeof environmentAffinityKeys)[number];
+export type EnvironmentAffinityValues = Readonly<Record<EnvironmentAffinityKey, number>>;
+
+export interface EnvironmentAffinityDefinition {
+  readonly key: EnvironmentAffinityKey;
+  readonly labelKey: string;
+  readonly displayName: string;
+}
+
+export interface EnvironmentExposureDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly sourceKind: 'habitat_interaction';
+  readonly eligibleSpeciesKeys: readonly string[];
+  readonly eligibleStages: readonly EvolutionStage[];
+  readonly deltas: EnvironmentAffinityValues;
+}
+
+export interface EnvironmentRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly affinityScale: 1000;
+  readonly stableLabelThreshold: number;
+  readonly repetitionMultipliers: readonly number[];
+  readonly affinities: readonly EnvironmentAffinityDefinition[];
+  readonly initialState: EnvironmentAffinityValues;
+  readonly exposures: readonly EnvironmentExposureDefinition[];
+}
