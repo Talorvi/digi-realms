@@ -53,8 +53,14 @@ jobs:
 
       - name: Install SpaceTimeDB CLI
         run: |
-          curl --silent --show-error --fail https://install.spacetimedb.com --output /tmp/install-spacetimedb.sh
+          curl --silent --show-error --fail --retry 3 --retry-all-errors \
+            https://install.spacetimedb.com \
+            --output /tmp/install-spacetimedb.sh
           sh /tmp/install-spacetimedb.sh --yes
+          export PATH="$HOME/.local/bin:$PATH"
+          SPACETIME_CLI_VERSION="$(node -p "require('./modules/game/package.json').dependencies.spacetimedb")"
+          spacetime version install "$SPACETIME_CLI_VERSION" --use --yes
+          bash tools/spacetime/require-cli-version.sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install Chromium and operating-system dependencies

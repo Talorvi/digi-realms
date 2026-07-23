@@ -20,4 +20,9 @@ corepack pnpm bindings:check
 
 `bindings:check` regenerates into a temporary directory and performs a recursive diff. Any difference fails the command.
 
+The active SpaceTimeDB CLI must exactly match the `spacetimedb` SDK version pinned in both
+`modules/game/package.json` and `apps/web/package.json`. The generation script checks this before
+running the generator. GitHub Actions installs the current CLI bootstrapper, then explicitly installs
+and activates the SDK-matching version with `spacetime version install <version> --use --yes`.
+
 Never edit generated files manually. Change `modules/game`, regenerate, and review the resulting API diff.
