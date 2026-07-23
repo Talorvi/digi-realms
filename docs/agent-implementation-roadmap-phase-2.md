@@ -86,8 +86,25 @@ either Rookie route becomes executable.
 ## Random-event slice
 
 DR-0334 through DR-0336 add a reusable event system without moving randomness or outcome authority
-into the browser. Event definitions are versioned content and are eligible by partner form, stage,
-age band, care state, environment, personality, bond, prior event history, cooldown, and release.
+into the browser. Event definitions are versioned content and are eligible by origin evolution line,
+partner form, stage, age band, care state, environment, personality, bond, prior event history,
+cooldown, and release.
+
+Event content is layered rather than species-only:
+
+- universal events can occur for any eligible partner;
+- stage-wide events can be shared by every Egg, Fresh, In-Training, Rookie, or later-stage partner;
+- origin-line events belong to an Egg family such as `line.pulseglass` and remain eligible after
+  evolution;
+- species/form events provide unique moments for Blinkseed, Pollen, Cinderlyn, Mirebit, or another
+  current form;
+- route/history events depend on how the partner reached its current state;
+- habitat, region, season, expedition, health, and other contextual selectors may narrow any layer.
+
+The current species must not be used to guess the Egg family. DR-0334 persists a stable
+`originLineKey` from the chosen starter or Egg because one species may participate in multiple
+evolution lines. The authoritative eligible set combines all matching layers and uses per-scope
+weight budgets so a large universal pool cannot starve family- or species-specific content.
 
 The first G3 event pool may contain:
 
@@ -112,9 +129,12 @@ against retries.
 
 - define JSON Schema and typed content for event pools, rarity weights, eligibility, choices, and
   outcome operators;
+- support universal, stage-wide, origin-line, species/form, route/history, and contextual scopes;
+- persist and migration-backfill the partner's stable `originLineKey` from starter provenance;
+- combine matching scope layers with configurable budgets rather than one unbounded global list;
 - implement a pure eligibility and weighted-selection domain engine with injected randomness;
 - persist the selected definition version, eligible pool, roll evidence, trigger reason, and partner
-  form sequence;
+  form sequence, origin line, and selected scope;
 - ensure the client cannot request a specific event or reroll by reconnecting.
 
 ### DR-0335 — Pending events, player choices, and expiry resolution
@@ -134,7 +154,9 @@ against retries.
 - reject content containing item, condition, injury, or lifespan effects until those capabilities are
   enabled by later phases;
 - add Habitat presentation, return-session restoration, local smoke coverage, and a shared-staging
-  choice-event verification.
+  choice-event verification;
+- verify at least one universal event, one `line.pulseglass` event, and one Pollen-specific event can
+  coexist in the eligible pool and resolve through the same engine.
 
 ## Status
 

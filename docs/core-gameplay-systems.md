@@ -666,7 +666,7 @@ desired event key. It may only resolve a choice that the server has already offe
 
 Eligibility may depend on:
 
-- species, stage, current form sequence, and age band;
+- origin evolution line or Egg family, species, stage, current form sequence, and age band;
 - current care snapshot, sleep state, health, mood, and stress;
 - bond level, personality tendencies, preferences, and memories;
 - habitat zone, active objects, environment affinity, expedition state, and season;
@@ -680,6 +680,37 @@ Useful event shapes include:
 - **timed choice** — expires into a declared safe default rather than an arbitrary punishment;
 - **chain event** — unlocks a later event or permanent memory after an earlier resolution;
 - **rare milestone event** — produces a large but capped consequence with clear presentation.
+
+### 5.12 Event scope and pool composition
+
+Event definitions are not restricted to one species. The catalog supports layered audiences:
+
+- **universal** — ordinary situations reusable across all eligible partners;
+- **stage-wide** — shared by all compatible Eggs, Fresh, In-Training, Rookie, or later stages;
+- **origin-line** — tied to the Egg family or evolution line, such as `line.pulseglass`;
+- **species/form** — unique to one or more current creatures;
+- **route/history** — dependent on a prior evolution route, memory, or form-history fact;
+- **contextual** — habitat, region, season, expedition, health, inventory, or world-state overlays.
+
+The origin line is persistent partner provenance. It is copied from the chosen starter or Egg and
+survives every evolution as `originLineKey`. It must not be inferred from the current species because
+one globally stable species may appear in several evolution lines.
+
+Examples of intended composition:
+
+- a universal restless-night event can occur for any awake partner with low energy;
+- a `line.pulseglass` event can refer to the First Pulse regardless of the partner's current form;
+- a Pollen-specific event can involve its interpretation of repeated replies;
+- a Mirebit event can require both `species.mirebit` and a damp habitat affinity;
+- a route-history event can exist only for a partner that reached its form through recovery.
+
+All matching definitions form the authoritative eligible set. The selector then applies configurable
+per-scope budgets or weights. This prevents a large universal catalog from making Egg-family and
+species identity events practically unreachable while still allowing every layer to compete in one
+auditable selection process.
+
+Event keys are globally unique. Specific events may declare exclusions or suppression relationships,
+but they never override another definition by reusing its key.
 
 Possible typed outcomes include:
 
@@ -696,7 +727,7 @@ an immutable ledger, and surfaced clearly to the player. A random event must nev
 healthy partner, bypass revival rules, or turn a brief absence into irreversible loss. Large negative
 effects should normally include a choice, warning, mitigation path, or recovery opportunity.
 
-### 5.12 Randomness, fairness, and anti-farming
+### 5.13 Randomness, fairness, and anti-farming
 
 Selection uses an explicit injected random source and persists enough evidence to reproduce or audit
 the result, such as a selection seed, roll value, eligible definition set, and event-pool version.
@@ -706,6 +737,7 @@ rerolled by page reload, reconnect, or opening the same screen repeatedly.
 
 Required safeguards:
 
+- scope budgets that preserve access to universal, origin-line, and species-specific content;
 - per-pool and per-event cooldowns;
 - one or a small bounded number of pending choices;
 - idempotent choice resolution using `command_id`;

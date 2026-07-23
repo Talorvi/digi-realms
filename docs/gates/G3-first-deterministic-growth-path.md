@@ -33,11 +33,18 @@ pool is limited to bounded care, personality, bond or memory, environment, growt
 and evolution-evidence effects. Item, health-condition, injury, and lifespan operators are reserved
 for later phases that own those invariants.
 
+The event catalog is layered. G3 must prove that one universal event, one event scoped to the
+partner's persistent Egg-family provenance (`line.pulseglass`), and one Pollen-specific event can all
+be eligible through the same engine. A stable `originLineKey` must survive evolution and must not be
+inferred from the current species.
+
 ## Gate blockers
 
 - environment evidence foundation;
 - random-event catalog, authoritative selection, player-choice resolution, cooldowns, and outcome
   evidence;
+- migration-safe Egg-family provenance and balanced composition of universal, origin-line, and
+  species-specific event scopes;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.

@@ -1334,6 +1334,7 @@ All consequential commands require:
 - vacation and comeback safeguards.
 - a small stage-aware event pool with server-side rolls, cooldowns, safe defaults, and only bounded,
   recoverable care effects.
+- reusable universal and stage-wide events that do not require species-specific duplicates.
 
 ### Phase B — Personality, bond, and partner identity
 
@@ -1345,6 +1346,8 @@ All consequential commands require:
 - explicit caps that prevent personality from becoming hidden competitive power.
 - choice events that can create personality impulses, bond milestones, preferences, and permanent
   memories without exposing raw hidden route scores.
+- origin-line event pools that preserve the identity of an Egg family such as `line.pulseglass`
+  throughout later evolution stages.
 
 ### Phase C — Data-driven evolution and collection journal
 
@@ -1358,6 +1361,7 @@ All consequential commands require:
 - content validation and reachability simulations.
 - event outcomes as explicit evolution evidence, research observations, route hints, and journal
   memories, with deterministic audit records.
+- species-, form-, and route-history-specific events layered over the universal and origin-line pools.
 
 ### Phase D — Partner library and habitat
 
