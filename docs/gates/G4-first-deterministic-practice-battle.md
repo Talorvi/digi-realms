@@ -1,6 +1,6 @@
 # G4 — First deterministic practice battle
 
-STATUS: OPEN — SCHEMA 13 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: OPEN — SCHEMA 13 DEPLOYED; LOADOUT AND STRATEGY PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0400 through DR-0451
@@ -63,9 +63,13 @@ STATUS: OPEN — SCHEMA 13 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
   while creating exactly zero battle and event rows;
 - isolated Maincloud verification passed two Cinderlyn and two Mirebit browser flows, persisted four
   battles and 267 events, and cleanup was confirmed by a subsequent `404 No such database` query.
+- production Vercel activated the schema-13 client, Maincloud migrated with `--delete-data=never`,
+  published bindings matched the committed client, and the remote diagnostic passed in 2.2 seconds;
+- production SQL reported module `0.13.0-practice-battle-persistence`, schema `13`, and exactly zero
+  retroactive `practice_battle` or `practice_battle_event` rows immediately after migration.
 
 ## Gate decision
 
-G4 remains open. Production Vercel/Maincloud schema-13 deployment and DR-0430/DR-0431 partner-owned
-loadout/strategy persistence are still required before final gate closure.
+G4 remains open only for DR-0430/DR-0431 partner-owned loadout and strategy persistence plus their
+final migration and shared-staging verification.
 
