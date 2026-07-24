@@ -55,6 +55,7 @@ import WakePartnerReducer from "./wake_partner_reducer";
 // Import all table schema definitions
 import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
+import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyEggsRow from "./my_eggs_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
@@ -62,6 +63,7 @@ import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
+import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
@@ -88,6 +90,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyActivePartnerRow),
+  myCareCalls: __table({
+    name: 'my_care_calls',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCareCallsRow),
   myCareEvidenceSummary: __table({
     name: 'my_care_evidence_summary',
     indexes: [
@@ -137,6 +146,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPlayerRow),
+  myPollenCinderlynReadiness: __table({
+    name: 'my_pollen_cinderlyn_readiness',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPollenCinderlynReadinessRow),
   myRandomEvent: __table({
     name: 'my_random_event',
     indexes: [

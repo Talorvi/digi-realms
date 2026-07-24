@@ -66,6 +66,48 @@ const careEvidence = computed(() => {
   const current = session.careEvidenceSummary;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const careCalls = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.careCalls.filter((call) => call.petId === petId) : [];
+});
+const visibleCareCalls = computed(() =>
+  careCalls.value.map((call) => {
+    const availableAt = Date.parse(call.availableAt);
+    const graceDeadline = Date.parse(call.graceDeadline);
+    const effectiveStatus =
+      call.status === 'resolved'
+        ? 'resolved'
+        : now.value > graceDeadline
+          ? 'expired'
+          : now.value >= availableAt
+            ? 'offered'
+            : 'scheduled';
+    return {
+      ...call,
+      effectiveStatus,
+      availableInSeconds: Math.max(0, Math.ceil((availableAt - now.value) / 1000)),
+      responseSeconds: Math.max(0, Math.ceil((graceDeadline - now.value) / 1000)),
+    };
+  }),
+);
+const pollenCinderlynReadiness = computed(() => {
+  const current = session.pollenCinderlynReadiness;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const cinderlynMaturityRemainingSeconds = computed(() => {
+  const readyAt = pollenCinderlynReadiness.value?.maturityReadyAt;
+  return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
+});
+const cinderlynResonanceDisplay = computed(() => {
+  switch (pollenCinderlynReadiness.value?.resonanceState) {
+    case 'ready':
+      return 'Recognized';
+    case 'responding':
+      return 'Signal responding';
+    default:
+      return 'Signal forming';
+  }
+});
 const careEvidenceMetrics = computed(() => {
   const current = careEvidence.value;
   if (!current) return [];
@@ -486,6 +528,122 @@ async function dismissEvent(): Promise<void> {
             {{ outcome.publicSummary }}
           </li>
         </ul>
+      </section>
+
+      <section
+        v-if="visibleCareCalls.length > 0"
+        class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5"
+        aria-labelledby="care-call-heading"
+        data-testid="care-call-card"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-800">
+              Pollen signal
+            </p>
+            <h3 id="care-call-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              Care calls
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              A suitable care or habitat action answers the oldest active call. Missing a gentle
+              call does not create a care mistake or harm the partner.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold"
+          >
+            {{ pollenCinderlynReadiness?.resolvedCareCalls ?? 0 }} /
+            {{ pollenCinderlynReadiness?.totalCareCalls ?? visibleCareCalls.length }} answered
+          </span>
+        </div>
+
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+          <li
+            v-for="call in visibleCareCalls"
+            :key="call.id"
+            class="rounded-2xl border border-rose-200 bg-white p-4"
+            :data-testid="`care-call-${call.callKey}`"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-semibold">{{ call.displayName }}</p>
+                <p class="mt-1 text-sm leading-6 text-stone-600">{{ call.summary }}</p>
+              </div>
+              <span
+                class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-rose-800"
+                :data-testid="`care-call-status-${call.callKey}`"
+              >
+                {{ call.effectiveStatus }}
+              </span>
+            </div>
+            <p
+              v-if="call.effectiveStatus === 'scheduled'"
+              class="mt-3 font-mono text-xs text-rose-900"
+            >
+              Available in {{ call.availableInSeconds }}s
+            </p>
+            <p
+              v-else-if="call.effectiveStatus === 'offered'"
+              class="mt-3 font-mono text-xs text-rose-900"
+              :data-testid="`care-call-deadline-${call.callKey}`"
+            >
+              {{ call.responseSeconds }}s remaining in the response window
+            </p>
+            <p v-else-if="call.effectiveStatus === 'resolved'" class="mt-3 text-xs text-rose-900">
+              Answered through {{ call.resolutionKind ?? 'care' }}.
+            </p>
+            <p v-else class="mt-3 text-xs text-stone-600">
+              The signal passed without a response. No care penalty was applied.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="pollenCinderlynReadiness"
+        class="mt-8 rounded-2xl border border-orange-200 bg-orange-50 p-5"
+        aria-labelledby="cinderlyn-readiness-heading"
+        data-testid="cinderlyn-readiness"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-800">
+              Rookie route recognition
+            </p>
+            <h3 id="cinderlyn-readiness-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              {{ pollenCinderlynReadiness.targetDisplayName }} signal
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              {{ pollenCinderlynReadiness.recognizedHint }}
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-orange-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="cinderlyn-resonance-state"
+          >
+            {{ cinderlynResonanceDisplay }}
+          </span>
+        </div>
+        <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-orange-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Care-call responses</dt>
+            <dd class="mt-1 font-semibold" data-testid="cinderlyn-care-call-progress">
+              {{ pollenCinderlynReadiness.resolvedCareCalls }} /
+              {{ pollenCinderlynReadiness.totalCareCalls }}
+            </dd>
+          </div>
+          <div class="rounded-xl border border-orange-200 bg-white p-3">
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Pollen maturity</dt>
+            <dd class="mt-1 font-semibold" data-testid="cinderlyn-maturity">
+              <template v-if="cinderlynMaturityRemainingSeconds === 0">Mature</template>
+              <template v-else>{{ cinderlynMaturityRemainingSeconds }}s remaining</template>
+            </dd>
+          </div>
+        </dl>
+        <p class="mt-4 text-xs leading-5 text-stone-600">
+          The route is being evaluated authoritatively. The Rookie transition remains disabled until
+          Mirebit and deterministic multi-route selection are implemented.
+        </p>
       </section>
 
       <p

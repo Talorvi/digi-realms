@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: RANDOM-EVENT OUTCOMES EXTERNALLY VERIFIED — ROOKIE ROUTES PENDING
+STATUS: CINDERLYN READINESS PASS LOCALLY — SHARED DEPLOYMENT PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -52,10 +52,15 @@ The eighth slice snapshots and applies bounded outcomes. Each effect is delegate
 domain and produces immutable evidence with state revisions. The client receives only safe summaries
 for the latest event; raw deltas, evidence keys, and route interpretation remain private.
 
+The ninth slice establishes legitimate Pollen care calls and executable Cinderlyn recognition. Calls
+have persisted availability and grace deadlines, resolve through existing authoritative care or
+habitat commands, and never create retroactive or silent care mistakes. Cinderlyn resonance remains
+server-private; the client receives only safe state, maturity, and answered-call progress.
+
 ## Gate blockers
 
-- care-call and grace-period semantics for response consistency and unresolved calls;
-- complete Cinderlyn and Mirebit executable routes;
+- complete Mirebit executable requirements;
+- deterministic Cinderlyn/Mirebit multi-route evaluation and tie-break;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
 
 ## First-slice local evidence
@@ -398,6 +403,46 @@ for the latest event; raw deltas, evidence keys, and route interpretation remain
 - subsequent environment and personality interactions remained functional, and the final Pollen
   retained bond experience `100`, warmth `210`, discipline `210`, and patience `175`.
 
+## Cinderlyn-readiness local evidence
+
+- ADR `0010-pollen-care-calls-and-cinderlyn-readiness.md` freezes the deterministic form-entry
+  schedule, grace semantics, oldest-compatible-call resolution, no-silent-penalty rule, migration
+  anchor, server-private resonance threshold, and delayed Rookie transition;
+- versioned care-call content creates two Pollen calls: one at form entry and one after 300 seconds,
+  each with a 300-second grace window and `canGenerateCareMistake = false`;
+- private `partner_care_call` preserves schedule, copy, status, compatible action kinds, resolution
+  command, source, content release, and ruleset version;
+- one successful care or environment command resolves at most the oldest offered compatible call and
+  grants one `bond.care_call.timely_response` event through the same command ID;
+- pure lifecycle tests cover offered/scheduled creation, exact grace boundaries, oldest-call
+  selection, incompatible and late actions, response consistency, and no-care-mistake behavior;
+- `requirements.pollen.cinderlyn` is executable content with 600-second Pollen maturity, active-state
+  hard gates, a private resonance threshold, and weighted response, unresolved-call, bond, warmth,
+  open-expression, food, mood, and event-memory evidence;
+- Signal Chase now produces a bounded courage/sociability/playfulness impulse as its legitimate
+  open-expression source;
+- caller-scoped `my_care_calls` exposes only player-facing call copy, status, deadlines, and confirmed
+  resolution kind;
+- caller-scoped `my_pollen_cinderlyn_readiness` exposes only `forming`, `responding`, or `ready`, the
+  maturity timestamp, answered-call progress, and a safe recognized hint; score, threshold, weights,
+  metrics, and evidence keys remain server-private;
+- Habitat displays both calls with live countdowns, explains that missed gentle calls do not create
+  care mistakes, and shows Cinderlyn recognition separately from maturity without enabling evolution;
+- deterministic local cross-stack resolved the two calls through two separate environment commands,
+  moved bond `100→150→200`, and changed recognition `forming→responding→ready` while keeping the same
+  Pollen identity;
+- SQL confirmed exactly two resolved calls, two distinct resolution command IDs, source `evolution`,
+  no care-mistake capability, and exactly two bounded care-call bond events;
+- schema-10-to-11 migration from commit `ec45746` preserved the Pollen partner, Egg identity, pending
+  random-event instance, and all six outcome snapshots;
+- the migrated Pollen received one `offered` and one `scheduled` call at first reconnect, both source
+  `migration_backfill`, with no retroactive expiry, resolution, care mistake, or bond reward;
+- `corepack pnpm verify` passed with 89/89 Vitest tests, 133 modules and 220 dependencies with zero
+  architecture violations, successful SpaceTimeDB and PWA builds, and no private Cinderlyn content in
+  the browser bundle;
+- local cross-stack and schema-10-to-11 migration smoke passed for module
+  `0.11.0-cinderlyn-readiness`, schema `11`.
+
 ## Random-event instance shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -580,6 +625,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0336 are externally verified. G3 remains open because it still requires care-call
-semantics, deterministic Cinderlyn/Mirebit route evaluation, multi-route selection, and final
-desktop/mobile shared-staging verification.
+DR-0300 through DR-0336 are externally verified. DR-0340 passes locally and still requires matching
+Maincloud/Vercel proof. G3 remains open because it also requires Mirebit requirements, deterministic
+multi-route selection, and final desktop/mobile shared-staging verification.

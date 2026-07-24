@@ -134,6 +134,7 @@ export interface EvolutionRequirementSet {
   readonly evaluationVisibility: 'server_private';
   readonly hardGates: readonly HardGate[];
   readonly weightedSignals: readonly WeightedSignal[];
+  readonly resonanceThreshold: number;
   readonly tieBreak: EvolutionTieBreak;
   readonly publicHints: EvolutionPublicHints;
   readonly evidence: readonly EvolutionEvidenceDescriptor[];
@@ -205,6 +206,32 @@ export interface CareRuleset {
   readonly foods: readonly CareOptionDefinition[];
   readonly trainingActivities: readonly CareOptionDefinition[];
   readonly cleaning: CleaningDefinition;
+}
+
+export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
+
+export interface CareCallDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly eligibleSpeciesKeys: readonly string[];
+  readonly eligibleStages: readonly EvolutionStage[];
+  readonly trigger: 'form_entered';
+  readonly availableAfterSeconds: number;
+  readonly graceSeconds: number;
+  readonly severity: 'gentle' | 'normal' | 'urgent';
+  readonly resolutionKinds: readonly CareCallResolutionKind[];
+  readonly bondEventKey: string;
+  readonly canGenerateCareMistake: boolean;
+}
+
+export interface CareCallRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly calls: readonly CareCallDefinition[];
 }
 
 export interface BondLevelDefinition {

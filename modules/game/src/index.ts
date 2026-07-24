@@ -9,7 +9,10 @@ import {
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
 import {
+  pollenCinderlynPolicy,
+  pollenCinderlynRequirementSet,
   pulseglassBondRuleset,
+  pulseglassCareCallRuleset,
   pulseglassEnvironmentRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
@@ -47,10 +50,16 @@ import {
   applyCareEffect,
   applyCleaning,
   calculateIncubationReadyAt,
+  createCareCallLifecycle,
+  type CareCallInstanceLifecycle,
+  type CareCallResolutionKind,
   type CareEvidenceKind,
   CareActionError,
   evaluateHatchReadiness,
+  reconcileCareCallLifecycle,
+  resolveOldestCareCall,
   setPartnerSleepState,
+  summarizeCareCalls,
   summarizeCareEvidence,
 } from '@digital-realms/domain/lifecycle';
 
@@ -61,8 +70,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.10.0-random-event-outcomes';
-const SCHEMA_VERSION = 10;
+const MODULE_VERSION = '0.11.0-cinderlyn-readiness';
+const SCHEMA_VERSION = 11;
 
 const player = table(
   {},
@@ -216,6 +225,37 @@ const careEvidenceEvent = table(
     stateRevisionBefore: t.u32(),
     stateRevisionAfter: t.u32(),
     occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerCareCall = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    callKey: t.string(),
+    status: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    availableAt: t.timestamp(),
+    graceDeadline: t.timestamp(),
+    resolvesFeed: t.bool(),
+    resolvesTrain: t.bool(),
+    resolvesClean: t.bool(),
+    resolvesSleep: t.bool(),
+    resolvesWake: t.bool(),
+    resolvesEnvironment: t.bool(),
+    bondEventKey: t.string(),
+    canGenerateCareMistake: t.bool(),
+    resolvedAt: t.option(t.timestamp()),
+    resolutionCommandId: t.option(t.string()),
+    resolutionKind: t.option(t.string()),
+    resolutionActionKey: t.option(t.string()),
+    source: t.string(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -627,6 +667,34 @@ const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
   lastActionAt: t.option(t.timestamp()),
 });
 
+const myCareCallRow = t.row('MyCareCallRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  callKey: t.string(),
+  status: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  availableAt: t.timestamp(),
+  graceDeadline: t.timestamp(),
+  resolvedAt: t.option(t.timestamp()),
+  resolutionKind: t.option(t.string()),
+});
+
+const myPollenCinderlynReadinessRow = t.row('MyPollenCinderlynReadinessRow', {
+  petId: t.uuid().primaryKey(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  resonanceState: t.string(),
+  resonanceReady: t.bool(),
+  maturityReadyAt: t.timestamp(),
+  recognizedHint: t.string(),
+  resolvedCareCalls: t.u16(),
+  totalCareCalls: t.u16(),
+});
+
 const myPartnerBondRow = t.row('MyPartnerBondRow', {
   petId: t.uuid().primaryKey(),
   experience: t.u32(),
@@ -764,6 +832,7 @@ const spacetimedb = schema({
   activePartner,
   petFormHistory,
   careEvidenceEvent,
+  partnerCareCall,
   partnerBondState,
   partnerBondEvent,
   partnerPersonalityState,
@@ -827,6 +896,9 @@ type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['i
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
 type StoredPetFormHistory = NonNullable<
   ReturnType<GameReducerContext['db']['petFormHistory']['id']['find']>
+>;
+type StoredPartnerCareCall = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerCareCall']['id']['find']>
 >;
 type StoredPartnerBondState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerBondState']['petId']['find']>
@@ -1033,6 +1105,191 @@ function currentPetFormHistory(
 
 function currentFormEnteredAt(ctx: GameReducerContext, currentPet: StoredPet): Timestamp {
   return currentPetFormHistory(ctx, currentPet)?.enteredAt ?? currentPet.bornAt;
+}
+
+function careCallId(
+  currentPet: { readonly id: { toString(): string } },
+  formSequence: number,
+  callKey: string,
+): string {
+  return `${currentPet.id.toString()}:${formSequence}:${callKey}`;
+}
+
+function careCallResolutionKinds(row: StoredPartnerCareCall): readonly CareCallResolutionKind[] {
+  const kinds: CareCallResolutionKind[] = [];
+  if (row.resolvesFeed) kinds.push('feed');
+  if (row.resolvesTrain) kinds.push('train');
+  if (row.resolvesClean) kinds.push('clean');
+  if (row.resolvesSleep) kinds.push('sleep');
+  if (row.resolvesWake) kinds.push('wake');
+  if (row.resolvesEnvironment) kinds.push('environment');
+  return Object.freeze(kinds);
+}
+
+function careCallLifecycleFromRow(row: StoredPartnerCareCall): CareCallInstanceLifecycle {
+  return Object.freeze({
+    callKey: row.callKey,
+    displayName: row.displayName,
+    summary: row.summary,
+    formSequence: row.formSequence,
+    status: row.status as CareCallInstanceLifecycle['status'],
+    availableAt: Number(row.availableAt.toMillis()),
+    graceDeadline: Number(row.graceDeadline.toMillis()),
+    resolutionKinds: careCallResolutionKinds(row),
+    bondEventKey: row.bondEventKey,
+    canGenerateCareMistake: row.canGenerateCareMistake,
+    resolvedAt: row.resolvedAt ? Number(row.resolvedAt.toMillis()) : null,
+    resolutionCommandId: row.resolutionCommandId ?? null,
+    resolutionKind: (row.resolutionKind as CareCallResolutionKind | undefined) ?? null,
+    resolutionActionKey: row.resolutionActionKey ?? null,
+  });
+}
+
+function persistCareCallLifecycle(
+  ctx: GameReducerContext,
+  row: StoredPartnerCareCall,
+  lifecycle: CareCallInstanceLifecycle,
+): StoredPartnerCareCall {
+  return ctx.db.partnerCareCall.id.update({
+    ...row,
+    status: lifecycle.status,
+    resolvedAt:
+      lifecycle.resolvedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(lifecycle.resolvedAt)),
+    resolutionCommandId: lifecycle.resolutionCommandId ?? undefined,
+    resolutionKind: lifecycle.resolutionKind ?? undefined,
+    resolutionActionKey: lifecycle.resolutionActionKey ?? undefined,
+  });
+}
+
+function pollenCareCallDefinitions(currentPet: StoredPet) {
+  return pulseglassCareCallRuleset.calls.filter(
+    (call) =>
+      call.eligibleSpeciesKeys.some((speciesKey) => speciesKey === currentPet.speciesKey) &&
+      call.eligibleStages.some((stage) => stage === currentPet.stage),
+  );
+}
+
+function careCallsForCurrentForm(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): StoredPartnerCareCall[] {
+  const formSequence = currentFormSequence(ctx, currentPet);
+  return Array.from(ctx.db.partnerCareCall.petId.filter(currentPet.id))
+    .filter((row) => row.formSequence === formSequence)
+    .sort(
+      (left, right) =>
+        Number(left.availableAt.toMillis() - right.availableAt.toMillis()) ||
+        left.callKey.localeCompare(right.callKey),
+    );
+}
+
+function ensurePollenCareCalls(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  source: 'evolution' | 'migration_backfill',
+): StoredPartnerCareCall[] {
+  const definitions = pollenCareCallDefinitions(currentPet);
+  if (definitions.length === 0) return [];
+  const currentForm = currentPetFormHistory(ctx, currentPet);
+  const formSequence = currentForm?.sequence ?? 0;
+  const existingRows = careCallsForCurrentForm(ctx, currentPet);
+  let scheduleStartedAt =
+    source === 'evolution'
+      ? Number((currentForm?.enteredAt ?? currentPet.bornAt).toMillis())
+      : Number(ctx.timestamp.toMillis());
+  const scheduleAnchor = existingRows.find((row) =>
+    definitions.some((definition) => definition.key === row.callKey),
+  );
+  if (scheduleAnchor) {
+    const definition = definitions.find((candidate) => candidate.key === scheduleAnchor.callKey);
+    if (definition) {
+      scheduleStartedAt =
+        Number(scheduleAnchor.availableAt.toMillis()) - definition.availableAfterSeconds * 1000;
+    }
+  }
+
+  for (const definition of definitions) {
+    const id = careCallId(currentPet, formSequence, definition.key);
+    if (ctx.db.partnerCareCall.id.find(id)) continue;
+    const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);
+    ctx.db.partnerCareCall.insert({
+      id,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      formSequence,
+      callKey: lifecycle.callKey,
+      status: lifecycle.status,
+      displayName: lifecycle.displayName,
+      summary: lifecycle.summary,
+      availableAt: Timestamp.fromDate(new Date(lifecycle.availableAt)),
+      graceDeadline: Timestamp.fromDate(new Date(lifecycle.graceDeadline)),
+      resolvesFeed: lifecycle.resolutionKinds.includes('feed'),
+      resolvesTrain: lifecycle.resolutionKinds.includes('train'),
+      resolvesClean: lifecycle.resolutionKinds.includes('clean'),
+      resolvesSleep: lifecycle.resolutionKinds.includes('sleep'),
+      resolvesWake: lifecycle.resolutionKinds.includes('wake'),
+      resolvesEnvironment: lifecycle.resolutionKinds.includes('environment'),
+      bondEventKey: lifecycle.bondEventKey,
+      canGenerateCareMistake: lifecycle.canGenerateCareMistake,
+      resolvedAt: undefined,
+      resolutionCommandId: undefined,
+      resolutionKind: undefined,
+      resolutionActionKey: undefined,
+      source,
+      contentRelease: pulseglassCareCallRuleset.contentRelease,
+      rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+    });
+  }
+  return careCallsForCurrentForm(ctx, currentPet);
+}
+
+function reconcilePollenCareCalls(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): StoredPartnerCareCall[] {
+  return careCallsForCurrentForm(ctx, currentPet).map((row) => {
+    const lifecycle = reconcileCareCallLifecycle(
+      careCallLifecycleFromRow(row),
+      Number(ctx.timestamp.toMillis()),
+    );
+    return lifecycle.status === row.status ? row : persistCareCallLifecycle(ctx, row, lifecycle);
+  });
+}
+
+function resolvePollenCareCallForAction(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandId: string,
+  kind: CareCallResolutionKind,
+  actionKey: string | null,
+): StoredPartnerCareCall | null {
+  ensurePollenCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
+  const rows = reconcilePollenCareCalls(ctx, currentPet);
+  const resolution = resolveOldestCareCall(rows.map(careCallLifecycleFromRow), {
+    now: Number(ctx.timestamp.toMillis()),
+    commandId,
+    kind,
+    actionKey,
+  });
+  for (const lifecycle of resolution.calls) {
+    const row = rows.find((candidate) => candidate.callKey === lifecycle.callKey);
+    if (!row) continue;
+    if (
+      row.status !== lifecycle.status ||
+      row.resolutionCommandId !== (lifecycle.resolutionCommandId ?? undefined)
+    ) {
+      persistCareCallLifecycle(ctx, row, lifecycle);
+    }
+  }
+  if (!resolution.resolvedCall) return null;
+  recordBondEvent(ctx, currentPlayer, currentPet, commandId, resolution.resolvedCall.bondEventKey);
+  return ctx.db.partnerCareCall.id.find(
+    careCallId(currentPet, resolution.resolvedCall.formSequence, resolution.resolvedCall.callKey),
+  );
 }
 
 function initialBondProgress() {
@@ -2953,6 +3210,124 @@ export const myCareEvidenceSummary = spacetimedb.view(
   },
 );
 
+export const myCareCalls = spacetimedb.view(
+  { name: 'my_care_calls', public: true },
+  t.array(myCareCallRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return [];
+    const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+    const formSequence = currentForm?.sequence ?? 0;
+    return Array.from(ctx.db.partnerCareCall.petId.filter(currentPet.id))
+      .filter((row) => row.formSequence === formSequence)
+      .sort(
+        (left, right) =>
+          Number(left.availableAt.toMillis() - right.availableAt.toMillis()) ||
+          left.callKey.localeCompare(right.callKey),
+      )
+      .map((row) => ({
+        id: row.id,
+        petId: row.petId,
+        callKey: row.callKey,
+        status: row.status,
+        displayName: row.displayName,
+        summary: row.summary,
+        availableAt: row.availableAt,
+        graceDeadline: row.graceDeadline,
+        resolvedAt: row.resolvedAt,
+        resolutionKind: row.resolutionKind,
+      }));
+  },
+);
+
+export const myPollenCinderlynReadiness = spacetimedb.view(
+  { name: 'my_pollen_cinderlyn_readiness', public: true },
+  t.option(myPollenCinderlynReadinessRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet || currentPet.speciesKey !== pollenCinderlynPolicy.fromSpeciesKey) {
+      return undefined;
+    }
+    const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+    const formSequence = currentForm?.sequence ?? 0;
+    const careCalls = Array.from(ctx.db.partnerCareCall.petId.filter(currentPet.id)).filter(
+      (row) => row.formSequence === formSequence,
+    );
+    const careCallSummary = summarizeCareCalls(careCalls.map(careCallLifecycleFromRow));
+    const currentFormCareEvidence = Array.from(
+      ctx.db.careEvidenceEvent.petId.filter(currentPet.id),
+    ).filter((event) => event.formSequence === formSequence);
+    const balancedMealCount = currentFormCareEvidence.filter(
+      (event) => event.actionKey === 'food.balanced_meal',
+    ).length;
+    const bondState = ctx.db.partnerBondState.petId.find(currentPet.id);
+    const personalityState = ctx.db.partnerPersonalityState.petId.find(currentPet.id);
+    const environmentState = ctx.db.partnerEnvironmentState.petId.find(currentPet.id);
+    const comparisonEvidence = ctx.db.partnerEvolutionEvidenceState.id.find(
+      evolutionEvidenceStateId(currentPet, formSequence, 'evidence.pollen.response_consistency'),
+    );
+    const evaluation = evaluateEvolutionRequirements(pollenCinderlynRequirementSet, {
+      'lifecycle.stage_elapsed_seconds': 0,
+      'lifecycle.is_active': currentPet.status === 'active',
+      'care.response_consistency': careCallSummary.responseConsistency,
+      'care.unresolved_calls': careCallSummary.unresolvedCount,
+      'care.balanced_meal_count': balancedMealCount,
+      'bond.experience_normalized': Math.min(1, (bondState?.experience ?? 0) / 1_000),
+      'environment.warmth_affinity': Math.min(
+        1,
+        (environmentState?.warmth ?? 0) / pulseglassEnvironmentRuleset.affinityScale,
+      ),
+      'personality.open_expression': Math.min(
+        1,
+        (Math.max(0, personalityState?.courage ?? 0) +
+          Math.max(0, personalityState?.sociability ?? 0) +
+          Math.max(0, personalityState?.playfulness ?? 0)) /
+          3 /
+          pulseglassPersonalityRuleset.axisScale,
+      ),
+      'wellbeing.mood': currentPet.moodMilli / 100_000,
+      'evolution.evidence.response_consistency': comparisonEvidence?.value ?? 0,
+    });
+    const growthState = ctx.db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+    const requiredSeconds = Math.max(
+      0,
+      pollenCinderlynPolicy.minimumStageElapsedSeconds - (growthState?.elapsedSecondsDelta ?? 0),
+    );
+    const maturityReadyAt = Timestamp.fromDate(
+      new Date(
+        Number((currentForm?.enteredAt ?? currentPet.bornAt).toMillis()) + requiredSeconds * 1000,
+      ),
+    );
+
+    return {
+      petId: currentPet.id,
+      routeKey: pollenCinderlynPolicy.routeKey,
+      requirementSetKey: pollenCinderlynPolicy.requirementSetKey,
+      targetSpeciesKey: pollenCinderlynPolicy.targetSpeciesKey,
+      targetDisplayName: pollenCinderlynPolicy.targetDisplayName,
+      targetStage: pollenCinderlynPolicy.targetStage,
+      resonanceState: evaluation.resonanceReady
+        ? 'ready'
+        : careCallSummary.resolvedCount > 0
+          ? 'responding'
+          : 'forming',
+      resonanceReady: evaluation.resonanceReady,
+      maturityReadyAt,
+      recognizedHint: pollenCinderlynRequirementSet.publicHints.recognized,
+      resolvedCareCalls: careCallSummary.resolvedCount,
+      totalCareCalls: careCallSummary.totalCount,
+    };
+  },
+);
+
 export const myPartnerBond = spacetimedb.view(
   { name: 'my_partner_bond', public: true },
   t.option(myPartnerBondRow),
@@ -3225,6 +3600,8 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
   ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
   ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
+  ensurePollenCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
+  reconcilePollenCareCalls(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
@@ -3296,6 +3673,7 @@ export const evolvePartner = spacetimedb.reducer(
       lastSeenAt: ctx.timestamp,
     });
     recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
+    ensurePollenCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
     selectRandomEventForFormTransition(
       ctx,
       currentPlayer,
@@ -3444,6 +3822,14 @@ export const interactWithEnvironment = spacetimedb.reducer(
       exposureKey,
       'habitat_interaction',
     );
+    resolvePollenCareCallForAction(
+      ctx,
+      currentPlayer,
+      currentPet,
+      commandId,
+      'environment',
+      exposureKey,
+    );
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -3496,6 +3882,7 @@ export const feedPartner = spacetimedb.reducer(
       food.key,
       updatedPet.stateRevision,
     );
+    resolvePollenCareCallForAction(ctx, currentPlayer, currentPet, commandId, 'feed', food.key);
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -3559,6 +3946,14 @@ export const trainPartner = spacetimedb.reducer(
       training.key,
       updatedPet.stateRevision,
     );
+    resolvePollenCareCallForAction(
+      ctx,
+      currentPlayer,
+      currentPet,
+      commandId,
+      'train',
+      training.key,
+    );
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -3607,6 +4002,7 @@ export const cleanPartner = spacetimedb.reducer(
       null,
       updatedPet.stateRevision,
     );
+    resolvePollenCareCallForAction(ctx, currentPlayer, currentPet, commandId, 'clean', null);
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -3651,6 +4047,7 @@ export const putPartnerToSleep = spacetimedb.reducer(
       null,
       updatedPet.stateRevision,
     );
+    resolvePollenCareCallForAction(ctx, currentPlayer, currentPet, commandId, 'sleep', null);
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -3695,6 +4092,7 @@ export const wakePartner = spacetimedb.reducer(
       null,
       updatedPet.stateRevision,
     );
+    resolvePollenCareCallForAction(ctx, currentPlayer, currentPet, commandId, 'wake', null);
     recordProcessedCommand(
       ctx,
       currentPlayer,

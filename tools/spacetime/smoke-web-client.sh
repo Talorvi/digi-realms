@@ -68,6 +68,8 @@ replacements = {
               : 0
             : maxExclusive - 1, // smoke-only deterministic event roll""",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // smoke-only expiry window",
+    "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: 0 }, formSequence, scheduleStartedAt); // smoke-only care-call schedule",
+    "pollenCinderlynPolicy.minimumStageElapsedSeconds - (growthState?.elapsedSecondsDelta ?? 0),": "0, // smoke-only Cinderlyn maturity override",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:
@@ -637,13 +639,41 @@ if [[ "$(grep -c '"environment.event.imperfect_reply"' <<<"$ENVIRONMENT_EVENT_RE
   exit 1
 fi
 
+CARE_CALL_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_care_call.call_key, partner_care_call.status, partner_care_call.resolution_command_id, partner_care_call.resolution_kind, partner_care_call.source, partner_care_call.can_generate_care_mistake FROM partner_care_call JOIN player ON partner_care_call.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$CARE_CALL_RESULT"
+grep -q '"care_call.pollen.first_reply"' <<<"$CARE_CALL_RESULT"
+grep -q '"care_call.pollen.followup_reply"' <<<"$CARE_CALL_RESULT"
+grep -q "$ENVIRONMENT_COMMAND_ID" <<<"$CARE_CALL_RESULT"
+grep -q "$SECOND_ENVIRONMENT_COMMAND_ID" <<<"$CARE_CALL_RESULT"
+grep -q '"environment"' <<<"$CARE_CALL_RESULT"
+grep -q '"evolution"' <<<"$CARE_CALL_RESULT"
+grep -q 'false' <<<"$CARE_CALL_RESULT"
+if [[ "$(grep -c '"resolved"' <<<"$CARE_CALL_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'The two Pollen care calls were not resolved exactly once.' >&2
+  exit 1
+fi
+
+CINDERLYN_READINESS_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT resonance_state, resonance_ready, resolved_care_calls, total_care_calls FROM my_pollen_cinderlyn_readiness')"
+printf '%s\n' "$CINDERLYN_READINESS_RESULT"
+grep -q '"ready"' <<<"$CINDERLYN_READINESS_RESULT"
+grep -q 'true' <<<"$CINDERLYN_READINESS_RESULT"
+grep -Eq '[|[:space:]]2[[:space:]]*\|[[:space:]]2[[:space:]]*$' <<<"$CINDERLYN_READINESS_RESULT"
+
 BOND_STATE_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
   "$DATABASE" \
   "SELECT partner_bond_state.experience, partner_bond_state.level_key, partner_bond_state.normalized_level, partner_bond_state.content_release, partner_bond_state.ruleset_version FROM partner_bond_state JOIN player ON partner_bond_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
 printf '%s\n' "$BOND_STATE_RESULT"
-grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
+grep -Eq '[|[:space:]]200[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
 grep -q '"bond.familiar"' <<<"$BOND_STATE_RESULT"
 grep -Eq '[|[:space:]]0[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
 grep -q '"pulseglass-foundation-1"' <<<"$BOND_STATE_RESULT"
@@ -656,10 +686,16 @@ BOND_EVENT_RESULT="$(spacetime sql \
 printf '%s\n' "$BOND_EVENT_RESULT"
 grep -q "$EVOLVE_COMMAND_ID" <<<"$BOND_EVENT_RESULT"
 grep -q '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT"
+grep -q '"bond.care_call.timely_response"' <<<"$BOND_EVENT_RESULT"
 grep -Eq '[|[:space:]]1[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
 grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
+grep -Eq '[|[:space:]]50[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
 if [[ "$(grep -c '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT")" -ne 1 ]]; then
   printf '%s\n' 'The duplicate evolution command created duplicate bond evidence.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"bond.care_call.timely_response"' <<<"$BOND_EVENT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Care-call responses did not create exactly two bond events.' >&2
   exit 1
 fi
 

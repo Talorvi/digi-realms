@@ -41,6 +41,7 @@
     }
   ],
   "weightedSignals": [],
+  "resonanceThreshold": 0,
   "tieBreak": {
     "strategy": "stable_key",
     "priority": 0,

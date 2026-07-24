@@ -47,6 +47,7 @@ export interface EvolutionRequirementDefinition {
   readonly routeKey: string;
   readonly hardGates: readonly EvolutionHardGateDefinition[];
   readonly weightedSignals: readonly EvolutionWeightedSignalDefinition[];
+  readonly resonanceThreshold: number;
 }
 
 export interface EvolutionBlocker {
@@ -62,7 +63,10 @@ export interface EvolutionEvaluation {
   readonly rulesetVersion: string;
   readonly routeKey: string;
   readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly resonanceThreshold: number;
   readonly score: number;
+  readonly scoreShortfall: number;
   readonly blockers: readonly EvolutionBlocker[];
   readonly matchedSignalIds: readonly string[];
 }
@@ -258,13 +262,18 @@ export function evaluateEvolutionRequirements(
   const matchedSignals = definition.weightedSignals.filter((signal) =>
     evaluateEvolutionCondition(signal.condition, metrics),
   );
+  const score = matchedSignals.reduce((total, signal) => total + cappedContribution(signal), 0);
+  const resonanceReady = score >= definition.resonanceThreshold;
 
   return Object.freeze({
     requirementSetKey: definition.requirementSetKey,
     rulesetVersion: definition.rulesetVersion,
     routeKey: definition.routeKey,
-    ready: blockers.length === 0,
-    score: matchedSignals.reduce((total, signal) => total + cappedContribution(signal), 0),
+    ready: blockers.length === 0 && resonanceReady,
+    resonanceReady,
+    resonanceThreshold: definition.resonanceThreshold,
+    score,
+    scoreShortfall: Math.max(0, definition.resonanceThreshold - score),
     blockers: Object.freeze(blockers),
     matchedSignalIds: Object.freeze(matchedSignals.map((signal) => signal.id)),
   });

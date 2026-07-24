@@ -90,12 +90,25 @@ behavior. It also verifies Familiar bond initialization, one idempotent evolutio
 bond-summary persistence after reload. The current smoke materializes immutable random-event outcome
 snapshots, verifies automatic, ordinary-choice, and timed-safe-default resolution across universal,
 Pulseglass origin-line, and Pollen event layers, retries resolve/dismiss commands, checks owner-domain
-state revisions, and confirms that reload restores only caller-scoped public summaries.
+state revisions, and confirms that reload restores only caller-scoped public summaries. It also
+creates two deterministic Pollen care calls, resolves each once through an authoritative habitat
+action, verifies bounded bond rewards and no care-mistake capability, and checks safe Cinderlyn
+recognition plus reload persistence without exposing route scores.
 
 The cross-stack smoke publishes a temporary copy of the module with zero-second overrides for Egg
 incubation and Blinkseed stage maturity so the full growth loop can finish quickly. It never modifies
 the tracked module or generated runtime content. Local development, staging, and production retain
 both canonical 600-second windows.
+
+Run the non-destructive schema-10-to-11 migration proof with:
+
+```bash
+corepack pnpm smoke:migration:cinderlyn
+```
+
+The migration fixture starts from commit `ec45746`, preserves an existing Pollen and its snapshotted
+event, then verifies that care calls begin from the first schema-11 reconnect rather than expiring
+against the historical Pollen form-entry timestamp.
 
 ## Verified shared staging targets
 

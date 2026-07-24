@@ -38,6 +38,20 @@ FIRST_SESSION_KEYS = {
     "species.cinderlyn",
     "species.mirebit",
 }
+EVOLUTION_METRICS = {
+    "incubation.elapsed_seconds",
+    "onboarding.acknowledgement_completed",
+    "lifecycle.stage_elapsed_seconds",
+    "lifecycle.is_active",
+    "care.response_consistency",
+    "care.unresolved_calls",
+    "care.balanced_meal_count",
+    "bond.experience_normalized",
+    "environment.warmth_affinity",
+    "personality.open_expression",
+    "wellbeing.mood",
+    "evolution.evidence.response_consistency",
+}
 
 
 @dataclass
@@ -270,6 +284,68 @@ def validate_requirements(
         route_key = data.get("routeKey")
         if route_key not in route_keys:
             report.error(f"{path}: unknown routeKey {route_key!r}")
+
+        evidence_by_key = {
+            item.get("key"): item
+            for item in data.get("evidence", [])
+            if isinstance(item, dict) and isinstance(item.get("key"), str)
+        }
+        referenced_evidence: list[str] = []
+        for collection_name in ("hardGates", "weightedSignals"):
+            entries = data.get(collection_name, [])
+            if not isinstance(entries, list):
+                continue
+            entry_ids = [
+                entry.get("id")
+                for entry in entries
+                if isinstance(entry, dict) and isinstance(entry.get("id"), str)
+            ]
+            for duplicate in sorted(find_duplicate(entry_ids)):
+                report.error(f"{path}: duplicate {collection_name} id {duplicate!r}")
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    continue
+                condition = entry.get("condition")
+                metric = condition.get("metric") if isinstance(condition, dict) else None
+                if metric not in EVOLUTION_METRICS:
+                    report.error(f"{path}: unknown evolution metric {metric!r}")
+                evidence_key = entry.get("evidenceKey")
+                if isinstance(evidence_key, str):
+                    referenced_evidence.append(evidence_key)
+                    descriptor = evidence_by_key.get(evidence_key)
+                    if descriptor is None:
+                        report.error(
+                            f"{path}: {collection_name} entry references missing evidence {evidence_key!r}"
+                        )
+                    elif descriptor.get("metric") != metric:
+                        report.error(
+                            f"{path}: evidence {evidence_key!r} uses metric {descriptor.get('metric')!r}; expected {metric!r}"
+                        )
+
+        for evidence_key, descriptor in evidence_by_key.items():
+            metric = descriptor.get("metric")
+            if metric not in EVOLUTION_METRICS:
+                report.error(f"{path}: evidence {evidence_key!r} uses unknown metric {metric!r}")
+            if evidence_key not in referenced_evidence:
+                report.error(f"{path}: evidence {evidence_key!r} is not referenced by a gate or signal")
+
+        threshold = data.get("resonanceThreshold")
+        signals = data.get("weightedSignals", [])
+        if isinstance(threshold, (int, float)) and isinstance(signals, list):
+            maximum_positive_score = sum(
+                min(
+                    float(signal.get("weight", 0)),
+                    abs(float(signal.get("cap")))
+                    if isinstance(signal.get("cap"), (int, float))
+                    else float(signal.get("weight", 0)),
+                )
+                for signal in signals
+                if isinstance(signal, dict) and float(signal.get("weight", 0)) > 0
+            )
+            if threshold > maximum_positive_score:
+                report.error(
+                    f"{path}: resonanceThreshold {threshold} exceeds maximum positive score {maximum_positive_score:g}"
+                )
     return definitions
 
 
@@ -410,6 +486,96 @@ def validate_care_rulesets(project_root: Path, report: ValidationReport) -> None
 
     for duplicate in sorted(find_duplicate(ruleset_keys)):
         report.error(f"duplicate care ruleset key {duplicate!r}")
+
+
+def validate_care_call_rulesets(
+    project_root: Path,
+    node_map: dict[str, dict[str, Any]],
+    report: ValidationReport,
+) -> None:
+    care_call_root = project_root / "content/care-calls"
+    schema_path = care_call_root / "_schema/care-call-ruleset.schema.json"
+    if not care_call_root.exists():
+        report.error(f"{care_call_root}: care-call ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    bond_event_keys: set[str] = set()
+    for bond_path in sorted((project_root / "content/bond").glob("*.json")):
+        bond = load_json(bond_path, report)
+        if not isinstance(bond, dict):
+            continue
+        for event in bond.get("events", []):
+            if isinstance(event, dict) and isinstance(event.get("key"), str):
+                bond_event_keys.add(event["key"])
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in care_call_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{care_call_root}: no care-call rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        call_keys: list[str] = []
+        schedule_slots: list[tuple[str, int]] = []
+        for call in data.get("calls", []):
+            if not isinstance(call, dict):
+                continue
+            call_key = call.get("key")
+            if isinstance(call_key, str):
+                call_keys.append(call_key)
+            offset = call.get("availableAfterSeconds")
+            for species_key in call.get("eligibleSpeciesKeys", []):
+                node = node_map.get(species_key)
+                if node is None:
+                    report.error(f"{path}: care call references unknown species {species_key!r}")
+                    continue
+                if node.get("stage") not in call.get("eligibleStages", []):
+                    report.error(
+                        f"{path}: care call {call_key!r} excludes canonical stage {node.get('stage')!r}"
+                    )
+                if isinstance(offset, int):
+                    schedule_slots.append((species_key, offset))
+            bond_event_key = call.get("bondEventKey")
+            if bond_event_key not in bond_event_keys:
+                report.error(
+                    f"{path}: care call {call_key!r} references unknown bond event {bond_event_key!r}"
+                )
+
+        for duplicate in sorted(find_duplicate(call_keys)):
+            report.error(f"{path}: duplicate care-call key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(schedule_slots)):
+            report.error(
+                f"{path}: duplicate care-call schedule for species {duplicate[0]!r} at {duplicate[1]} seconds"
+            )
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate care-call ruleset key {duplicate!r}")
 
 
 def validate_bond_rulesets(project_root: Path, report: ValidationReport) -> None:
@@ -997,6 +1163,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     requirement_sets = validate_requirements(project_root, line_root, set(route_keys), report)
     validate_starter_catalogs(project_root, manifest, node_map, route_map, requirement_sets, report)
     validate_care_rulesets(project_root, report)
+    validate_care_call_rulesets(project_root, node_map, report)
     validate_bond_rulesets(project_root, report)
     validate_personality_rulesets(project_root, report)
     validate_environment_rulesets(project_root, report)

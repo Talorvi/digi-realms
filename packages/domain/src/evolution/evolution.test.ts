@@ -118,6 +118,7 @@ describe('evolution requirement evaluation', () => {
         evidenceKey: 'pollen.warmth',
       },
     ],
+    resonanceThreshold: 0,
   };
 
   it('returns stable blockers and matched weighted signals', () => {
@@ -146,5 +147,35 @@ describe('evolution requirement evaluation', () => {
     });
 
     expect(ready).toMatchObject({ ready: true, score: 0, blockers: [] });
+  });
+
+  it('requires the configured resonance threshold after hard gates pass', () => {
+    const thresholdDefinition = { ...definition, resonanceThreshold: 10 };
+    const belowThreshold = evaluateEvolutionRequirements(thresholdDefinition, {
+      'lifecycle.stage_elapsed_seconds': 600,
+      'lifecycle.is_active': true,
+      'environment.warmth_affinity': 0.1,
+    });
+    const atThreshold = evaluateEvolutionRequirements(thresholdDefinition, {
+      'lifecycle.stage_elapsed_seconds': 600,
+      'lifecycle.is_active': true,
+      'environment.warmth_affinity': 0.7,
+    });
+
+    expect(belowThreshold).toMatchObject({
+      ready: false,
+      resonanceReady: false,
+      resonanceThreshold: 10,
+      score: 0,
+      scoreShortfall: 10,
+      blockers: [],
+    });
+    expect(atThreshold).toMatchObject({
+      ready: true,
+      resonanceReady: true,
+      score: 10,
+      scoreShortfall: 0,
+      blockers: [],
+    });
   });
 });

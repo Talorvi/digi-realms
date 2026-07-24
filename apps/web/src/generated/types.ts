@@ -72,6 +72,23 @@ export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
 });
 export type MyActivePartnerRow = __Infer<typeof MyActivePartnerRow>;
 
+export const MyCareCallRow = __t.object("MyCareCallRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  callKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  availableAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  resolvedAt: __t.option(__t.timestamp()),
+  resolutionKind: __t.option(__t.string()),
+});
+export type MyCareCallRow = __Infer<typeof MyCareCallRow>;
+
+export const MyCareCalls = __t.object("MyCareCalls", {});
+export type MyCareCalls = __Infer<typeof MyCareCalls>;
+
 export const MyCareEvidenceSummary = __t.object("MyCareEvidenceSummary", {});
 export type MyCareEvidenceSummary = __Infer<typeof MyCareEvidenceSummary>;
 
@@ -209,6 +226,25 @@ export const MyPlayerProfileRow = __t.object("MyPlayerProfileRow", {
 });
 export type MyPlayerProfileRow = __Infer<typeof MyPlayerProfileRow>;
 
+export const MyPollenCinderlynReadiness = __t.object("MyPollenCinderlynReadiness", {});
+export type MyPollenCinderlynReadiness = __Infer<typeof MyPollenCinderlynReadiness>;
+
+export const MyPollenCinderlynReadinessRow = __t.object("MyPollenCinderlynReadinessRow", {
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  resonanceState: __t.string(),
+  resonanceReady: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+  resolvedCareCalls: __t.u16(),
+  totalCareCalls: __t.u16(),
+});
+export type MyPollenCinderlynReadinessRow = __Infer<typeof MyPollenCinderlynReadinessRow>;
+
 export const MyRandomEvent = __t.object("MyRandomEvent", {});
 export type MyRandomEvent = __Infer<typeof MyRandomEvent>;
 
@@ -308,6 +344,35 @@ export const PartnerBondState = __t.object("PartnerBondState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerBondState = __Infer<typeof PartnerBondState>;
+
+export const PartnerCareCall = __t.object("PartnerCareCall", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  callKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  availableAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  resolvesFeed: __t.bool(),
+  resolvesTrain: __t.bool(),
+  resolvesClean: __t.bool(),
+  resolvesSleep: __t.bool(),
+  resolvesWake: __t.bool(),
+  resolvesEnvironment: __t.bool(),
+  bondEventKey: __t.string(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  resolutionCommandId: __t.option(__t.string()),
+  resolutionKind: __t.option(__t.string()),
+  resolutionActionKey: __t.option(__t.string()),
+  source: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerCareCall = __Infer<typeof PartnerCareCall>;
 
 export const PartnerEnvironmentEvent = __t.object("PartnerEnvironmentEvent", {
   id: __t.string(),

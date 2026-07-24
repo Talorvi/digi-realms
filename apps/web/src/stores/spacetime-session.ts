@@ -4,6 +4,7 @@ import type {
   CommandId,
   HatchEggInput,
   MyActivePartner,
+  MyCareCall,
   MyCareEvidenceSummary,
   MyPartnerBond,
   MyPartnerEnvironment,
@@ -14,6 +15,7 @@ import type {
   PartnerFormHistoryEntry,
   MyPlayerProfile,
   MyOwnedEgg,
+  MyPollenCinderlynReadiness,
   RegisterPlayerInput,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
@@ -44,6 +46,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const activePartner = ref<MyActivePartner | null>(null);
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
+  const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
+  const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
   const partnerBond = ref<MyPartnerBond | null>(null);
   const partnerPersonality = ref<MyPartnerPersonality | null>(null);
   const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
@@ -72,6 +76,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     activePartner.value = snapshot.activePartner;
     partnerFormHistory.value = snapshot.partnerFormHistory;
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
+    careCalls.value = snapshot.careCalls;
+    pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
     partnerBond.value = snapshot.partnerBond;
     partnerPersonality.value = snapshot.partnerPersonality;
     partnerEnvironment.value = snapshot.partnerEnvironment;
@@ -338,6 +344,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     activePartner,
     partnerFormHistory,
     careEvidenceSummary,
+    careCalls,
+    pollenCinderlynReadiness,
     partnerBond,
     partnerPersonality,
     partnerEnvironment,

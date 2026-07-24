@@ -82,6 +82,7 @@ for table_name in (
     "pet",
     "pet_form_history",
     "care_evidence_event",
+    "partner_care_call",
     "partner_bond_state",
     "partner_bond_event",
     "partner_personality_state",
@@ -135,6 +136,8 @@ for view_name in (
     "my_active_partner",
     "my_partner_form_history",
     "my_care_evidence_summary",
+    "my_care_calls",
+    "my_pollen_cinderlyn_readiness",
     "my_partner_bond",
     "my_partner_personality",
     "my_partner_environment",
@@ -156,7 +159,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required random-event outcome surface.")
+print("Published staging schema contains the required Cinderlyn-readiness surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -180,7 +183,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.10.0-random-event-outcomes' <<<"$RESULT"
-grep -Eq '[|[:space:]]10[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.11.0-cinderlyn-readiness' <<<"$RESULT"
+grep -Eq '[|[:space:]]11[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

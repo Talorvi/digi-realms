@@ -2,6 +2,7 @@ import type { EpochMilliseconds } from '../common/clock.js';
 import { DomainInvariantError } from '../common/errors.js';
 
 export * from './care-evidence.js';
+export * from './care-calls.js';
 
 export type EggLifecycleStatus = 'incubating' | 'hatched';
 export type HatchBlocker = 'egg.already_hatched' | 'egg.not_mature' | 'egg.acknowledgement_missing';

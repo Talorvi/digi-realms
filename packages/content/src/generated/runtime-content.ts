@@ -64,6 +64,7 @@ export const pulseglassHatchRequirementSet = deepFreeze({
     }
   ],
   "weightedSignals": [],
+  "resonanceThreshold": 0,
   "tieBreak": {
     "strategy": "stable_key",
     "priority": 0,
@@ -147,6 +148,7 @@ export const blinkseedPollenRequirementSet = deepFreeze({
     }
   ],
   "weightedSignals": [],
+  "resonanceThreshold": 0,
   "tieBreak": {
     "strategy": "stable_key",
     "priority": 0,
@@ -414,6 +416,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "patience": 100,
         "aggression": 0,
         "playfulness": 0,
+        "resilience": 0
+      }
+    },
+    {
+      "key": "personality.training.signal_chase",
+      "displayName": "Open signal chase",
+      "sourceKind": "train",
+      "sourceActionKey": "training.signal_chase",
+      "deltas": {
+        "courage": 100,
+        "discipline": 0,
+        "curiosity": 0,
+        "sociability": 120,
+        "patience": 0,
+        "aggression": 0,
+        "playfulness": 140,
         "resilience": 0
       }
     }

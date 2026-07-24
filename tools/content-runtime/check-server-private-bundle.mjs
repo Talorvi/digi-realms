@@ -4,8 +4,15 @@ import process from 'node:process';
 
 const root = resolve(import.meta.dirname, '../..');
 const catalogPath = resolve(root, 'content/events/pulseglass-foundation-1.json');
+const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
+const cinderlynRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
+);
 const distPath = resolve(root, 'apps/web/dist');
 const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+const careCalls = JSON.parse(await readFile(careCallPath, 'utf8'));
+const cinderlynRequirement = JSON.parse(await readFile(cinderlynRequirementPath, 'utf8'));
 const privateSchemaMarkers = [
   'PartnerProvenance',
   'RandomEventSelection',
@@ -18,6 +25,14 @@ const privateSchemaMarkers = [
 const markers = [
   catalog.catalogKey,
   ...(catalog.events ?? []).map((event) => event.key),
+  careCalls.rulesetKey,
+  ...(careCalls.calls ?? []).map((call) => call.key),
+  cinderlynRequirement.requirementSetKey,
+  ...(cinderlynRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
+  ...(cinderlynRequirement.weightedSignals ?? []).flatMap((signal) => [
+    signal.condition?.metric,
+    signal.evidenceKey,
+  ]),
   ...privateSchemaMarkers,
 ].filter((marker) => typeof marker === 'string' && marker.length > 0);
 const searchableExtensions = new Set(['.css', '.html', '.js', '.json', '.map', '.webmanifest']);
@@ -49,9 +64,9 @@ for (const file of files) {
 
 if (leaks.length > 0) {
   process.stderr.write(
-    `Server-only random-event content leaked into the web bundle:\n${leaks.join('\n')}\n`,
+    `Server-only game content leaked into the web bundle:\n${leaks.join('\n')}\n`,
   );
   process.exit(1);
 }
 
-process.stdout.write('Server-only random-event catalog is absent from the web bundle.\n');
+process.stdout.write('Server-only event and evolution content is absent from the web bundle.\n');

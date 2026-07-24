@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ContentValidationError } from './errors.js';
 import {
   loadBondRulesetFile,
+  loadCareCallRulesetFile,
   loadCareRulesetFile,
   loadEnvironmentRulesetFile,
   loadEvolutionLineManifestFile,
@@ -20,6 +21,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const pulseglass = `${root}content/evolution-lines/pulseglass`;
 const starters = `${root}content/starters`;
 const care = `${root}content/care`;
+const careCalls = `${root}content/care-calls`;
 const bond = `${root}content/bond`;
 const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
@@ -51,6 +53,11 @@ describe('content registry', () => {
     expect(registry.getRequirementSet('requirements.blinkseed.pollen')).toMatchObject({
       routeKey: 'route.blinkseed.pollen',
       rulesetVersion: 'pulseglass-foundation-1',
+      resonanceThreshold: 0,
+    });
+    expect(registry.getRequirementSet('requirements.pollen.cinderlyn')).toMatchObject({
+      routeKey: 'route.pollen.cinderlyn',
+      resonanceThreshold: 100,
     });
     expect(Object.isFrozen(manifest)).toBe(true);
   });
@@ -97,6 +104,24 @@ describe('content registry', () => {
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
 
+  it('loads the versioned Pulseglass care-call ruleset', async () => {
+    const ruleset = await loadCareCallRulesetFile(`${careCalls}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetVersion).toBe('pulseglass-foundation-1');
+    expect(ruleset.calls.map((call) => call.key)).toEqual([
+      'care_call.pollen.first_reply',
+      'care_call.pollen.followup_reply',
+    ]);
+    expect(ruleset.calls[0]).toMatchObject({
+      availableAfterSeconds: 0,
+      graceSeconds: 300,
+      canGenerateCareMistake: false,
+      bondEventKey: 'bond.care_call.timely_response',
+    });
+    expect(ruleset.calls[1]).toMatchObject({ availableAfterSeconds: 300 });
+    expect(Object.isFrozen(ruleset.calls)).toBe(true);
+  });
+
   it('loads the versioned Pulseglass bond ruleset', async () => {
     const ruleset = await loadBondRulesetFile(`${bond}/pulseglass-foundation-1.json`);
 
@@ -113,6 +138,10 @@ describe('content registry', () => {
       expect.objectContaining({
         key: 'bond.event.first_pulse_answer',
         experienceDelta: 40,
+      }),
+      expect.objectContaining({
+        key: 'bond.care_call.timely_response',
+        experienceDelta: 50,
       }),
     ]);
     expect(Object.isFrozen(ruleset.levels)).toBe(true);
@@ -138,7 +167,16 @@ describe('content registry', () => {
       sourceActionKey: 'training.pulse_focus',
       deltas: { discipline: 120, patience: 100 },
     });
-    expect(ruleset.impulses[1]).toMatchObject({
+    expect(
+      ruleset.impulses.find((impulse) => impulse.key === 'personality.training.signal_chase'),
+    ).toMatchObject({
+      sourceKind: 'train',
+      sourceActionKey: 'training.signal_chase',
+      deltas: { courage: 100, sociability: 120, playfulness: 140 },
+    });
+    expect(
+      ruleset.impulses.find((impulse) => impulse.key === 'personality.event.echo_listener'),
+    ).toMatchObject({
       key: 'personality.event.echo_listener',
       sourceKind: 'random_event',
       sourceActionKey: 'event.pulseglass.first_pulse_echo',

@@ -75,13 +75,10 @@ The first slice covers DR-0300 through DR-0323 only. Blinkseed → Pollen is int
 
 DR-0330 records neutral, immutable evidence for successful care commands. DR-0331 adds a versioned
 five-level bond foundation and one canonical event source: a shared evolution memory. DR-0332 adds
-continuous personality axes and one currently justified impulse source: repeated safe Pulse Focus
-training increases discipline and patience with deterministic diminishing returns. It deliberately
-does not infer personality from feeding, cleaning, sleep, or Signal Chase before play, exploration,
-care-call, and preference semantics exist. Existing `pollen-cinderlyn.json` remains a design example,
-not yet sufficient executable balance content. Environment affinity, care-call semantics, the Mirebit
-requirement set, resonance threshold, and route-choice UX must still be completed together before
-either Rookie route becomes executable.
+continuous personality axes with deterministic diminishing returns. DR-0340 now adds legitimate,
+persisted Pollen care calls, bounded response rewards, Signal Chase's open-expression impulse, and an
+executable server-private Cinderlyn resonance requirement. The Mirebit requirement set and
+multi-route choice remain required before either Rookie transition becomes executable.
 
 ## Random-event slice
 
@@ -158,6 +155,18 @@ against retries.
 - verify at least one universal event, one `line.pulseglass` event, and one Pollen-specific event can
   coexist in the eligible pool and resolve through the same engine.
 
+### DR-0340 — Pollen → Cinderlyn requirement completion
+
+- define deterministic Pollen care calls with persisted deadlines and grace periods;
+- derive response consistency and unresolved-call evidence without creating punitive absence or care
+  mistakes;
+- make Signal Chase a legitimate open-expression personality source;
+- complete the Cinderlyn hard gates, weighted signals, resonance threshold, evidence descriptors,
+  and safe public hints;
+- expose caller-scoped care-call and Cinderlyn recognition projections without route scores;
+- preserve existing Pollen partners through a non-retroactive schema-10-to-11 migration;
+- keep the actual Rookie transition disabled until Mirebit and deterministic tie-breaking exist.
+
 ## Status
 
 - DR-0300: completed — Phase 2 scope and G3 criteria frozen.
@@ -184,4 +193,8 @@ against retries.
   summaries; Habitat and reload restoration; schema-9-to-10 non-retroactive migration smoke;
   non-destructive Maincloud migration; matching Vercel deployment; and a canonical 20.2-minute
   outcome application, dismiss, and reload flow.
-- DR-0340 through DR-0351: pending.
+- DR-0340: local pass — schema-11 persisted Pollen care calls, deterministic grace handling,
+  migration-safe scheduling, idempotent response rewards, executable private Cinderlyn resonance,
+  safe Habitat recognition, schema-10-to-11 migration smoke, and local browser/CLI verification.
+  Maincloud and matching Vercel verification are pending.
+- DR-0341 through DR-0351: pending.

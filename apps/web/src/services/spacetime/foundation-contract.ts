@@ -1,5 +1,5 @@
 export const FOUNDATION_MODULE_NAME = 'digital-realms-game';
-export const FOUNDATION_SCHEMA_VERSION = 10;
+export const FOUNDATION_SCHEMA_VERSION = 11;
 
 export interface FoundationModuleInfo {
   readonly moduleName: string;

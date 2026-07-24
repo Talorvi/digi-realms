@@ -9,9 +9,9 @@
     {
       "id": "stage_maturity",
       "condition": {
-        "metric": "lifecycle.stage_maturity",
+        "metric": "lifecycle.stage_elapsed_seconds",
         "operator": "gte",
-        "value": 1
+        "value": 600
       },
       "failureCode": "evolution.route.not_mature",
       "evidenceKey": "cinderlyn.maturity",
@@ -35,19 +35,31 @@
       "condition": {
         "metric": "care.response_consistency",
         "operator": "gte",
-        "value": 0.65
+        "value": 0.8
       },
-      "weight": 30,
-      "cap": 30,
+      "weight": 40,
+      "cap": 40,
       "group": "care",
       "evidenceKey": "cinderlyn.response_consistency"
     },
     {
+      "id": "no_unresolved_calls",
+      "condition": {
+        "metric": "care.unresolved_calls",
+        "operator": "lte",
+        "value": 0
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "cinderlyn.unresolved_calls"
+    },
+    {
       "id": "rising_bond",
       "condition": {
-        "metric": "bond.normalized_level",
+        "metric": "bond.experience_normalized",
         "operator": "gte",
-        "value": 0.25
+        "value": 0.2
       },
       "weight": 20,
       "cap": 20,
@@ -59,7 +71,7 @@
       "condition": {
         "metric": "environment.warmth_affinity",
         "operator": "gte",
-        "value": 0.4
+        "value": 0.2
       },
       "weight": 15,
       "cap": 15,
@@ -69,40 +81,53 @@
     {
       "id": "open_expression",
       "condition": {
-        "metric": "personality.openness",
+        "metric": "personality.open_expression",
         "operator": "gte",
-        "value": 0.5
+        "value": 0.18
       },
       "weight": 20,
       "cap": 20,
       "group": "personality",
-      "evidenceKey": "cinderlyn.openness"
+      "evidenceKey": "cinderlyn.open_expression"
     },
     {
-      "id": "bounded_unresolved_calls",
+      "id": "balanced_food",
       "condition": {
-        "metric": "care.unresolved_calls",
-        "operator": "lte",
-        "value": 2
+        "metric": "care.balanced_meal_count",
+        "operator": "gte",
+        "value": 1
       },
       "weight": 10,
       "cap": 10,
       "group": "care",
-      "evidenceKey": "cinderlyn.unresolved_calls"
+      "evidenceKey": "cinderlyn.balanced_food"
     },
     {
-      "id": "recoverable_stress",
+      "id": "stable_mood",
       "condition": {
-        "metric": "stress.current",
-        "operator": "lte",
-        "value": 0.65
+        "metric": "wellbeing.mood",
+        "operator": "gte",
+        "value": 0.6
       },
       "weight": 10,
       "cap": 10,
       "group": "wellbeing",
-      "evidenceKey": "cinderlyn.stress"
+      "evidenceKey": "cinderlyn.mood"
+    },
+    {
+      "id": "compared_reply",
+      "condition": {
+        "metric": "evolution.evidence.response_consistency",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "memory",
+      "evidenceKey": "cinderlyn.compared_reply"
     }
   ],
+  "resonanceThreshold": 100,
   "tieBreak": {
     "strategy": "route_priority",
     "priority": 20,
@@ -110,14 +135,14 @@
   },
   "publicHints": {
     "recognized": "Its signal is beginning to answer the world openly.",
-    "observed": "Warm interaction, movement, and reliable replies strengthen this route.",
-    "researched": "Response consistency, bond, warmth, openness, unresolved calls, and stress all contribute to its resonance.",
-    "mastered": "Meet the current maturity gate and reach the configured Cinderlyn resonance threshold using the listed evidence bands."
+    "observed": "Timely replies, movement, warmth, and balanced care strengthen this route.",
+    "researched": "Response consistency is central, while bond, open expression, warmth, food balance, mood, and remembered comparisons add resonance.",
+    "mastered": "Reach 100 Cinderlyn resonance after 600 seconds as Pollen. Resolve both form-entry care calls and combine that evidence with open movement, warmth, balanced food, stable mood, bond, or a remembered signal comparison."
   },
   "evidence": [
     {
       "key": "cinderlyn.maturity",
-      "metric": "lifecycle.stage_maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
       "visibility": "exact",
       "aggregation": "latest",
       "labelKey": "evolution.evidence.maturity"
@@ -137,8 +162,15 @@
       "labelKey": "evolution.evidence.response_consistency"
     },
     {
+      "key": "cinderlyn.unresolved_calls",
+      "metric": "care.unresolved_calls",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.unresolved_calls"
+    },
+    {
       "key": "cinderlyn.bond",
-      "metric": "bond.normalized_level",
+      "metric": "bond.experience_normalized",
       "visibility": "category",
       "aggregation": "latest",
       "labelKey": "evolution.evidence.bond"
@@ -147,29 +179,36 @@
       "key": "cinderlyn.warmth",
       "metric": "environment.warmth_affinity",
       "visibility": "approximate",
-      "aggregation": "average",
+      "aggregation": "latest",
       "labelKey": "evolution.evidence.warmth"
     },
     {
-      "key": "cinderlyn.openness",
-      "metric": "personality.openness",
-      "visibility": "approximate",
-      "aggregation": "average",
-      "labelKey": "evolution.evidence.openness"
-    },
-    {
-      "key": "cinderlyn.unresolved_calls",
-      "metric": "care.unresolved_calls",
-      "visibility": "exact",
-      "aggregation": "count",
-      "labelKey": "evolution.evidence.unresolved_calls"
-    },
-    {
-      "key": "cinderlyn.stress",
-      "metric": "stress.current",
+      "key": "cinderlyn.open_expression",
+      "metric": "personality.open_expression",
       "visibility": "approximate",
       "aggregation": "latest",
-      "labelKey": "evolution.evidence.stress"
+      "labelKey": "evolution.evidence.open_expression"
+    },
+    {
+      "key": "cinderlyn.balanced_food",
+      "metric": "care.balanced_meal_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.balanced_food"
+    },
+    {
+      "key": "cinderlyn.mood",
+      "metric": "wellbeing.mood",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.mood"
+    },
+    {
+      "key": "cinderlyn.compared_reply",
+      "metric": "evolution.evidence.response_consistency",
+      "visibility": "category",
+      "aggregation": "sum",
+      "labelKey": "evolution.evidence.compared_reply"
     }
   ]
 }

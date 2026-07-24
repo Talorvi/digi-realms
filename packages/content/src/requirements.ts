@@ -184,6 +184,7 @@ export function parseEvolutionRequirementSet(
     ),
     hardGates,
     weightedSignals,
+    resonanceThreshold: numberValue(source.resonanceThreshold, '$.resonanceThreshold', context),
     tieBreak: parseTieBreak(source.tieBreak, '$.tieBreak', context),
     publicHints: parsePublicHints(source.publicHints, '$.publicHints', context),
     evidence,
@@ -203,6 +204,18 @@ export function parseEvolutionRequirementSet(
   for (const signal of weightedSignals) {
     if (!evidenceKeys.has(signal.evidenceKey))
       context.issue('$.weightedSignals', `unknown evidenceKey ${signal.evidenceKey}`);
+  }
+  const maximumPositiveScore = weightedSignals.reduce((total, signal) => {
+    if (signal.weight <= 0) return total;
+    return (
+      total + (signal.cap === null ? signal.weight : Math.min(signal.weight, Math.abs(signal.cap)))
+    );
+  }, 0);
+  if (result.resonanceThreshold < 0 || result.resonanceThreshold > maximumPositiveScore) {
+    context.issue(
+      '$.resonanceThreshold',
+      `must be between 0 and the maximum positive score ${maximumPositiveScore}`,
+    );
   }
 
   if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);

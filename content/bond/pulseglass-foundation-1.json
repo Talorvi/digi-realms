@@ -48,6 +48,11 @@
       "key": "bond.event.first_pulse_answer",
       "displayName": "Answered the First Pulse together",
       "experienceDelta": 40
+    },
+    {
+      "key": "bond.care_call.timely_response",
+      "displayName": "Answered Pollen's signal in time",
+      "experienceDelta": 50
     }
   ]
 }

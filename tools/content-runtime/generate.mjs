@@ -12,8 +12,13 @@ const growthRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/blinkseed-pollen.json',
 );
+const cinderlynRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
+const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
 const bondPath = resolve(root, 'content/bond/pulseglass-foundation-1.json');
 const personalityPath = resolve(root, 'content/personality/pulseglass-foundation-1.json');
 const environmentPath = resolve(root, 'content/environment/pulseglass-foundation-1.json');
@@ -39,8 +44,10 @@ function withoutSchema(value) {
 const starterCatalog = withoutSchema(await readJson(starterPath));
 const hatchRequirement = withoutSchema(await readJson(requirementPath));
 const growthRequirement = withoutSchema(await readJson(growthRequirementPath));
+const cinderlynRequirement = withoutSchema(await readJson(cinderlynRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
+const careCallRuleset = withoutSchema(await readJson(careCallPath));
 const bondRuleset = withoutSchema(await readJson(bondPath));
 const personalityRuleset = withoutSchema(await readJson(personalityPath));
 const environmentRuleset = withoutSchema(await readJson(environmentPath));
@@ -68,6 +75,15 @@ if (careRuleset.contentRelease !== starterCatalog.contentRelease) {
 }
 if (growthRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('growth requirement and starter catalog use different ruleset versions');
+}
+if (cinderlynRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Cinderlyn requirement and starter catalog use different ruleset versions');
+}
+if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('care-call ruleset and starter catalog use different ruleset versions');
+}
+if (careCallRuleset.contentRelease !== starterCatalog.contentRelease) {
+  fail('care-call ruleset and starter catalog use different content releases');
 }
 if (bondRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('bond ruleset and starter catalog use different ruleset versions');
@@ -124,6 +140,18 @@ const personalityImpulseKeys = new Set(
 const environmentExposureKeys = new Set(
   environmentRuleset.exposures?.map((exposure) => exposure.key) ?? [],
 );
+for (const call of careCallRuleset.calls ?? []) {
+  if (!bondEventKeys.has(call.bondEventKey)) {
+    fail(`care call ${call.key} references unknown bond event ${call.bondEventKey}`);
+  }
+  for (const speciesKey of call.eligibleSpeciesKeys ?? []) {
+    const node = nodeByKey.get(speciesKey);
+    if (!node) fail(`care call ${call.key} references unknown species ${speciesKey}`);
+    if (!(call.eligibleStages ?? []).includes(node.stage)) {
+      fail(`care call ${call.key} does not include stage ${node.stage}`);
+    }
+  }
+}
 for (const event of randomEventCatalog.events ?? []) {
   for (const speciesKey of event.eligibility?.speciesKeys ?? []) {
     const node = nodeByKey.get(speciesKey);
@@ -268,9 +296,45 @@ if (
   fail('growth route species metadata is missing from the manifest');
 }
 
+const cinderlynRoute = manifest.routes?.find(
+  (route) => route.key === cinderlynRequirement.routeKey,
+);
+if (!cinderlynRoute) fail('Cinderlyn requirement route is missing from the Pulseglass manifest');
+if (cinderlynRoute.requirementSetKey !== cinderlynRequirement.requirementSetKey) {
+  fail('Cinderlyn route and requirement set use different requirementSetKey values');
+}
+const cinderlynElapsedGate = cinderlynRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'lifecycle.stage_elapsed_seconds' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+if (!cinderlynElapsedGate) {
+  fail('Cinderlyn requirements must define a numeric stage elapsed gate');
+}
+const pollenCinderlynPolicy = {
+  routeKey: cinderlynRoute.key,
+  requirementSetKey: cinderlynRequirement.requirementSetKey,
+  fromSpeciesKey: cinderlynRoute.from,
+  fromDisplayName: manifest.nodes?.find((node) => node.key === cinderlynRoute.from)?.displayName,
+  targetSpeciesKey: cinderlynRoute.to,
+  targetDisplayName: manifest.nodes?.find((node) => node.key === cinderlynRoute.to)?.displayName,
+  targetStage: manifest.nodes?.find((node) => node.key === cinderlynRoute.to)?.stage,
+  contentRelease: starterCatalog.contentRelease,
+  rulesetVersion: cinderlynRequirement.rulesetVersion,
+  minimumStageElapsedSeconds: cinderlynElapsedGate.condition.value,
+};
+if (
+  !pollenCinderlynPolicy.fromDisplayName ||
+  !pollenCinderlynPolicy.targetDisplayName ||
+  !pollenCinderlynPolicy.targetStage
+) {
+  fail('Cinderlyn route species metadata is missing from the manifest');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
-  events: (bondRuleset.events ?? []).filter((event) => !event.key.startsWith('bond.event.')),
+  events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
 };
 const publicPersonalityRuleset = {
   ...personalityRuleset,
@@ -321,7 +385,7 @@ const serverGenerated = `/* eslint-disable */
 // THIS FILE IS AUTOMATICALLY GENERATED. EDIT CANONICAL JSON CONTENT INSTEAD.
 // SERVER-ONLY: DO NOT IMPORT THIS MODULE FROM BROWSER OR SHARED CLIENT CODE.
 
-import type { BondRuleset, EnvironmentRuleset, PersonalityRuleset, RandomEventCatalog } from '../types.js';
+import type { BondRuleset, CareCallRuleset, EnvironmentRuleset, EvolutionRequirementSet, PersonalityRuleset, RandomEventCatalog } from '../types.js';
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -332,6 +396,12 @@ function deepFreeze<T>(value: T): T {
 }
 
 export const pulseglassRandomEventCatalog = deepFreeze(${JSON.stringify(randomEventCatalog, null, 2)} as const) satisfies RandomEventCatalog;
+
+export const pulseglassCareCallRuleset = deepFreeze(${JSON.stringify(careCallRuleset, null, 2)} as const) satisfies CareCallRuleset;
+
+export const pollenCinderlynRequirementSet = deepFreeze(${JSON.stringify(cinderlynRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const pollenCinderlynPolicy = deepFreeze(${JSON.stringify(pollenCinderlynPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

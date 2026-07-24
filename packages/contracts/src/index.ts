@@ -128,6 +128,39 @@ export interface MyCareEvidenceSummary {
   readonly lastActionAt: string | null;
 }
 
+export type CareCallStatus = 'scheduled' | 'offered' | 'resolved' | 'expired';
+export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
+
+export interface MyCareCall {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly callKey: string;
+  readonly status: CareCallStatus;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly availableAt: string;
+  readonly graceDeadline: string;
+  readonly resolvedAt: string | null;
+  readonly resolutionKind: CareCallResolutionKind | null;
+}
+
+export type CinderlynResonanceState = 'forming' | 'responding' | 'ready';
+
+export interface MyPollenCinderlynReadiness {
+  readonly petId: PetId;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly resonanceState: CinderlynResonanceState;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: string;
+  readonly recognizedHint: string;
+  readonly resolvedCareCalls: number;
+  readonly totalCareCalls: number;
+}
+
 export interface MyPartnerBond {
   readonly petId: PetId;
   readonly experience: number;

@@ -12,6 +12,7 @@
     "evaluationVisibility",
     "hardGates",
     "weightedSignals",
+    "resonanceThreshold",
     "tieBreak",
     "publicHints",
     "evidence"
@@ -31,6 +32,7 @@
       "type": "array",
       "items": { "$ref": "#/$defs/weightedSignal" }
     },
+    "resonanceThreshold": { "type": "number", "minimum": 0, "maximum": 1000 },
     "tieBreak": { "$ref": "#/$defs/tieBreak" },
     "publicHints": { "$ref": "#/$defs/publicHints" },
     "evidence": {

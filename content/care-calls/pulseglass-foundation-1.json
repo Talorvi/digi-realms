@@ -1,0 +1,38 @@
+{
+  "$schema": "./_schema/care-call-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "care_calls.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "calls": [
+    {
+      "key": "care_call.pollen.first_reply",
+      "displayName": "Pollen is waiting for an answer",
+      "summary": "Its six membranes open toward the Habitat, listening for one clear response.",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "trigger": "form_entered",
+      "availableAfterSeconds": 0,
+      "graceSeconds": 300,
+      "severity": "gentle",
+      "resolutionKinds": ["feed", "train", "clean", "sleep", "wake", "environment"],
+      "bondEventKey": "bond.care_call.timely_response",
+      "canGenerateCareMistake": false
+    },
+    {
+      "key": "care_call.pollen.followup_reply",
+      "displayName": "Pollen repeats the signal",
+      "summary": "A second short-short-long rhythm asks whether the earlier reply was reliable.",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "trigger": "form_entered",
+      "availableAfterSeconds": 300,
+      "graceSeconds": 300,
+      "severity": "gentle",
+      "resolutionKinds": ["feed", "train", "clean", "sleep", "wake", "environment"],
+      "bondEventKey": "bond.care_call.timely_response",
+      "canGenerateCareMistake": false
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 import type {
   AcknowledgeEggInput,
+  CareCallResolutionKind,
+  CareCallStatus,
   CareEvidenceKind,
+  CinderlynResonanceState,
   CleanPartnerInput,
   ChooseStarterEggInput,
   DismissRandomEventInput,
@@ -11,6 +14,7 @@ import type {
   HatchEggInput,
   InteractWithEnvironmentInput,
   MyActivePartner,
+  MyCareCall,
   MyCareEvidenceSummary,
   MyOwnedEgg,
   MyPartnerBond,
@@ -21,6 +25,7 @@ import type {
   MyRandomEventOutcome,
   PersonalityDevelopmentState,
   MyPlayerProfile,
+  MyPollenCinderlynReadiness,
   OwnedEggStatus,
   PartnerFormHistoryEntry,
   PetId,
@@ -74,6 +79,8 @@ export interface FoundationClientSnapshot {
   readonly activePartner: MyActivePartner | null;
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
+  readonly careCalls: readonly MyCareCall[];
+  readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
   readonly partnerBond: MyPartnerBond | null;
   readonly partnerPersonality: MyPartnerPersonality | null;
   readonly partnerEnvironment: MyPartnerEnvironment | null;
@@ -162,6 +169,34 @@ interface MyCareEvidenceSummaryRowLike {
   readonly lastActionKind: string | undefined;
   readonly lastActionKey: string | undefined;
   readonly lastActionAt: { toISOString(): string } | undefined;
+}
+
+interface MyCareCallRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly callKey: string;
+  readonly status: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly availableAt: { toISOString(): string };
+  readonly graceDeadline: { toISOString(): string };
+  readonly resolvedAt: { toISOString(): string } | undefined;
+  readonly resolutionKind: string | undefined;
+}
+
+interface MyPollenCinderlynReadinessRowLike {
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly resonanceState: string;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
+  readonly resolvedCareCalls: number;
+  readonly totalCareCalls: number;
 }
 
 interface MyPartnerBondRowLike {
@@ -276,6 +311,8 @@ export class FoundationSpacetimeClient {
   #activePartner: MyActivePartner | null = null;
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
+  #careCalls: readonly MyCareCall[] = Object.freeze([]);
+  #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
   #partnerBond: MyPartnerBond | null = null;
   #partnerPersonality: MyPartnerPersonality | null = null;
   #partnerEnvironment: MyPartnerEnvironment | null = null;
@@ -569,6 +606,22 @@ export class FoundationSpacetimeClient {
       this.#careEvidenceSummary = null;
       this.#emitSnapshot();
     });
+    connection.db.myCareCalls.onInsert((_context, row) => this.#upsertCareCall(row));
+    connection.db.myCareCalls.onUpdate((_context, _oldRow, row) => this.#upsertCareCall(row));
+    connection.db.myCareCalls.onDelete((_context, row) => {
+      this.#careCalls = Object.freeze(this.#careCalls.filter((call) => call.id !== row.id));
+      this.#emitSnapshot();
+    });
+    connection.db.myPollenCinderlynReadiness.onInsert((_context, row) =>
+      this.#acceptPollenCinderlynReadiness(row),
+    );
+    connection.db.myPollenCinderlynReadiness.onUpdate((_context, _oldRow, row) =>
+      this.#acceptPollenCinderlynReadiness(row),
+    );
+    connection.db.myPollenCinderlynReadiness.onDelete(() => {
+      this.#pollenCinderlynReadiness = null;
+      this.#emitSnapshot();
+    });
     connection.db.myPartnerBond.onInsert((_context, row) => this.#acceptPartnerBond(row));
     connection.db.myPartnerBond.onUpdate((_context, _oldRow, row) => this.#acceptPartnerBond(row));
     connection.db.myPartnerBond.onDelete(() => {
@@ -647,6 +700,17 @@ export class FoundationSpacetimeClient {
         this.#careEvidenceSummary = careEvidenceSummary
           ? this.#mapCareEvidenceSummary(careEvidenceSummary)
           : null;
+        this.#careCalls = Object.freeze(
+          Array.from(connection.db.myCareCalls.iter())
+            .map((call) => this.#mapCareCall(call))
+            .sort((left, right) => left.availableAt.localeCompare(right.availableAt)),
+        );
+        const pollenCinderlynReadiness = connection.db.myPollenCinderlynReadiness
+          .iter()
+          .next().value;
+        this.#pollenCinderlynReadiness = pollenCinderlynReadiness
+          ? this.#mapPollenCinderlynReadiness(pollenCinderlynReadiness)
+          : null;
         const partnerBond = connection.db.myPartnerBond.iter().next().value;
         this.#partnerBond = partnerBond ? this.#mapPartnerBond(partnerBond) : null;
         const partnerPersonality = connection.db.myPartnerPersonality.iter().next().value;
@@ -688,6 +752,8 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_active_partner',
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_care_evidence_summary',
+        'SELECT * FROM my_care_calls',
+        'SELECT * FROM my_pollen_cinderlyn_readiness',
         'SELECT * FROM my_partner_bond',
         'SELECT * FROM my_partner_personality',
         'SELECT * FROM my_partner_environment',
@@ -782,6 +848,80 @@ export class FoundationSpacetimeClient {
 
   #acceptCareEvidenceSummary(row: MyCareEvidenceSummaryRowLike): void {
     this.#careEvidenceSummary = this.#mapCareEvidenceSummary(row);
+    this.#emitSnapshot();
+  }
+
+  #mapCareCall(row: MyCareCallRowLike): MyCareCall {
+    const allowedStatuses: readonly CareCallStatus[] = [
+      'scheduled',
+      'offered',
+      'resolved',
+      'expired',
+    ];
+    const allowedResolutionKinds: readonly CareCallResolutionKind[] = [
+      'feed',
+      'train',
+      'clean',
+      'sleep',
+      'wake',
+      'environment',
+    ];
+    if (!allowedStatuses.includes(row.status as CareCallStatus)) {
+      throw new Error(`Unsupported care-call status: ${row.status}`);
+    }
+    if (
+      row.resolutionKind &&
+      !allowedResolutionKinds.includes(row.resolutionKind as CareCallResolutionKind)
+    ) {
+      throw new Error(`Unsupported care-call resolution kind: ${row.resolutionKind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      callKey: row.callKey,
+      status: row.status as CareCallStatus,
+      displayName: row.displayName,
+      summary: row.summary,
+      availableAt: row.availableAt.toISOString(),
+      graceDeadline: row.graceDeadline.toISOString(),
+      resolvedAt: row.resolvedAt?.toISOString() ?? null,
+      resolutionKind: (row.resolutionKind as CareCallResolutionKind | undefined) ?? null,
+    });
+  }
+
+  #upsertCareCall(row: MyCareCallRowLike): void {
+    const next = this.#mapCareCall(row);
+    this.#careCalls = Object.freeze(
+      [...this.#careCalls.filter((call) => call.id !== next.id), next].sort((left, right) =>
+        left.availableAt.localeCompare(right.availableAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPollenCinderlynReadiness(row: MyPollenCinderlynReadinessRowLike): MyPollenCinderlynReadiness {
+    const allowedStates: readonly CinderlynResonanceState[] = ['forming', 'responding', 'ready'];
+    if (!allowedStates.includes(row.resonanceState as CinderlynResonanceState)) {
+      throw new Error(`Unsupported Cinderlyn resonance state: ${row.resonanceState}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: row.targetStage,
+      resonanceState: row.resonanceState as CinderlynResonanceState,
+      resonanceReady: row.resonanceReady,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+      resolvedCareCalls: row.resolvedCareCalls,
+      totalCareCalls: row.totalCareCalls,
+    });
+  }
+
+  #acceptPollenCinderlynReadiness(row: MyPollenCinderlynReadinessRowLike): void {
+    this.#pollenCinderlynReadiness = this.#mapPollenCinderlynReadiness(row);
     this.#emitSnapshot();
   }
 
@@ -1087,6 +1227,8 @@ export class FoundationSpacetimeClient {
         activePartner: this.#activePartner,
         partnerFormHistory: this.#partnerFormHistory,
         careEvidenceSummary: this.#careEvidenceSummary,
+        careCalls: this.#careCalls,
+        pollenCinderlynReadiness: this.#pollenCinderlynReadiness,
         partnerBond: this.#partnerBond,
         partnerPersonality: this.#partnerPersonality,
         partnerEnvironment: this.#partnerEnvironment,

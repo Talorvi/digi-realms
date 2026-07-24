@@ -94,6 +94,22 @@
       }
     },
     {
+      "key": "personality.training.signal_chase",
+      "displayName": "Open signal chase",
+      "sourceKind": "train",
+      "sourceActionKey": "training.signal_chase",
+      "deltas": {
+        "courage": 100,
+        "discipline": 0,
+        "curiosity": 0,
+        "sociability": 120,
+        "patience": 0,
+        "aggression": 0,
+        "playfulness": 140,
+        "resilience": 0
+      }
+    },
+    {
       "key": "personality.event.echo_listener",
       "displayName": "Patient echo listener",
       "sourceKind": "random_event",
