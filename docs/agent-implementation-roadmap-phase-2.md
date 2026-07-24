@@ -167,6 +167,17 @@ against retries.
 - preserve existing Pollen partners through a non-retroactive schema-10-to-11 migration;
 - keep the actual Rookie transition disabled until Mirebit and deterministic tie-breaking exist.
 
+### DR-0341 — Pollen → Mirebit requirement definition
+
+- define the complete server-private Mirebit hard gates, weighted signals, threshold, evidence, and
+  public research hints;
+- make moisture, exploration, patient adaptation, environmental breadth, focused observation, bond,
+  mood, and adaptive-listening memories positive route evidence;
+- allow an expired care call to contribute only optional bounded adaptation evidence;
+- validate that Mirebit remains reachable without intentionally missing a call;
+- generate typed server runtime content and keep all exact route logic out of the browser;
+- leave route comparison and Rookie transformation to DR-0342.
+
 ## Status
 
 - DR-0300: completed — Phase 2 scope and G3 criteria frozen.
@@ -198,4 +209,8 @@ against retries.
   safe Habitat recognition, schema-10-to-11 migration smoke, non-destructive Maincloud migration,
   matching Vercel deployment, and a canonical 29.6-minute care-call, resonance, maturity, and reload
   verification.
-- DR-0341 through DR-0351: pending.
+- DR-0341: completed locally — executable server-private Mirebit requirements, positive
+  environmental reachability, optional non-punitive irregular-reply evidence, generated runtime
+  content, route/source/maturity validation, and browser-bundle privacy coverage added. No schema or
+  deployment change is required until DR-0342 consumes both Rookie routes.
+- DR-0342 through DR-0351: pending.

@@ -36,12 +36,15 @@ describe('content registry', () => {
     const cinderlyn = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/pollen-cinderlyn.json`,
     );
+    const mirebit = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/pollen-mirebit.json`,
+    );
     const pollen = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/blinkseed-pollen.json`,
     );
     const registry = createContentRegistry({
       manifests: [manifest],
-      requirementSets: [hatch, pollen, cinderlyn],
+      requirementSets: [hatch, pollen, cinderlyn, mirebit],
     });
 
     expect(manifest.nodes).toHaveLength(18);
@@ -58,6 +61,15 @@ describe('content registry', () => {
     expect(registry.getRequirementSet('requirements.pollen.cinderlyn')).toMatchObject({
       routeKey: 'route.pollen.cinderlyn',
       resonanceThreshold: 100,
+    });
+    expect(registry.getRequirementSet('requirements.pollen.mirebit')).toMatchObject({
+      routeKey: 'route.pollen.mirebit',
+      resonanceThreshold: 95,
+      tieBreak: {
+        strategy: 'route_priority',
+        priority: 10,
+        fallbackRouteKey: 'route.pollen.cinderlyn',
+      },
     });
     expect(Object.isFrozen(manifest)).toBe(true);
   });

@@ -1,0 +1,233 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.pollen.mirebit",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.pollen.mirebit",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "mirebit.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "mirebit.active_state",
+      "publicCategory": null
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "adaptive_listening_memory",
+      "condition": {
+        "metric": "evolution.evidence.adaptive_listening",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "memory",
+      "evidenceKey": "mirebit.adaptive_listening"
+    },
+    {
+      "id": "moisture_affinity",
+      "condition": {
+        "metric": "environment.moisture_affinity",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "environment",
+      "evidenceKey": "mirebit.moisture"
+    },
+    {
+      "id": "exploration_affinity",
+      "condition": {
+        "metric": "environment.exploration_affinity",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "mirebit.exploration"
+    },
+    {
+      "id": "patient_adaptation",
+      "condition": {
+        "metric": "personality.patient_adaptation",
+        "operator": "gte",
+        "value": 0.18
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "mirebit.patient_adaptation"
+    },
+    {
+      "id": "environmental_breadth",
+      "condition": {
+        "metric": "environment.distinct_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "mirebit.environmental_breadth"
+    },
+    {
+      "id": "focused_observation",
+      "condition": {
+        "metric": "care.pulse_focus_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "mirebit.focused_observation"
+    },
+    {
+      "id": "rising_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "mirebit.bond"
+    },
+    {
+      "id": "stable_mood",
+      "condition": {
+        "metric": "wellbeing.mood",
+        "operator": "gte",
+        "value": 0.55
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "wellbeing",
+      "evidenceKey": "mirebit.mood"
+    },
+    {
+      "id": "irregular_reply_adaptation",
+      "condition": {
+        "metric": "care.expired_call_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "adaptation",
+      "evidenceKey": "mirebit.irregular_reply_adaptation"
+    }
+  ],
+  "resonanceThreshold": 95,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 10,
+    "fallbackRouteKey": "route.pollen.cinderlyn"
+  },
+  "publicHints": {
+    "recognized": "Its signal is beginning to listen before it answers.",
+    "observed": "Moisture, exploration, patient observation, and varied surroundings strengthen this route.",
+    "researched": "Environmental affinity and patient adaptation are central, while bond, focused training, stable mood, remembered listening, and irregular replies add resonance.",
+    "mastered": "Reach 95 Mirebit resonance after 600 seconds as Pollen. Build moisture and exploration affinity, patient adaptation, and environmental breadth; focused observation, bond, stable mood, adaptive-listening memories, or an expired call can complete the route. Missing a call is optional and never creates a care mistake."
+  },
+  "evidence": [
+    {
+      "key": "mirebit.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "mirebit.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "mirebit.adaptive_listening",
+      "metric": "evolution.evidence.adaptive_listening",
+      "visibility": "category",
+      "aggregation": "sum",
+      "labelKey": "evolution.evidence.adaptive_listening"
+    },
+    {
+      "key": "mirebit.moisture",
+      "metric": "environment.moisture_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.moisture"
+    },
+    {
+      "key": "mirebit.exploration",
+      "metric": "environment.exploration_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.exploration"
+    },
+    {
+      "key": "mirebit.patient_adaptation",
+      "metric": "personality.patient_adaptation",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.patient_adaptation"
+    },
+    {
+      "key": "mirebit.environmental_breadth",
+      "metric": "environment.distinct_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.environmental_breadth"
+    },
+    {
+      "key": "mirebit.focused_observation",
+      "metric": "care.pulse_focus_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.focused_observation"
+    },
+    {
+      "key": "mirebit.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "mirebit.mood",
+      "metric": "wellbeing.mood",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.mood"
+    },
+    {
+      "key": "mirebit.irregular_reply_adaptation",
+      "metric": "care.expired_call_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.irregular_reply_adaptation"
+    }
+  ]
+}

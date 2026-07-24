@@ -45,12 +45,19 @@ EVOLUTION_METRICS = {
     "lifecycle.is_active",
     "care.response_consistency",
     "care.unresolved_calls",
+    "care.expired_call_count",
     "care.balanced_meal_count",
+    "care.pulse_focus_count",
     "bond.experience_normalized",
     "environment.warmth_affinity",
+    "environment.moisture_affinity",
+    "environment.exploration_affinity",
+    "environment.distinct_exposure_count",
     "personality.open_expression",
+    "personality.patient_adaptation",
     "wellbeing.mood",
     "evolution.evidence.response_consistency",
+    "evolution.evidence.adaptive_listening",
 }
 
 

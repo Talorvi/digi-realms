@@ -9,10 +9,15 @@ const cinderlynRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
 );
+const mirebitRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/pollen-mirebit.json',
+);
 const distPath = resolve(root, 'apps/web/dist');
 const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 const careCalls = JSON.parse(await readFile(careCallPath, 'utf8'));
 const cinderlynRequirement = JSON.parse(await readFile(cinderlynRequirementPath, 'utf8'));
+const mirebitRequirement = JSON.parse(await readFile(mirebitRequirementPath, 'utf8'));
 const privateSchemaMarkers = [
   'PartnerProvenance',
   'RandomEventSelection',
@@ -30,6 +35,12 @@ const markers = [
   cinderlynRequirement.requirementSetKey,
   ...(cinderlynRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
   ...(cinderlynRequirement.weightedSignals ?? []).flatMap((signal) => [
+    signal.condition?.metric,
+    signal.evidenceKey,
+  ]),
+  mirebitRequirement.requirementSetKey,
+  ...(mirebitRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
+  ...(mirebitRequirement.weightedSignals ?? []).flatMap((signal) => [
     signal.condition?.metric,
     signal.evidenceKey,
   ]),

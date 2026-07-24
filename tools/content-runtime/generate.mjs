@@ -16,6 +16,10 @@ const cinderlynRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
 );
+const mirebitRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/pollen-mirebit.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
@@ -45,6 +49,7 @@ const starterCatalog = withoutSchema(await readJson(starterPath));
 const hatchRequirement = withoutSchema(await readJson(requirementPath));
 const growthRequirement = withoutSchema(await readJson(growthRequirementPath));
 const cinderlynRequirement = withoutSchema(await readJson(cinderlynRequirementPath));
+const mirebitRequirement = withoutSchema(await readJson(mirebitRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -78,6 +83,9 @@ if (growthRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
 }
 if (cinderlynRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Cinderlyn requirement and starter catalog use different ruleset versions');
+}
+if (mirebitRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Mirebit requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -332,6 +340,71 @@ if (
   fail('Cinderlyn route species metadata is missing from the manifest');
 }
 
+const mirebitRoute = manifest.routes?.find((route) => route.key === mirebitRequirement.routeKey);
+if (!mirebitRoute) fail('Mirebit requirement route is missing from the Pulseglass manifest');
+if (mirebitRoute.requirementSetKey !== mirebitRequirement.requirementSetKey) {
+  fail('Mirebit route and requirement set use different requirementSetKey values');
+}
+const mirebitElapsedGate = mirebitRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'lifecycle.stage_elapsed_seconds' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+if (!mirebitElapsedGate) {
+  fail('Mirebit requirements must define a numeric stage elapsed gate');
+}
+const pollenMirebitPolicy = {
+  routeKey: mirebitRoute.key,
+  requirementSetKey: mirebitRequirement.requirementSetKey,
+  fromSpeciesKey: mirebitRoute.from,
+  fromDisplayName: manifest.nodes?.find((node) => node.key === mirebitRoute.from)?.displayName,
+  targetSpeciesKey: mirebitRoute.to,
+  targetDisplayName: manifest.nodes?.find((node) => node.key === mirebitRoute.to)?.displayName,
+  targetStage: manifest.nodes?.find((node) => node.key === mirebitRoute.to)?.stage,
+  contentRelease: starterCatalog.contentRelease,
+  rulesetVersion: mirebitRequirement.rulesetVersion,
+  minimumStageElapsedSeconds: mirebitElapsedGate.condition.value,
+};
+if (
+  !pollenMirebitPolicy.fromDisplayName ||
+  !pollenMirebitPolicy.targetDisplayName ||
+  !pollenMirebitPolicy.targetStage
+) {
+  fail('Mirebit route species metadata is missing from the manifest');
+}
+if (pollenMirebitPolicy.fromSpeciesKey !== pollenCinderlynPolicy.fromSpeciesKey) {
+  fail('Pollen Rookie routes must share the same source species');
+}
+if (
+  pollenMirebitPolicy.minimumStageElapsedSeconds !==
+  pollenCinderlynPolicy.minimumStageElapsedSeconds
+) {
+  fail('Pollen Rookie routes must share the same maturity gate');
+}
+const mirebitRequiredMetrics = new Set([
+  'environment.moisture_affinity',
+  'environment.exploration_affinity',
+  'personality.patient_adaptation',
+]);
+for (const metric of mirebitRequiredMetrics) {
+  if (!mirebitRequirement.weightedSignals.some((signal) => signal.condition?.metric === metric)) {
+    fail(`Mirebit requirements must include ${metric}`);
+  }
+}
+const mirebitPositiveScoreWithoutExpiredCalls = mirebitRequirement.weightedSignals.reduce(
+  (total, signal) => {
+    if (signal.condition?.metric === 'care.expired_call_count' || signal.weight <= 0) return total;
+    return (
+      total + (signal.cap === null ? signal.weight : Math.min(signal.weight, Math.abs(signal.cap)))
+    );
+  },
+  0,
+);
+if (mirebitPositiveScoreWithoutExpiredCalls < mirebitRequirement.resonanceThreshold) {
+  fail('Mirebit must remain reachable without intentionally expiring a care call');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -402,6 +475,10 @@ export const pulseglassCareCallRuleset = deepFreeze(${JSON.stringify(careCallRul
 export const pollenCinderlynRequirementSet = deepFreeze(${JSON.stringify(cinderlynRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const pollenCinderlynPolicy = deepFreeze(${JSON.stringify(pollenCinderlynPolicy, null, 2)} as const);
+
+export const pollenMirebitRequirementSet = deepFreeze(${JSON.stringify(mirebitRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const pollenMirebitPolicy = deepFreeze(${JSON.stringify(pollenMirebitPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

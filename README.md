@@ -100,3 +100,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G3 random-event instances externally verified
 - [x] G3 bounded random-event outcomes externally verified
 - [x] G3 Cinderlyn readiness externally verified
+- [x] G3 Mirebit requirement definition locally verified

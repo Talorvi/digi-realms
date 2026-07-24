@@ -42,4 +42,6 @@ Metrics are stable data paths such as `care.response_consistency`, not class nam
 - route reachability must be simulated before release;
 - exact thresholds are exposed only at the mastered research level.
 
-Only two examples are authored in DR-0008. The remaining manifest references are completed before the evolution vertical slice.
+The foundation release currently contains executable requirement sets for the Pulseglass hatch,
+Blinkseed → Pollen, Pollen → Cinderlyn, and Pollen → Mirebit routes. Later-stage manifest references
+remain design contracts until their delivery phase.
