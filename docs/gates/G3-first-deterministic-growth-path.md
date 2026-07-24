@@ -707,7 +707,24 @@ were deployed before external growth verification began.
 - SQL immediately after migration reported zero Rookie form-history rows, proving deployment did not
   execute an evolution for existing Pollen partners.
 
+## Full Phase 2 fast E2E evidence
+
+- the integrated test module uses one-second test-only incubation, maturity, delayed-care-call, and
+  timed-event windows while committed production content remains unchanged;
+- Desktop Chrome completed registration, Egg acknowledgement, hatch, Blinkseed → Pollen, event
+  resolution, both care calls, deterministic Cinderlyn selection, Rookie evolution, three form rows,
+  and reload persistence;
+- a second Desktop Chrome identity completed the positive Mirebit path through adaptive listening,
+  moisture, exploration, environmental breadth, and Pulse Focus without intentionally missing care;
+- Pixel 7 repeated both complete Cinderlyn and Mirebit branches against the same authoritative module;
+- the desktop cross-stack group passed 4 tests in 22.8 seconds and the mobile branching group passed
+  2 tests in 15.0 seconds;
+- subsequent SQL/CLI checks matched event selections to Pollen transitions, evolution commands to
+  Pollen and Rookie history rows, and confirmed all tested event instances were dismissed once;
+- the complete smoke, including CLI invariants and unavailable-backend behavior, finished in about
+  68 seconds.
+
 ## Current decision
 
-DR-0300 through DR-0342 are deployed and schema-verified. G3 remains open only for the final
-shared-staging desktop/mobile branching verification and gate closure.
+DR-0300 through DR-0342 are deployed and schema-verified, and DR-0350 passes locally on desktop and
+mobile. G3 remains open only for the final shared-staging branching verification and gate closure.

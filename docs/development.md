@@ -105,7 +105,8 @@ state revisions, and confirms that reload restores only caller-scoped public sum
 creates two deterministic Pollen care calls, resolves each once through authoritative actions,
 verifies bounded bond rewards and no care-mistake capability, then completes both deterministic
 Pollen → Cinderlyn and Pollen → Mirebit branches with stable identity and reload persistence. Exact
-route scores remain server-private.
+route scores remain server-private. The two complete Rookie branches run on both Desktop Chrome and
+the Pixel 7 mobile profile.
 
 The cross-stack smoke publishes a temporary copy of the module with one-second overrides for Egg
 incubation, stage maturity, care-call delay, and timed events so the full growth loop finishes quickly. It never modifies

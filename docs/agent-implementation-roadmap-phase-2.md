@@ -188,6 +188,17 @@ against retries.
 - verify both Rookie outcomes through the short test-only timing profile;
 - prove schema 11→12 migration preserves existing Pollen data without triggering evolution.
 
+### DR-0350 — Full Phase 2 E2E
+
+- run the complete Egg → Blinkseed → Pollen → Rookie loop through generated bindings and the real
+  SpaceTimeDB reducer surface;
+- verify Cinderlyn and Mirebit as independent deterministic outcomes;
+- preserve partner identity, care state, evidence, form history, route metadata, and reload state;
+- verify random-event outcomes, care calls, bond, personality, environment, and idempotency in the
+  same integrated run;
+- execute both Rookie branches on Desktop Chrome and the Pixel 7 mobile profile;
+- use one-second test-only timing overrides while production content retains canonical windows.
+
 ## Status
 
 - DR-0300: completed — Phase 2 scope and G3 criteria frozen.
@@ -229,4 +240,8 @@ against retries.
   cross-stack coverage for both branches, non-destructive schema-11-to-12 migration proof, Maincloud
   `--delete-data=never` deployment, matching Vercel bindings, and remote schema diagnostic. Full
   shared-staging branching E2E remains DR-0350.
-- DR-0350 through DR-0351: pending.
+- DR-0350: completed locally — the fast full Phase 2 cross-stack suite completed Cinderlyn and
+  Mirebit on Desktop Chrome and Pixel 7, preserved identity through three forms, restored both Rookie
+  states after reload, verified event/care/bond/personality/environment evidence and idempotency, and
+  completed the backend-unavailable scenario in about 68 seconds without changing production timers.
+- DR-0351: pending shared-staging gate closure.

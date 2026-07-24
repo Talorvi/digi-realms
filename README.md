@@ -102,3 +102,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G3 Cinderlyn readiness externally verified
 - [x] G3 Mirebit requirement definition deployed
 - [x] G3 deterministic Rookie route schema externally verified
+- [x] G3 full fast branching loop verified on desktop and mobile

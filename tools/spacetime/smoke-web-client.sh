@@ -143,6 +143,11 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events|selects and preserves the positive Mirebit route'
 
+PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
+  bash tools/playwright/run-e2e.sh \
+  --config=playwright.cross-stack.mobile.config.ts \
+  --grep='registers a private player|selects and preserves the positive Mirebit route'
+
 RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
