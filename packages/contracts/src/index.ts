@@ -11,6 +11,7 @@ export type IdempotencyKey = Identifier<'IdempotencyKey'>;
 export type PlayerId = Identifier<'PlayerId'>;
 export type EggId = Identifier<'EggId'>;
 export type PetId = Identifier<'PetId'>;
+export type PracticeBattleId = Identifier<'PracticeBattleId'>;
 export type RandomEventInstanceId = Identifier<'RandomEventInstanceId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
@@ -289,6 +290,64 @@ export interface MyRandomEventOutcome {
   readonly appliedAt: string;
 }
 
+export type PracticeBattleWinnerSide = 'player' | 'opponent';
+export type PracticeBattleReason = 'combatant_defeated' | 'maximum_rounds';
+export type PracticeBattleEventKind =
+  | 'battle_started'
+  | 'round_started'
+  | 'energy_changed'
+  | 'technique_used'
+  | 'combatant_waited'
+  | 'damage_applied'
+  | 'barrier_changed'
+  | 'status_changed'
+  | 'battle_finished';
+
+export interface MyPracticeBattle {
+  readonly id: PracticeBattleId;
+  readonly petId: PetId;
+  readonly encounterKey: string;
+  readonly encounterDisplayName: string;
+  readonly encounterSummary: string;
+  readonly playerSpeciesKey: string;
+  readonly playerDisplayName: string;
+  readonly opponentDisplayName: string;
+  readonly status: 'completed';
+  readonly winnerSide: PracticeBattleWinnerSide | null;
+  readonly reason: PracticeBattleReason;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly playerMaximumHealth: number;
+  readonly playerFinalHealth: number;
+  readonly playerFinalEnergy: number;
+  readonly playerFinalBarrier: number;
+  readonly opponentMaximumHealth: number;
+  readonly opponentFinalHealth: number;
+  readonly opponentFinalEnergy: number;
+  readonly opponentFinalBarrier: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: string;
+}
+
+export interface MyPracticeEncounter {
+  readonly encounterKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly opponentDisplayName: string;
+  readonly rewardPolicy: 'none';
+}
+
+export interface MyPracticeBattleEvent {
+  readonly id: string;
+  readonly battleId: PracticeBattleId;
+  readonly sequence: number;
+  readonly kind: PracticeBattleEventKind;
+  readonly round: number | null;
+  readonly eventJson: string;
+  readonly occurredAt: string;
+}
+
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;
@@ -323,6 +382,11 @@ export interface ResolveRandomEventInput {
 export interface DismissRandomEventInput {
   readonly commandId: CommandId;
   readonly instanceId: RandomEventInstanceId;
+}
+
+export interface StartPracticeBattleInput {
+  readonly commandId: CommandId;
+  readonly encounterKey: string;
 }
 
 export type ConnectionStatus =

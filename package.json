@@ -52,7 +52,9 @@
     "smoke:migration:random-events": "bash tools/spacetime/smoke-random-event-migration.sh",
     "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh",
     "smoke:migration:rookie-routes": "bash tools/spacetime/smoke-rookie-route-migration.sh",
-    "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh"
+    "smoke:migration:practice-battles": "bash tools/spacetime/smoke-practice-battle-migration.sh",
+    "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh",
+    "smoke:shared-fast:g4": "bash tools/spacetime/smoke-shared-fast-g3.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

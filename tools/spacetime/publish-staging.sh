@@ -102,6 +102,8 @@ for table_name in (
     "partner_growth_event",
     "partner_evolution_evidence_state",
     "partner_evolution_evidence_event",
+    "practice_battle",
+    "practice_battle_event",
     "active_partner",
     "processed_command",
 ):
@@ -126,6 +128,7 @@ for reducer_name in (
     "wake_partner",
     "resolve_random_event",
     "dismiss_random_event",
+    "start_practice_battle",
 ):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
@@ -145,6 +148,9 @@ for view_name in (
     "my_random_event",
     "my_random_event_choices",
     "my_random_event_outcomes",
+    "my_practice_battles",
+    "my_practice_battle_events",
+    "my_practice_encounters",
 ):
     view = views.get(view_name)
     if view is None:
@@ -160,7 +166,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required Rookie-route selection surface.")
+print("Published staging schema contains the required practice-battle persistence surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -184,7 +190,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.12.0-rookie-route-selection' <<<"$RESULT"
-grep -Eq '[|[:space:]]12[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.13.0-practice-battle-persistence' <<<"$RESULT"
+grep -Eq '[|[:space:]]13[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

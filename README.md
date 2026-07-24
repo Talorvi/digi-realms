@@ -107,4 +107,6 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G3 full fast branching loop verified on desktop and mobile
 - [x] Phase 3 combat scope and G4 gate defined
 - [x] Deterministic combat content and pure engine foundation implemented locally
+- [x] Schema-13 immutable practice battles and replay verified locally
+- [x] Fast Cinderlyn/Mirebit practice verified on isolated Maincloud desktop and mobile
 - [ ] G4 first deterministic practice battle verified

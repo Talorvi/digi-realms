@@ -88,9 +88,23 @@ MIREBIT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS mirebit_count FROM pet_form_history WHERE species_key = 'species.mirebit'")"
 CARE_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS care_call_count FROM partner_care_call')"
-printf '%s\n%s\n%s\n' "$CINDERLYN_COUNT" "$MIREBIT_COUNT" "$CARE_CALL_COUNT"
+PRACTICE_BATTLE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS practice_battle_count FROM practice_battle')"
+PRACTICE_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS practice_event_count FROM practice_battle_event')"
+printf '%s\n%s\n%s\n%s\n%s\n' \
+  "$CINDERLYN_COUNT" \
+  "$MIREBIT_COUNT" \
+  "$CARE_CALL_COUNT" \
+  "$PRACTICE_BATTLE_COUNT" \
+  "$PRACTICE_EVENT_COUNT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
+if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
+  printf '%s\n' 'Shared practice battles did not persist complete event replays.' >&2
+  exit 1
+fi
 
-printf 'Shared fast G3 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"
+printf 'Shared fast G3/G4 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

@@ -1,6 +1,6 @@
 # G4 — First deterministic practice battle
 
-STATUS: OPEN — PURE COMBAT FOUNDATION IMPLEMENTED LOCALLY
+STATUS: OPEN — SCHEMA 13 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0400 through DR-0451
@@ -46,14 +46,26 @@ STATUS: OPEN — PURE COMBAT FOUNDATION IMPLEMENTED LOCALLY
   modifies defence through derived combat statistics, and emits explicit apply/refresh/expiry events;
 - focused tests cover replay equality, initiative tie-breaks, barriers, cooldowns, draws, invalid
   strategy references, invalid random bounds, and both canonical Rookie profiles against the droid;
-- the full repository gate passes with 21 test files, 104 tests, 137 modules, 234 dependencies, zero
+- the full repository gate passes with 21 test files, 104 tests, 141 modules, 241 dependencies, zero
   architecture violations, successful SpaceTimeDB/PWA builds, and no server-only combat content in
   the browser bundle;
-- persistence, reducer, status, replay projection, loadout storage, UI, migration, and shared-staging
-  evidence remain open.
+- schema 13 adds private immutable `practice_battle` and `practice_battle_event` tables, preserving
+  seed, versions, full input snapshots, result snapshot, and ordered event JSON;
+- `start_practice_battle` accepts only command and encounter intent, derives the seed server-side,
+  creates exactly one snapshot/event set per `command_id`, and produces no rewards or care mutation;
+- caller-scoped `my_practice_encounters`, `my_practice_battles`, and
+  `my_practice_battle_events` expose legal training, safe summaries, and ordered replay only;
+- the Battle screen restores Cinderlyn and Mirebit results and equal replay counts after reload on
+  Desktop Chrome and Pixel 7;
+- local fast cross-stack passed in about 69 seconds, including SQL evidence for one duplicate-safe
+  CLI battle with 49 events;
+- schema-12-to-13 migration passed in about 6 seconds, preserving Pollen and two historical form rows
+  while creating exactly zero battle and event rows;
+- isolated Maincloud verification passed two Cinderlyn and two Mirebit browser flows, persisted four
+  battles and 267 events, and cleanup was confirmed by a subsequent `404 No such database` query.
 
 ## Gate decision
 
-G4 remains open. The pure combat and content foundation is ready for the first persisted,
-server-authoritative practice-battle command.
+G4 remains open. Production Vercel/Maincloud schema-13 deployment and DR-0430/DR-0431 partner-owned
+loadout/strategy persistence are still required before final gate closure.
 

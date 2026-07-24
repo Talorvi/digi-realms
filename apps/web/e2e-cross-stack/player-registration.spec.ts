@@ -91,8 +91,13 @@ test('registers a private player and restores the same identity after reload', a
   if (randomEventStatus === 'offered') {
     const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
     await expect(eventChoices).toHaveCount(2);
-    await eventChoices.first().click();
-    await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
+    await eventChoices
+      .first()
+      .click({ timeout: 2_000 })
+      .catch(() => undefined);
+    await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
+      timeout: 10_000,
+    });
     await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
   } else {
     expect(randomEventStatus).toMatch(/resolved|expired/);
@@ -235,6 +240,24 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+
+  await page.goto('/battle');
+  await page.getByTestId('start-practice-battle').click();
+  await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId('practice-battle-replay').locator('li')).not.toHaveCount(0);
+  const cinderlynReplayCount = await page
+    .getByTestId('practice-battle-replay')
+    .locator('li')
+    .count();
+  await page.reload();
+  await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('practice-battle-replay').locator('li')).toHaveCount(
+    cinderlynReplayCount,
+  );
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

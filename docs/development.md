@@ -132,6 +132,15 @@ corepack pnpm smoke:migration:rookie-routes
 It preserves an existing Pollen, form history, care calls, and random-event records and verifies that
 publishing the new route views never performs an automatic Rookie transition.
 
+Run the non-destructive schema-12-to-13 practice-battle migration proof with:
+
+```bash
+corepack pnpm smoke:migration:practice-battles
+```
+
+It preserves existing growth data and proves that adding immutable battle snapshots and event tables
+does not create any retroactive practice battle.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -141,6 +150,16 @@ corepack pnpm smoke:shared-fast:g3
 The command creates an isolated Maincloud database, publishes the schema-12 module with the same
 one-second test-only timing profile, runs Cinderlyn and Mirebit on Desktop Chrome and Pixel 7, checks
 the resulting private form/care rows through SQL, and deletes the temporary database automatically.
+
+The same isolated shared-Maincloud workflow now includes deterministic practice battles and can be
+invoked through the G4 alias:
+
+```bash
+corepack pnpm smoke:shared-fast:g4
+```
+
+It verifies Cinderlyn and Mirebit practice results, replay persistence, private battle/event counts,
+desktop/mobile behavior, and automatic temporary-database cleanup without production-time waits.
 
 ## Verified shared staging targets
 

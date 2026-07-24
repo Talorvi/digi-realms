@@ -20,6 +20,9 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerPersonality,
+  MyPracticeBattle,
+  MyPracticeBattleEvent,
+  MyPracticeEncounter,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -32,6 +35,10 @@ import type {
   PetId,
   PlayerId,
   PlayerStatus,
+  PracticeBattleEventKind,
+  PracticeBattleId,
+  PracticeBattleReason,
+  PracticeBattleWinnerSide,
   PutPartnerToSleepInput,
   RandomEventInstanceId,
   RandomEventInstanceShape,
@@ -41,6 +48,7 @@ import type {
   RookieRouteResonanceState,
   RegisterPlayerInput,
   ResolveRandomEventInput,
+  StartPracticeBattleInput,
   TrainPartnerInput,
   UpdatePlayerProfileInput,
   WakePartnerInput,
@@ -90,6 +98,9 @@ export interface FoundationClientSnapshot {
   readonly randomEvent: MyRandomEvent | null;
   readonly randomEventChoices: readonly MyRandomEventChoice[];
   readonly randomEventOutcomes: readonly MyRandomEventOutcome[];
+  readonly practiceBattles: readonly MyPracticeBattle[];
+  readonly practiceBattleEvents: readonly MyPracticeBattleEvent[];
+  readonly practiceEncounters: readonly MyPracticeEncounter[];
 }
 
 interface MyPlayerRowLike {
@@ -311,6 +322,51 @@ interface MyRandomEventOutcomeRowLike {
   readonly appliedAt: { toISOString(): string };
 }
 
+interface MyPracticeBattleRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly encounterKey: string;
+  readonly encounterDisplayName: string;
+  readonly encounterSummary: string;
+  readonly playerSpeciesKey: string;
+  readonly playerDisplayName: string;
+  readonly opponentDisplayName: string;
+  readonly status: string;
+  readonly winnerSide: string | undefined;
+  readonly reason: string;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly playerMaximumHealth: number;
+  readonly playerFinalHealth: number;
+  readonly playerFinalEnergy: number;
+  readonly playerFinalBarrier: number;
+  readonly opponentMaximumHealth: number;
+  readonly opponentFinalHealth: number;
+  readonly opponentFinalEnergy: number;
+  readonly opponentFinalBarrier: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: { toISOString(): string };
+}
+
+interface MyPracticeBattleEventRowLike {
+  readonly id: string;
+  readonly battleId: string;
+  readonly sequence: number;
+  readonly kind: string;
+  readonly round: number | undefined;
+  readonly eventJson: string;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyPracticeEncounterRowLike {
+  readonly encounterKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly opponentDisplayName: string;
+  readonly rewardPolicy: string;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -339,6 +395,9 @@ export class FoundationSpacetimeClient {
   #randomEvent: MyRandomEvent | null = null;
   #randomEventChoices: readonly MyRandomEventChoice[] = Object.freeze([]);
   #randomEventOutcomes: readonly MyRandomEventOutcome[] = Object.freeze([]);
+  #practiceBattles: readonly MyPracticeBattle[] = Object.freeze([]);
+  #practiceBattleEvents: readonly MyPracticeBattleEvent[] = Object.freeze([]);
+  #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -515,6 +574,16 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.dismissRandomEvent({
       commandId: input.commandId,
       instanceId: input.instanceId,
+    });
+  }
+
+  public async startPracticeBattle(input: StartPracticeBattleInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startPracticeBattle({
+      commandId: input.commandId,
+      encounterKey: input.encounterKey,
     });
   }
 
@@ -711,6 +780,40 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myPracticeBattles.onInsert((_context, row) => this.#upsertPracticeBattle(row));
+    connection.db.myPracticeBattles.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPracticeBattle(row),
+    );
+    connection.db.myPracticeBattles.onDelete((_context, row) => {
+      this.#practiceBattles = Object.freeze(
+        this.#practiceBattles.filter((battle) => battle.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myPracticeBattleEvents.onInsert((_context, row) =>
+      this.#upsertPracticeBattleEvent(row),
+    );
+    connection.db.myPracticeBattleEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPracticeBattleEvent(row),
+    );
+    connection.db.myPracticeBattleEvents.onDelete((_context, row) => {
+      this.#practiceBattleEvents = Object.freeze(
+        this.#practiceBattleEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myPracticeEncounters.onInsert((_context, row) =>
+      this.#upsertPracticeEncounter(row),
+    );
+    connection.db.myPracticeEncounters.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPracticeEncounter(row),
+    );
+    connection.db.myPracticeEncounters.onDelete((_context, row) => {
+      this.#practiceEncounters = Object.freeze(
+        this.#practiceEncounters.filter((encounter) => encounter.encounterKey !== row.encounterKey),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -770,6 +873,24 @@ export class FoundationSpacetimeClient {
             .map((outcome) => this.#mapRandomEventOutcome(outcome))
             .sort((left, right) => left.appliedAt.localeCompare(right.appliedAt)),
         );
+        this.#practiceBattles = Object.freeze(
+          Array.from(connection.db.myPracticeBattles.iter())
+            .map((battle) => this.#mapPracticeBattle(battle))
+            .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+        );
+        this.#practiceBattleEvents = Object.freeze(
+          Array.from(connection.db.myPracticeBattleEvents.iter())
+            .map((event) => this.#mapPracticeBattleEvent(event))
+            .sort(
+              (left, right) =>
+                left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+            ),
+        );
+        this.#practiceEncounters = Object.freeze(
+          Array.from(connection.db.myPracticeEncounters.iter())
+            .map((encounter) => this.#mapPracticeEncounter(encounter))
+            .sort((left, right) => left.encounterKey.localeCompare(right.encounterKey)),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -798,7 +919,123 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_random_event',
         'SELECT * FROM my_random_event_choices',
         'SELECT * FROM my_random_event_outcomes',
+        'SELECT * FROM my_practice_battles',
+        'SELECT * FROM my_practice_battle_events',
+        'SELECT * FROM my_practice_encounters',
       ]);
+  }
+
+  #mapPracticeEncounter(row: MyPracticeEncounterRowLike): MyPracticeEncounter {
+    if (row.rewardPolicy !== 'none') {
+      throw new Error(`Unsupported practice reward policy: ${row.rewardPolicy}`);
+    }
+    return Object.freeze({
+      encounterKey: row.encounterKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      opponentDisplayName: row.opponentDisplayName,
+      rewardPolicy: 'none',
+    });
+  }
+
+  #upsertPracticeEncounter(row: MyPracticeEncounterRowLike): void {
+    const encounter = this.#mapPracticeEncounter(row);
+    this.#practiceEncounters = Object.freeze(
+      [
+        ...this.#practiceEncounters.filter(
+          (candidate) => candidate.encounterKey !== encounter.encounterKey,
+        ),
+        encounter,
+      ].sort((left, right) => left.encounterKey.localeCompare(right.encounterKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPracticeBattle(row: MyPracticeBattleRowLike): MyPracticeBattle {
+    const winnerSides: readonly PracticeBattleWinnerSide[] = ['player', 'opponent'];
+    const reasons: readonly PracticeBattleReason[] = ['combatant_defeated', 'maximum_rounds'];
+    if (row.status !== 'completed') {
+      throw new Error(`Unsupported practice battle status: ${row.status}`);
+    }
+    if (row.winnerSide && !winnerSides.includes(row.winnerSide as PracticeBattleWinnerSide)) {
+      throw new Error(`Unsupported practice battle winner side: ${row.winnerSide}`);
+    }
+    if (!reasons.includes(row.reason as PracticeBattleReason)) {
+      throw new Error(`Unsupported practice battle reason: ${row.reason}`);
+    }
+    return Object.freeze({
+      id: row.id as PracticeBattleId,
+      petId: row.petId.toString() as PetId,
+      encounterKey: row.encounterKey,
+      encounterDisplayName: row.encounterDisplayName,
+      encounterSummary: row.encounterSummary,
+      playerSpeciesKey: row.playerSpeciesKey,
+      playerDisplayName: row.playerDisplayName,
+      opponentDisplayName: row.opponentDisplayName,
+      status: 'completed',
+      winnerSide: (row.winnerSide as PracticeBattleWinnerSide | undefined) ?? null,
+      reason: row.reason as PracticeBattleReason,
+      roundsCompleted: row.roundsCompleted,
+      eventCount: row.eventCount,
+      playerMaximumHealth: row.playerMaximumHealth,
+      playerFinalHealth: row.playerFinalHealth,
+      playerFinalEnergy: row.playerFinalEnergy,
+      playerFinalBarrier: row.playerFinalBarrier,
+      opponentMaximumHealth: row.opponentMaximumHealth,
+      opponentFinalHealth: row.opponentFinalHealth,
+      opponentFinalEnergy: row.opponentFinalEnergy,
+      opponentFinalBarrier: row.opponentFinalBarrier,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+      createdAt: row.createdAt.toISOString(),
+    });
+  }
+
+  #upsertPracticeBattle(row: MyPracticeBattleRowLike): void {
+    const battle = this.#mapPracticeBattle(row);
+    this.#practiceBattles = Object.freeze(
+      [...this.#practiceBattles.filter((candidate) => candidate.id !== battle.id), battle].sort(
+        (left, right) => right.createdAt.localeCompare(left.createdAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPracticeBattleEvent(row: MyPracticeBattleEventRowLike): MyPracticeBattleEvent {
+    const kinds: readonly PracticeBattleEventKind[] = [
+      'battle_started',
+      'round_started',
+      'energy_changed',
+      'technique_used',
+      'combatant_waited',
+      'damage_applied',
+      'barrier_changed',
+      'status_changed',
+      'battle_finished',
+    ];
+    if (!kinds.includes(row.kind as PracticeBattleEventKind)) {
+      throw new Error(`Unsupported practice battle event kind: ${row.kind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      battleId: row.battleId as PracticeBattleId,
+      sequence: row.sequence,
+      kind: row.kind as PracticeBattleEventKind,
+      round: row.round ?? null,
+      eventJson: row.eventJson,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertPracticeBattleEvent(row: MyPracticeBattleEventRowLike): void {
+    const event = this.#mapPracticeBattleEvent(row);
+    this.#practiceBattleEvents = Object.freeze(
+      [...this.#practiceBattleEvents.filter((candidate) => candidate.id !== event.id), event].sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+      ),
+    );
+    this.#emitSnapshot();
   }
 
   #mapActivePartner(row: MyActivePartnerRowLike): MyActivePartner {
@@ -1306,6 +1543,9 @@ export class FoundationSpacetimeClient {
         randomEvent: this.#randomEvent,
         randomEventChoices: this.#randomEventChoices,
         randomEventOutcomes: this.#randomEventOutcomes,
+        practiceBattles: this.#practiceBattles,
+        practiceBattleEvents: this.#practiceBattleEvents,
+        practiceEncounters: this.#practiceEncounters,
       }),
     );
   }

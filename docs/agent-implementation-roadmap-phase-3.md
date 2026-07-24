@@ -150,5 +150,21 @@ DR-0400 Phase 3 contracts and G4 gate
 - DR-0413: completed locally — bounded `Exposed` status content and interpreter support added with
   refresh-only stacking, one-stack cap, two-round duration, defence modification, application and
   expiry events, status-count limit, and deterministic focused tests.
-- DR-0420 through DR-0451: pending.
+- DR-0420: completed locally and on isolated Maincloud — schema-13 private battle/event tables retain
+  seed, content/ruleset versions, combatant and technique/status snapshots, final result, and ordered
+  events; schema-12-to-13 migration preserves growth data and creates zero retroactive battles.
+- DR-0421: completed locally and on isolated Maincloud — `start_practice_battle` validates an active
+  eligible Rookie, derives the seed server-side, grants no rewards, mutates no lifecycle health, and
+  persists exactly one battle for a repeated `command_id`.
+- DR-0422: completed locally and on isolated Maincloud — caller-scoped encounter, result, and replay
+  views restore the same ordered event count after reload while private snapshots remain server-only.
+- DR-0430 through DR-0431: pending — partner-owned technique knowledge, four-slot loadout, and
+  persistent strategy are not yet implemented.
+- DR-0440: completed locally — Battle now provides eligible Training, result summaries, health,
+  energy, barrier, rounds, and a text-first ordered replay on desktop and mobile.
+- DR-0450: partially completed — local fast cross-stack passes in about 69 seconds; isolated
+  Maincloud passes four desktop/mobile practice flows with four battles and 267 events in about 105
+  seconds, followed by verified database cleanup. Production Vercel/Maincloud schema-13 deployment
+  remains pending.
+- DR-0451: pending.
 

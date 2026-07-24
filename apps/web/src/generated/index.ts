@@ -46,6 +46,7 @@ import InteractWithEnvironmentReducer from "./interact_with_environment_reducer"
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
 import ResolveRandomEventReducer from "./resolve_random_event_reducer";
+import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
 import WakePartnerReducer from "./wake_partner_reducer";
@@ -65,6 +66,9 @@ import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
+import MyPracticeBattleEventsRow from "./my_practice_battle_events_table";
+import MyPracticeBattlesRow from "./my_practice_battles_table";
+import MyPracticeEncountersRow from "./my_practice_encounters_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
@@ -161,6 +165,27 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPollenRookieRoutesRow),
+  myPracticeBattleEvents: __table({
+    name: 'my_practice_battle_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPracticeBattleEventsRow),
+  myPracticeBattles: __table({
+    name: 'my_practice_battles',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPracticeBattlesRow),
+  myPracticeEncounters: __table({
+    name: 'my_practice_encounters',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPracticeEncountersRow),
   myRandomEvent: __table({
     name: 'my_random_event',
     indexes: [
@@ -198,6 +223,7 @@ const reducersSchema = __reducers(
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
   __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
+  __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
   __reducerSchema("wake_partner", WakePartnerReducer),

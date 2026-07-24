@@ -9,6 +9,9 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerPersonality,
+  MyPracticeBattle,
+  MyPracticeBattleEvent,
+  MyPracticeEncounter,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -56,6 +59,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const randomEvent = ref<MyRandomEvent | null>(null);
   const randomEventChoices = ref<readonly MyRandomEventChoice[]>(Object.freeze([]));
   const randomEventOutcomes = ref<readonly MyRandomEventOutcome[]>(Object.freeze([]));
+  const practiceBattles = ref<readonly MyPracticeBattle[]>(Object.freeze([]));
+  const practiceBattleEvents = ref<readonly MyPracticeBattleEvent[]>(Object.freeze([]));
+  const practiceEncounters = ref<readonly MyPracticeEncounter[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -63,6 +69,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const evolutionCommandPending = ref(false);
   const environmentCommandPending = ref(false);
   const randomEventCommandPending = ref(false);
+  const practiceBattleCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -87,6 +94,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEvent.value = snapshot.randomEvent;
     randomEventChoices.value = snapshot.randomEventChoices;
     randomEventOutcomes.value = snapshot.randomEventOutcomes;
+    practiceBattles.value = snapshot.practiceBattles;
+    practiceBattleEvents.value = snapshot.practiceBattleEvents;
+    practiceEncounters.value = snapshot.practiceEncounters;
 
     if (
       pendingRequestId.value &&
@@ -143,6 +153,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     evolutionCommandPending.value = false;
     environmentCommandPending.value = false;
     randomEventCommandPending.value = false;
+    practiceBattleCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -324,6 +335,29 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function startPracticeBattle(encounterKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      partner.stage !== 'Rookie' ||
+      practiceBattleCommandPending.value ||
+      !encounterKey
+    ) {
+      return;
+    }
+    practiceBattleCommandPending.value = true;
+    try {
+      await client.value.startPracticeBattle({
+        commandId: crypto.randomUUID() as CommandId,
+        encounterKey,
+      });
+    } finally {
+      practiceBattleCommandPending.value = false;
+    }
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -356,6 +390,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEvent,
     randomEventChoices,
     randomEventOutcomes,
+    practiceBattles,
+    practiceBattleEvents,
+    practiceEncounters,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,
@@ -363,6 +400,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     evolutionCommandPending,
     environmentCommandPending,
     randomEventCommandPending,
+    practiceBattleCommandPending,
     isReady,
     isPinging,
     connect,
@@ -381,6 +419,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     interactWithEnvironment,
     resolveRandomEvent,
     dismissRandomEvent,
+    startPracticeBattle,
     sendPing,
   };
 });

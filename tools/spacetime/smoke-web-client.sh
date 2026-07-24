@@ -635,15 +635,65 @@ grep -q '"ready"' <<<"$CINDERLYN_READINESS_RESULT"
 grep -q 'true' <<<"$CINDERLYN_READINESS_RESULT"
 grep -Eq '[|[:space:]]2[[:space:]]*\|[[:space:]]2[[:space:]]*$' <<<"$CINDERLYN_READINESS_RESULT"
 
+ROOKIE_EVOLVE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  evolve_partner "$ROOKIE_EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.pollen.cinderlyn
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  evolve_partner "$ROOKIE_EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.pollen.cinderlyn
+
+PRACTICE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  start_practice_battle "$PRACTICE_COMMAND_ID" encounter.practice.signal_droid
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  start_practice_battle "$PRACTICE_COMMAND_ID" encounter.practice.signal_droid
+
+PRACTICE_IDEMPOTENCY_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT practice_battle.command_id, practice_battle.encounter_key, practice_battle.status, practice_battle.event_count, practice_battle.ruleset_version FROM practice_battle JOIN player ON practice_battle.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$PRACTICE_IDEMPOTENCY_RESULT"
+grep -q "$PRACTICE_COMMAND_ID" <<<"$PRACTICE_IDEMPOTENCY_RESULT"
+grep -q '"encounter.practice.signal_droid"' <<<"$PRACTICE_IDEMPOTENCY_RESULT"
+grep -q '"completed"' <<<"$PRACTICE_IDEMPOTENCY_RESULT"
+grep -q '"pulseglass-foundation-1"' <<<"$PRACTICE_IDEMPOTENCY_RESULT"
+if [[ "$(grep -c "$PRACTICE_COMMAND_ID" <<<"$PRACTICE_IDEMPOTENCY_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate practice command created multiple battle snapshots.' >&2
+  exit 1
+fi
+
+PRACTICE_LEDGER_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT command_id, reducer_name, result_ref FROM processed_command WHERE command_id = '$PRACTICE_COMMAND_ID'")"
+printf '%s\n' "$PRACTICE_LEDGER_RESULT"
+grep -q '"start_practice_battle"' <<<"$PRACTICE_LEDGER_RESULT"
+if [[ "$(grep -c "$PRACTICE_COMMAND_ID" <<<"$PRACTICE_LEDGER_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate practice command was recorded more than once.' >&2
+  exit 1
+fi
+
+PRACTICE_EVENT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT practice_battle_event.sequence, practice_battle_event.kind, practice_battle_event.round FROM practice_battle_event JOIN player ON practice_battle_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n' "$PRACTICE_EVENT_RESULT"
+grep -q '"battle_started"' <<<"$PRACTICE_EVENT_RESULT"
+grep -q '"battle_finished"' <<<"$PRACTICE_EVENT_RESULT"
+grep -q '"technique_used"' <<<"$PRACTICE_EVENT_RESULT"
+grep -q '"damage_applied"' <<<"$PRACTICE_EVENT_RESULT"
+
 BOND_STATE_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
   "$DATABASE" \
   "SELECT partner_bond_state.experience, partner_bond_state.level_key, partner_bond_state.normalized_level, partner_bond_state.content_release, partner_bond_state.ruleset_version FROM partner_bond_state JOIN player ON partner_bond_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
 printf '%s\n' "$BOND_STATE_RESULT"
-grep -Eq '[|[:space:]]200[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
-grep -q '"bond.familiar"' <<<"$BOND_STATE_RESULT"
-grep -Eq '[|[:space:]]0[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
+grep -Eq '[|[:space:]]300[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
+grep -q '"bond.trusted"' <<<"$BOND_STATE_RESULT"
+grep -Eq '[|[:space:]]250[[:space:]]*\|' <<<"$BOND_STATE_RESULT"
 grep -q '"pulseglass-foundation-1"' <<<"$BOND_STATE_RESULT"
 
 BOND_EVENT_RESULT="$(spacetime sql \
@@ -658,7 +708,7 @@ grep -q '"bond.care_call.timely_response"' <<<"$BOND_EVENT_RESULT"
 grep -Eq '[|[:space:]]1[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
 grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
 grep -Eq '[|[:space:]]50[[:space:]]*\|' <<<"$BOND_EVENT_RESULT"
-if [[ "$(grep -c '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT")" -ne 1 ]]; then
+if [[ "$(grep -c '"bond.memory.evolution"' <<<"$BOND_EVENT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'The duplicate evolution command created duplicate bond evidence.' >&2
   exit 1
 fi
@@ -789,4 +839,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, persistent random-event outcomes, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, growth, evidence, deterministic practice battles, replay persistence, and unavailable-backend smoke tests passed.'

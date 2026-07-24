@@ -265,6 +265,63 @@ export type MyPollenRookieRouteRow = __Infer<typeof MyPollenRookieRouteRow>;
 export const MyPollenRookieRoutes = __t.object("MyPollenRookieRoutes", {});
 export type MyPollenRookieRoutes = __Infer<typeof MyPollenRookieRoutes>;
 
+export const MyPracticeBattleEventRow = __t.object("MyPracticeBattleEventRow", {
+  id: __t.string(),
+  battleId: __t.string(),
+  sequence: __t.u32(),
+  kind: __t.string(),
+  round: __t.option(__t.u16()),
+  eventJson: __t.string(),
+  occurredAt: __t.timestamp(),
+});
+export type MyPracticeBattleEventRow = __Infer<typeof MyPracticeBattleEventRow>;
+
+export const MyPracticeBattleEvents = __t.object("MyPracticeBattleEvents", {});
+export type MyPracticeBattleEvents = __Infer<typeof MyPracticeBattleEvents>;
+
+export const MyPracticeBattleRow = __t.object("MyPracticeBattleRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  encounterKey: __t.string(),
+  encounterDisplayName: __t.string(),
+  encounterSummary: __t.string(),
+  playerSpeciesKey: __t.string(),
+  playerDisplayName: __t.string(),
+  opponentDisplayName: __t.string(),
+  status: __t.string(),
+  winnerSide: __t.option(__t.string()),
+  reason: __t.string(),
+  roundsCompleted: __t.u16(),
+  eventCount: __t.u32(),
+  playerMaximumHealth: __t.u32(),
+  playerFinalHealth: __t.u32(),
+  playerFinalEnergy: __t.u32(),
+  playerFinalBarrier: __t.u32(),
+  opponentMaximumHealth: __t.u32(),
+  opponentFinalHealth: __t.u32(),
+  opponentFinalEnergy: __t.u32(),
+  opponentFinalBarrier: __t.u32(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type MyPracticeBattleRow = __Infer<typeof MyPracticeBattleRow>;
+
+export const MyPracticeBattles = __t.object("MyPracticeBattles", {});
+export type MyPracticeBattles = __Infer<typeof MyPracticeBattles>;
+
+export const MyPracticeEncounterRow = __t.object("MyPracticeEncounterRow", {
+  encounterKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  opponentDisplayName: __t.string(),
+  rewardPolicy: __t.string(),
+});
+export type MyPracticeEncounterRow = __Infer<typeof MyPracticeEncounterRow>;
+
+export const MyPracticeEncounters = __t.object("MyPracticeEncounters", {});
+export type MyPracticeEncounters = __Infer<typeof MyPracticeEncounters>;
+
 export const MyRandomEvent = __t.object("MyRandomEvent", {});
 export type MyRandomEvent = __Infer<typeof MyRandomEvent>;
 
@@ -642,6 +699,57 @@ export const Player = __t.object("Player", {
   lastSeenAt: __t.timestamp(),
 });
 export type Player = __Infer<typeof Player>;
+
+export const PracticeBattle = __t.object("PracticeBattle", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  commandId: __t.string(),
+  encounterKey: __t.string(),
+  encounterDisplayName: __t.string(),
+  encounterSummary: __t.string(),
+  playerCombatantId: __t.string(),
+  playerSpeciesKey: __t.string(),
+  playerDisplayName: __t.string(),
+  opponentCombatantId: __t.string(),
+  opponentDisplayName: __t.string(),
+  seed: __t.u32(),
+  status: __t.string(),
+  winnerSide: __t.option(__t.string()),
+  reason: __t.string(),
+  roundsCompleted: __t.u16(),
+  eventCount: __t.u32(),
+  playerMaximumHealth: __t.u32(),
+  playerFinalHealth: __t.u32(),
+  playerFinalEnergy: __t.u32(),
+  playerFinalBarrier: __t.u32(),
+  opponentMaximumHealth: __t.u32(),
+  opponentFinalHealth: __t.u32(),
+  opponentFinalEnergy: __t.u32(),
+  opponentFinalBarrier: __t.u32(),
+  rulesetSnapshotJson: __t.string(),
+  statusesSnapshotJson: __t.string(),
+  techniquesSnapshotJson: __t.string(),
+  playerSnapshotJson: __t.string(),
+  opponentSnapshotJson: __t.string(),
+  resultSnapshotJson: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+  createdAt: __t.timestamp(),
+});
+export type PracticeBattle = __Infer<typeof PracticeBattle>;
+
+export const PracticeBattleEvent = __t.object("PracticeBattleEvent", {
+  id: __t.string(),
+  battleId: __t.string(),
+  playerId: __t.uuid(),
+  sequence: __t.u32(),
+  kind: __t.string(),
+  round: __t.option(__t.u16()),
+  eventJson: __t.string(),
+  occurredAt: __t.timestamp(),
+});
+export type PracticeBattleEvent = __Infer<typeof PracticeBattleEvent>;
 
 export const ProcessedCommand = __t.object("ProcessedCommand", {
   id: __t.string(),
