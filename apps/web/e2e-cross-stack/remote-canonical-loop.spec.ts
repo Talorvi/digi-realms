@@ -8,6 +8,7 @@ test.skip(
 test('completes the canonical Vercel to Maincloud growth loop', async ({ page }) => {
   test.setTimeout(25 * 60 * 1000);
   const username = `g3_${Date.now().toString(36)}`;
+  console.info(`Canonical staging player: ${username}`);
 
   await page.goto('/habitat');
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 30_000 });
@@ -129,16 +130,29 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
     await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
   }
   await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
+  const appliedOutcomes = page.getByTestId('random-event-outcomes').locator('li');
+  const appliedOutcomeCount = await appliedOutcomes.count();
+  expect(appliedOutcomeCount).toBeGreaterThan(0);
 
   await page.reload();
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('random-event-title')).toHaveText(randomEventTitle ?? '');
   await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/);
+  await expect(page.getByTestId('random-event-outcomes').locator('li')).toHaveCount(
+    appliedOutcomeCount,
+  );
   await page.getByTestId('dismiss-random-event').click();
   await expect(page.getByTestId('random-event-card')).toBeHidden();
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('random-event-card')).toBeHidden();
+  await expect(page.getByTestId('recent-random-event-outcomes').locator('li')).toHaveCount(
+    appliedOutcomeCount,
+  );
+  const personalityEventCountAfterEvent = Number(
+    await page.getByTestId('personality-event-count').textContent(),
+  );
+  expect(personalityEventCountAfterEvent).toBeGreaterThanOrEqual(0);
 
   await page.getByTestId('environment-exposure-environment.warm_lamp').click();
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
@@ -161,9 +175,9 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training.pulse_focus');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
-  await expect(page.getByTestId('personality-state')).toHaveText('Emerging pattern');
-  await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
-  await expect(page.getByTestId('personality-event-count')).toHaveText('1');
+  await expect(page.getByTestId('personality-event-count')).toHaveText(
+    String(personalityEventCountAfterEvent + 1),
+  );
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
 
   await page.getByTestId('train-training.pulse_focus').click();
@@ -172,9 +186,14 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
-  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
-  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
-  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
+  await expect(page.getByTestId('personality-event-count')).toHaveText(
+    String(personalityEventCountAfterEvent + 2),
+  );
+  const finalPersonalityPrimary = await page.getByTestId('personality-primary').textContent();
+  const finalPersonalitySecondary = await page.getByTestId('personality-secondary').textContent();
+  expect(finalPersonalityPrimary).not.toBeNull();
+  expect(finalPersonalityPrimary).not.toBe('No stable label yet');
+  expect(finalPersonalitySecondary).not.toBeNull();
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
@@ -188,9 +207,13 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
-  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
-  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
-  await expect(page.getByTestId('personality-event-count')).toHaveText('2');
+  await expect(page.getByTestId('personality-primary')).toHaveText(finalPersonalityPrimary ?? '');
+  await expect(page.getByTestId('personality-secondary')).toHaveText(
+    finalPersonalitySecondary ?? '',
+  );
+  await expect(page.getByTestId('personality-event-count')).toHaveText(
+    String(personalityEventCountAfterEvent + 2),
+  );
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');

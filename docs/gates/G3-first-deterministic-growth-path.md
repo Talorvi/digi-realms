@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: RANDOM-EVENT OUTCOMES PASS LOCALLY — SHARED DEPLOYMENT PENDING
+STATUS: RANDOM-EVENT OUTCOMES EXTERNALLY VERIFIED — ROOKIE ROUTES PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -355,11 +355,48 @@ for the latest event; raw deltas, evidence keys, and route interpretation remain
 - generated bindings include the safe outcome view but no private snapshot, evidence, journal,
   research, growth, or evolution-evidence tables;
 - module build, workspace typecheck, binding drift check, migration smoke, and local browser/CLI
-  cross-stack smoke passed. Shared Maincloud and matching Vercel evidence are not yet claimed.
+  cross-stack smoke passed;
 - `corepack pnpm verify` passed with 82/82 Vitest tests, 128 modules and 209 dependencies with zero
   architecture violations, successful SpaceTimeDB and PWA builds, and no server-only event content in
   the browser bundle;
 - standard Playwright passed 18/18 desktop/mobile tests.
+
+## Random-event outcome shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.10.0-random-event-outcomes`;
+- schema version: `10`;
+- private outcome snapshot/evidence, journal, research, growth-timing, and evolution-evidence tables
+  were created while existing player, Egg, partner, event-instance, and prior evidence data remained
+  available;
+- all newly introduced outcome-domain tables contained zero rows immediately after migration, so
+  deployment itself created no retroactive effects;
+- public non-anonymous `my_random_event_outcomes` was published and matched committed bindings;
+- the matching Vercel client passed the remote schema diagnostic before canonical gameplay began.
+
+## Vercel → Maincloud random-event instance and outcome evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 20.2 minutes;
+- staging player: `g3_mrz36bv7`;
+- active partner: `019f94bf-3d30-7000-8000-0000793d5ddd`, preserved from Blinkseed into Pollen;
+- the canonical 600-second Egg and 600-second Blinkseed windows both completed against Maincloud;
+- one selection produced one Pollen timed-choice instance with six snapshotted outcomes covering both
+  legal branches;
+- the browser selected `choice.pollen.compare`; Maincloud stored source `player`, final status
+  `dismissed`, and no duplicate selection or instance;
+- exactly three selected-branch effects were applied: research revision `0→1`, growth-timer revision
+  `0→1`, and evolution-evidence revision `0→1`;
+- the growth owner applied exactly `+30` seconds (`0→30`), the evolution owner stored
+  `evidence.pollen.response_consistency` as `0→1`, and research stored
+  `research.pollen.sound_comparison` revision `1`;
+- Habitat displayed all three safe outcome summaries after resolution, restored them after reload,
+  removed the active event after dismiss, and restored the same recent summaries after another
+  reload;
+- subsequent environment and personality interactions remained functional, and the final Pollen
+  retained bond experience `100`, warmth `210`, discipline `210`, and patience `175`.
 
 ## Random-event instance shared staging evidence
 
@@ -543,7 +580,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0334 are externally verified. DR-0335 has passed its non-destructive Maincloud
-migration but still needs a matching Vercel verification. DR-0336 passes locally and still needs the
-same shared deployment proof. G3 remains open because it also requires care-call semantics and
-deterministic Cinderlyn/Mirebit route evaluation.
+DR-0300 through DR-0336 are externally verified. G3 remains open because it still requires care-call
+semantics, deterministic Cinderlyn/Mirebit route evaluation, multi-route selection, and final
+desktop/mobile shared-staging verification.

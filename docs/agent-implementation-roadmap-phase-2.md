@@ -173,15 +173,15 @@ against retries.
 - DR-0332: completed — versioned eight-axis personality ruleset, bounded deterministic impulses, diminishing returns, private state/event persistence, migration-safe initialization, caller-scoped label summary, Habitat projection, schema-6 gates, non-destructive Maincloud migration, matching Vercel deployment, and canonical Vercel → Maincloud personality flow verified.
 - DR-0333: completed — versioned warmth/moisture/exploration affinity ruleset, deterministic diminishing returns, private state/event persistence, migration-safe initialization, idempotent environment interaction, caller-scoped summary, Habitat projection, schema-7 gates, non-destructive Maincloud migration, matching Vercel deployment, and canonical Vercel → Maincloud environment flow verified.
 - DR-0334: completed — layered universal/stage/origin-line/species/route-history/contextual catalog schema, typed choices and outcome operators, stable starter-derived partner provenance, pure eligibility and budgeted weighted selection, private selection/candidate audit persistence, schema-8 gates, schema-7-to-8 migration smoke, non-destructive Maincloud migration, matching server-private Vercel deployment, and canonical Vercel → Maincloud selection flow verified.
-- DR-0335: local and Maincloud pass — schema-9 private event/choice snapshots, automatic/choice/timed-choice
+- DR-0335: completed — schema-9 private event/choice snapshots, automatic/choice/timed-choice
   lifecycle, caller-scoped public copy, legal-choice projection, server-authoritative safe-default
   expiry, idempotent resolve/dismiss reducers, Habitat restoration and countdown UX, schema-8-to-9
-  migration smoke, deterministic local cross-stack retry/expiry verification, and non-destructive
-  Maincloud migration passed; matching Vercel canonical verification pending.
-- DR-0336: local pass — schema-10 immutable outcome snapshots, owner-domain application for care,
+  migration smoke, non-destructive Maincloud migration, matching Vercel deployment, and canonical
+  resolve/dismiss/reload verification.
+- DR-0336: completed — schema-10 immutable outcome snapshots, owner-domain application for care,
   personality, bond, environment, journal, research, growth timing, and evolution evidence; bounded
   runtime/content validation; generic outcome evidence with resulting revisions; caller-scoped safe
-  summaries; Habitat and reload restoration; schema-9-to-10 non-retroactive migration smoke; and one
-  shared local engine verified across universal automatic, Pulseglass choice, and Pollen timed-choice
-  events. Maincloud migration and matching Vercel canonical verification are pending.
+  summaries; Habitat and reload restoration; schema-9-to-10 non-retroactive migration smoke;
+  non-destructive Maincloud migration; matching Vercel deployment; and a canonical 20.2-minute
+  outcome application, dismiss, and reload flow.
 - DR-0340 through DR-0351: pending.

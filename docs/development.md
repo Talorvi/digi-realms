@@ -105,8 +105,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.8.0-random-event-eligibility`;
-- schema version: `8`.
+- module version: `0.10.0-random-event-outcomes`;
+- schema version: `10`.
 
 Run the remote browser smoke test with:
 
