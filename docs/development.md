@@ -179,8 +179,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.13.0-practice-battle-persistence`;
-- schema version: `13`.
+- module version: `0.14.0-partner-combat-loadouts`;
+- schema version: `14`.
 
 Run the remote browser smoke test with:
 

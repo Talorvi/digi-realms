@@ -1,6 +1,6 @@
 # G4 — First deterministic practice battle
 
-STATUS: OPEN — SCHEMA 14 LOADOUT VERIFIED; PRODUCTION DEPLOYMENT PENDING
+STATUS: PASSED
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0400 through DR-0451
@@ -83,6 +83,18 @@ STATUS: OPEN — SCHEMA 14 LOADOUT VERIFIED; PRODUCTION DEPLOYMENT PENDING
 
 ## Gate decision
 
-G4 remains open only for coordinated production Vercel/Maincloud schema-14 deployment, remote schema
-diagnostic, and final gate-status commit.
+G4 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-14 client from commit `eaa6e2a`;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.14.0-partner-combat-loadouts`, schema `14`;
+- published tables, reducer, views, and generated bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 2.2 seconds;
+- post-migration SQL reported zero retroactive battle, event, loadout, and knowledge rows;
+- reconnect-driven backfill remains the only migration path for an existing active Rookie and is
+  covered by the schema-13-to-14 migration smoke;
+- deterministic Cinderlyn and Mirebit practice, four-slot persistence, strategy ordering, replay,
+  desktop/mobile rendering, idempotency, privacy, and temporary-database cleanup are all verified.
 
