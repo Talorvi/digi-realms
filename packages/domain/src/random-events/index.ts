@@ -389,6 +389,167 @@ export type RandomEventInstanceStatus = (typeof randomEventInstanceStatuses)[num
 export type RandomEventInstanceShape = 'automatic' | 'choice' | 'timed_choice';
 export type RandomEventResolutionSource = 'automatic' | 'player' | 'expiry_default';
 
+export const g3RandomEventOutcomeOperators = [
+  'journal_observation',
+  'research_clue',
+  'care_delta',
+  'personality_impulse',
+  'bond_event',
+  'environment_exposure',
+  'evolution_evidence',
+  'growth_timer_delta',
+] as const;
+
+export const reservedRandomEventOutcomeOperators = [
+  'item_grant',
+  'health_condition',
+  'injury',
+  'lifespan_delta',
+] as const;
+
+export type G3RandomEventOutcomeOperator = (typeof g3RandomEventOutcomeOperators)[number];
+export type ReservedRandomEventOutcomeOperator =
+  (typeof reservedRandomEventOutcomeOperators)[number];
+
+export type RandomEventOutcomeDefinition =
+  | {
+      readonly operator: 'journal_observation';
+      readonly observationKey: string;
+      readonly text: string;
+    }
+  | {
+      readonly operator: 'research_clue';
+      readonly clueKey: string;
+      readonly text: string;
+    }
+  | {
+      readonly operator: 'care_delta';
+      readonly satiety: number;
+      readonly energy: number;
+      readonly hygiene: number;
+      readonly mood: number;
+    }
+  | { readonly operator: 'personality_impulse'; readonly impulseKey: string }
+  | { readonly operator: 'bond_event'; readonly eventKey: string }
+  | { readonly operator: 'environment_exposure'; readonly exposureKey: string }
+  | {
+      readonly operator: 'evolution_evidence';
+      readonly evidenceKey: string;
+      readonly delta: number;
+    }
+  | { readonly operator: 'growth_timer_delta'; readonly secondsDelta: number }
+  | { readonly operator: 'item_grant'; readonly itemKey: string; readonly quantity: number }
+  | { readonly operator: 'health_condition'; readonly conditionKey: string }
+  | { readonly operator: 'injury'; readonly injuryKey: string }
+  | { readonly operator: 'lifespan_delta'; readonly secondsDelta: number };
+
+export const randomEventOutcomeLimits = Object.freeze({
+  maximumOutcomesPerResolution: 8,
+  careDeltaAbsolute: 25_000,
+  evolutionEvidenceDeltaAbsolute: 100,
+  growthTimerDeltaSecondsAbsolute: 3_600,
+});
+
+function validateOutcomeKey(value: string, field: string): void {
+  if (value.trim().length === 0) {
+    throw new DomainInvariantError(
+      'random_event.outcome.invalid_key',
+      `Random-event outcome ${field} must not be empty`,
+    );
+  }
+}
+
+function validateBoundedInteger(value: number, absoluteLimit: number, field: string): void {
+  if (!Number.isSafeInteger(value) || Math.abs(value) > absoluteLimit) {
+    throw new DomainInvariantError(
+      'random_event.outcome.unbounded_delta',
+      `Random-event outcome ${field} must be a safe integer between -${absoluteLimit} and ${absoluteLimit}`,
+    );
+  }
+}
+
+export function validateRandomEventOutcomes(
+  outcomes: readonly RandomEventOutcomeDefinition[],
+): void {
+  if (
+    outcomes.length === 0 ||
+    outcomes.length > randomEventOutcomeLimits.maximumOutcomesPerResolution
+  ) {
+    throw new DomainInvariantError(
+      'random_event.outcome.invalid_count',
+      `A resolved random event must define between one and ${randomEventOutcomeLimits.maximumOutcomesPerResolution} outcomes`,
+    );
+  }
+  for (const outcome of outcomes) {
+    if ((reservedRandomEventOutcomeOperators as readonly string[]).includes(outcome.operator)) {
+      throw new DomainInvariantError(
+        'random_event.outcome.capability_unavailable',
+        `Random-event outcome operator ${outcome.operator} is reserved for a later capability`,
+      );
+    }
+    switch (outcome.operator) {
+      case 'journal_observation':
+        validateOutcomeKey(outcome.observationKey, 'observationKey');
+        validateOutcomeKey(outcome.text, 'text');
+        break;
+      case 'research_clue':
+        validateOutcomeKey(outcome.clueKey, 'clueKey');
+        validateOutcomeKey(outcome.text, 'text');
+        break;
+      case 'care_delta':
+        validateBoundedInteger(
+          outcome.satiety,
+          randomEventOutcomeLimits.careDeltaAbsolute,
+          'satiety',
+        );
+        validateBoundedInteger(
+          outcome.energy,
+          randomEventOutcomeLimits.careDeltaAbsolute,
+          'energy',
+        );
+        validateBoundedInteger(
+          outcome.hygiene,
+          randomEventOutcomeLimits.careDeltaAbsolute,
+          'hygiene',
+        );
+        validateBoundedInteger(outcome.mood, randomEventOutcomeLimits.careDeltaAbsolute, 'mood');
+        break;
+      case 'personality_impulse':
+        validateOutcomeKey(outcome.impulseKey, 'impulseKey');
+        break;
+      case 'bond_event':
+        validateOutcomeKey(outcome.eventKey, 'eventKey');
+        break;
+      case 'environment_exposure':
+        validateOutcomeKey(outcome.exposureKey, 'exposureKey');
+        break;
+      case 'evolution_evidence':
+        validateOutcomeKey(outcome.evidenceKey, 'evidenceKey');
+        validateBoundedInteger(
+          outcome.delta,
+          randomEventOutcomeLimits.evolutionEvidenceDeltaAbsolute,
+          'evolution evidence delta',
+        );
+        break;
+      case 'growth_timer_delta':
+        validateBoundedInteger(
+          outcome.secondsDelta,
+          randomEventOutcomeLimits.growthTimerDeltaSecondsAbsolute,
+          'growth timer delta',
+        );
+        break;
+      case 'item_grant':
+      case 'health_condition':
+      case 'injury':
+      case 'lifespan_delta':
+        throw new DomainInvariantError(
+          'random_event.outcome.capability_unavailable',
+          `Random-event outcome operator ${outcome.operator} is reserved for a later capability`,
+        );
+    }
+  }
+}
+
 export interface RandomEventInstanceLifecycle {
   readonly shape: RandomEventInstanceShape;
   readonly status: RandomEventInstanceStatus;

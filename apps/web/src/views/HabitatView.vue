@@ -103,6 +103,12 @@ const randomEventChoices = computed(() => {
     ? session.randomEventChoices.filter((choice) => choice.instanceId === instanceId)
     : [];
 });
+const randomEventOutcomes = computed(() => {
+  const instanceId = randomEvent.value?.id ?? session.randomEventOutcomes.at(-1)?.instanceId;
+  return instanceId
+    ? session.randomEventOutcomes.filter((outcome) => outcome.instanceId === instanceId)
+    : [];
+});
 const randomEventRemainingSeconds = computed(() => {
   const deadline = randomEvent.value?.responseDeadline;
   return deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - now.value) / 1000)) : null;
@@ -434,6 +440,21 @@ async function dismissEvent(): Promise<void> {
           </button>
         </div>
 
+        <ul
+          v-if="randomEventOutcomes.length > 0"
+          class="mt-5 grid gap-2"
+          data-testid="random-event-outcomes"
+        >
+          <li
+            v-for="outcome in randomEventOutcomes"
+            :key="outcome.id"
+            class="rounded-xl border border-violet-200 bg-white px-4 py-3 text-sm text-stone-700"
+            :data-testid="`random-event-outcome-${outcome.operator}`"
+          >
+            {{ outcome.publicSummary }}
+          </li>
+        </ul>
+
         <p
           v-if="randomEventError"
           class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
@@ -442,6 +463,29 @@ async function dismissEvent(): Promise<void> {
         >
           {{ randomEventError }}
         </p>
+      </section>
+
+      <section
+        v-else-if="randomEventOutcomes.length > 0"
+        class="mt-8 rounded-2xl border border-violet-200 bg-violet-50 p-5"
+        aria-labelledby="recent-random-event-outcome-heading"
+        data-testid="recent-random-event-outcomes"
+      >
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-800">
+          Recent habitat result
+        </p>
+        <h3 id="recent-random-event-outcome-heading" class="mt-2 text-xl font-semibold">
+          The event left a lasting effect
+        </h3>
+        <ul class="mt-4 grid gap-2">
+          <li
+            v-for="outcome in randomEventOutcomes"
+            :key="outcome.id"
+            class="rounded-xl border border-violet-200 bg-white px-4 py-3 text-sm text-stone-700"
+          >
+            {{ outcome.publicSummary }}
+          </li>
+        </ul>
       </section>
 
       <p

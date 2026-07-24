@@ -503,6 +503,15 @@ def validate_personality_rulesets(project_root: Path, report: ValidationReport) 
             if isinstance(activity, dict) and isinstance(activity.get("key"), str):
                 training_keys.add(activity["key"])
 
+    random_event_keys: set[str] = set()
+    for event_path in sorted((project_root / "content/events").glob("*.json")):
+        event_catalog = load_json(event_path, report)
+        if not isinstance(event_catalog, dict):
+            continue
+        for event in event_catalog.get("events", []):
+            if isinstance(event, dict) and isinstance(event.get("key"), str):
+                random_event_keys.add(event["key"])
+
     ruleset_keys: list[str] = []
     ruleset_paths = sorted(path for path in personality_root.glob("*.json") if path.is_file())
     if not ruleset_paths:
@@ -535,8 +544,15 @@ def validate_personality_rulesets(project_root: Path, report: ValidationReport) 
             action_key = impulse.get("sourceActionKey")
             if isinstance(action_key, str):
                 source_action_keys.append(action_key)
-                if action_key not in training_keys:
-                    report.error(f"{path}: personality impulse references unknown training {action_key!r}")
+                source_kind = impulse.get("sourceKind")
+                if source_kind == "train" and action_key not in training_keys:
+                    report.error(
+                        f"{path}: personality impulse references unknown training {action_key!r}"
+                    )
+                elif source_kind == "random_event" and action_key not in random_event_keys:
+                    report.error(
+                        f"{path}: personality impulse references unknown random event {action_key!r}"
+                    )
         for duplicate in sorted(find_duplicate(impulse_keys)):
             report.error(f"{path}: duplicate personality impulse key {duplicate!r}")
         for duplicate in sorted(find_duplicate(source_action_keys)):
@@ -664,6 +680,31 @@ def validate_random_event_catalogs(
         "injury": "health",
         "lifespan_delta": "lifespan",
     }
+    active_capabilities = {
+        "journal",
+        "research",
+        "care",
+        "personality",
+        "bond",
+        "environment",
+        "evolution",
+        "growth_timer",
+    }
+
+    def collect_definition_keys(directory: str, collection: str) -> set[str]:
+        keys: set[str] = set()
+        for definition_path in sorted((project_root / directory).glob("*.json")):
+            definition = load_json(definition_path, report)
+            if not isinstance(definition, dict):
+                continue
+            for item in definition.get(collection, []):
+                if isinstance(item, dict) and isinstance(item.get("key"), str):
+                    keys.add(item["key"])
+        return keys
+
+    bond_event_keys = collect_definition_keys("content/bond", "events")
+    personality_impulse_keys = collect_definition_keys("content/personality", "impulses")
+    environment_exposure_keys = collect_definition_keys("content/environment", "exposures")
     line_key = manifest.get("lineKey")
     catalog_keys: list[str] = []
     all_event_keys: list[str] = []
@@ -695,6 +736,10 @@ def validate_random_event_catalogs(
             report.error(f"{path}: catalogVersion must match rulesetVersion")
 
         enabled_capabilities = set(data.get("enabledOutcomeCapabilities", []))
+        for capability in sorted(enabled_capabilities - active_capabilities):
+            report.error(
+                f"{path}: outcome capability {capability!r} is reserved until its owning gameplay domain is enabled"
+            )
         event_keys: list[str] = []
         for event in data.get("events", []):
             if not isinstance(event, dict):
@@ -818,6 +863,24 @@ def validate_random_event_catalogs(
                     report.error(
                         f"{path}: event {event_key!r} uses disabled outcome capability {capability!r}"
                     )
+                if operator == "personality_impulse":
+                    impulse_key = outcome.get("impulseKey")
+                    if impulse_key not in personality_impulse_keys:
+                        report.error(
+                            f"{path}: event {event_key!r} references unknown personality impulse {impulse_key!r}"
+                        )
+                elif operator == "bond_event":
+                    bond_event_key = outcome.get("eventKey")
+                    if bond_event_key not in bond_event_keys:
+                        report.error(
+                            f"{path}: event {event_key!r} references unknown bond event {bond_event_key!r}"
+                        )
+                elif operator == "environment_exposure":
+                    exposure_key = outcome.get("exposureKey")
+                    if exposure_key not in environment_exposure_keys:
+                        report.error(
+                            f"{path}: event {event_key!r} references unknown environment exposure {exposure_key!r}"
+                        )
 
             if data.get("catalogVersion") == "pulseglass-foundation-1":
                 if isinstance(primary_scope, str):

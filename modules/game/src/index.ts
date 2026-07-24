@@ -4,17 +4,23 @@ import { schema, SenderError, table, t } from 'spacetimedb/server';
 import {
   blinkseedPollenPolicy,
   blinkseedPollenRequirementSet,
-  pulseglassBondRuleset,
   pulseglassCareRuleset,
-  pulseglassEnvironmentRuleset,
   pulseglassFoundationStarterCatalog,
   pulseglassHatchPolicy,
-  pulseglassPersonalityRuleset,
 } from '@digital-realms/content/generated';
-import { pulseglassRandomEventCatalog } from '@digital-realms/content/generated/server';
+import {
+  pulseglassBondRuleset,
+  pulseglassEnvironmentRuleset,
+  pulseglassPersonalityRuleset,
+  pulseglassRandomEventCatalog,
+} from '@digital-realms/content/generated/server';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import { DomainInvariantError } from '@digital-realms/domain/common';
-import { evaluateEvolutionRequirements } from '@digital-realms/domain/evolution';
+import {
+  applyEvolutionEvidenceDelta,
+  applyGrowthTimingDelta,
+  evaluateEvolutionRequirements,
+} from '@digital-realms/domain/evolution';
 import {
   applyEnvironmentExposure,
   deriveEnvironmentAffinities,
@@ -31,11 +37,14 @@ import {
   expireRandomEventInstance,
   resolveRandomEventInstance,
   selectRandomEvent,
+  validateRandomEventOutcomes,
   type RandomEventInstanceLifecycle,
+  type RandomEventOutcomeDefinition,
 } from '@digital-realms/domain/random-events';
 import {
   advancePartnerCareState,
   applyCareAction,
+  applyCareEffect,
   applyCleaning,
   calculateIncubationReadyAt,
   type CareEvidenceKind,
@@ -52,8 +61,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.9.0-random-event-instances';
-const SCHEMA_VERSION = 9;
+const MODULE_VERSION = '0.10.0-random-event-outcomes';
+const SCHEMA_VERSION = 10;
 
 const player = table(
   {},
@@ -438,6 +447,156 @@ const randomEventInstanceChoice = table(
   },
 );
 
+const randomEventInstanceOutcome = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    choiceKey: t.option(t.string()),
+    ordinal: t.u8(),
+    operator: t.string(),
+    referenceKey: t.option(t.string()),
+    text: t.option(t.string()),
+    satietyDelta: t.i32(),
+    energyDelta: t.i32(),
+    hygieneDelta: t.i32(),
+    moodDelta: t.i32(),
+    numericDelta: t.i32(),
+  },
+);
+
+const randomEventOutcomeEvidence = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    outcomeId: t.string().unique(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    eventKey: t.string(),
+    definitionVersion: t.string(),
+    choiceKey: t.option(t.string()),
+    resolutionSource: t.string(),
+    operator: t.string(),
+    referenceKey: t.option(t.string()),
+    stateDomain: t.string(),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    publicSummary: t.string(),
+    appliedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerJournalObservation = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    revision: t.u32(),
+    observationKey: t.string(),
+    text: t.string(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerResearchClue = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    revision: t.u32(),
+    clueKey: t.string(),
+    text: t.string(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerGrowthState = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    stateRevision: t.u32(),
+    elapsedSecondsDelta: t.i32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerGrowthEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    requestedSecondsDelta: t.i32(),
+    appliedSecondsDelta: t.i32(),
+    elapsedSecondsDeltaBefore: t.i32(),
+    elapsedSecondsDeltaAfter: t.i32(),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerEvolutionEvidenceState = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    evidenceKey: t.string(),
+    value: t.i32(),
+    stateRevision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerEvolutionEvidenceEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    instanceId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    evidenceKey: t.string(),
+    requestedDelta: t.i32(),
+    appliedDelta: t.i32(),
+    valueBefore: t.i32(),
+    valueAfter: t.i32(),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -551,6 +710,16 @@ const myRandomEventChoiceRow = t.row('MyRandomEventChoiceRow', {
   isDefault: t.bool(),
 });
 
+const myRandomEventOutcomeRow = t.row('MyRandomEventOutcomeRow', {
+  id: t.string().primaryKey(),
+  instanceId: t.string(),
+  operator: t.string(),
+  stateDomain: t.string(),
+  publicSummary: t.string(),
+  stateRevisionAfter: t.u32(),
+  appliedAt: t.timestamp(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -606,6 +775,14 @@ const spacetimedb = schema({
   randomEventSelectionCandidate,
   randomEventInstance,
   randomEventInstanceChoice,
+  randomEventInstanceOutcome,
+  randomEventOutcomeEvidence,
+  partnerJournalObservation,
+  partnerResearchClue,
+  partnerGrowthState,
+  partnerGrowthEvent,
+  partnerEvolutionEvidenceState,
+  partnerEvolutionEvidenceEvent,
   processedCommand,
 });
 
@@ -680,6 +857,15 @@ type StoredRandomEventInstance = NonNullable<
 >;
 type StoredRandomEventInstanceChoice = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
+>;
+type StoredRandomEventInstanceOutcome = NonNullable<
+  ReturnType<GameReducerContext['db']['randomEventInstanceOutcome']['id']['find']>
+>;
+type StoredPartnerGrowthState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerGrowthState']['id']['find']>
+>;
+type StoredPartnerEvolutionEvidenceState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerEvolutionEvidenceState']['id']['find']>
 >;
 
 const careRates = Object.freeze({
@@ -853,6 +1039,17 @@ function initialBondProgress() {
   return resolveBondProgress(0, pulseglassBondRuleset.levels);
 }
 
+interface StateRevisionApplication {
+  readonly stateDomain: string;
+  readonly stateRevisionBefore: number;
+  readonly stateRevisionAfter: number;
+  readonly publicSummary: string;
+}
+
+function iterableCount(values: Iterable<unknown>): number {
+  return Array.from(values).length;
+}
+
 function ensurePartnerBondState(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -879,16 +1076,26 @@ function recordBondEvent(
   currentPet: StoredPet,
   commandId: string,
   eventKey: string,
-): void {
+): StateRevisionApplication {
   const eventDefinition = pulseglassBondRuleset.events.find((event) => event.key === eventKey);
   if (!eventDefinition) {
     reducerError('bond.event_unknown', 'The requested bond event is not available');
   }
   const normalizedCommandId = commandId.trim().toLowerCase();
   const eventId = `${currentPet.id.toString()}:${normalizedCommandId}:${eventKey}`;
-  if (ctx.db.partnerBondEvent.id.find(eventId)) return;
+  const existing = ctx.db.partnerBondEvent.id.find(eventId);
+  if (existing) {
+    const eventCount = iterableCount(ctx.db.partnerBondEvent.petId.filter(currentPet.id));
+    return Object.freeze({
+      stateDomain: 'bond',
+      stateRevisionBefore: Math.max(0, eventCount - 1),
+      stateRevisionAfter: eventCount,
+      publicSummary: eventDefinition.displayName,
+    });
+  }
 
   const currentState = ensurePartnerBondState(ctx, currentPlayer, currentPet);
+  const stateRevisionBefore = iterableCount(ctx.db.partnerBondEvent.petId.filter(currentPet.id));
   const before = resolveBondProgress(currentState.experience, pulseglassBondRuleset.levels);
   const after = applyBondEvent({
     currentExperience: currentState.experience,
@@ -921,6 +1128,12 @@ function recordBondEvent(
     occurredAt: ctx.timestamp,
     contentRelease: pulseglassBondRuleset.contentRelease,
     rulesetVersion: pulseglassBondRuleset.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'bond',
+    stateRevisionBefore,
+    stateRevisionAfter: stateRevisionBefore + 1,
+    publicSummary: eventDefinition.displayName,
   });
 }
 
@@ -978,33 +1191,79 @@ function priorConsecutiveCareActionCount(
   return count;
 }
 
+function priorConsecutivePersonalityImpulseCount(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  impulseKey: string,
+  sourceKind: 'random_event',
+  sourceActionKey: string,
+): number {
+  const events = Array.from(ctx.db.partnerPersonalityEvent.petId.filter(currentPet.id)).sort(
+    (left, right) => Number(right.occurredAt.toMillis() - left.occurredAt.toMillis()),
+  );
+  let count = 0;
+  for (const event of events) {
+    if (
+      event.impulseKey !== impulseKey ||
+      event.sourceKind !== sourceKind ||
+      event.sourceActionKey !== sourceActionKey
+    ) {
+      break;
+    }
+    count += 1;
+  }
+  return count;
+}
+
 function recordPersonalityImpulse(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
   commandKey: string,
   commandId: string,
-  sourceKind: 'train',
+  sourceKind: 'train' | 'random_event',
   sourceActionKey: string,
-): void {
+  impulseKey?: string,
+): StateRevisionApplication | null {
   const impulse = pulseglassPersonalityRuleset.impulses.find(
     (candidate) =>
-      candidate.sourceKind === sourceKind && candidate.sourceActionKey === sourceActionKey,
+      candidate.sourceKind === sourceKind &&
+      candidate.sourceActionKey === sourceActionKey &&
+      (impulseKey === undefined || candidate.key === impulseKey),
   );
-  if (!impulse) return;
+  if (!impulse) {
+    if (sourceKind === 'train') return null;
+    reducerError('personality.impulse_unknown', 'The event personality impulse is unavailable');
+  }
   const eventId = `${commandKey}:personality`;
-  if (ctx.db.partnerPersonalityEvent.id.find(eventId)) return;
+  const existing = ctx.db.partnerPersonalityEvent.id.find(eventId);
+  if (existing) {
+    const eventCount = iterableCount(ctx.db.partnerPersonalityEvent.petId.filter(currentPet.id));
+    return Object.freeze({
+      stateDomain: 'personality',
+      stateRevisionBefore: Math.max(0, eventCount - 1),
+      stateRevisionAfter: eventCount,
+      publicSummary: impulse.displayName,
+    });
+  }
 
   const currentState = ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
+  const stateRevisionBefore = iterableCount(
+    ctx.db.partnerPersonalityEvent.petId.filter(currentPet.id),
+  );
   const application = applyPersonalityImpulse({
     current: personalityAxesFromState(currentState),
     baseDeltas: impulse.deltas,
-    priorConsecutiveIdenticalActions: priorConsecutiveCareActionCount(
-      ctx,
-      currentPet,
-      sourceKind,
-      sourceActionKey,
-    ),
+    priorConsecutiveIdenticalActions:
+      sourceKind === 'train'
+        ? priorConsecutiveCareActionCount(ctx, currentPet, sourceKind, sourceActionKey)
+        : priorConsecutivePersonalityImpulseCount(
+            ctx,
+            currentPet,
+            impulse.key,
+            sourceKind,
+            sourceActionKey,
+          ),
     axisScale: pulseglassPersonalityRuleset.axisScale,
     repetitionMultipliers: pulseglassPersonalityRuleset.repetitionMultipliers,
   });
@@ -1053,6 +1312,12 @@ function recordPersonalityImpulse(
     occurredAt: ctx.timestamp,
     contentRelease: pulseglassPersonalityRuleset.contentRelease,
     rulesetVersion: pulseglassPersonalityRuleset.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'personality',
+    stateRevisionBefore,
+    stateRevisionAfter: stateRevisionBefore + 1,
+    publicSummary: impulse.displayName,
   });
 }
 
@@ -1109,7 +1374,8 @@ function recordEnvironmentExposure(
   commandKey: string,
   commandId: string,
   exposureKey: string,
-): void {
+  sourceKind: 'habitat_interaction' | 'random_event',
+): StateRevisionApplication {
   const exposure = pulseglassEnvironmentRuleset.exposures.find(
     (candidate) => candidate.key === exposureKey,
   );
@@ -1119,6 +1385,12 @@ function recordEnvironmentExposure(
       'The requested environment exposure is unavailable',
     );
   }
+  if (exposure.sourceKind !== sourceKind) {
+    reducerError(
+      'environment.exposure_source_mismatch',
+      'The environment exposure is unavailable from this source',
+    );
+  }
   if (!exposure.eligibleSpeciesKeys.some((speciesKey) => speciesKey === currentPet.speciesKey)) {
     reducerError('environment.species_ineligible', 'The active partner cannot use this exposure');
   }
@@ -1126,7 +1398,15 @@ function recordEnvironmentExposure(
     reducerError('environment.stage_ineligible', 'The active partner is at the wrong stage');
   }
   const eventId = `${commandKey}:environment`;
-  if (ctx.db.partnerEnvironmentEvent.id.find(eventId)) return;
+  const existing = ctx.db.partnerEnvironmentEvent.id.find(eventId);
+  if (existing) {
+    return Object.freeze({
+      stateDomain: 'environment',
+      stateRevisionBefore: existing.stateRevisionBefore,
+      stateRevisionAfter: existing.stateRevisionAfter,
+      publicSummary: exposure.displayName,
+    });
+  }
 
   const currentState = ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
   const application = applyEnvironmentExposure({
@@ -1172,6 +1452,12 @@ function recordEnvironmentExposure(
     occurredAt: ctx.timestamp,
     contentRelease: pulseglassEnvironmentRuleset.contentRelease,
     rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'environment',
+    stateRevisionBefore: currentState.stateRevision,
+    stateRevisionAfter: nextRevision,
+    publicSummary: exposure.displayName,
   });
 }
 
@@ -1295,6 +1581,585 @@ function randomEventChoicesForInstance(
   );
 }
 
+function randomEventOutcomeReferenceKey(outcome: RandomEventOutcomeDefinition): string | null {
+  switch (outcome.operator) {
+    case 'journal_observation':
+      return outcome.observationKey;
+    case 'research_clue':
+      return outcome.clueKey;
+    case 'personality_impulse':
+      return outcome.impulseKey;
+    case 'bond_event':
+      return outcome.eventKey;
+    case 'environment_exposure':
+      return outcome.exposureKey;
+    case 'evolution_evidence':
+      return outcome.evidenceKey;
+    case 'care_delta':
+    case 'growth_timer_delta':
+      return null;
+    case 'item_grant':
+      return outcome.itemKey;
+    case 'health_condition':
+      return outcome.conditionKey;
+    case 'injury':
+      return outcome.injuryKey;
+    case 'lifespan_delta':
+      return null;
+  }
+}
+
+function randomEventOutcomeText(outcome: RandomEventOutcomeDefinition): string | null {
+  switch (outcome.operator) {
+    case 'journal_observation':
+    case 'research_clue':
+      return outcome.text;
+    default:
+      return null;
+  }
+}
+
+function snapshotRandomEventOutcomes(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instanceId: string,
+  choiceKey: string | null,
+  outcomes: readonly RandomEventOutcomeDefinition[],
+): void {
+  try {
+    validateRandomEventOutcomes(outcomes);
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  outcomes.forEach((outcome, ordinal) => {
+    ctx.db.randomEventInstanceOutcome.insert({
+      id: `${instanceId}:outcome:${choiceKey ?? 'automatic'}:${ordinal}`,
+      instanceId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      choiceKey: choiceKey ?? undefined,
+      ordinal,
+      operator: outcome.operator,
+      referenceKey: randomEventOutcomeReferenceKey(outcome) ?? undefined,
+      text: randomEventOutcomeText(outcome) ?? undefined,
+      satietyDelta: outcome.operator === 'care_delta' ? outcome.satiety : 0,
+      energyDelta: outcome.operator === 'care_delta' ? outcome.energy : 0,
+      hygieneDelta: outcome.operator === 'care_delta' ? outcome.hygiene : 0,
+      moodDelta: outcome.operator === 'care_delta' ? outcome.mood : 0,
+      numericDelta:
+        outcome.operator === 'evolution_evidence'
+          ? outcome.delta
+          : outcome.operator === 'growth_timer_delta' || outcome.operator === 'lifespan_delta'
+            ? outcome.secondsDelta
+            : outcome.operator === 'item_grant'
+              ? outcome.quantity
+              : 0,
+    });
+  });
+}
+
+function outcomeDefinitionFromRow(
+  outcome: StoredRandomEventInstanceOutcome,
+): RandomEventOutcomeDefinition {
+  switch (outcome.operator) {
+    case 'journal_observation':
+      if (!outcome.referenceKey || !outcome.text) break;
+      return {
+        operator: outcome.operator,
+        observationKey: outcome.referenceKey,
+        text: outcome.text,
+      };
+    case 'research_clue':
+      if (!outcome.referenceKey || !outcome.text) break;
+      return { operator: outcome.operator, clueKey: outcome.referenceKey, text: outcome.text };
+    case 'care_delta':
+      return {
+        operator: outcome.operator,
+        satiety: outcome.satietyDelta,
+        energy: outcome.energyDelta,
+        hygiene: outcome.hygieneDelta,
+        mood: outcome.moodDelta,
+      };
+    case 'personality_impulse':
+      if (!outcome.referenceKey) break;
+      return { operator: outcome.operator, impulseKey: outcome.referenceKey };
+    case 'bond_event':
+      if (!outcome.referenceKey) break;
+      return { operator: outcome.operator, eventKey: outcome.referenceKey };
+    case 'environment_exposure':
+      if (!outcome.referenceKey) break;
+      return { operator: outcome.operator, exposureKey: outcome.referenceKey };
+    case 'evolution_evidence':
+      if (!outcome.referenceKey) break;
+      return {
+        operator: outcome.operator,
+        evidenceKey: outcome.referenceKey,
+        delta: outcome.numericDelta,
+      };
+    case 'growth_timer_delta':
+      return { operator: outcome.operator, secondsDelta: outcome.numericDelta };
+    case 'item_grant':
+      if (!outcome.referenceKey) break;
+      return {
+        operator: outcome.operator,
+        itemKey: outcome.referenceKey,
+        quantity: outcome.numericDelta,
+      };
+    case 'health_condition':
+      if (!outcome.referenceKey) break;
+      return { operator: outcome.operator, conditionKey: outcome.referenceKey };
+    case 'injury':
+      if (!outcome.referenceKey) break;
+      return { operator: outcome.operator, injuryKey: outcome.referenceKey };
+    case 'lifespan_delta':
+      return { operator: outcome.operator, secondsDelta: outcome.numericDelta };
+  }
+  throw new Error(`random_event.outcome.snapshot_invalid: ${outcome.id}`);
+}
+
+function randomEventOutcomesForResolution(
+  ctx: GameReducerContext,
+  instance: StoredRandomEventInstance,
+): readonly StoredRandomEventInstanceOutcome[] {
+  const resolvedChoiceKey =
+    instance.shape === 'automatic' ? null : (instance.resolvedChoiceKey ?? null);
+  if (instance.shape !== 'automatic' && resolvedChoiceKey === null) {
+    throw new Error('random_event.outcome.choice_missing: resolved event has no choice');
+  }
+  return Object.freeze(
+    Array.from(ctx.db.randomEventInstanceOutcome.instanceId.filter(instance.id))
+      .filter((outcome) => (outcome.choiceKey ?? null) === resolvedChoiceKey)
+      .sort((left, right) => left.ordinal - right.ordinal),
+  );
+}
+
+function recordJournalObservation(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+  outcome: StoredRandomEventInstanceOutcome,
+  definition: Extract<RandomEventOutcomeDefinition, { operator: 'journal_observation' }>,
+): StateRevisionApplication {
+  const existing = ctx.db.partnerJournalObservation.id.find(outcome.id);
+  if (existing) {
+    return Object.freeze({
+      stateDomain: 'journal',
+      stateRevisionBefore: Math.max(0, existing.revision - 1),
+      stateRevisionAfter: existing.revision,
+      publicSummary: existing.text,
+    });
+  }
+  const stateRevisionBefore = iterableCount(
+    ctx.db.partnerJournalObservation.petId.filter(currentPet.id),
+  );
+  const revision = stateRevisionBefore + 1;
+  ctx.db.partnerJournalObservation.insert({
+    id: outcome.id,
+    instanceId: instance.id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence: currentFormSequence(ctx, currentPet),
+    revision,
+    observationKey: definition.observationKey,
+    text: definition.text,
+    occurredAt: ctx.timestamp,
+    contentRelease: instance.contentRelease,
+    rulesetVersion: instance.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'journal',
+    stateRevisionBefore,
+    stateRevisionAfter: revision,
+    publicSummary: definition.text,
+  });
+}
+
+function recordResearchClue(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+  outcome: StoredRandomEventInstanceOutcome,
+  definition: Extract<RandomEventOutcomeDefinition, { operator: 'research_clue' }>,
+): StateRevisionApplication {
+  const existing = ctx.db.partnerResearchClue.id.find(outcome.id);
+  if (existing) {
+    return Object.freeze({
+      stateDomain: 'research',
+      stateRevisionBefore: Math.max(0, existing.revision - 1),
+      stateRevisionAfter: existing.revision,
+      publicSummary: existing.text,
+    });
+  }
+  const stateRevisionBefore = iterableCount(ctx.db.partnerResearchClue.petId.filter(currentPet.id));
+  const revision = stateRevisionBefore + 1;
+  ctx.db.partnerResearchClue.insert({
+    id: outcome.id,
+    instanceId: instance.id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence: currentFormSequence(ctx, currentPet),
+    revision,
+    clueKey: definition.clueKey,
+    text: definition.text,
+    occurredAt: ctx.timestamp,
+    contentRelease: instance.contentRelease,
+    rulesetVersion: instance.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'research',
+    stateRevisionBefore,
+    stateRevisionAfter: revision,
+    publicSummary: definition.text,
+  });
+}
+
+function growthStateId(currentPet: StoredPet, formSequence: number): string {
+  return `${currentPet.id.toString()}:${formSequence}`;
+}
+
+function ensurePartnerGrowthState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerGrowthState {
+  const formSequence = currentFormSequence(ctx, currentPet);
+  const id = growthStateId(currentPet, formSequence);
+  const existing = ctx.db.partnerGrowthState.id.find(id);
+  if (existing) return existing;
+  return ctx.db.partnerGrowthState.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence,
+    stateRevision: 0,
+    elapsedSecondsDelta: 0,
+    updatedAt: ctx.timestamp,
+    contentRelease: currentPet.contentRelease,
+    rulesetVersion: currentPet.rulesetVersion,
+  });
+}
+
+function recordGrowthTimingDelta(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+  outcome: StoredRandomEventInstanceOutcome,
+  requestedSecondsDelta: number,
+): StateRevisionApplication {
+  const existing = ctx.db.partnerGrowthEvent.id.find(outcome.id);
+  if (existing) {
+    return Object.freeze({
+      stateDomain: 'growth_timer',
+      stateRevisionBefore: existing.stateRevisionBefore,
+      stateRevisionAfter: existing.stateRevisionAfter,
+      publicSummary: 'The event changed this form’s growth timing.',
+    });
+  }
+  const state = ensurePartnerGrowthState(ctx, currentPlayer, currentPet);
+  const application = applyGrowthTimingDelta({
+    currentSecondsDelta: state.elapsedSecondsDelta,
+    requestedSecondsDelta,
+    perEventLimitSeconds: 3_600,
+    cumulativeLimitSeconds: 86_400,
+  });
+  const nextRevision = state.stateRevision + 1;
+  ctx.db.partnerGrowthState.id.update({
+    ...state,
+    stateRevision: nextRevision,
+    elapsedSecondsDelta: application.nextValue,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerGrowthEvent.insert({
+    id: outcome.id,
+    instanceId: instance.id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence: state.formSequence,
+    requestedSecondsDelta,
+    appliedSecondsDelta: application.appliedDelta,
+    elapsedSecondsDeltaBefore: state.elapsedSecondsDelta,
+    elapsedSecondsDeltaAfter: application.nextValue,
+    stateRevisionBefore: state.stateRevision,
+    stateRevisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: instance.contentRelease,
+    rulesetVersion: instance.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'growth_timer',
+    stateRevisionBefore: state.stateRevision,
+    stateRevisionAfter: nextRevision,
+    publicSummary:
+      application.appliedDelta > 0
+        ? 'The partner moved slightly closer to its next growth threshold.'
+        : application.appliedDelta < 0
+          ? 'The partner’s current growth phase lengthened slightly.'
+          : 'The partner’s growth timing remained at its safe limit.',
+  });
+}
+
+function evolutionEvidenceStateId(
+  currentPet: StoredPet,
+  formSequence: number,
+  evidenceKey: string,
+): string {
+  return `${currentPet.id.toString()}:${formSequence}:${evidenceKey}`;
+}
+
+function ensurePartnerEvolutionEvidenceState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  evidenceKey: string,
+): StoredPartnerEvolutionEvidenceState {
+  const formSequence = currentFormSequence(ctx, currentPet);
+  const id = evolutionEvidenceStateId(currentPet, formSequence, evidenceKey);
+  const existing = ctx.db.partnerEvolutionEvidenceState.id.find(id);
+  if (existing) return existing;
+  return ctx.db.partnerEvolutionEvidenceState.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence,
+    evidenceKey,
+    value: 0,
+    stateRevision: 0,
+    updatedAt: ctx.timestamp,
+    contentRelease: currentPet.contentRelease,
+    rulesetVersion: currentPet.rulesetVersion,
+  });
+}
+
+function recordEvolutionEvidenceDelta(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+  outcome: StoredRandomEventInstanceOutcome,
+  evidenceKey: string,
+  requestedDelta: number,
+): StateRevisionApplication {
+  const existing = ctx.db.partnerEvolutionEvidenceEvent.id.find(outcome.id);
+  if (existing) {
+    return Object.freeze({
+      stateDomain: 'evolution',
+      stateRevisionBefore: existing.stateRevisionBefore,
+      stateRevisionAfter: existing.stateRevisionAfter,
+      publicSummary: 'The event left a lasting growth memory.',
+    });
+  }
+  const state = ensurePartnerEvolutionEvidenceState(ctx, currentPlayer, currentPet, evidenceKey);
+  const application = applyEvolutionEvidenceDelta({
+    currentValue: state.value,
+    requestedDelta,
+    perEventLimit: 100,
+    valueLimit: 1_000,
+  });
+  const nextRevision = state.stateRevision + 1;
+  ctx.db.partnerEvolutionEvidenceState.id.update({
+    ...state,
+    value: application.nextValue,
+    stateRevision: nextRevision,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerEvolutionEvidenceEvent.insert({
+    id: outcome.id,
+    instanceId: instance.id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence: state.formSequence,
+    evidenceKey,
+    requestedDelta,
+    appliedDelta: application.appliedDelta,
+    valueBefore: state.value,
+    valueAfter: application.nextValue,
+    stateRevisionBefore: state.stateRevision,
+    stateRevisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: instance.contentRelease,
+    rulesetVersion: instance.rulesetVersion,
+  });
+  return Object.freeze({
+    stateDomain: 'evolution',
+    stateRevisionBefore: state.stateRevision,
+    stateRevisionAfter: nextRevision,
+    publicSummary: 'The event left a lasting growth memory.',
+  });
+}
+
+function applyRandomEventOutcome(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+  outcome: StoredRandomEventInstanceOutcome,
+): StateRevisionApplication {
+  const definition = outcomeDefinitionFromRow(outcome);
+  switch (definition.operator) {
+    case 'journal_observation':
+      return recordJournalObservation(
+        ctx,
+        currentPlayer,
+        currentPet,
+        instance,
+        outcome,
+        definition,
+      );
+    case 'research_clue':
+      return recordResearchClue(ctx, currentPlayer, currentPet, instance, outcome, definition);
+    case 'care_delta': {
+      const latestPet = ctx.db.pet.id.find(currentPet.id);
+      if (!latestPet) throw new Error('random_event.outcome.pet_missing');
+      const currentCare = calculateCurrentCare(latestPet, ctx.timestamp);
+      const nextSnapshot = applyCareEffect(currentCare.snapshot, {
+        satiety: definition.satiety,
+        energy: definition.energy,
+        hygiene: definition.hygiene,
+        mood: definition.mood,
+      });
+      const updatedPet = persistCurrentCare(
+        ctx,
+        latestPet,
+        { snapshot: nextSnapshot, remainders: currentCare.remainders },
+        1,
+      );
+      return Object.freeze({
+        stateDomain: 'care',
+        stateRevisionBefore: latestPet.stateRevision,
+        stateRevisionAfter: updatedPet.stateRevision,
+        publicSummary: 'The event gently adjusted the partner’s care state.',
+      });
+    }
+    case 'personality_impulse': {
+      const application = recordPersonalityImpulse(
+        ctx,
+        currentPlayer,
+        currentPet,
+        outcome.id,
+        outcome.id,
+        'random_event',
+        instance.eventKey,
+        definition.impulseKey,
+      );
+      if (!application) throw new Error('random_event.outcome.personality_not_applied');
+      return Object.freeze({
+        ...application,
+        publicSummary: `A personality tendency developed: ${application.publicSummary}.`,
+      });
+    }
+    case 'bond_event': {
+      const application = recordBondEvent(
+        ctx,
+        currentPlayer,
+        currentPet,
+        outcome.id,
+        definition.eventKey,
+      );
+      return Object.freeze({
+        ...application,
+        publicSummary: `A shared memory strengthened the bond: ${application.publicSummary}.`,
+      });
+    }
+    case 'environment_exposure': {
+      const application = recordEnvironmentExposure(
+        ctx,
+        currentPlayer,
+        currentPet,
+        outcome.id,
+        outcome.id,
+        definition.exposureKey,
+        'random_event',
+      );
+      return Object.freeze({
+        ...application,
+        publicSummary: `An environmental affinity shifted: ${application.publicSummary}.`,
+      });
+    }
+    case 'evolution_evidence':
+      return recordEvolutionEvidenceDelta(
+        ctx,
+        currentPlayer,
+        currentPet,
+        instance,
+        outcome,
+        definition.evidenceKey,
+        definition.delta,
+      );
+    case 'growth_timer_delta':
+      return recordGrowthTimingDelta(
+        ctx,
+        currentPlayer,
+        currentPet,
+        instance,
+        outcome,
+        definition.secondsDelta,
+      );
+    case 'item_grant':
+    case 'health_condition':
+    case 'injury':
+    case 'lifespan_delta':
+      reducerError(
+        'random_event.outcome.capability_unavailable',
+        `Outcome operator ${definition.operator} is reserved for a later capability`,
+      );
+  }
+}
+
+function applyResolvedRandomEventOutcomes(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  instance: StoredRandomEventInstance,
+): void {
+  if (instance.status !== 'resolved' && instance.status !== 'expired') return;
+  const outcomes = randomEventOutcomesForResolution(ctx, instance);
+  if (outcomes.length === 0) return;
+  const selection = ctx.db.randomEventSelection.id.find(instance.selectionId);
+  if (!selection || selection.formSequence !== currentFormSequence(ctx, currentPet)) {
+    reducerError(
+      'random_event.outcome.form_stale',
+      'The random event no longer belongs to the active partner form',
+    );
+  }
+  try {
+    validateRandomEventOutcomes(outcomes.map(outcomeDefinitionFromRow));
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  const resolutionSource = instance.resolutionSource;
+  if (!resolutionSource) throw new Error('random_event.outcome.resolution_source_missing');
+  for (const outcome of outcomes) {
+    if (ctx.db.randomEventOutcomeEvidence.outcomeId.find(outcome.id)) continue;
+    const application = applyRandomEventOutcome(ctx, currentPlayer, currentPet, instance, outcome);
+    ctx.db.randomEventOutcomeEvidence.insert({
+      id: `${outcome.id}:evidence`,
+      outcomeId: outcome.id,
+      instanceId: instance.id,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      eventKey: instance.eventKey,
+      definitionVersion: instance.definitionVersion,
+      choiceKey: outcome.choiceKey,
+      resolutionSource,
+      operator: outcome.operator,
+      referenceKey: outcome.referenceKey,
+      stateDomain: application.stateDomain,
+      stateRevisionBefore: application.stateRevisionBefore,
+      stateRevisionAfter: application.stateRevisionAfter,
+      publicSummary: application.publicSummary,
+      appliedAt: ctx.timestamp,
+      contentRelease: instance.contentRelease,
+      rulesetVersion: instance.rulesetVersion,
+    });
+  }
+}
+
 function activeRandomEventInstance(
   ctx: GameReducerContext,
   currentPet: StoredPet,
@@ -1309,6 +2174,7 @@ function activeRandomEventInstance(
 
 function reconcileRandomEventExpiry(
   ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
   currentPet: StoredPet,
 ): StoredRandomEventInstance | null {
   const instance = activeRandomEventInstance(ctx, currentPet);
@@ -1322,7 +2188,7 @@ function reconcileRandomEventExpiry(
     return instance;
   }
   try {
-    return persistRandomEventLifecycle(
+    const expired = persistRandomEventLifecycle(
       ctx,
       instance,
       expireRandomEventInstance({
@@ -1330,6 +2196,8 @@ function reconcileRandomEventExpiry(
         nowMilliseconds: Number(ctx.timestamp.toMillis()),
       }),
     );
+    applyResolvedRandomEventOutcomes(ctx, currentPlayer, currentPet, expired);
+    return expired;
   } catch (error) {
     if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
     throw error;
@@ -1393,7 +2261,26 @@ function materializeRandomEventInstance(
       ordinal,
       isDefault: choice.key === definition.defaultChoiceKey,
     });
+    snapshotRandomEventOutcomes(
+      ctx,
+      currentPlayer,
+      currentPet,
+      selectionId,
+      choice.key,
+      choice.outcomes,
+    );
   });
+  if (definition.shape === 'automatic') {
+    snapshotRandomEventOutcomes(
+      ctx,
+      currentPlayer,
+      currentPet,
+      selectionId,
+      null,
+      definition.automaticOutcomes,
+    );
+    applyResolvedRandomEventOutcomes(ctx, currentPlayer, currentPet, instance);
+  }
   return instance;
 }
 
@@ -1407,7 +2294,7 @@ function selectRandomEventForFormTransition(
   const formSequence = currentFormSequence(ctx, currentPet);
   const selectionId = `${commandKey}:random_event:${formSequence}`;
   if (ctx.db.randomEventSelection.id.find(selectionId)) return;
-  if (reconcileRandomEventExpiry(ctx, currentPet)) return;
+  if (reconcileRandomEventExpiry(ctx, currentPlayer, currentPet)) return;
 
   const provenance = ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
   const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
@@ -2292,25 +3179,59 @@ export const myRandomEventChoices = spacetimedb.view(
   },
 );
 
+export const myRandomEventOutcomes = spacetimedb.view(
+  { name: 'my_random_event_outcomes', public: true },
+  t.array(myRandomEventOutcomeRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return [];
+    let instance: StoredRandomEventInstance | undefined;
+    for (const candidate of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+      if (!instance || candidate.offeredAt.toMillis() > instance.offeredAt.toMillis()) {
+        instance = candidate;
+      }
+    }
+    if (!instance) return [];
+    return Array.from(ctx.db.randomEventOutcomeEvidence.instanceId.filter(instance.id))
+      .sort((left, right) => {
+        const timeOrder = Number(left.appliedAt.toMillis() - right.appliedAt.toMillis());
+        return timeOrder !== 0 ? timeOrder : left.id.localeCompare(right.id);
+      })
+      .map((evidence) => ({
+        id: evidence.id,
+        instanceId: evidence.instanceId,
+        operator: evidence.operator,
+        stateDomain: evidence.stateDomain,
+        publicSummary: evidence.publicSummary,
+        stateRevisionAfter: evidence.stateRevisionAfter,
+        appliedAt: evidence.appliedAt,
+      }));
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
   const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
   if (!selection) return;
-  const currentPet = ctx.db.pet.id.find(selection.petId);
+  let currentPet = ctx.db.pet.id.find(selection.petId);
   if (!currentPet) return;
 
   ensurePartnerBondState(ctx, currentPlayer, currentPet);
   ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
   ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
   ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
-  reconcileRandomEventExpiry(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
     const care = calculateCurrentCare(currentPet, ctx.timestamp);
-    persistCurrentCare(ctx, currentPet, care, 1);
+    currentPet = persistCurrentCare(ctx, currentPet, care, 1);
   }
+  reconcileRandomEventExpiry(ctx, currentPlayer, currentPet);
   ctx.db.player.id.update({
     ...currentPlayer,
     lastSeenAt: ctx.timestamp,
@@ -2408,7 +3329,7 @@ export const resolveRandomEvent = spacetimedb.reducer(
     ) {
       reducerError('random_event.instance.not_found', 'The active random event could not be found');
     }
-    const activeInstance = reconcileRandomEventExpiry(ctx, currentPet);
+    const activeInstance = reconcileRandomEventExpiry(ctx, currentPlayer, currentPet);
     if (!activeInstance || activeInstance.id !== instance.id) {
       reducerError('random_event.instance.not_active', 'The random event is no longer active');
     }
@@ -2425,7 +3346,7 @@ export const resolveRandomEvent = spacetimedb.reducer(
       return;
     }
     try {
-      persistRandomEventLifecycle(
+      const resolved = persistRandomEventLifecycle(
         ctx,
         instance,
         resolveRandomEventInstance({
@@ -2437,6 +3358,7 @@ export const resolveRandomEvent = spacetimedb.reducer(
           nowMilliseconds: Number(ctx.timestamp.toMillis()),
         }),
       );
+      applyResolvedRandomEventOutcomes(ctx, currentPlayer, currentPet, resolved);
     } catch (error) {
       if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
       throw error;
@@ -2459,7 +3381,7 @@ export const dismissRandomEvent = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'dismiss_random_event');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
-    const activeInstance = reconcileRandomEventExpiry(ctx, currentPet);
+    const activeInstance = reconcileRandomEventExpiry(ctx, currentPlayer, currentPet);
     if (
       !activeInstance ||
       activeInstance.id !== instanceId ||
@@ -2467,6 +3389,7 @@ export const dismissRandomEvent = spacetimedb.reducer(
     ) {
       reducerError('random_event.instance.not_active', 'The random event is no longer active');
     }
+    applyResolvedRandomEventOutcomes(ctx, currentPlayer, currentPet, activeInstance);
     try {
       persistRandomEventLifecycle(
         ctx,
@@ -2512,7 +3435,15 @@ export const interactWithEnvironment = spacetimedb.reducer(
       reducerError('partner.asleep', 'Wake the partner before an environment interaction');
     }
     persistCurrentCare(ctx, currentPet, currentCare, 1);
-    recordEnvironmentExposure(ctx, currentPlayer, currentPet, command.key, commandId, exposureKey);
+    recordEnvironmentExposure(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      exposureKey,
+      'habitat_interaction',
+    );
     recordProcessedCommand(
       ctx,
       currentPlayer,

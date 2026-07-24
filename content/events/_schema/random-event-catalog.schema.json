@@ -206,10 +206,10 @@
           "required": ["operator", "satiety", "energy", "hygiene", "mood"],
           "properties": {
             "operator": { "const": "care_delta" },
-            "satiety": { "type": "integer" },
-            "energy": { "type": "integer" },
-            "hygiene": { "type": "integer" },
-            "mood": { "type": "integer" }
+            "satiety": { "type": "integer", "minimum": -25000, "maximum": 25000 },
+            "energy": { "type": "integer", "minimum": -25000, "maximum": 25000 },
+            "hygiene": { "type": "integer", "minimum": -25000, "maximum": 25000 },
+            "mood": { "type": "integer", "minimum": -25000, "maximum": 25000 }
           }
         },
         {
@@ -246,7 +246,7 @@
           "properties": {
             "operator": { "const": "evolution_evidence" },
             "evidenceKey": { "type": "string", "pattern": "^evidence\\.[a-z0-9_.-]+$" },
-            "delta": { "type": "integer" }
+            "delta": { "type": "integer", "minimum": -100, "maximum": 100 }
           }
         },
         {
@@ -255,7 +255,7 @@
           "required": ["operator", "secondsDelta"],
           "properties": {
             "operator": { "const": "growth_timer_delta" },
-            "secondsDelta": { "type": "integer" }
+            "secondsDelta": { "type": "integer", "minimum": -3600, "maximum": 3600 }
           }
         },
         {
@@ -308,6 +308,7 @@
         "outcomes": {
           "type": "array",
           "minItems": 1,
+          "maxItems": 8,
           "items": { "$ref": "#/$defs/outcome" }
         }
       }
@@ -347,6 +348,7 @@
         "eligibility": { "$ref": "#/$defs/eligibility" },
         "automaticOutcomes": {
           "type": "array",
+          "maxItems": 8,
           "items": { "$ref": "#/$defs/outcome" }
         },
         "choices": {

@@ -8,6 +8,7 @@ import {
   isRandomEventEligible,
   resolveRandomEventInstance,
   selectRandomEvent,
+  validateRandomEventOutcomes,
   type RandomEventDefinition,
   type RandomEventEligibilityContext,
   type RandomEventScopeBudgets,
@@ -44,6 +45,47 @@ const baseEligibility = Object.freeze({
     expeditionStates: [],
     healthStates: [],
   }),
+});
+
+describe('random-event outcome safety', () => {
+  it('accepts the bounded G3 outcome surface', () => {
+    expect(() =>
+      validateRandomEventOutcomes([
+        {
+          operator: 'care_delta',
+          satiety: 1_000,
+          energy: -500,
+          hygiene: 0,
+          mood: 2_000,
+        },
+        {
+          operator: 'evolution_evidence',
+          evidenceKey: 'evidence.pollen.response_consistency',
+          delta: 1,
+        },
+        { operator: 'growth_timer_delta', secondsDelta: -30 },
+      ]),
+    ).not.toThrow();
+  });
+
+  it('rejects reserved capabilities and unbounded deltas', () => {
+    expect(() =>
+      validateRandomEventOutcomes([
+        { operator: 'item_grant', itemKey: 'item.future', quantity: 1 },
+      ]),
+    ).toThrowError(/reserved for a later capability/);
+    expect(() =>
+      validateRandomEventOutcomes([
+        {
+          operator: 'care_delta',
+          satiety: 25_001,
+          energy: 0,
+          hygiene: 0,
+          mood: 0,
+        },
+      ]),
+    ).toThrowError(/between -25000 and 25000/);
+  });
 });
 
 const definitions: readonly RandomEventDefinition[] = Object.freeze([

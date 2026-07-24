@@ -1,10 +1,44 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyEvolutionEvidenceDelta,
+  applyGrowthTimingDelta,
   evaluateEvolutionCondition,
   evaluateEvolutionRequirements,
   type EvolutionRequirementDefinition,
 } from './index.js';
+
+describe('bounded evolution event effects', () => {
+  it('clamps cumulative growth timing without exceeding the per-event limit', () => {
+    expect(
+      applyGrowthTimingDelta({
+        currentSecondsDelta: 3_590,
+        requestedSecondsDelta: 30,
+        perEventLimitSeconds: 3_600,
+        cumulativeLimitSeconds: 3_600,
+      }),
+    ).toEqual({ appliedDelta: 10, nextValue: 3_600 });
+    expect(() =>
+      applyGrowthTimingDelta({
+        currentSecondsDelta: 0,
+        requestedSecondsDelta: 3_601,
+        perEventLimitSeconds: 3_600,
+        cumulativeLimitSeconds: 3_600,
+      }),
+    ).toThrowError(/per-event limit/);
+  });
+
+  it('keeps evolution evidence inside its signed value range', () => {
+    expect(
+      applyEvolutionEvidenceDelta({
+        currentValue: 995,
+        requestedDelta: 10,
+        perEventLimit: 100,
+        valueLimit: 1_000,
+      }),
+    ).toEqual({ appliedDelta: 5, nextValue: 1_000 });
+  });
+});
 
 describe('evolution condition evaluator', () => {
   const metrics = {

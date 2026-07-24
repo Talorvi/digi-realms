@@ -84,8 +84,8 @@
         "properties": {
           "key": { "type": "string", "pattern": "^personality\\." },
           "displayName": { "type": "string", "minLength": 1 },
-          "sourceKind": { "enum": ["train"] },
-          "sourceActionKey": { "type": "string", "pattern": "^training\\." },
+          "sourceKind": { "enum": ["train", "random_event"] },
+          "sourceActionKey": { "type": "string", "pattern": "^(training|event)\\." },
           "deltas": { "$ref": "#/$defs/axisValues" }
         }
       }

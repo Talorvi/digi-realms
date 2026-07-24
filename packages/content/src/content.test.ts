@@ -110,6 +110,10 @@ describe('content registry', () => {
     ]);
     expect(ruleset.events).toEqual([
       expect.objectContaining({ key: 'bond.memory.evolution', experienceDelta: 100 }),
+      expect.objectContaining({
+        key: 'bond.event.first_pulse_answer',
+        experienceDelta: 40,
+      }),
     ]);
     expect(Object.isFrozen(ruleset.levels)).toBe(true);
   });
@@ -134,6 +138,12 @@ describe('content registry', () => {
       sourceActionKey: 'training.pulse_focus',
       deltas: { discipline: 120, patience: 100 },
     });
+    expect(ruleset.impulses[1]).toMatchObject({
+      key: 'personality.event.echo_listener',
+      sourceKind: 'random_event',
+      sourceActionKey: 'event.pulseglass.first_pulse_echo',
+      deltas: { curiosity: 80, patience: 100 },
+    });
     expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
   });
 
@@ -151,11 +161,17 @@ describe('content registry', () => {
       'environment.warm_lamp',
       'environment.shallow_water',
       'environment.supervised_exploration',
+      'environment.event.imperfect_reply',
     ]);
     expect(ruleset.exposures[0]).toMatchObject({
       eligibleSpeciesKeys: ['species.pollen'],
       eligibleStages: ['In-Training'],
       deltas: { warmth: 120 },
+    });
+    expect(ruleset.exposures[3]).toMatchObject({
+      sourceKind: 'random_event',
+      eligibleSpeciesKeys: ['species.pollen'],
+      deltas: { moisture: 40, exploration: 80 },
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
   });
@@ -164,7 +180,16 @@ describe('content registry', () => {
     const catalog = await loadRandomEventCatalogFile(`${events}/pulseglass-foundation-1.json`);
 
     expect(catalog.catalogVersion).toBe('pulseglass-foundation-1');
-    expect(catalog.enabledOutcomeCapabilities).toEqual(['journal', 'research']);
+    expect(catalog.enabledOutcomeCapabilities).toEqual([
+      'journal',
+      'research',
+      'care',
+      'personality',
+      'bond',
+      'environment',
+      'evolution',
+      'growth_timer',
+    ]);
     expect(catalog.events.map((event) => [event.key, event.primaryScope])).toEqual([
       ['event.universal.quiet_observation', 'universal'],
       ['event.pulseglass.first_pulse_echo', 'origin_line'],
@@ -180,6 +205,19 @@ describe('content registry', () => {
         speciesKeys: ['species.pollen'],
       },
     });
+    expect(catalog.events[0]?.automaticOutcomes.map((outcome) => outcome.operator)).toEqual([
+      'journal_observation',
+      'care_delta',
+    ]);
+    expect(catalog.events[1]?.choices[0]?.outcomes.map((outcome) => outcome.operator)).toEqual([
+      'research_clue',
+      'personality_impulse',
+    ]);
+    expect(catalog.events[2]?.choices[0]?.outcomes.map((outcome) => outcome.operator)).toEqual([
+      'research_clue',
+      'growth_timer_delta',
+      'evolution_evidence',
+    ]);
     expect(Object.isFrozen(catalog.events[2]?.choices[0]?.outcomes)).toBe(true);
   });
 });

@@ -10,6 +10,7 @@ import type {
   MyPartnerPersonality,
   MyRandomEvent,
   MyRandomEventChoice,
+  MyRandomEventOutcome,
   PartnerFormHistoryEntry,
   MyPlayerProfile,
   MyOwnedEgg,
@@ -48,6 +49,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
   const randomEvent = ref<MyRandomEvent | null>(null);
   const randomEventChoices = ref<readonly MyRandomEventChoice[]>(Object.freeze([]));
+  const randomEventOutcomes = ref<readonly MyRandomEventOutcome[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -75,6 +77,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerEnvironment.value = snapshot.partnerEnvironment;
     randomEvent.value = snapshot.randomEvent;
     randomEventChoices.value = snapshot.randomEventChoices;
+    randomEventOutcomes.value = snapshot.randomEventOutcomes;
 
     if (
       pendingRequestId.value &&
@@ -340,6 +343,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerEnvironment,
     randomEvent,
     randomEventChoices,
+    randomEventOutcomes,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,

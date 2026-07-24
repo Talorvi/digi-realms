@@ -150,6 +150,27 @@ export function applyCareAction(
   });
 }
 
+export function applyCareEffect(
+  snapshot: PartnerCareSnapshot,
+  delta: CareActionDelta,
+): PartnerCareSnapshot {
+  for (const [key, value] of Object.entries(delta)) {
+    if (!Number.isSafeInteger(value)) {
+      throw new DomainInvariantError(
+        'partner.invalid_care_effect',
+        `Care effect ${key} must be a safe integer`,
+      );
+    }
+  }
+  return Object.freeze({
+    satiety: clampCareStat(snapshot.satiety + delta.satiety),
+    energy: clampCareStat(snapshot.energy + delta.energy),
+    hygiene: clampCareStat(snapshot.hygiene + delta.hygiene),
+    mood: clampCareStat(snapshot.mood + delta.mood),
+    asleep: snapshot.asleep,
+  });
+}
+
 export function applyCleaning(
   snapshot: PartnerCareSnapshot,
   hygieneTarget: number,

@@ -69,6 +69,19 @@
         "moisture": 0,
         "exploration": 120
       }
+    },
+    {
+      "key": "environment.event.imperfect_reply",
+      "displayName": "Keep an altered listening cue",
+      "summary": "Pollen treats the imperfect rhythm as useful environmental information.",
+      "sourceKind": "random_event",
+      "eligibleSpeciesKeys": ["species.pollen"],
+      "eligibleStages": ["In-Training"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 40,
+        "exploration": 80
+      }
     }
   ]
 }

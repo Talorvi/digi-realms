@@ -256,7 +256,7 @@ export interface PersonalityAxisDefinition {
 export interface PersonalityImpulseDefinition {
   readonly key: string;
   readonly displayName: string;
-  readonly sourceKind: 'train';
+  readonly sourceKind: 'train' | 'random_event';
   readonly sourceActionKey: string;
   readonly deltas: PersonalityAxisValues;
 }
@@ -290,7 +290,7 @@ export interface EnvironmentExposureDefinition {
   readonly key: string;
   readonly displayName: string;
   readonly summary: string;
-  readonly sourceKind: 'habitat_interaction';
+  readonly sourceKind: 'habitat_interaction' | 'random_event';
   readonly eligibleSpeciesKeys: readonly string[];
   readonly eligibleStages: readonly EvolutionStage[];
   readonly deltas: EnvironmentAffinityValues;

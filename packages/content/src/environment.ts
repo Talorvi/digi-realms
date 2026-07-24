@@ -20,7 +20,7 @@ import {
 } from './types.js';
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
-const sourceKinds = ['habitat_interaction'] as const;
+const sourceKinds = ['habitat_interaction', 'random_event'] as const;
 
 function parseAffinityValues(
   value: unknown,

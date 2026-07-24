@@ -20,7 +20,7 @@ import {
 } from './types.js';
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
-const sourceKinds = ['train'] as const;
+const sourceKinds = ['train', 'random_event'] as const;
 
 function parseAxisValues(
   value: unknown,

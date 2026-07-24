@@ -1,8 +1,8 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: RANDOM-EVENT INSTANCES ON MAINCLOUD — VERCEL VERIFICATION PENDING
+STATUS: RANDOM-EVENT OUTCOMES PASS LOCALLY — SHARED DEPLOYMENT PENDING
 
-- Evaluation date: 2026-07-23
+- Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
 - Previous gate: G2 `PASSED`
 
@@ -48,9 +48,12 @@ client receives only a caller-scoped event copy and its currently legal choices.
 resolve immediately, ordinary choices wait for a player command, and timed choices use a stored
 deadline plus a content-declared safe default. Outcome mutation remains deferred to DR-0336.
 
+The eighth slice snapshots and applies bounded outcomes. Each effect is delegated to its owning
+domain and produces immutable evidence with state revisions. The client receives only safe summaries
+for the latest event; raw deltas, evidence keys, and route interpretation remain private.
+
 ## Gate blockers
 
-- authoritative event outcome application and immutable outcome evidence;
 - care-call and grace-period semantics for response consistency and unresolved calls;
 - complete Cinderlyn and Mirebit executable routes;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
@@ -321,6 +324,43 @@ deadline plus a content-declared safe default. Outcome mutation remains deferred
   the browser bundle;
 - standard Playwright passed 18/18 desktop/mobile tests.
 
+## Random-event outcome local evidence
+
+- ADR `0009-random-event-outcome-application.md` freezes immutable outcome snapshots, owner-domain
+  delegation, bounds, generic evidence, safe projection, and the non-retroactive schema-9 policy;
+- schema `10`, module `0.10.0-random-event-outcomes`, adds private outcome snapshots and evidence plus
+  private journal, research, form-scoped growth timing, and evolution-evidence state/event tables;
+- content and runtime validation enable only journal, research, care, personality, bond, environment,
+  evolution, and growth-timer operators; item, condition, injury, and lifespan effects are rejected;
+- every resolution validates at most eight bounded outcomes and reads only the snapshot captured when
+  the instance was offered;
+- care, personality, bond, and environment effects reuse their existing owner-domain calculations;
+  growth timing is limited to 3,600 seconds per event and 86,400 seconds per form, while evolution
+  evidence is limited to 100 per event and clamped to ±1,000 per form/key;
+- one immutable `random_event_outcome_evidence` row records resolution source and owner-state revision
+  before/after for each applied snapshot; unique outcome IDs prevent replay on retries or reconnect;
+- caller-scoped `my_random_event_outcomes` exposes only safe summaries and resulting revisions for the
+  active partner's latest event; Habitat restores those summaries after dismiss and reload;
+- deterministic cross-stack coverage forced all three eligible layers through the same engine:
+  universal automatic applied journal plus care, `line.pulseglass` choice applied research plus
+  personality, and Pollen timed expiry applied journal, environment, and evolution evidence;
+- SQL confirmed the Pollen safe default as `choice.pollen.wait` with `expiry_default`, exactly three
+  evidence rows, revisions `journal 0→1`, `environment 2→3`, and `evolution 0→1`, and no growth effect
+  from the unselected comparison choice;
+- the complete smoke retained exactly four selections and four instances: two independent Pollen
+  events, one universal event, and one Pulseglass origin-line event; all were dismissed once after
+  their effects were observed;
+- schema-9-to-10 migration with `--delete-data=never` preserved one pending Pollen instance and two
+  legal choices, created zero retroactive snapshots/evidence, and allowed a legacy no-op resolution;
+- generated bindings include the safe outcome view but no private snapshot, evidence, journal,
+  research, growth, or evolution-evidence tables;
+- module build, workspace typecheck, binding drift check, migration smoke, and local browser/CLI
+  cross-stack smoke passed. Shared Maincloud and matching Vercel evidence are not yet claimed.
+- `corepack pnpm verify` passed with 82/82 Vitest tests, 128 modules and 209 dependencies with zero
+  architecture violations, successful SpaceTimeDB and PWA builds, and no server-only event content in
+  the browser bundle;
+- standard Playwright passed 18/18 desktop/mobile tests.
+
 ## Random-event instance shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -503,6 +543,7 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0332 are externally verified. G3 remains open because the phase gate also
-requires environment affinity, care-call semantics, and deterministic Cinderlyn/Mirebit route
-evaluation.
+DR-0300 through DR-0334 are externally verified. DR-0335 has passed its non-destructive Maincloud
+migration but still needs a matching Vercel verification. DR-0336 passes locally and still needs the
+same shared deployment proof. G3 remains open because it also requires care-call semantics and
+deterministic Cinderlyn/Mirebit route evaluation.

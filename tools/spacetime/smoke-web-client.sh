@@ -59,7 +59,14 @@ replacements = {
       ),
     },
     {""",
-    "nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),": "nextInteger: (maxExclusive) => maxExclusive - 1, // smoke-only deterministic event roll",
+    "nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),": """nextInteger: (maxExclusive) =>
+        currentPlayer.username.startsWith('event_universal_')
+          ? 0
+          : currentPlayer.username.startsWith('event_line_')
+            ? maxExclusive === 440
+              ? 100
+              : 0
+            : maxExclusive - 1, // smoke-only deterministic event roll""",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // smoke-only expiry window",
 }
 for needle, replacement in replacements.items():
@@ -131,7 +138,7 @@ done
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.config.ts \
-  --grep='connects through generated bindings|registers a private player' 
+  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events'
 
 RESULT="$(spacetime sql \
   --no-config \
@@ -426,6 +433,22 @@ RANDOM_EVENT_CHOICE_RESULT="$(spacetime sql \
   "SELECT choice_key, display_name, summary, ordinal, is_default FROM random_event_instance_choice WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
 printf '%s\n' "$RANDOM_EVENT_CHOICE_RESULT"
 
+RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT choice_key, ordinal, operator, reference_key, numeric_delta FROM random_event_instance_outcome WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+printf '%s\n' "$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+if [[ "$(grep -cE '"(research_clue|growth_timer_delta|evolution_evidence|journal_observation|environment_exposure)"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT")" -ne 6 ]]; then
+  printf '%s\n' 'The Pollen event did not snapshot all six choice outcomes.' >&2
+  exit 1
+fi
+grep -q '"choice.pollen.compare"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+grep -q '"choice.pollen.wait"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+grep -q '"environment.event.imperfect_reply"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+grep -q '"evidence.pollen.response_consistency"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+grep -q '"evidence.pollen.adaptive_listening"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
+
 if grep -q '"offered"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"; then
   if [[ "$(grep -c '"choice\.' <<<"$RANDOM_EVENT_CHOICE_RESULT")" -ne 2 ]]; then
     printf '%s\n' 'An offered event did not expose exactly two snapshotted legal choices.' >&2
@@ -457,6 +480,45 @@ if grep -q '"offered"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"; then
     printf '%s\n' 'A retried event resolution was recorded more than once.' >&2
     exit 1
   fi
+
+  RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT="$(spacetime sql \
+    --no-config \
+    --server "$DB_SERVER" \
+    "$DATABASE" \
+    "SELECT choice_key, resolution_source, operator, state_domain, state_revision_before, state_revision_after, public_summary FROM random_event_outcome_evidence WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+  printf '%s\n' "$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT"
+  if [[ "$(grep -c '"choice.pollen.wait"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT")" -ne 3 ]]; then
+    printf '%s\n' 'The safe-default choice did not apply exactly three outcome records.' >&2
+    exit 1
+  fi
+  if [[ "$(grep -c '"expiry_default"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT")" -ne 3 ]]; then
+    printf '%s\n' 'The outcome evidence did not retain server-authoritative expiry provenance.' >&2
+    exit 1
+  fi
+  grep -q '"journal_observation"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT"
+  grep -q '"environment_exposure"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT"
+  grep -q '"evolution_evidence"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT"
+  if grep -Eq '"(item_grant|health_condition|injury|lifespan_delta)"' <<<"$RANDOM_EVENT_OUTCOME_EVIDENCE_RESULT"; then
+    printf '%s\n' 'A reserved outcome capability was applied during the G3 smoke.' >&2
+    exit 1
+  fi
+
+  JOURNAL_OUTCOME_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+    "SELECT observation_key, revision, text FROM partner_journal_observation WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+  printf '%s\n' "$JOURNAL_OUTCOME_RESULT"
+  grep -q '"journal.event.pollen_imperfect_reply"' <<<"$JOURNAL_OUTCOME_RESULT"
+  grep -Eq '[|[:space:]]1[[:space:]]*\|' <<<"$JOURNAL_OUTCOME_RESULT"
+
+  EVOLUTION_EVIDENCE_OUTCOME_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+    "SELECT evidence_key, requested_delta, applied_delta, value_before, value_after, state_revision_before, state_revision_after FROM partner_evolution_evidence_event WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+  printf '%s\n' "$EVOLUTION_EVIDENCE_OUTCOME_RESULT"
+  grep -q '"evidence.pollen.adaptive_listening"' <<<"$EVOLUTION_EVIDENCE_OUTCOME_RESULT"
+  grep -Eq '[|[:space:]]1[[:space:]]*\|[[:space:]]1[[:space:]]*\|[[:space:]]0[[:space:]]*\|[[:space:]]1[[:space:]]*\|[[:space:]]0[[:space:]]*\|[[:space:]]1[[:space:]]*$' <<<"$EVOLUTION_EVIDENCE_OUTCOME_RESULT"
+
+  GROWTH_OUTCOME_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+    "SELECT COUNT(*) AS growth_count FROM partner_growth_event WHERE instance_id = '$RANDOM_EVENT_INSTANCE_ID'")"
+  printf '%s\n' "$GROWTH_OUTCOME_RESULT"
+  grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$GROWTH_OUTCOME_RESULT"
 else
   grep -q '"automatic"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
   grep -q '"resolved"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"
@@ -546,9 +608,9 @@ ENVIRONMENT_STATE_RESULT="$(spacetime sql \
   "$DATABASE" \
   "SELECT partner_environment_state.state_revision, partner_environment_state.warmth, partner_environment_state.moisture, partner_environment_state.exploration, partner_environment_state.content_release, partner_environment_state.ruleset_version FROM partner_environment_state JOIN player ON partner_environment_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
 printf '%s\n' "$ENVIRONMENT_STATE_RESULT"
-grep -Eq '[|[:space:]]2[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]]3[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
 grep -Eq '[|[:space:]]210[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
-grep -Eq '[|[:space:]]0[[:space:]]*\|[[:space:]]0[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]]40[[:space:]]*\|[[:space:]]80[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
 grep -q '"pulseglass-foundation-1"' <<<"$ENVIRONMENT_STATE_RESULT"
 
 ENVIRONMENT_EVENT_RESULT="$(spacetime sql \
@@ -560,6 +622,7 @@ printf '%s\n' "$ENVIRONMENT_EVENT_RESULT"
 grep -q "$ENVIRONMENT_COMMAND_ID" <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -q "$SECOND_ENVIRONMENT_COMMAND_ID" <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -q '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -q '"environment.event.imperfect_reply"' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]1000[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]750[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]120[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
@@ -567,6 +630,10 @@ grep -Eq '[|[:space:]]90[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]210[[:space:]]*$' <<<"$ENVIRONMENT_EVENT_RESULT"
 if [[ "$(grep -c '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'The duplicate environment command created duplicate affinity evidence.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"environment.event.imperfect_reply"' <<<"$ENVIRONMENT_EVENT_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The safe-default outcome did not create exactly one environment event.' >&2
   exit 1
 fi
 
@@ -664,16 +731,32 @@ GLOBAL_SELECTION_RESULT="$(spacetime sql \
   "$DATABASE" \
   'SELECT trigger_reason, selected_event_key FROM random_event_selection')"
 printf '%s\n' "$GLOBAL_SELECTION_RESULT"
-if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 2 ]]; then
+if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 4 ]]; then
   printf '%s\n' 'Reload or duplicate commands changed the expected one-selection-per-partner count.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'The shared engine did not retain exactly two independently selected Pollen events.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"event.universal.quiet_observation"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The shared engine did not retain exactly one universal event.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"event.pulseglass.first_pulse_echo"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The shared engine did not retain exactly one Pulseglass origin-line event.' >&2
   exit 1
 fi
 
 GLOBAL_INSTANCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT event_key, shape, status FROM random_event_instance')"
 printf '%s\n' "$GLOBAL_INSTANCE_RESULT"
-if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 2 ]]; then
+if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 4 ]]; then
   printf '%s\n' 'Each selected definition did not produce exactly one persistent event instance.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"dismissed"' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Every verified random event was not dismissed exactly once after its outcomes were observed.' >&2
   exit 1
 fi
 
@@ -686,4 +769,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, persistent random-event instances, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, Egg, growth, care evidence, bond, personality, environment affinity, persistent random-event outcomes, and unavailable-backend smoke tests passed.'

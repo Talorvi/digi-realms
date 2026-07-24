@@ -92,6 +92,22 @@
         "playfulness": 0,
         "resilience": 0
       }
+    },
+    {
+      "key": "personality.event.echo_listener",
+      "displayName": "Patient echo listener",
+      "sourceKind": "random_event",
+      "sourceActionKey": "event.pulseglass.first_pulse_echo",
+      "deltas": {
+        "courage": 0,
+        "discipline": 0,
+        "curiosity": 80,
+        "sociability": 0,
+        "patience": 100,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 0
+      }
     }
   ]
 }

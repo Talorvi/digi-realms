@@ -65,6 +65,33 @@ const outcomeCapabilities: Readonly<
   lifespan_delta: 'lifespan',
 });
 
+const activeOutcomeCapabilities = [
+  'journal',
+  'research',
+  'care',
+  'personality',
+  'bond',
+  'environment',
+  'evolution',
+  'growth_timer',
+] as const satisfies readonly RandomEventOutcomeCapability[];
+
+const maximumOutcomesPerResolution = 8;
+
+function boundedInteger(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+  minimum: number,
+  maximum: number,
+): number {
+  const result = integerValue(value, path, context);
+  if (result < minimum || result > maximum) {
+    context.issue(path, `must be between ${minimum} and ${maximum}`);
+  }
+  return result;
+}
+
 export function randomEventOutcomeCapability(
   outcome: RandomEventOutcome,
 ): RandomEventOutcomeCapability {
@@ -129,10 +156,10 @@ function parseOutcome(value: unknown, path: string, context: ParseContext): Rand
     case 'care_delta':
       return freezeRecord({
         operator,
-        satiety: integerValue(source.satiety, `${path}.satiety`, context),
-        energy: integerValue(source.energy, `${path}.energy`, context),
-        hygiene: integerValue(source.hygiene, `${path}.hygiene`, context),
-        mood: integerValue(source.mood, `${path}.mood`, context),
+        satiety: boundedInteger(source.satiety, `${path}.satiety`, context, -25_000, 25_000),
+        energy: boundedInteger(source.energy, `${path}.energy`, context, -25_000, 25_000),
+        hygiene: boundedInteger(source.hygiene, `${path}.hygiene`, context, -25_000, 25_000),
+        mood: boundedInteger(source.mood, `${path}.mood`, context, -25_000, 25_000),
       });
     case 'personality_impulse':
       return freezeRecord({
@@ -153,9 +180,19 @@ function parseOutcome(value: unknown, path: string, context: ParseContext): Rand
       return freezeRecord({
         operator,
         evidenceKey: stringValue(source.evidenceKey, `${path}.evidenceKey`, context),
-        delta: integerValue(source.delta, `${path}.delta`, context),
+        delta: boundedInteger(source.delta, `${path}.delta`, context, -100, 100),
       });
     case 'growth_timer_delta':
+      return freezeRecord({
+        operator,
+        secondsDelta: boundedInteger(
+          source.secondsDelta,
+          `${path}.secondsDelta`,
+          context,
+          -3_600,
+          3_600,
+        ),
+      });
     case 'lifespan_delta':
       return freezeRecord({
         operator,
@@ -185,10 +222,12 @@ function parseOutcomes(
   path: string,
   context: ParseContext,
 ): readonly RandomEventOutcome[] {
+  const source = arrayValue(value, path, context);
+  if (source.length > maximumOutcomesPerResolution) {
+    context.issue(path, `must contain at most ${maximumOutcomesPerResolution} outcomes`);
+  }
   return Object.freeze(
-    arrayValue(value, path, context).map((item, index) =>
-      parseOutcome(item, `${path}[${index}]`, context),
-    ),
+    source.map((item, index) => parseOutcome(item, `${path}[${index}]`, context)),
   );
 }
 
@@ -501,6 +540,14 @@ export function parseRandomEventCatalog(
   );
   if (new Set(enabledOutcomeCapabilities).size !== enabledOutcomeCapabilities.length) {
     context.issue('$.enabledOutcomeCapabilities', 'capabilities must be unique');
+  }
+  for (const capability of enabledOutcomeCapabilities) {
+    if (!(activeOutcomeCapabilities as readonly string[]).includes(capability)) {
+      context.issue(
+        '$.enabledOutcomeCapabilities',
+        `capability ${capability} is reserved until its owning gameplay domain is enabled`,
+      );
+    }
   }
 
   const events = Object.freeze(

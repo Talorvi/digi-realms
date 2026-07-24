@@ -178,4 +178,10 @@ against retries.
   expiry, idempotent resolve/dismiss reducers, Habitat restoration and countdown UX, schema-8-to-9
   migration smoke, deterministic local cross-stack retry/expiry verification, and non-destructive
   Maincloud migration passed; matching Vercel canonical verification pending.
-- DR-0336 and DR-0340 through DR-0351: pending.
+- DR-0336: local pass — schema-10 immutable outcome snapshots, owner-domain application for care,
+  personality, bond, environment, journal, research, growth timing, and evolution evidence; bounded
+  runtime/content validation; generic outcome evidence with resulting revisions; caller-scoped safe
+  summaries; Habitat and reload restoration; schema-9-to-10 non-retroactive migration smoke; and one
+  shared local engine verified across universal automatic, Pulseglass choice, and Pollen timed-choice
+  events. Maincloud migration and matching Vercel canonical verification are pending.
+- DR-0340 through DR-0351: pending.

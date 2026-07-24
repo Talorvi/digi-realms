@@ -64,6 +64,7 @@ import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
+import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -150,6 +151,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyRandomEventChoicesRow),
+  myRandomEventOutcomes: __table({
+    name: 'my_random_event_outcomes',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyRandomEventOutcomesRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */

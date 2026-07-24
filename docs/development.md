@@ -87,9 +87,10 @@ It verifies registration, private projection isolation, username uniqueness, pro
 persistence, starter selection, acknowledgement, hatch, Blinkseed → Pollen evolution, private form
 history, every care action, command idempotency, reconnect reconciliation, and backend-unavailable
 behavior. It also verifies Familiar bond initialization, one idempotent evolution-memory award, and
-bond-summary persistence after reload. The current smoke also materializes one private random-event
-instance per selection, resolves or expires its legal choice, retries resolve/dismiss commands, and
-confirms that reload restores only the caller-scoped public copy.
+bond-summary persistence after reload. The current smoke materializes immutable random-event outcome
+snapshots, verifies automatic, ordinary-choice, and timed-safe-default resolution across universal,
+Pulseglass origin-line, and Pollen event layers, retries resolve/dismiss commands, checks owner-domain
+state revisions, and confirms that reload restores only caller-scoped public summaries.
 
 The cross-stack smoke publishes a temporary copy of the module with zero-second overrides for Egg
 incubation and Blinkseed stage maturity so the full growth loop can finish quickly. It never modifies

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   advancePartnerCareState,
+  applyCareEffect,
   applyCareAction,
   applyCleaning,
   calculateIncubationReadyAt,
@@ -9,6 +10,23 @@ import {
   evaluateHatchReadiness,
   setPartnerSleepState,
 } from './index.js';
+
+describe('care effects', () => {
+  it('applies bounded ambient deltas while preserving sleep state', () => {
+    expect(
+      applyCareEffect(
+        { satiety: 99_500, energy: 500, hygiene: 50_000, mood: 50_000, asleep: true },
+        { satiety: 2_000, energy: -1_000, hygiene: 0, mood: 500 },
+      ),
+    ).toEqual({
+      satiety: 100_000,
+      energy: 0,
+      hygiene: 50_000,
+      mood: 50_500,
+      asleep: true,
+    });
+  });
+});
 
 describe('egg incubation lifecycle', () => {
   it('calculates readiness from an explicit duration', () => {

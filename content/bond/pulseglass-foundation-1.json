@@ -43,6 +43,11 @@
       "key": "bond.memory.evolution",
       "displayName": "Shared evolution memory",
       "experienceDelta": 100
+    },
+    {
+      "key": "bond.event.first_pulse_answer",
+      "displayName": "Answered the First Pulse together",
+      "experienceDelta": 40
     }
   ]
 }

@@ -14,7 +14,16 @@
     "route_history": 130,
     "contextual": 120
   },
-  "enabledOutcomeCapabilities": ["journal", "research"],
+  "enabledOutcomeCapabilities": [
+    "journal",
+    "research",
+    "care",
+    "personality",
+    "bond",
+    "environment",
+    "evolution",
+    "growth_timer"
+  ],
   "events": [
     {
       "key": "event.universal.quiet_observation",
@@ -62,6 +71,13 @@
           "operator": "journal_observation",
           "observationKey": "journal.event.quiet_observation",
           "text": "For a moment, the habitat's background noise aligned into a clear repeating interval."
+        },
+        {
+          "operator": "care_delta",
+          "satiety": 0,
+          "energy": 500,
+          "hygiene": 0,
+          "mood": 1500
         }
       ],
       "choices": [],
@@ -120,6 +136,10 @@
               "operator": "research_clue",
               "clueKey": "research.pulseglass.echo_listener",
               "text": "The returning signal matched the family rhythm but carried a different environmental texture."
+            },
+            {
+              "operator": "personality_impulse",
+              "impulseKey": "personality.event.echo_listener"
             }
           ]
         },
@@ -132,6 +152,10 @@
               "operator": "journal_observation",
               "observationKey": "journal.event.first_pulse_answer",
               "text": "The reply returned softer, as though the unseen source had moved farther away."
+            },
+            {
+              "operator": "bond_event",
+              "eventKey": "bond.event.first_pulse_answer"
             }
           ]
         }
@@ -191,6 +215,15 @@
               "operator": "research_clue",
               "clueKey": "research.pollen.sound_comparison",
               "text": "Pollen corrected the timing before it corrected the pitch."
+            },
+            {
+              "operator": "growth_timer_delta",
+              "secondsDelta": 30
+            },
+            {
+              "operator": "evolution_evidence",
+              "evidenceKey": "evidence.pollen.response_consistency",
+              "delta": 1
             }
           ]
         },
@@ -203,6 +236,15 @@
               "operator": "journal_observation",
               "observationKey": "journal.event.pollen_imperfect_reply",
               "text": "Pollen kept the altered rhythm and used it as a separate listening cue."
+            },
+            {
+              "operator": "environment_exposure",
+              "exposureKey": "environment.event.imperfect_reply"
+            },
+            {
+              "operator": "evolution_evidence",
+              "evidenceKey": "evidence.pollen.adaptive_listening",
+              "delta": 1
             }
           ]
         }

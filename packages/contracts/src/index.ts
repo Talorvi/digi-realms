@@ -187,6 +187,15 @@ export interface MyPartnerEnvironment {
 export type RandomEventInstanceShape = 'automatic' | 'choice' | 'timed_choice';
 export type RandomEventInstanceStatus = 'offered' | 'resolved' | 'expired';
 export type RandomEventResolutionSource = 'automatic' | 'player' | 'expiry_default';
+export type RandomEventOutcomeOperator =
+  | 'journal_observation'
+  | 'research_clue'
+  | 'care_delta'
+  | 'personality_impulse'
+  | 'bond_event'
+  | 'environment_exposure'
+  | 'evolution_evidence'
+  | 'growth_timer_delta';
 
 export interface MyRandomEvent {
   readonly id: RandomEventInstanceId;
@@ -217,6 +226,16 @@ export interface MyRandomEventChoice {
   readonly summary: string;
   readonly ordinal: number;
   readonly isDefault: boolean;
+}
+
+export interface MyRandomEventOutcome {
+  readonly id: string;
+  readonly instanceId: RandomEventInstanceId;
+  readonly operator: RandomEventOutcomeOperator;
+  readonly stateDomain: string;
+  readonly publicSummary: string;
+  readonly stateRevisionAfter: number;
+  readonly appliedAt: string;
 }
 
 export interface PartnerCommandInput {

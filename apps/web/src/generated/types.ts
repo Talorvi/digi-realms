@@ -226,6 +226,20 @@ export type MyRandomEventChoiceRow = __Infer<typeof MyRandomEventChoiceRow>;
 export const MyRandomEventChoices = __t.object("MyRandomEventChoices", {});
 export type MyRandomEventChoices = __Infer<typeof MyRandomEventChoices>;
 
+export const MyRandomEventOutcomeRow = __t.object("MyRandomEventOutcomeRow", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  operator: __t.string(),
+  stateDomain: __t.string(),
+  publicSummary: __t.string(),
+  stateRevisionAfter: __t.u32(),
+  appliedAt: __t.timestamp(),
+});
+export type MyRandomEventOutcomeRow = __Infer<typeof MyRandomEventOutcomeRow>;
+
+export const MyRandomEventOutcomes = __t.object("MyRandomEventOutcomes", {});
+export type MyRandomEventOutcomes = __Infer<typeof MyRandomEventOutcomes>;
+
 export const MyRandomEventRow = __t.object("MyRandomEventRow", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -331,6 +345,85 @@ export const PartnerEnvironmentState = __t.object("PartnerEnvironmentState", {
 });
 export type PartnerEnvironmentState = __Infer<typeof PartnerEnvironmentState>;
 
+export const PartnerEvolutionEvidenceEvent = __t.object("PartnerEvolutionEvidenceEvent", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  evidenceKey: __t.string(),
+  requestedDelta: __t.i32(),
+  appliedDelta: __t.i32(),
+  valueBefore: __t.i32(),
+  valueAfter: __t.i32(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEvolutionEvidenceEvent = __Infer<typeof PartnerEvolutionEvidenceEvent>;
+
+export const PartnerEvolutionEvidenceState = __t.object("PartnerEvolutionEvidenceState", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  evidenceKey: __t.string(),
+  value: __t.i32(),
+  stateRevision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEvolutionEvidenceState = __Infer<typeof PartnerEvolutionEvidenceState>;
+
+export const PartnerGrowthEvent = __t.object("PartnerGrowthEvent", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  requestedSecondsDelta: __t.i32(),
+  appliedSecondsDelta: __t.i32(),
+  elapsedSecondsDeltaBefore: __t.i32(),
+  elapsedSecondsDeltaAfter: __t.i32(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerGrowthEvent = __Infer<typeof PartnerGrowthEvent>;
+
+export const PartnerGrowthState = __t.object("PartnerGrowthState", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  stateRevision: __t.u32(),
+  elapsedSecondsDelta: __t.i32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerGrowthState = __Infer<typeof PartnerGrowthState>;
+
+export const PartnerJournalObservation = __t.object("PartnerJournalObservation", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  revision: __t.u32(),
+  observationKey: __t.string(),
+  text: __t.string(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerJournalObservation = __Infer<typeof PartnerJournalObservation>;
+
 export const PartnerPersonalityEvent = __t.object("PartnerPersonalityEvent", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -393,6 +486,21 @@ export const PartnerProvenance = __t.object("PartnerProvenance", {
   rulesetVersion: __t.string(),
 });
 export type PartnerProvenance = __Infer<typeof PartnerProvenance>;
+
+export const PartnerResearchClue = __t.object("PartnerResearchClue", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  revision: __t.u32(),
+  clueKey: __t.string(),
+  text: __t.string(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerResearchClue = __Infer<typeof PartnerResearchClue>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),
@@ -495,6 +603,46 @@ export const RandomEventInstanceChoice = __t.object("RandomEventInstanceChoice",
   isDefault: __t.bool(),
 });
 export type RandomEventInstanceChoice = __Infer<typeof RandomEventInstanceChoice>;
+
+export const RandomEventInstanceOutcome = __t.object("RandomEventInstanceOutcome", {
+  id: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  choiceKey: __t.option(__t.string()),
+  ordinal: __t.u8(),
+  operator: __t.string(),
+  referenceKey: __t.option(__t.string()),
+  text: __t.option(__t.string()),
+  satietyDelta: __t.i32(),
+  energyDelta: __t.i32(),
+  hygieneDelta: __t.i32(),
+  moodDelta: __t.i32(),
+  numericDelta: __t.i32(),
+});
+export type RandomEventInstanceOutcome = __Infer<typeof RandomEventInstanceOutcome>;
+
+export const RandomEventOutcomeEvidence = __t.object("RandomEventOutcomeEvidence", {
+  id: __t.string(),
+  outcomeId: __t.string(),
+  instanceId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  eventKey: __t.string(),
+  definitionVersion: __t.string(),
+  choiceKey: __t.option(__t.string()),
+  resolutionSource: __t.string(),
+  operator: __t.string(),
+  referenceKey: __t.option(__t.string()),
+  stateDomain: __t.string(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  publicSummary: __t.string(),
+  appliedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type RandomEventOutcomeEvidence = __Infer<typeof RandomEventOutcomeEvidence>;
 
 export const RandomEventSelection = __t.object("RandomEventSelection", {
   id: __t.string(),

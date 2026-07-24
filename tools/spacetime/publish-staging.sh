@@ -93,6 +93,14 @@ for table_name in (
     "random_event_selection_candidate",
     "random_event_instance",
     "random_event_instance_choice",
+    "random_event_instance_outcome",
+    "random_event_outcome_evidence",
+    "partner_journal_observation",
+    "partner_research_clue",
+    "partner_growth_state",
+    "partner_growth_event",
+    "partner_evolution_evidence_state",
+    "partner_evolution_evidence_event",
     "active_partner",
     "processed_command",
 ):
@@ -132,6 +140,7 @@ for view_name in (
     "my_partner_environment",
     "my_random_event",
     "my_random_event_choices",
+    "my_random_event_outcomes",
 ):
     view = views.get(view_name)
     if view is None:
@@ -147,7 +156,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required random-event instance surface.")
+print("Published staging schema contains the required random-event outcome surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -171,7 +180,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.9.0-random-event-instances' <<<"$RESULT"
-grep -Eq '[|[:space:]]9[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.10.0-random-event-outcomes' <<<"$RESULT"
+grep -Eq '[|[:space:]]10[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"
