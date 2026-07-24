@@ -38,6 +38,9 @@ test('registers a private player and restores the same identity after reload', a
 
   await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
   await expect(page.getByTestId('egg-acknowledgement')).toHaveText('Complete');
+  await expect(page.getByRole('button', { name: 'Hatch Blinkseed' })).toBeVisible({
+    timeout: 5_000,
+  });
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
   const petId = await page.getByTestId('pet-id').textContent();
@@ -51,7 +54,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
   await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
   await expect(page.getByTestId('personality-event-count')).toHaveText('0');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
+  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
+    timeout: 5_000,
+  });
   await page.getByTestId('evolve-partner').click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
@@ -68,7 +73,7 @@ test('registers a private player and restores the same identity after reload', a
     'offered',
   );
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
-    'offered',
+    'scheduled',
   );
   await expect(page.getByTestId('cinderlyn-readiness')).toBeVisible();
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal forming');
@@ -98,7 +103,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('0');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');
   await expect(page.getByTestId('partner-environment-summary')).toBeVisible();
-  await expect(page.getByTestId('environment-state')).toHaveText('Environment unknown');
+  await expect(page.getByTestId('environment-state')).toHaveText(
+    defaultEnvironmentApplied ? 'Affinity emerging' : 'Environment unknown',
+  );
   await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
   await expect(page.getByTestId('environment-event-count')).toHaveText(
     defaultEnvironmentApplied ? '1' : '0',
@@ -120,6 +127,10 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('1 / 2');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal responding');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'offered',
+    { timeout: 5_000 },
+  );
   await page.getByTestId('environment-exposure-environment.warm_lamp').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');

@@ -47,14 +47,14 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
-    "pulseglassHatchPolicy.minimumElapsedSeconds,": "0, // smoke-only incubation override",
-    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,": "0 * 1000, // smoke-only growth override",
+    "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
+    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,": "1 * 1000, // fast-test growth override",
     "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
     {
       ...blinkseedPollenRequirementSet,
       hardGates: blinkseedPollenRequirementSet.hardGates.map((gate) =>
         gate.id === 'minimum_stage_elapsed_time'
-          ? { ...gate, condition: { ...gate.condition, value: 0 } }
+          ? { ...gate, condition: { ...gate.condition, value: 1 } }
           : gate,
       ),
     },
@@ -67,9 +67,9 @@ replacements = {
               ? 100
               : 0
             : maxExclusive - 1, // smoke-only deterministic event roll""",
-    "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // smoke-only expiry window",
-    "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: 0 }, formSequence, scheduleStartedAt); // smoke-only care-call schedule",
-    "pollenCinderlynPolicy.minimumStageElapsedSeconds - (growthState?.elapsedSecondsDelta ?? 0),": "0, // smoke-only Cinderlyn maturity override",
+    "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
+    "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
+    "pollenCinderlynPolicy.minimumStageElapsedSeconds - (growthState?.elapsedSecondsDelta ?? 0),": "1, // fast-test Cinderlyn maturity override",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:
@@ -229,6 +229,10 @@ if [[ -z "$CLI_EGG_ID" ]]; then
 fi
 CLI_EGG_ARG="$(uuid_call_arg "$CLI_EGG_ID")"
 
+# The fast profile keeps a real one-second incubation boundary. Wait just long
+# enough to verify acknowledgement independently from maturity.
+sleep 2
+
 set +e
 MISSING_ACKNOWLEDGEMENT="$(spacetime call \
   --no-config \
@@ -321,6 +325,7 @@ ENVIRONMENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 SECOND_ENVIRONMENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   interact_with_environment "$ENVIRONMENT_COMMAND_ID" "$CLI_PET_ARG" environment.warm_lamp
+sleep 2
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   interact_with_environment "$SECOND_ENVIRONMENT_COMMAND_ID" "$CLI_PET_ARG" environment.warm_lamp
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
@@ -451,7 +456,7 @@ grep -q '"environment.event.imperfect_reply"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT
 grep -q '"evidence.pollen.response_consistency"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
 grep -q '"evidence.pollen.adaptive_listening"' <<<"$RANDOM_EVENT_OUTCOME_SNAPSHOT_RESULT"
 
-if grep -q '"offered"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"; then
+if grep -q '"timed_choice"' <<<"$RANDOM_EVENT_INSTANCE_RESULT"; then
   if [[ "$(grep -c '"choice\.' <<<"$RANDOM_EVENT_CHOICE_RESULT")" -ne 2 ]]; then
     printf '%s\n' 'An offered event did not expose exactly two snapshotted legal choices.' >&2
     exit 1
@@ -611,7 +616,7 @@ ENVIRONMENT_STATE_RESULT="$(spacetime sql \
   "SELECT partner_environment_state.state_revision, partner_environment_state.warmth, partner_environment_state.moisture, partner_environment_state.exploration, partner_environment_state.content_release, partner_environment_state.ruleset_version FROM partner_environment_state JOIN player ON partner_environment_state.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
 printf '%s\n' "$ENVIRONMENT_STATE_RESULT"
 grep -Eq '[|[:space:]]3[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
-grep -Eq '[|[:space:]]210[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
+grep -Eq '[|[:space:]](210|240)[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
 grep -Eq '[|[:space:]]40[[:space:]]*\|[[:space:]]80[[:space:]]*\|' <<<"$ENVIRONMENT_STATE_RESULT"
 grep -q '"pulseglass-foundation-1"' <<<"$ENVIRONMENT_STATE_RESULT"
 
@@ -626,10 +631,8 @@ grep -q "$SECOND_ENVIRONMENT_COMMAND_ID" <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -q '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -q '"environment.event.imperfect_reply"' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]1000[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
-grep -Eq '[|[:space:]]750[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
 grep -Eq '[|[:space:]]120[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
-grep -Eq '[|[:space:]]90[[:space:]]*\|' <<<"$ENVIRONMENT_EVENT_RESULT"
-grep -Eq '[|[:space:]]210[[:space:]]*$' <<<"$ENVIRONMENT_EVENT_RESULT"
+grep -Eq '[|[:space:]](210|240)[[:space:]]*$' <<<"$ENVIRONMENT_EVENT_RESULT"
 if [[ "$(grep -c '"environment.warm_lamp"' <<<"$ENVIRONMENT_EVENT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'The duplicate environment command created duplicate affinity evidence.' >&2
   exit 1

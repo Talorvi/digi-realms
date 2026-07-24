@@ -83,6 +83,17 @@ The complete first-loop smoke test is included in:
 corepack pnpm smoke:web:spacetime
 ```
 
+For iterative growth work, use the equivalent fast alias:
+
+```bash
+corepack pnpm test:growth:fast
+```
+
+The fast test module preserves the real state transitions but replaces the 600-second gameplay
+windows and delayed Pollen follow-up with one-second test-only values. Production and shared-staging
+content keep their canonical timings. The long production-timing canonical loop is a release audit,
+not a normal per-task verification command.
+
 It verifies registration, private projection isolation, username uniqueness, profile update, identity
 persistence, starter selection, acknowledgement, hatch, Blinkseed → Pollen evolution, private form
 history, every care action, command idempotency, reconnect reconciliation, and backend-unavailable

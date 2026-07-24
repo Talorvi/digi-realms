@@ -48,6 +48,7 @@
     "deploy:db:staging": "bash tools/spacetime/publish-staging.sh",
     "staging:smoke": "bash tools/spacetime/smoke-staging-script.sh",
     "smoke:web:spacetime": "bash tools/spacetime/smoke-web-client.sh",
+    "test:growth:fast": "bash tools/spacetime/smoke-web-client.sh",
     "smoke:migration:random-events": "bash tools/spacetime/smoke-random-event-migration.sh",
     "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh"
   },
