@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: BOTH ROOKIE ROUTES PASS LOCALLY — SHARED SCHEMA-12 VERIFICATION PENDING
+STATUS: SCHEMA 12 EXTERNALLY VERIFIED — SHARED BRANCHING E2E PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -695,7 +695,19 @@ were deployed before external growth verification began.
 - schema-11-to-12 migration with `--delete-data=never` preserved an existing Pollen, two form rows,
   two care calls, one event selection, and one event instance, and created no Rookie transition.
 
+## Rookie route selection shared schema evidence
+
+- Vercel served a schema-12 client containing `my_pollen_rookie_routes` before the backend migration;
+- Maincloud published module `0.12.0-rookie-route-selection`, schema `12`, with
+  `--delete-data=never`;
+- the published schema matched committed generated bindings and exposed the new caller-scoped route
+  view plus the extended active-partner target copy;
+- the remote Vercel → Maincloud diagnostic passed in 2.2 seconds and observed a successful reducer
+  round trip;
+- SQL immediately after migration reported zero Rookie form-history rows, proving deployment did not
+  execute an evolution for existing Pollen partners.
+
 ## Current decision
 
-DR-0300 through DR-0340 are externally verified. DR-0341 and DR-0342 pass locally. G3 remains open
-only for the final shared-staging desktop/mobile branching verification and gate closure.
+DR-0300 through DR-0342 are deployed and schema-verified. G3 remains open only for the final
+shared-staging desktop/mobile branching verification and gate closure.

@@ -219,12 +219,14 @@ against retries.
   safe Habitat recognition, schema-10-to-11 migration smoke, non-destructive Maincloud migration,
   matching Vercel deployment, and a canonical 29.6-minute care-call, resonance, maturity, and reload
   verification.
-- DR-0341: completed locally — executable server-private Mirebit requirements, positive
+- DR-0341: completed and deployed — executable server-private Mirebit requirements, positive
   environmental reachability, optional non-punitive irregular-reply evidence, generated runtime
-  content, route/source/maturity validation, and browser-bundle privacy coverage added. No schema or
-  deployment change is required until DR-0342 consumes both Rookie routes.
-- DR-0342: completed locally — pure deterministic multi-route selector, shared authoritative metric
+  content, route/source/maturity validation, browser-bundle privacy coverage, and inclusion in the
+  schema-12 server runtime.
+- DR-0342: implemented and schema-verified externally — pure deterministic multi-route selector, shared authoritative metric
   snapshot, score/priority/stable-key tie-break, caller-scoped safe route projection, stale-route
   rejection, idempotent Cinderlyn and Mirebit transitions, schema-12 bindings and Habitat UX, fast
-  cross-stack coverage for both branches, and non-destructive schema-11-to-12 migration proof.
+  cross-stack coverage for both branches, non-destructive schema-11-to-12 migration proof, Maincloud
+  `--delete-data=never` deployment, matching Vercel bindings, and remote schema diagnostic. Full
+  shared-staging branching E2E remains DR-0350.
 - DR-0350 through DR-0351: pending.
