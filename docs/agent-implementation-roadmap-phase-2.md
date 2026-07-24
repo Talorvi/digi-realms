@@ -193,8 +193,9 @@ against retries.
   summaries; Habitat and reload restoration; schema-9-to-10 non-retroactive migration smoke;
   non-destructive Maincloud migration; matching Vercel deployment; and a canonical 20.2-minute
   outcome application, dismiss, and reload flow.
-- DR-0340: local pass — schema-11 persisted Pollen care calls, deterministic grace handling,
+- DR-0340: completed — schema-11 persisted Pollen care calls, deterministic grace handling,
   migration-safe scheduling, idempotent response rewards, executable private Cinderlyn resonance,
-  safe Habitat recognition, schema-10-to-11 migration smoke, and local browser/CLI verification.
-  Maincloud and matching Vercel verification are pending.
+  safe Habitat recognition, schema-10-to-11 migration smoke, non-destructive Maincloud migration,
+  matching Vercel deployment, and a canonical 29.6-minute care-call, resonance, maturity, and reload
+  verification.
 - DR-0341 through DR-0351: pending.

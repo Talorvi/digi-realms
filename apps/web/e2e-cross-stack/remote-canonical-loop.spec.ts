@@ -6,7 +6,7 @@ test.skip(
 );
 
 test('completes the canonical Vercel to Maincloud growth loop', async ({ page }) => {
-  test.setTimeout(25 * 60 * 1000);
+  test.setTimeout(38 * 60 * 1000);
   const username = `g3_${Date.now().toString(36)}`;
   console.info(`Canonical staging player: ${username}`);
 
@@ -106,6 +106,21 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('environment-state')).toHaveText('Environment unknown');
   await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
   await expect(page.getByTestId('environment-event-count')).toHaveText('0');
+  await expect(page.getByTestId('care-call-card')).toBeVisible();
+  await expect(page.locator('[data-testid^="care-call-care_call."]')).toHaveCount(2);
+  await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
+    'offered',
+  );
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'scheduled',
+  );
+  await expect(page.getByTestId('cinderlyn-readiness')).toBeVisible();
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal forming');
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('0 / 2');
+  const cinderlynCountdownText = await page.getByTestId('cinderlyn-maturity').textContent();
+  const cinderlynCountdown = Number(cinderlynCountdownText?.replace(/\D/g, ''));
+  expect(cinderlynCountdown).toBeGreaterThan(0);
+  expect(cinderlynCountdown).toBeLessThanOrEqual(620);
 
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 30_000 });
   const randomEventTitle = await page.getByTestId('random-event-title').textContent();
@@ -158,7 +173,15 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
   await expect(page.getByTestId('environment-event-count')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
-  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
+    'resolved',
+  );
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('1 / 2');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal responding');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
+  await expect(page.getByTestId('partner-bond-last-event')).toContainText(
+    'bond.care_call.timely_response',
+  );
   await page.getByTestId('environment-exposure-environment.warm_lamp').click();
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
@@ -167,14 +190,14 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('environment-revision')).toHaveText('2');
   await expect(page.getByTestId('environment-last-exposure')).toHaveText('Study a warm lamp');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
-  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
 
   await page.getByTestId('train-training.pulse_focus').click();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training.pulse_focus');
-  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
   await expect(page.getByTestId('personality-event-count')).toHaveText(
     String(personalityEventCountAfterEvent + 1),
   );
@@ -184,7 +207,7 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('3');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
-  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect(page.getByTestId('personality-event-count')).toHaveText(
     String(personalityEventCountAfterEvent + 2),
@@ -195,17 +218,50 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   expect(finalPersonalityPrimary).not.toBe('No stable label yet');
   expect(finalPersonalitySecondary).not.toBeNull();
 
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'offered',
+    { timeout: 330_000 },
+  );
+  await page.getByTestId('feed-food.balanced_meal').click();
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('4');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('3');
+  await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'resolved',
+  );
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('2 / 2');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Recognized');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('200 bond experience');
+  await expect(page.getByTestId('partner-bond-last-event')).toContainText(
+    'bond.care_call.timely_response',
+  );
+  await expect(page.getByTestId('cinderlyn-maturity')).toHaveText('Mature', {
+    timeout: (cinderlynCountdown + 30) * 1000,
+  });
+
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('3');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('4');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('3');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
+  await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
-  await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
-  await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('200 bond experience');
+  await expect(page.getByTestId('partner-bond-last-event')).toContainText(
+    'bond.care_call.timely_response',
+  );
+  await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
+    'resolved',
+  );
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'resolved',
+  );
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('2 / 2');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Recognized');
+  await expect(page.getByTestId('cinderlyn-maturity')).toHaveText('Mature');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText(finalPersonalityPrimary ?? '');
   await expect(page.getByTestId('personality-secondary')).toHaveText(

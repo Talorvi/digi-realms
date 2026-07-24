@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: CINDERLYN READINESS PASS LOCALLY — SHARED DEPLOYMENT PENDING
+STATUS: CINDERLYN READINESS EXTERNALLY VERIFIED — MIREBIT ROUTE PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -443,6 +443,49 @@ server-private; the client receives only safe state, maturity, and answered-call
 - local cross-stack and schema-10-to-11 migration smoke passed for module
   `0.11.0-cinderlyn-readiness`, schema `11`.
 
+## Cinderlyn-readiness shared staging evidence
+
+- database: `digital-realms-staging-talorvi`;
+- migration mode: `--delete-data=never`;
+- module version: `0.11.0-cinderlyn-readiness`;
+- schema version: `11`;
+- private `partner_care_call` was created with partner and player indexes;
+- caller-scoped, non-anonymous `my_care_calls` and `my_pollen_cinderlyn_readiness` views were
+  published and matched committed generated bindings;
+- the new table contained exactly zero rows immediately after publish, proving deployment did not
+  synthesize historical calls or retroactive missed responses;
+- existing players, Eggs, partners, form history, event selections, instances, outcome snapshots,
+  and outcome evidence remained queryable after migration;
+- the matching Vercel client passed the schema-11 remote diagnostic before the canonical route proof.
+
+## Vercel → Maincloud Cinderlyn-readiness evidence
+
+- deployment: `https://digi-realms-web-2j65.vercel.app/`;
+- test: `apps/web/e2e-cross-stack/remote-canonical-loop.spec.ts`;
+- duration: 29.6 minutes;
+- staging player: `g3_mrz4lfvw`;
+- active partner remained `019f94e3-9ba0-7000-8000-00005101fcbd` across Blinkseed and Pollen;
+- Egg incubation and Blinkseed maturity each used their real authoritative 600-second windows;
+- Pollen entered at `2026-07-24T16:19:33.885711Z` and remained the active In-Training form after the
+  complete test; no Rookie evolution command was exposed or executed;
+- `care_call.pollen.first_reply` opened at form entry with deadline `16:24:33.885Z` and resolved via
+  environment command `10fb2e16-d1c5-42bb-b7d9-aa60a08442ba`;
+- `care_call.pollen.followup_reply` opened exactly 300 seconds later with deadline `16:29:33.885Z`
+  and resolved via balanced-feed command `270ce2d9-f60b-4264-9fa6-6167e5af393a`;
+- both records remained source `evolution`, status `resolved`, and
+  `can_generate_care_mistake = false`;
+- exactly two bounded bond events reused those same command IDs and applied `+50` each, moving bond
+  experience `100→150→200` without duplicates;
+- the configured 600-second Pollen maturity gate incorporated the previously audited event growth
+  adjustment of `+30` seconds; the browser did not report `Mature` before the resulting authoritative
+  target timestamp;
+- Habitat progressed from `Signal forming` to `Signal responding` to `Recognized`, displayed call
+  progress `0/2→1/2→2/2`, reached `Mature`, and restored both resolved calls plus the same recognition
+  after reload;
+- final private route-source state was bond `200`, discipline `210`, patience `175`, warmth `210`,
+  growth adjustment `30`, one current-form balanced meal, and two current-form Pulse Focus events;
+- SQL confirmed exactly two care-call rows and exactly two care-call bond events for the player.
+
 ## Random-event instance shared staging evidence
 
 - database: `digital-realms-staging-talorvi`;
@@ -625,6 +668,6 @@ were deployed before external growth verification began.
 
 ## First-slice decision
 
-DR-0300 through DR-0336 are externally verified. DR-0340 passes locally and still requires matching
-Maincloud/Vercel proof. G3 remains open because it also requires Mirebit requirements, deterministic
-multi-route selection, and final desktop/mobile shared-staging verification.
+DR-0300 through DR-0340 are externally verified. G3 remains open because it still requires Mirebit
+requirements, deterministic multi-route selection, and final desktop/mobile shared-staging
+verification.
