@@ -514,3 +514,98 @@ export interface RandomEventCatalog {
   readonly enabledOutcomeCapabilities: readonly RandomEventOutcomeCapability[];
   readonly events: readonly RandomEventDefinition[];
 }
+
+export const combatTechniqueCategories = ['attack', 'defence', 'support', 'control'] as const;
+export type CombatTechniqueCategory = (typeof combatTechniqueCategories)[number];
+export type CombatEffectTarget = 'self' | 'opponent';
+
+export type CombatEffectDefinition =
+  | {
+      readonly kind: 'deal_damage';
+      readonly target: 'opponent';
+      readonly power: number;
+    }
+  | {
+      readonly kind: 'add_barrier';
+      readonly target: CombatEffectTarget;
+      readonly amount: number;
+    }
+  | {
+      readonly kind: 'modify_energy';
+      readonly target: CombatEffectTarget;
+      readonly amount: number;
+    }
+  | {
+      readonly kind: 'apply_status';
+      readonly target: CombatEffectTarget;
+      readonly statusKey: string;
+    };
+
+export interface CombatStatusDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly classification: 'beneficial' | 'harmful' | 'neutral';
+  readonly durationRounds: number;
+  readonly maximumStacks: number;
+  readonly stackingMode: 'refresh';
+  readonly attackDelta: number;
+  readonly defenceDelta: number;
+  readonly speedDelta: number;
+}
+
+export interface CombatTechniqueDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: CombatTechniqueCategory;
+  readonly tags: readonly string[];
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly priority: number;
+  readonly accuracyBasisPoints: number;
+  readonly effects: readonly CombatEffectDefinition[];
+}
+
+export interface CombatantProfileDefinition {
+  readonly key: string;
+  readonly speciesKey: string | null;
+  readonly displayName: string;
+  readonly maximumHealth: number;
+  readonly attack: number;
+  readonly defence: number;
+  readonly speed: number;
+  readonly techniqueKeys: readonly string[];
+  readonly strategyTechniqueKeys: readonly string[];
+}
+
+export interface PracticeEncounterDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly opponentProfileKey: string;
+  readonly eligibleSpeciesKeys: readonly string[];
+  readonly eligibleStages: readonly EvolutionStage[];
+  readonly rewardPolicy: 'none';
+}
+
+export interface CombatRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly statScale: 1000;
+  readonly accuracyScale: 10000;
+  readonly maximumEnergy: number;
+  readonly initialEnergy: number;
+  readonly energyPerRound: number;
+  readonly maximumBarrier: number;
+  readonly maximumRounds: number;
+  readonly maximumEffectsPerTechnique: number;
+  readonly maximumStatusesPerCombatant: number;
+  readonly statuses: readonly CombatStatusDefinition[];
+  readonly techniques: readonly CombatTechniqueDefinition[];
+  readonly combatantProfiles: readonly CombatantProfileDefinition[];
+  readonly practiceEncounters: readonly PracticeEncounterDefinition[];
+}

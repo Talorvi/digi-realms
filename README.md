@@ -64,12 +64,14 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
 - [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
 - [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
+- [Phase 3 combat and practice PvE roadmap](docs/agent-implementation-roadmap-phase-3.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
 - [G2 first playable partner loop](docs/gates/G2-first-playable-partner-loop.md)
 - [G3 first deterministic growth path](docs/gates/G3-first-deterministic-growth-path.md)
+- [G4 first deterministic practice battle](docs/gates/G4-first-deterministic-practice-battle.md)
 
 ## Status
 
@@ -103,3 +105,6 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G3 Mirebit requirement definition deployed
 - [x] G3 deterministic Rookie route schema externally verified
 - [x] G3 full fast branching loop verified on desktop and mobile
+- [x] Phase 3 combat scope and G4 gate defined
+- [x] Deterministic combat content and pure engine foundation implemented locally
+- [ ] G4 first deterministic practice battle verified

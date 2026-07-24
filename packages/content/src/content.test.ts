@@ -3,10 +3,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { ContentValidationError } from './errors.js';
+import { parseCombatRuleset } from './combat.js';
 import {
   loadBondRulesetFile,
   loadCareCallRulesetFile,
   loadCareRulesetFile,
+  loadCombatRulesetFile,
   loadEnvironmentRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
@@ -22,6 +24,7 @@ const pulseglass = `${root}content/evolution-lines/pulseglass`;
 const starters = `${root}content/starters`;
 const care = `${root}content/care`;
 const careCalls = `${root}content/care-calls`;
+const combat = `${root}content/combat`;
 const bond = `${root}content/bond`;
 const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
@@ -132,6 +135,65 @@ describe('content registry', () => {
     });
     expect(ruleset.calls[1]).toMatchObject({ availableAfterSeconds: 300 });
     expect(Object.isFrozen(ruleset.calls)).toBe(true);
+  });
+
+  it('loads the server-authoritative Pulseglass combat foundation', async () => {
+    const ruleset = await loadCombatRulesetFile(`${combat}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetKey).toBe('combat.pulseglass.foundation');
+    expect(ruleset).toMatchObject({
+      rulesetVersion: 'pulseglass-foundation-1',
+      statScale: 1000,
+      accuracyScale: 10000,
+      maximumRounds: 12,
+      maximumEffectsPerTechnique: 4,
+      maximumStatusesPerCombatant: 4,
+    });
+    expect(ruleset.statuses).toEqual([
+      expect.objectContaining({
+        key: 'status.exposed',
+        durationRounds: 2,
+        maximumStacks: 1,
+        stackingMode: 'refresh',
+        defenceDelta: -90,
+      }),
+    ]);
+    expect(ruleset.techniques.map((technique) => technique.key)).toEqual([
+      'technique.cinderlyn.ember_packet',
+      'technique.cinderlyn.ember_relay',
+      'technique.mirebit.silt_guard',
+      'technique.mirebit.static_ripple',
+      'technique.training_droid.guard_cycle',
+      'technique.training_droid.calibration_pulse',
+    ]);
+    expect(ruleset.combatantProfiles.map((profile) => profile.speciesKey)).toEqual([
+      'species.cinderlyn',
+      'species.mirebit',
+      null,
+    ]);
+    expect(ruleset.practiceEncounters[0]).toMatchObject({
+      key: 'encounter.practice.signal_droid',
+      opponentProfileKey: 'combatant.practice.signal_droid',
+      eligibleSpeciesKeys: ['species.cinderlyn', 'species.mirebit'],
+      eligibleStages: ['Rookie'],
+      rewardPolicy: 'none',
+    });
+    expect(Object.isFrozen(ruleset.techniques[0]?.effects)).toBe(true);
+  });
+
+  it('rejects a combat strategy that references an unequipped technique', async () => {
+    const ruleset = await loadCombatRulesetFile(`${combat}/pulseglass-foundation-1.json`);
+    const invalid = structuredClone(ruleset) as unknown as {
+      combatantProfiles: Array<{ strategyTechniqueKeys: string[] }>;
+    };
+    invalid.combatantProfiles[0]!.strategyTechniqueKeys = ['technique.mirebit.silt_guard'];
+
+    expect(() => parseCombatRuleset(invalid, 'invalid combat fixture')).toThrowError(
+      ContentValidationError,
+    );
+    expect(() => parseCombatRuleset(invalid, 'invalid combat fixture')).toThrow(
+      /references unequipped technique/,
+    );
   });
 
   it('loads the versioned Pulseglass bond ruleset', async () => {

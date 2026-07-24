@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/combat-ruleset.schema.json",
+  "title": "Digital Realms combat ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "statScale",
+    "accuracyScale",
+    "maximumEnergy",
+    "initialEnergy",
+    "energyPerRound",
+    "maximumBarrier",
+    "maximumRounds",
+    "maximumEffectsPerTechnique",
+    "maximumStatusesPerCombatant",
+    "statuses",
+    "techniques",
+    "combatantProfiles",
+    "practiceEncounters"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "rulesetKey": { "type": "string", "pattern": "^combat\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "statScale": { "type": "integer", "const": 1000 },
+    "accuracyScale": { "type": "integer", "const": 10000 },
+    "maximumEnergy": { "type": "integer", "minimum": 1, "maximum": 100000 },
+    "initialEnergy": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "energyPerRound": { "type": "integer", "minimum": 0, "maximum": 100000 },
+    "maximumBarrier": { "type": "integer", "minimum": 1, "maximum": 100000 },
+    "maximumRounds": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "maximumEffectsPerTechnique": { "type": "integer", "minimum": 1, "maximum": 16 },
+    "maximumStatusesPerCombatant": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "statuses": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/status" }
+    },
+    "techniques": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/technique" }
+    },
+    "combatantProfiles": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/combatantProfile" }
+    },
+    "practiceEncounters": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/practiceEncounter" }
+    }
+  },
+  "$defs": {
+    "effectTarget": { "type": "string", "enum": ["self", "opponent"] },
+    "dealDamageEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target", "power"],
+      "properties": {
+        "kind": { "const": "deal_damage" },
+        "target": { "const": "opponent" },
+        "power": { "type": "integer", "minimum": 1, "maximum": 10000 }
+      }
+    },
+    "addBarrierEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target", "amount"],
+      "properties": {
+        "kind": { "const": "add_barrier" },
+        "target": { "$ref": "#/$defs/effectTarget" },
+        "amount": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    },
+    "modifyEnergyEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target", "amount"],
+      "properties": {
+        "kind": { "const": "modify_energy" },
+        "target": { "$ref": "#/$defs/effectTarget" },
+        "amount": { "type": "integer", "minimum": -100000, "maximum": 100000 }
+      }
+    },
+    "applyStatusEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target", "statusKey"],
+      "properties": {
+        "kind": { "const": "apply_status" },
+        "target": { "$ref": "#/$defs/effectTarget" },
+        "statusKey": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "classification",
+        "durationRounds",
+        "maximumStacks",
+        "stackingMode",
+        "attackDelta",
+        "defenceDelta",
+        "speedDelta"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "classification": {
+          "type": "string",
+          "enum": ["beneficial", "harmful", "neutral"]
+        },
+        "durationRounds": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maximumStacks": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "stackingMode": { "const": "refresh" },
+        "attackDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "defenceDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "speedDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 }
+      }
+    },
+    "technique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "category",
+        "tags",
+        "energyCost",
+        "cooldownRounds",
+        "priority",
+        "accuracyBasisPoints",
+        "effects"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "category": {
+          "type": "string",
+          "enum": ["attack", "defence", "support", "control"]
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9_.-]+$" }
+        },
+        "energyCost": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "cooldownRounds": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "priority": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "accuracyBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/dealDamageEffect" },
+              { "$ref": "#/$defs/addBarrierEffect" },
+              { "$ref": "#/$defs/modifyEnergyEffect" },
+              { "$ref": "#/$defs/applyStatusEffect" }
+            ]
+          }
+        }
+      }
+    },
+    "combatantProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "speciesKey",
+        "displayName",
+        "maximumHealth",
+        "attack",
+        "defence",
+        "speed",
+        "techniqueKeys",
+        "strategyTechniqueKeys"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^combatant\\.[a-z0-9_.-]+$" },
+        "speciesKey": {
+          "type": ["string", "null"],
+          "pattern": "^species\\.[a-z0-9_.-]+$"
+        },
+        "displayName": { "type": "string", "minLength": 1 },
+        "maximumHealth": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "attack": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "defence": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "speed": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "techniqueKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" }
+        },
+        "strategyTechniqueKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" }
+        }
+      }
+    },
+    "practiceEncounter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "opponentProfileKey",
+        "eligibleSpeciesKeys",
+        "eligibleStages",
+        "rewardPolicy"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^encounter\\.practice\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "opponentProfileKey": {
+          "type": "string",
+          "pattern": "^combatant\\.[a-z0-9_.-]+$"
+        },
+        "eligibleSpeciesKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" }
+        },
+        "eligibleStages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+          }
+        },
+        "rewardPolicy": { "const": "none" }
+      }
+    }
+  }
+}

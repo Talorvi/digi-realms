@@ -5,6 +5,7 @@ import process from 'node:process';
 const root = resolve(import.meta.dirname, '../..');
 const catalogPath = resolve(root, 'content/events/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
+const combatPath = resolve(root, 'content/combat/pulseglass-foundation-1.json');
 const cinderlynRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
@@ -16,6 +17,7 @@ const mirebitRequirementPath = resolve(
 const distPath = resolve(root, 'apps/web/dist');
 const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 const careCalls = JSON.parse(await readFile(careCallPath, 'utf8'));
+const combatRuleset = JSON.parse(await readFile(combatPath, 'utf8'));
 const cinderlynRequirement = JSON.parse(await readFile(cinderlynRequirementPath, 'utf8'));
 const mirebitRequirement = JSON.parse(await readFile(mirebitRequirementPath, 'utf8'));
 const privateSchemaMarkers = [
@@ -32,6 +34,10 @@ const markers = [
   ...(catalog.events ?? []).map((event) => event.key),
   careCalls.rulesetKey,
   ...(careCalls.calls ?? []).map((call) => call.key),
+  combatRuleset.rulesetKey,
+  ...(combatRuleset.techniques ?? []).map((technique) => technique.key),
+  ...(combatRuleset.combatantProfiles ?? []).map((profile) => profile.key),
+  ...(combatRuleset.practiceEncounters ?? []).map((encounter) => encounter.key),
   cinderlynRequirement.requirementSetKey,
   ...(cinderlynRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
   ...(cinderlynRequirement.weightedSignals ?? []).flatMap((signal) => [
@@ -80,4 +86,4 @@ if (leaks.length > 0) {
   process.exit(1);
 }
 
-process.stdout.write('Server-only event and evolution content is absent from the web bundle.\n');
+process.stdout.write('Server-only game content is absent from the web bundle.\n');

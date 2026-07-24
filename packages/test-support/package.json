@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@digital-realms/content": "workspace:*",
     "@digital-realms/domain": "workspace:*"
   },
   "description": "Deterministic Digital Realms test helpers",

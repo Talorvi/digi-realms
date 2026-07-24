@@ -115,6 +115,9 @@ importers:
 
   packages/test-support:
     dependencies:
+      '@digital-realms/content':
+        specifier: workspace:*
+        version: link:../content
       '@digital-realms/domain':
         specifier: workspace:*
         version: link:../domain

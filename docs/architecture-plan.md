@@ -1413,6 +1413,10 @@ Exit criteria:
 
 ### Phase 4 - Battle MVP
 
+> Implementation-roadmap note: after G3, the agent roadmap names this next delivery stream
+> “Phase 3 — deterministic combat and practice PvE.” The older product-phase number is preserved here
+> as historical planning context. ADR 0013 records the naming decision.
+
 Implement:
 
 - technique catalog;

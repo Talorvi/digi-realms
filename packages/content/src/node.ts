@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { parseBondRuleset } from './bond.js';
 import { parseCareRuleset } from './care.js';
 import { parseCareCallRuleset } from './care-calls.js';
+import { parseCombatRuleset } from './combat.js';
 import { parseEnvironmentRuleset } from './environment.js';
 import { parseEvolutionLineManifest } from './manifest.js';
 import { parsePersonalityRuleset } from './personality.js';
@@ -13,6 +14,7 @@ import type {
   BondRuleset,
   CareCallRuleset,
   CareRuleset,
+  CombatRuleset,
   EnvironmentRuleset,
   EvolutionLineManifest,
   EvolutionRequirementSet,
@@ -46,6 +48,10 @@ export async function loadCareRulesetFile(path: string): Promise<CareRuleset> {
 
 export async function loadCareCallRulesetFile(path: string): Promise<CareCallRuleset> {
   return parseCareCallRuleset(await loadJson(path), path);
+}
+
+export async function loadCombatRulesetFile(path: string): Promise<CombatRuleset> {
+  return parseCombatRuleset(await loadJson(path), path);
 }
 
 export async function loadBondRulesetFile(path: string): Promise<BondRuleset> {

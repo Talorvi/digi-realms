@@ -814,6 +814,135 @@ def validate_environment_rulesets(project_root: Path, report: ValidationReport) 
         report.error(f"duplicate environment ruleset key {duplicate!r}")
 
 
+def validate_combat_rulesets(
+    project_root: Path,
+    node_map: dict[str, dict[str, Any]],
+    report: ValidationReport,
+) -> None:
+    combat_root = project_root / "content/combat"
+    schema_path = combat_root / "_schema/combat-ruleset.schema.json"
+    if not combat_root.exists():
+        report.error(f"{combat_root}: combat ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in combat_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{combat_root}: no combat rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        release = data.get("contentRelease")
+        version = data.get("rulesetVersion")
+        if (release, version) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        techniques = [item for item in data.get("techniques", []) if isinstance(item, dict)]
+        statuses = [item for item in data.get("statuses", []) if isinstance(item, dict)]
+        status_keys = [
+            item["key"] for item in statuses if isinstance(item.get("key"), str)
+        ]
+        known_statuses = set(status_keys)
+        for duplicate in sorted(find_duplicate(status_keys)):
+            report.error(f"{path}: duplicate combat status key {duplicate!r}")
+        technique_keys = [
+            item["key"] for item in techniques if isinstance(item.get("key"), str)
+        ]
+        known_techniques = set(technique_keys)
+        for duplicate in sorted(find_duplicate(technique_keys)):
+            report.error(f"{path}: duplicate technique key {duplicate!r}")
+        for technique in techniques:
+            technique_key = technique.get("key")
+            for effect in technique.get("effects", []):
+                if not isinstance(effect, dict) or effect.get("kind") != "apply_status":
+                    continue
+                status_key = effect.get("statusKey")
+                if status_key not in known_statuses:
+                    report.error(
+                        f"{path}: technique {technique_key!r} references unknown status {status_key!r}"
+                    )
+
+        profiles = [
+            item for item in data.get("combatantProfiles", []) if isinstance(item, dict)
+        ]
+        profile_keys = [item["key"] for item in profiles if isinstance(item.get("key"), str)]
+        known_profiles = set(profile_keys)
+        for duplicate in sorted(find_duplicate(profile_keys)):
+            report.error(f"{path}: duplicate combatant profile key {duplicate!r}")
+        for profile in profiles:
+            profile_key = profile.get("key")
+            species_key = profile.get("speciesKey")
+            if isinstance(species_key, str) and species_key not in node_map:
+                report.error(
+                    f"{path}: combatant profile {profile_key!r} references unknown species {species_key!r}"
+                )
+            equipped = {
+                value for value in profile.get("techniqueKeys", []) if isinstance(value, str)
+            }
+            for technique_key in equipped:
+                if technique_key not in known_techniques:
+                    report.error(
+                        f"{path}: combatant profile {profile_key!r} references unknown technique {technique_key!r}"
+                    )
+            for technique_key in profile.get("strategyTechniqueKeys", []):
+                if isinstance(technique_key, str) and technique_key not in equipped:
+                    report.error(
+                        f"{path}: combatant profile {profile_key!r} strategy references unequipped technique {technique_key!r}"
+                    )
+
+        encounters = [
+            item for item in data.get("practiceEncounters", []) if isinstance(item, dict)
+        ]
+        encounter_keys = [
+            item["key"] for item in encounters if isinstance(item.get("key"), str)
+        ]
+        for duplicate in sorted(find_duplicate(encounter_keys)):
+            report.error(f"{path}: duplicate practice encounter key {duplicate!r}")
+        for encounter in encounters:
+            encounter_key = encounter.get("key")
+            opponent_profile_key = encounter.get("opponentProfileKey")
+            if opponent_profile_key not in known_profiles:
+                report.error(
+                    f"{path}: practice encounter {encounter_key!r} references unknown opponent profile {opponent_profile_key!r}"
+                )
+            eligible_stages = set(encounter.get("eligibleStages", []))
+            for species_key in encounter.get("eligibleSpeciesKeys", []):
+                node = node_map.get(species_key)
+                if node is None:
+                    report.error(
+                        f"{path}: practice encounter {encounter_key!r} references unknown species {species_key!r}"
+                    )
+                    continue
+                if node.get("stage") not in eligible_stages:
+                    report.error(
+                        f"{path}: practice encounter {encounter_key!r} excludes canonical stage {node.get('stage')!r} for {species_key!r}"
+                    )
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate combat ruleset key {duplicate!r}")
+
+
 def validate_random_event_catalogs(
     project_root: Path,
     manifest: dict,
@@ -1174,6 +1303,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_bond_rulesets(project_root, report)
     validate_personality_rulesets(project_root, report)
     validate_environment_rulesets(project_root, report)
+    validate_combat_rulesets(project_root, node_map, report)
     validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report
