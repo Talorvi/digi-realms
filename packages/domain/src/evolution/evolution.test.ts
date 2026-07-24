@@ -5,6 +5,7 @@ import {
   applyGrowthTimingDelta,
   evaluateEvolutionCondition,
   evaluateEvolutionRequirements,
+  selectEvolutionRoute,
   type EvolutionRequirementDefinition,
 } from './index.js';
 
@@ -37,6 +38,123 @@ describe('bounded evolution event effects', () => {
         valueLimit: 1_000,
       }),
     ).toEqual({ appliedDelta: 5, nextValue: 1_000 });
+  });
+});
+
+describe('deterministic multi-route selection', () => {
+  const route = (
+    routeKey: string,
+    metric: string,
+    threshold: number,
+  ): EvolutionRequirementDefinition => ({
+    requirementSetKey: `requirements.${routeKey.replaceAll('route.', '').replaceAll('.', '.')}`,
+    rulesetVersion: 'pulseglass-foundation-1',
+    routeKey,
+    hardGates: [
+      {
+        id: 'active',
+        condition: { metric: 'lifecycle.is_active', operator: 'eq', value: true },
+        failureCode: 'evolution.route.partner_unavailable',
+        evidenceKey: `${routeKey}.active`,
+        publicCategory: null,
+      },
+    ],
+    weightedSignals: [
+      {
+        id: 'signal',
+        condition: { metric, operator: 'gte', value: 1 },
+        weight: threshold,
+        cap: threshold,
+        group: 'test',
+        evidenceKey: `${routeKey}.signal`,
+      },
+    ],
+    resonanceThreshold: threshold,
+  });
+
+  const cinderlyn = route('route.pollen.cinderlyn', 'cinderlyn.signal', 100);
+  const mirebit = route('route.pollen.mirebit', 'mirebit.signal', 95);
+
+  it('returns no selection when no route is ready', () => {
+    const result = selectEvolutionRoute(
+      [
+        { definition: cinderlyn, priority: 20 },
+        { definition: mirebit, priority: 10 },
+      ],
+      { 'lifecycle.is_active': true },
+    );
+
+    expect(result.selected).toBeNull();
+    expect(result.readyEntries).toEqual([]);
+    expect(result.entries.map((entry) => entry.routeKey)).toEqual([
+      'route.pollen.cinderlyn',
+      'route.pollen.mirebit',
+    ]);
+  });
+
+  it('selects the only ready route', () => {
+    const result = selectEvolutionRoute(
+      [
+        { definition: cinderlyn, priority: 20 },
+        { definition: mirebit, priority: 10 },
+      ],
+      { 'lifecycle.is_active': true, 'mirebit.signal': 1 },
+    );
+
+    expect(result.selected?.routeKey).toBe('route.pollen.mirebit');
+    expect(result.selectionReason).toBe('only_ready_route');
+  });
+
+  it('uses score, then priority, then stable route key', () => {
+    const higherScore = selectEvolutionRoute(
+      [
+        {
+          definition: {
+            ...cinderlyn,
+            weightedSignals: [{ ...cinderlyn.weightedSignals[0]!, weight: 110, cap: 110 }],
+          },
+          priority: 10,
+        },
+        { definition: mirebit, priority: 20 },
+      ],
+      { 'lifecycle.is_active': true, 'cinderlyn.signal': 1, 'mirebit.signal': 1 },
+    );
+    expect(higherScore.selected?.routeKey).toBe('route.pollen.cinderlyn');
+    expect(higherScore.selectionReason).toBe('highest_score');
+
+    const priority = selectEvolutionRoute(
+      [
+        {
+          definition: {
+            ...cinderlyn,
+            weightedSignals: [{ ...cinderlyn.weightedSignals[0]!, weight: 95, cap: 95 }],
+            resonanceThreshold: 95,
+          },
+          priority: 20,
+        },
+        { definition: mirebit, priority: 10 },
+      ],
+      { 'lifecycle.is_active': true, 'cinderlyn.signal': 1, 'mirebit.signal': 1 },
+    );
+    expect(priority.selected?.routeKey).toBe('route.pollen.cinderlyn');
+    expect(priority.selectionReason).toBe('route_priority');
+
+    const stableKey = selectEvolutionRoute(
+      [
+        {
+          definition: {
+            ...cinderlyn,
+            weightedSignals: [{ ...cinderlyn.weightedSignals[0]!, weight: 95, cap: 95 }],
+            resonanceThreshold: 95,
+          },
+          priority: 10,
+        },
+        { definition: mirebit, priority: 10 },
+      ],
+      { 'lifecycle.is_active': true, 'cinderlyn.signal': 1, 'mirebit.signal': 1 },
+    );
+    expect(stableKey.selected?.routeKey).toBe('route.pollen.cinderlyn');
+    expect(stableKey.selectionReason).toBe('stable_route_key');
   });
 });
 

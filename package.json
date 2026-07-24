@@ -50,7 +50,8 @@
     "smoke:web:spacetime": "bash tools/spacetime/smoke-web-client.sh",
     "test:growth:fast": "bash tools/spacetime/smoke-web-client.sh",
     "smoke:migration:random-events": "bash tools/spacetime/smoke-random-event-migration.sh",
-    "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh"
+    "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh",
+    "smoke:migration:rookie-routes": "bash tools/spacetime/smoke-rookie-route-migration.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

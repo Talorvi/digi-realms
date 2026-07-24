@@ -7,7 +7,7 @@ test('connects through generated bindings and observes an explicit reducer call'
 
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('module-name')).toHaveText('digital-realms-game');
-  await expect(page.getByTestId('schema-version')).toHaveText('11');
+  await expect(page.getByTestId('schema-version')).toHaveText('12');
 
   const count = page.getByTestId('ping-count');
   const initialCount = Number.parseInt((await count.textContent()) ?? '', 10);

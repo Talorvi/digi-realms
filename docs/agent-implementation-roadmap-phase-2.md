@@ -75,10 +75,10 @@ The first slice covers DR-0300 through DR-0323 only. Blinkseed → Pollen is int
 
 DR-0330 records neutral, immutable evidence for successful care commands. DR-0331 adds a versioned
 five-level bond foundation and one canonical event source: a shared evolution memory. DR-0332 adds
-continuous personality axes with deterministic diminishing returns. DR-0340 now adds legitimate,
-persisted Pollen care calls, bounded response rewards, Signal Chase's open-expression impulse, and an
-executable server-private Cinderlyn resonance requirement. The Mirebit requirement set and
-multi-route choice remain required before either Rookie transition becomes executable.
+continuous personality axes with deterministic diminishing returns. DR-0340 and DR-0341 complete the
+two server-private Rookie requirement sets. DR-0342 evaluates them from one authoritative snapshot,
+uses score, route priority, and stable route key as deterministic tie-breaks, and preserves the same
+partner identity through either Rookie transition.
 
 ## Random-event slice
 
@@ -178,6 +178,16 @@ against retries.
 - generate typed server runtime content and keep all exact route logic out of the browser;
 - leave route comparison and Rookie transformation to DR-0342.
 
+### DR-0342 — Deterministic multi-route evaluation and tie-break
+
+- evaluate Cinderlyn and Mirebit from one server-owned metric snapshot;
+- select the highest ready score, then content route priority, then stable route key;
+- expose only safe route states, maturity, selected target, and public hints;
+- reject stale, forged, or non-selected route commands;
+- preserve partner identity, care state, ownership, release, ruleset, and immutable form history;
+- verify both Rookie outcomes through the short test-only timing profile;
+- prove schema 11→12 migration preserves existing Pollen data without triggering evolution.
+
 ## Status
 
 - DR-0300: completed — Phase 2 scope and G3 criteria frozen.
@@ -213,4 +223,8 @@ against retries.
   environmental reachability, optional non-punitive irregular-reply evidence, generated runtime
   content, route/source/maturity validation, and browser-bundle privacy coverage added. No schema or
   deployment change is required until DR-0342 consumes both Rookie routes.
-- DR-0342 through DR-0351: pending.
+- DR-0342: completed locally — pure deterministic multi-route selector, shared authoritative metric
+  snapshot, score/priority/stable-key tie-break, caller-scoped safe route projection, stale-route
+  rejection, idempotent Cinderlyn and Mirebit transitions, schema-12 bindings and Habitat UX, fast
+  cross-stack coverage for both branches, and non-destructive schema-11-to-12 migration proof.
+- DR-0350 through DR-0351: pending.

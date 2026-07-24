@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+
+test('selects and preserves the positive Mirebit route without missed care', async ({ page }) => {
+  const username = `mire_${Date.now().toString(36)}`;
+
+  await page.goto('/onboarding');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Display name').fill('Patient Listener');
+  await page.getByLabel('Timezone').fill('UTC');
+  await page.getByLabel('Locale').fill('en');
+  await page.getByRole('button', { name: 'Create profile' }).click();
+
+  await expect(page).toHaveURL(/\/starter$/);
+  await page.getByRole('button', { name: 'Choose Pulseglass Egg' }).click();
+  await expect(page).toHaveURL(/\/habitat$/);
+  await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
+  await expect(page.getByRole('button', { name: 'Hatch Blinkseed' })).toBeVisible({
+    timeout: 5_000,
+  });
+  await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
+
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
+  const petId = await page.getByTestId('pet-id').textContent();
+  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
+    timeout: 5_000,
+  });
+  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+
+  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
+    timeout: 5_000,
+  });
+  await expect(page.getByTestId('random-event-outcome-environment_exposure')).toBeVisible();
+  await expect(page.getByTestId('random-event-outcome-evolution_evidence')).toBeVisible();
+  await page.getByTestId('dismiss-random-event').click();
+  await expect(page.getByTestId('random-event-card')).toBeHidden();
+
+  await expect(page.getByTestId('cinderlyn-readiness')).toBeVisible();
+  await expect(page.getByTestId('mirebit-readiness')).toBeVisible();
+  await page.getByTestId('environment-exposure-environment.shallow_water').click();
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('1 / 2');
+  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
+    'offered',
+    { timeout: 5_000 },
+  );
+  await page.getByTestId('environment-exposure-environment.supervised_exploration').click();
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('2 / 2');
+  await page.getByTestId('environment-exposure-environment.shallow_water').click();
+  await page.getByTestId('train-training.pulse_focus').click();
+
+  await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).not.toHaveText('Selected');
+  await expect(page.getByTestId('partner-growth')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Mirebit');
+  await page.getByTestId('evolve-partner').click();
+
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('rookie-route-readiness')).toBeHidden();
+  await expect(page.getByTestId('care-call-card')).toBeHidden();
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+});

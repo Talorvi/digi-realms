@@ -64,6 +64,7 @@ import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
+import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
@@ -153,6 +154,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPollenCinderlynReadinessRow),
+  myPollenRookieRoutes: __table({
+    name: 'my_pollen_rookie_routes',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPollenRookieRoutesRow),
   myRandomEvent: __table({
     name: 'my_random_event',
     indexes: [

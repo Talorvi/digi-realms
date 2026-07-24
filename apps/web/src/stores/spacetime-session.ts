@@ -16,6 +16,7 @@ import type {
   MyPlayerProfile,
   MyOwnedEgg,
   MyPollenCinderlynReadiness,
+  MyPollenRookieRoute,
   RegisterPlayerInput,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
@@ -48,6 +49,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
   const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
+  const pollenRookieRoutes = ref<readonly MyPollenRookieRoute[]>(Object.freeze([]));
   const partnerBond = ref<MyPartnerBond | null>(null);
   const partnerPersonality = ref<MyPartnerPersonality | null>(null);
   const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
@@ -78,6 +80,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     careCalls.value = snapshot.careCalls;
     pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
+    pollenRookieRoutes.value = snapshot.pollenRookieRoutes;
     partnerBond.value = snapshot.partnerBond;
     partnerPersonality.value = snapshot.partnerPersonality;
     partnerEnvironment.value = snapshot.partnerEnvironment;
@@ -346,6 +349,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary,
     careCalls,
     pollenCinderlynReadiness,
+    pollenRookieRoutes,
     partnerBond,
     partnerPersonality,
     partnerEnvironment,

@@ -71,6 +71,28 @@ export interface EvolutionEvaluation {
   readonly matchedSignalIds: readonly string[];
 }
 
+export interface EvolutionRouteSelectionCandidate {
+  readonly definition: EvolutionRequirementDefinition;
+  readonly priority: number;
+}
+
+export type EvolutionRouteSelectionReason =
+  'only_ready_route' | 'highest_score' | 'route_priority' | 'stable_route_key';
+
+export interface EvolutionRouteSelectionEntry {
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly priority: number;
+  readonly evaluation: EvolutionEvaluation;
+}
+
+export interface EvolutionRouteSelection {
+  readonly entries: readonly EvolutionRouteSelectionEntry[];
+  readonly readyEntries: readonly EvolutionRouteSelectionEntry[];
+  readonly selected: EvolutionRouteSelectionEntry | null;
+  readonly selectionReason: EvolutionRouteSelectionReason | null;
+}
+
 export interface BoundedEvolutionDeltaApplication {
   readonly appliedDelta: number;
   readonly nextValue: number;
@@ -277,4 +299,71 @@ export function evaluateEvolutionRequirements(
     blockers: Object.freeze(blockers),
     matchedSignalIds: Object.freeze(matchedSignals.map((signal) => signal.id)),
   });
+}
+
+function compareReadyRoutes(
+  left: EvolutionRouteSelectionEntry,
+  right: EvolutionRouteSelectionEntry,
+): number {
+  return (
+    right.evaluation.score - left.evaluation.score ||
+    right.priority - left.priority ||
+    left.routeKey.localeCompare(right.routeKey)
+  );
+}
+
+export function selectEvolutionRoute(
+  candidates: readonly EvolutionRouteSelectionCandidate[],
+  metrics: EvolutionMetricSnapshot,
+): EvolutionRouteSelection {
+  if (candidates.length === 0) {
+    throw new DomainInvariantError(
+      'evolution.selection.empty_candidates',
+      'Evolution route selection requires at least one candidate',
+    );
+  }
+  const routeKeys = candidates.map((candidate) => candidate.definition.routeKey);
+  if (new Set(routeKeys).size !== routeKeys.length) {
+    throw new DomainInvariantError(
+      'evolution.selection.duplicate_route',
+      'Evolution route selection requires unique route keys',
+    );
+  }
+  for (const candidate of candidates) {
+    if (!Number.isSafeInteger(candidate.priority) || candidate.priority < 0) {
+      throw new DomainInvariantError(
+        'evolution.selection.invalid_priority',
+        'Evolution route priority must be a non-negative safe integer',
+      );
+    }
+  }
+
+  const entries = Object.freeze(
+    candidates
+      .map((candidate) =>
+        Object.freeze({
+          routeKey: candidate.definition.routeKey,
+          requirementSetKey: candidate.definition.requirementSetKey,
+          priority: candidate.priority,
+          evaluation: evaluateEvolutionRequirements(candidate.definition, metrics),
+        }),
+      )
+      .sort((left, right) => left.routeKey.localeCompare(right.routeKey)),
+  );
+  const readyEntries = Object.freeze(
+    entries.filter((entry) => entry.evaluation.ready).sort(compareReadyRoutes),
+  );
+  const selected = readyEntries[0] ?? null;
+  let selectionReason: EvolutionRouteSelectionReason | null = null;
+  if (selected) {
+    const runnerUp = readyEntries[1];
+    selectionReason = !runnerUp
+      ? 'only_ready_route'
+      : selected.evaluation.score !== runnerUp.evaluation.score
+        ? 'highest_score'
+        : selected.priority !== runnerUp.priority
+          ? 'route_priority'
+          : 'stable_route_key';
+  }
+  return Object.freeze({ entries, readyEntries, selected, selectionReason });
 }

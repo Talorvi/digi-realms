@@ -30,6 +30,7 @@ export default __t.row({
   evolutionRouteKey: __t.option(__t.string()).name("evolution_route_key"),
   evolutionRequirementSetKey: __t.option(__t.string()).name("evolution_requirement_set_key"),
   evolutionTargetSpeciesKey: __t.option(__t.string()).name("evolution_target_species_key"),
+  evolutionTargetDisplayName: __t.option(__t.string()).name("evolution_target_display_name"),
   evolutionTargetStage: __t.option(__t.string()).name("evolution_target_stage"),
   evolutionReadyAt: __t.option(__t.timestamp()).name("evolution_ready_at"),
   evolutionHint: __t.option(__t.string()).name("evolution_hint"),

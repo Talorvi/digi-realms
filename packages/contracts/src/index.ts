@@ -91,6 +91,7 @@ export interface MyActivePartner {
   readonly evolutionRouteKey: string | null;
   readonly evolutionRequirementSetKey: string | null;
   readonly evolutionTargetSpeciesKey: string | null;
+  readonly evolutionTargetDisplayName: string | null;
   readonly evolutionTargetStage: string | null;
   readonly evolutionReadyAt: string | null;
   readonly evolutionHint: string | null;
@@ -159,6 +160,23 @@ export interface MyPollenCinderlynReadiness {
   readonly recognizedHint: string;
   readonly resolvedCareCalls: number;
   readonly totalCareCalls: number;
+}
+
+export type RookieRouteResonanceState = 'forming' | 'responding' | 'ready';
+
+export interface MyPollenRookieRoute {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly resonanceState: RookieRouteResonanceState;
+  readonly resonanceReady: boolean;
+  readonly selected: boolean;
+  readonly maturityReadyAt: string;
+  readonly recognizedHint: string;
 }
 
 export interface MyPartnerBond {

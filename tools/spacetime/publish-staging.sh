@@ -138,6 +138,7 @@ for view_name in (
     "my_care_evidence_summary",
     "my_care_calls",
     "my_pollen_cinderlyn_readiness",
+    "my_pollen_rookie_routes",
     "my_partner_bond",
     "my_partner_personality",
     "my_partner_environment",
@@ -159,7 +160,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required Cinderlyn-readiness surface.")
+print("Published staging schema contains the required Rookie-route selection surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -183,7 +184,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.11.0-cinderlyn-readiness' <<<"$RESULT"
-grep -Eq '[|[:space:]]11[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.12.0-rookie-route-selection' <<<"$RESULT"
+grep -Eq '[|[:space:]]12[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

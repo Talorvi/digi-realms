@@ -66,6 +66,7 @@ export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
   evolutionRouteKey: __t.option(__t.string()),
   evolutionRequirementSetKey: __t.option(__t.string()),
   evolutionTargetSpeciesKey: __t.option(__t.string()),
+  evolutionTargetDisplayName: __t.option(__t.string()),
   evolutionTargetStage: __t.option(__t.string()),
   evolutionReadyAt: __t.option(__t.timestamp()),
   evolutionHint: __t.option(__t.string()),
@@ -244,6 +245,25 @@ export const MyPollenCinderlynReadinessRow = __t.object("MyPollenCinderlynReadin
   totalCareCalls: __t.u16(),
 });
 export type MyPollenCinderlynReadinessRow = __Infer<typeof MyPollenCinderlynReadinessRow>;
+
+export const MyPollenRookieRouteRow = __t.object("MyPollenRookieRouteRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  resonanceState: __t.string(),
+  resonanceReady: __t.bool(),
+  selected: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+});
+export type MyPollenRookieRouteRow = __Infer<typeof MyPollenRookieRouteRow>;
+
+export const MyPollenRookieRoutes = __t.object("MyPollenRookieRoutes", {});
+export type MyPollenRookieRoutes = __Infer<typeof MyPollenRookieRoutes>;
 
 export const MyRandomEvent = __t.object("MyRandomEvent", {});
 export type MyRandomEvent = __Infer<typeof MyRandomEvent>;

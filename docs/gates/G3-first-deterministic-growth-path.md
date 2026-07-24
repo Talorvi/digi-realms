@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: CINDERLYN READINESS EXTERNALLY VERIFIED — MIREBIT ROUTE PENDING
+STATUS: BOTH ROOKIE ROUTES PASS LOCALLY — SHARED SCHEMA-12 VERIFICATION PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -57,10 +57,17 @@ have persisted availability and grace deadlines, resolve through existing author
 habitat commands, and never create retroactive or silent care mistakes. Cinderlyn resonance remains
 server-private; the client receives only safe state, maturity, and answered-call progress.
 
+The tenth slice defines Mirebit as a positive environmental route built from moisture, exploration,
+patient adaptation, environmental breadth, focused observation, bond, mood, and adaptive-listening
+memory. An expired call is optional bounded evidence and is never required.
+
+The eleventh slice evaluates both Rookie routes from one server snapshot and chooses by score, route
+priority, then stable route key. The reducer repeats the evaluation at transaction time and rejects a
+stale client route. Cinderlyn and Mirebit both preserve the same partner identity and append a third
+immutable form-history row.
+
 ## Gate blockers
 
-- complete Mirebit executable requirements;
-- deterministic Cinderlyn/Mirebit multi-route evaluation and tie-break;
 - shared-staging desktop/mobile verification of the complete Pollen branching flow.
 
 ## First-slice local evidence
@@ -666,8 +673,29 @@ were deployed before external growth verification began.
 - the command ledger contains one `feed_partner` and one `evolve_partner` entry for the same partner;
 - reload restored Pollen and both private history rows.
 
-## First-slice decision
+## Rookie route selection local evidence
 
-DR-0300 through DR-0340 are externally verified. G3 remains open because it still requires Mirebit
-requirements, deterministic multi-route selection, and final desktop/mobile shared-staging
-verification.
+- schema `12`, module `0.12.0-rookie-route-selection`, adds the caller-scoped
+  `my_pollen_rookie_routes` view and a target display name to `my_active_partner`;
+- the pure domain selector evaluates every candidate from one snapshot and orders ready routes by
+  score, content priority, then stable route key;
+- domain tests cover no ready route, one ready route, score selection, priority tie-break, and stable
+  key fallback;
+- `evolve_partner` recalculates the selected route at transaction time and rejects stale or forged
+  route keys;
+- Cinderlyn and Mirebit both retain the same `pet_id`, care state, ownership, release, and ruleset,
+  close Pollen, and append sequence `2` Rookie history;
+- the client receives safe forming/responding/ready state, selected target, maturity timestamp, and
+  public hints, but no scores, thresholds, weights, or private metric names;
+- the fast cross-stack profile uses one-second test-only windows and completed Cinderlyn plus Mirebit
+  browser flows, reload persistence, event outcomes, idempotency, and unavailable-backend handling in
+  under one minute;
+- the Mirebit scenario answered both calls and reached the route through adaptive listening,
+  moisture, exploration, environmental breadth, and Pulse Focus without intentionally missing care;
+- schema-11-to-12 migration with `--delete-data=never` preserved an existing Pollen, two form rows,
+  two care calls, one event selection, and one event instance, and created no Rookie transition.
+
+## Current decision
+
+DR-0300 through DR-0340 are externally verified. DR-0341 and DR-0342 pass locally. G3 remains open
+only for the final shared-staging desktop/mobile branching verification and gate closure.

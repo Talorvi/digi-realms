@@ -76,8 +76,14 @@ test('registers a private player and restores the same identity after reload', a
     'scheduled',
   );
   await expect(page.getByTestId('cinderlyn-readiness')).toBeVisible();
-  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal forming');
-  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('0 / 2');
+  await expect(page.getByTestId('mirebit-readiness')).toBeVisible();
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText(
+    /Signal forming|Signal responding/,
+  );
+  await expect(page.getByTestId('mirebit-resonance-state')).toHaveText(
+    /Signal forming|Signal responding/,
+  );
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('0 / 2');
   await expect(page.getByTestId('cinderlyn-maturity')).toHaveText('Mature');
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('random-event-title')).not.toHaveText('');
@@ -124,7 +130,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('environment-revision')).toHaveText(
     defaultEnvironmentApplied ? '2' : '1',
   );
-  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('1 / 2');
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('1 / 2');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Signal responding');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
@@ -148,8 +154,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-bond-last-event')).toContainText(
     'bond.care_call.timely_response',
   );
-  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('2 / 2');
-  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Recognized');
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('2 / 2');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
 
   await page.getByTestId('feed-food.balanced_meal').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('5');
@@ -199,8 +205,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
-  await expect(page.getByTestId('cinderlyn-care-call-progress')).toHaveText('2 / 2');
-  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Recognized');
+  await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('2 / 2');
+  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
   await expect(page.getByTestId('environment-event-count')).toHaveText(
@@ -212,6 +218,23 @@ test('registers a private player and restores the same identity after reload', a
   expect(
     Number(await page.getByTestId('partner-state-revision').textContent()),
   ).toBeGreaterThanOrEqual(10);
+
+  await expect(page.getByTestId('partner-growth')).toBeVisible();
+  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
+  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
+  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('rookie-route-readiness')).toBeHidden();
+  await expect(page.getByTestId('care-call-card')).toBeHidden();
+  await expect(page.getByTestId('partner-bond-experience')).toHaveText('300 bond experience');
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

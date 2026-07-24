@@ -26,6 +26,7 @@ import type {
   PersonalityDevelopmentState,
   MyPlayerProfile,
   MyPollenCinderlynReadiness,
+  MyPollenRookieRoute,
   OwnedEggStatus,
   PartnerFormHistoryEntry,
   PetId,
@@ -37,6 +38,7 @@ import type {
   RandomEventInstanceStatus,
   RandomEventResolutionSource,
   RandomEventOutcomeOperator,
+  RookieRouteResonanceState,
   RegisterPlayerInput,
   ResolveRandomEventInput,
   TrainPartnerInput,
@@ -81,6 +83,7 @@ export interface FoundationClientSnapshot {
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly careCalls: readonly MyCareCall[];
   readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
+  readonly pollenRookieRoutes: readonly MyPollenRookieRoute[];
   readonly partnerBond: MyPartnerBond | null;
   readonly partnerPersonality: MyPartnerPersonality | null;
   readonly partnerEnvironment: MyPartnerEnvironment | null;
@@ -136,6 +139,7 @@ interface MyActivePartnerRowLike {
   readonly evolutionRouteKey: string | undefined;
   readonly evolutionRequirementSetKey: string | undefined;
   readonly evolutionTargetSpeciesKey: string | undefined;
+  readonly evolutionTargetDisplayName: string | undefined;
   readonly evolutionTargetStage: string | undefined;
   readonly evolutionReadyAt: { toISOString(): string } | undefined;
   readonly evolutionHint: string | undefined;
@@ -197,6 +201,21 @@ interface MyPollenCinderlynReadinessRowLike {
   readonly recognizedHint: string;
   readonly resolvedCareCalls: number;
   readonly totalCareCalls: number;
+}
+
+interface MyPollenRookieRouteRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly resonanceState: string;
+  readonly resonanceReady: boolean;
+  readonly selected: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
 }
 
 interface MyPartnerBondRowLike {
@@ -313,6 +332,7 @@ export class FoundationSpacetimeClient {
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
   #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
+  #pollenRookieRoutes: readonly MyPollenRookieRoute[] = Object.freeze([]);
   #partnerBond: MyPartnerBond | null = null;
   #partnerPersonality: MyPartnerPersonality | null = null;
   #partnerEnvironment: MyPartnerEnvironment | null = null;
@@ -622,6 +642,18 @@ export class FoundationSpacetimeClient {
       this.#pollenCinderlynReadiness = null;
       this.#emitSnapshot();
     });
+    connection.db.myPollenRookieRoutes.onInsert((_context, row) =>
+      this.#upsertPollenRookieRoute(row),
+    );
+    connection.db.myPollenRookieRoutes.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPollenRookieRoute(row),
+    );
+    connection.db.myPollenRookieRoutes.onDelete((_context, row) => {
+      this.#pollenRookieRoutes = Object.freeze(
+        this.#pollenRookieRoutes.filter((route) => route.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myPartnerBond.onInsert((_context, row) => this.#acceptPartnerBond(row));
     connection.db.myPartnerBond.onUpdate((_context, _oldRow, row) => this.#acceptPartnerBond(row));
     connection.db.myPartnerBond.onDelete(() => {
@@ -711,6 +743,11 @@ export class FoundationSpacetimeClient {
         this.#pollenCinderlynReadiness = pollenCinderlynReadiness
           ? this.#mapPollenCinderlynReadiness(pollenCinderlynReadiness)
           : null;
+        this.#pollenRookieRoutes = Object.freeze(
+          Array.from(connection.db.myPollenRookieRoutes.iter())
+            .map((route) => this.#mapPollenRookieRoute(route))
+            .sort((left, right) => left.routeKey.localeCompare(right.routeKey)),
+        );
         const partnerBond = connection.db.myPartnerBond.iter().next().value;
         this.#partnerBond = partnerBond ? this.#mapPartnerBond(partnerBond) : null;
         const partnerPersonality = connection.db.myPartnerPersonality.iter().next().value;
@@ -754,6 +791,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_care_calls',
         'SELECT * FROM my_pollen_cinderlyn_readiness',
+        'SELECT * FROM my_pollen_rookie_routes',
         'SELECT * FROM my_partner_bond',
         'SELECT * FROM my_partner_personality',
         'SELECT * FROM my_partner_environment',
@@ -786,6 +824,7 @@ export class FoundationSpacetimeClient {
       evolutionRouteKey: row.evolutionRouteKey ?? null,
       evolutionRequirementSetKey: row.evolutionRequirementSetKey ?? null,
       evolutionTargetSpeciesKey: row.evolutionTargetSpeciesKey ?? null,
+      evolutionTargetDisplayName: row.evolutionTargetDisplayName ?? null,
       evolutionTargetStage: row.evolutionTargetStage ?? null,
       evolutionReadyAt: row.evolutionReadyAt?.toISOString() ?? null,
       evolutionHint: row.evolutionHint ?? null,
@@ -922,6 +961,37 @@ export class FoundationSpacetimeClient {
 
   #acceptPollenCinderlynReadiness(row: MyPollenCinderlynReadinessRowLike): void {
     this.#pollenCinderlynReadiness = this.#mapPollenCinderlynReadiness(row);
+    this.#emitSnapshot();
+  }
+
+  #mapPollenRookieRoute(row: MyPollenRookieRouteRowLike): MyPollenRookieRoute {
+    const allowedStates: readonly RookieRouteResonanceState[] = ['forming', 'responding', 'ready'];
+    if (!allowedStates.includes(row.resonanceState as RookieRouteResonanceState)) {
+      throw new Error(`Unsupported Rookie route resonance state: ${row.resonanceState}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: row.targetStage,
+      resonanceState: row.resonanceState as RookieRouteResonanceState,
+      resonanceReady: row.resonanceReady,
+      selected: row.selected,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+    });
+  }
+
+  #upsertPollenRookieRoute(row: MyPollenRookieRouteRowLike): void {
+    const next = this.#mapPollenRookieRoute(row);
+    this.#pollenRookieRoutes = Object.freeze(
+      [...this.#pollenRookieRoutes.filter((route) => route.id !== next.id), next].sort(
+        (left, right) => left.routeKey.localeCompare(right.routeKey),
+      ),
+    );
     this.#emitSnapshot();
   }
 
@@ -1229,6 +1299,7 @@ export class FoundationSpacetimeClient {
         careEvidenceSummary: this.#careEvidenceSummary,
         careCalls: this.#careCalls,
         pollenCinderlynReadiness: this.#pollenCinderlynReadiness,
+        pollenRookieRoutes: this.#pollenRookieRoutes,
         partnerBond: this.#partnerBond,
         partnerPersonality: this.#partnerPersonality,
         partnerEnvironment: this.#partnerEnvironment,

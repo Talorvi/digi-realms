@@ -69,7 +69,8 @@ replacements = {
             : maxExclusive - 1, // smoke-only deterministic event roll""",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
     "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
-    "pollenCinderlynPolicy.minimumStageElapsedSeconds - (growthState?.elapsedSecondsDelta ?? 0),": "1, // fast-test Cinderlyn maturity override",
+    "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
+    ": Math.floor((nowMilliseconds - Number(enteredAt.toMillis())) / 1000) + growthSecondsDelta,": ": pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:
@@ -140,7 +141,7 @@ done
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.config.ts \
-  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events'
+  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events|selects and preserves the positive Mirebit route'
 
 RESULT="$(spacetime sql \
   --no-config \
@@ -733,7 +734,10 @@ PARTNER_RESULT="$(spacetime sql \
   'SELECT species_key, stage, status, state_revision, satiety_milli, energy_milli, hygiene_milli, mood_milli, asleep, last_state_at FROM pet')"
 printf '%s\n' "$PARTNER_RESULT"
 grep -q '"species.pollen"' <<<"$PARTNER_RESULT"
+grep -q '"species.cinderlyn"' <<<"$PARTNER_RESULT"
+grep -q '"species.mirebit"' <<<"$PARTNER_RESULT"
 grep -q '"In-Training"' <<<"$PARTNER_RESULT"
+grep -q '"Rookie"' <<<"$PARTNER_RESULT"
 grep -q '"active"' <<<"$PARTNER_RESULT"
 grep -q 'false' <<<"$PARTNER_RESULT"
 
@@ -745,8 +749,17 @@ FORM_HISTORY_RESULT="$(spacetime sql \
 printf '%s\n' "$FORM_HISTORY_RESULT"
 grep -q '"species.blinkseed"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.pollen"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"species.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"species.mirebit"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"route.pollen.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"requirements.pollen.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"route.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"requirements.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
+
+POLLEN_FORM_COUNT="$(grep -c '"species.pollen"' <<<"$FORM_HISTORY_RESULT")"
+ROOKIE_FORM_COUNT="$(grep -Ec '"species\.(cinderlyn|mirebit)"' <<<"$FORM_HISTORY_RESULT")"
 
 EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   --no-config \
@@ -755,6 +768,10 @@ EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   "SELECT reducer_name, result_ref FROM processed_command WHERE reducer_name = 'evolve_partner'")"
 printf '%s\n' "$EVOLUTION_LEDGER_RESULT"
 grep -q '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT"
+if [[ "$(grep -c '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT")" -ne $((POLLEN_FORM_COUNT + ROOKIE_FORM_COUNT)) ]]; then
+  printf '%s\n' 'The evolution ledger does not match the persisted Pollen and Rookie form transitions.' >&2
+  exit 1
+fi
 
 ACTIVE_RESULT="$(spacetime sql \
   --no-config \
@@ -770,12 +787,12 @@ GLOBAL_SELECTION_RESULT="$(spacetime sql \
   "$DATABASE" \
   'SELECT trigger_reason, selected_event_key FROM random_event_selection')"
 printf '%s\n' "$GLOBAL_SELECTION_RESULT"
-if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 4 ]]; then
-  printf '%s\n' 'Reload or duplicate commands changed the expected one-selection-per-partner count.' >&2
+if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
+  printf '%s\n' 'Reload or duplicate commands changed the expected one-selection-per-Pollen-transition count.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 2 ]]; then
-  printf '%s\n' 'The shared engine did not retain exactly two independently selected Pollen events.' >&2
+if [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne $((POLLEN_FORM_COUNT - 2)) ]]; then
+  printf '%s\n' 'The shared engine did not retain the expected independently selected Pollen events.' >&2
   exit 1
 fi
 if [[ "$(grep -c '"event.universal.quiet_observation"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 1 ]]; then
@@ -790,11 +807,11 @@ fi
 GLOBAL_INSTANCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT event_key, shape, status FROM random_event_instance')"
 printf '%s\n' "$GLOBAL_INSTANCE_RESULT"
-if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 4 ]]; then
+if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
   printf '%s\n' 'Each selected definition did not produce exactly one persistent event instance.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"dismissed"' <<<"$GLOBAL_INSTANCE_RESULT")" -ne 4 ]]; then
+if [[ "$(grep -c '"dismissed"' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
   printf '%s\n' 'Every verified random event was not dismissed exactly once after its outcomes were observed.' >&2
   exit 1
 fi

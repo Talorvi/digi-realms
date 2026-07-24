@@ -44,13 +44,22 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === blinkseedPollenPolicy.targetSpeciesKey) {
     return blinkseedPollenPolicy.targetDisplayName;
   }
+  if (speciesKey === 'species.cinderlyn') return 'Cinderlyn';
+  if (speciesKey === 'species.mirebit') return 'Mirebit';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
-const partnerDescription = computed(() =>
-  partner.value?.speciesKey === blinkseedPollenPolicy.targetSpeciesKey
-    ? 'The First Pulse can now interpret nearby signals through six responsive sensory membranes.'
-    : 'The First Pulse has stabilized into its first living form and is learning how the world responds.',
-);
+const partnerDescription = computed(() => {
+  switch (partner.value?.speciesKey) {
+    case blinkseedPollenPolicy.targetSpeciesKey:
+      return 'The First Pulse can now interpret nearby signals through six responsive sensory membranes.';
+    case 'species.cinderlyn':
+      return 'Its signal opens warmly toward clear replies, shared rhythm, and direct expression.';
+    case 'species.mirebit':
+      return 'Its signal listens through moisture, vibration, patient observation, and environmental memory.';
+    default:
+      return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
+  }
+});
 const evolutionRemainingSeconds = computed(() => {
   const readyAt = partner.value?.evolutionReadyAt;
   return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
@@ -94,12 +103,16 @@ const pollenCinderlynReadiness = computed(() => {
   const current = session.pollenCinderlynReadiness;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const pollenRookieRoutes = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.pollenRookieRoutes.filter((route) => route.petId === petId) : [];
+});
 const cinderlynMaturityRemainingSeconds = computed(() => {
   const readyAt = pollenCinderlynReadiness.value?.maturityReadyAt;
   return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
 });
-const cinderlynResonanceDisplay = computed(() => {
-  switch (pollenCinderlynReadiness.value?.resonanceState) {
+function rookieResonanceDisplay(state: 'forming' | 'responding' | 'ready'): string {
+  switch (state) {
     case 'ready':
       return 'Recognized';
     case 'responding':
@@ -107,7 +120,7 @@ const cinderlynResonanceDisplay = computed(() => {
     default:
       return 'Signal forming';
   }
-});
+}
 const careEvidenceMetrics = computed(() => {
   const current = careEvidence.value;
   if (!current) return [];
@@ -362,7 +375,7 @@ async function dismissEvent(): Promise<void> {
               Growth signal
             </p>
             <h3 id="growth-heading" class="mt-2 text-xl font-semibold text-stone-950">
-              {{ blinkseedPollenPolicy.targetDisplayName }} stabilization
+              {{ partner.evolutionTargetDisplayName ?? 'Next form' }} stabilization
             </h3>
             <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
               {{ partner.evolutionHint }}
@@ -387,7 +400,11 @@ async function dismissEvent(): Promise<void> {
             data-testid="evolve-partner"
             @click="evolve"
           >
-            {{ session.evolutionCommandPending ? 'Evolving…' : 'Evolve into Pollen' }}
+            {{
+              session.evolutionCommandPending
+                ? 'Evolving…'
+                : `Evolve into ${partner.evolutionTargetDisplayName ?? 'the next form'}`
+            }}
           </button>
         </div>
         <p
@@ -600,49 +617,84 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
-        v-if="pollenCinderlynReadiness"
+        v-if="pollenRookieRoutes.length > 0"
         class="mt-8 rounded-2xl border border-orange-200 bg-orange-50 p-5"
-        aria-labelledby="cinderlyn-readiness-heading"
-        data-testid="cinderlyn-readiness"
+        aria-labelledby="rookie-readiness-heading"
+        data-testid="rookie-route-readiness"
       >
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-800">
               Rookie route recognition
             </p>
-            <h3 id="cinderlyn-readiness-heading" class="mt-2 text-xl font-semibold text-stone-950">
-              {{ pollenCinderlynReadiness.targetDisplayName }} signal
+            <h3 id="rookie-readiness-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              Competing growth signals
             </h3>
             <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
-              {{ pollenCinderlynReadiness.recognizedHint }}
+              Both routes are evaluated from the same server-owned evidence. Exact scores, weights,
+              and tie-break details remain private.
             </p>
           </div>
           <span
             class="rounded-full border border-orange-300 bg-white px-3 py-1.5 text-xs font-semibold"
-            data-testid="cinderlyn-resonance-state"
           >
-            {{ cinderlynResonanceDisplay }}
+            <template v-if="cinderlynMaturityRemainingSeconds === 0">Pollen mature</template>
+            <template v-else>{{ cinderlynMaturityRemainingSeconds }}s to maturity</template>
           </span>
         </div>
-        <dl class="mt-5 grid gap-3 sm:grid-cols-2">
-          <div class="rounded-xl border border-orange-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Care-call responses</dt>
-            <dd class="mt-1 font-semibold" data-testid="cinderlyn-care-call-progress">
-              {{ pollenCinderlynReadiness.resolvedCareCalls }} /
-              {{ pollenCinderlynReadiness.totalCareCalls }}
-            </dd>
-          </div>
-          <div class="rounded-xl border border-orange-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Pollen maturity</dt>
-            <dd class="mt-1 font-semibold" data-testid="cinderlyn-maturity">
+
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+          <li
+            v-for="route in pollenRookieRoutes"
+            :key="route.id"
+            class="rounded-2xl border border-orange-200 bg-white p-4"
+            :data-testid="
+              route.targetSpeciesKey === 'species.cinderlyn'
+                ? 'cinderlyn-readiness'
+                : 'mirebit-readiness'
+            "
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-semibold">{{ route.targetDisplayName }}</p>
+                <p class="mt-1 text-sm leading-6 text-stone-600">{{ route.recognizedHint }}</p>
+              </div>
+              <span
+                class="rounded-full bg-orange-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-orange-800"
+                :data-testid="
+                  route.targetSpeciesKey === 'species.cinderlyn'
+                    ? 'cinderlyn-resonance-state'
+                    : 'mirebit-resonance-state'
+                "
+              >
+                {{ route.selected ? 'Selected' : rookieResonanceDisplay(route.resonanceState) }}
+              </span>
+            </div>
+            <p
+              class="mt-3 text-xs text-stone-600"
+              :data-testid="
+                route.targetSpeciesKey === 'species.cinderlyn'
+                  ? 'cinderlyn-maturity'
+                  : 'mirebit-maturity'
+              "
+            >
               <template v-if="cinderlynMaturityRemainingSeconds === 0">Mature</template>
               <template v-else>{{ cinderlynMaturityRemainingSeconds }}s remaining</template>
-            </dd>
-          </div>
-        </dl>
+            </p>
+            <p
+              v-if="route.targetSpeciesKey === 'species.cinderlyn' && pollenCinderlynReadiness"
+              class="mt-2 text-xs text-stone-600"
+              data-testid="cinderlyn-care-call-progress"
+            >
+              {{ pollenCinderlynReadiness.resolvedCareCalls }} /
+              {{ pollenCinderlynReadiness.totalCareCalls }} care calls answered
+            </p>
+          </li>
+        </ul>
+
         <p class="mt-4 text-xs leading-5 text-stone-600">
-          The route is being evaluated authoritatively. The Rookie transition remains disabled until
-          Mirebit and deterministic multi-route selection are implemented.
+          When a route reaches maturity and resonance, the server selects it deterministically.
+          Additional actions may change the selected route before the evolution command is accepted.
         </p>
       </section>
 
