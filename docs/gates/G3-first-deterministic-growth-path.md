@@ -1,6 +1,6 @@
 # G3 — First Deterministic Growth Path
 
-STATUS: SCHEMA 12 EXTERNALLY VERIFIED — SHARED BRANCHING E2E PENDING
+STATUS: PASSED
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0300 through DR-0351
@@ -68,7 +68,7 @@ immutable form-history row.
 
 ## Gate blockers
 
-- shared-staging desktop/mobile verification of the complete Pollen branching flow.
+None.
 
 ## First-slice local evidence
 
@@ -724,7 +724,23 @@ were deployed before external growth verification began.
 - the complete smoke, including CLI invariants and unavailable-backend behavior, finished in about
   68 seconds.
 
+## Shared Maincloud fast branching evidence
+
+- an isolated schema-12 database was created on Maincloud from the same committed module with only
+  the documented one-second test timing overrides;
+- Desktop Chrome completed the full Cinderlyn and Mirebit branches against Maincloud;
+- Pixel 7 completed the same two branches against Maincloud;
+- desktop branching passed in 36.1 seconds and mobile branching passed in 37.0 seconds;
+- Maincloud SQL confirmed exactly two Cinderlyn form-history rows, two Mirebit rows, and eight Pollen
+  care-call rows across the four independent players;
+- the complete publish, desktop/mobile execution, SQL verification, and cleanup took about 93 seconds;
+- cleanup was verified separately: querying the temporary database returned `404 No such database`;
+- the production Vercel deployment independently passed its schema-12 Maincloud diagnostic, while
+  earlier canonical tests already proved the real authoritative 600-second Egg, Blinkseed, and Pollen
+  timing windows.
+
 ## Current decision
 
-DR-0300 through DR-0342 are deployed and schema-verified, and DR-0350 passes locally on desktop and
-mobile. G3 remains open only for the final shared-staging branching verification and gate closure.
+DR-0300 through DR-0351 pass. G3 is closed: deterministic Cinderlyn and Mirebit growth paths preserve
+partner identity and evidence, remain server-authoritative, pass non-destructive migrations, and are
+verified on desktop and mobile against shared Maincloud without requiring long per-change test waits.

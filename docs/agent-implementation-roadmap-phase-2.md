@@ -234,14 +234,18 @@ against retries.
   environmental reachability, optional non-punitive irregular-reply evidence, generated runtime
   content, route/source/maturity validation, browser-bundle privacy coverage, and inclusion in the
   schema-12 server runtime.
-- DR-0342: implemented and schema-verified externally — pure deterministic multi-route selector, shared authoritative metric
+- DR-0342: completed — pure deterministic multi-route selector, shared authoritative metric
   snapshot, score/priority/stable-key tie-break, caller-scoped safe route projection, stale-route
   rejection, idempotent Cinderlyn and Mirebit transitions, schema-12 bindings and Habitat UX, fast
   cross-stack coverage for both branches, non-destructive schema-11-to-12 migration proof, Maincloud
-  `--delete-data=never` deployment, matching Vercel bindings, and remote schema diagnostic. Full
-  shared-staging branching E2E remains DR-0350.
-- DR-0350: completed locally — the fast full Phase 2 cross-stack suite completed Cinderlyn and
+  `--delete-data=never` deployment, matching Vercel bindings, remote schema diagnostic, and shared
+  fast staging verification through DR-0350.
+- DR-0350: completed — the fast full Phase 2 cross-stack suite completed Cinderlyn and
   Mirebit on Desktop Chrome and Pixel 7, preserved identity through three forms, restored both Rookie
   states after reload, verified event/care/bond/personality/environment evidence and idempotency, and
   completed the backend-unavailable scenario in about 68 seconds without changing production timers.
-- DR-0351: pending shared-staging gate closure.
+  The same four branch flows then passed against an isolated Maincloud database in about 93 seconds;
+  SQL confirmed two Cinderlyn forms, two Mirebit forms, eight calls, and cleanup removed the database.
+- DR-0351: completed — G3 passed with production-timing evidence for the canonical Egg/Pollen windows,
+  schema-12 Vercel/Maincloud compatibility, non-destructive migrations, local full-domain verification,
+  and isolated shared-Maincloud desktop/mobile verification for both deterministic Rookie branches.

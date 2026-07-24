@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+SERVER="${SPACETIME_SHARED_FAST_SERVER:-maincloud}"
+SERVER_URL="${SPACETIME_SHARED_FAST_SERVER_URL:-https://maincloud.spacetimedb.com}"
+WEB_PORT="${SPACETIME_SHARED_FAST_WEB_PORT:-4176}"
+WEB_SERVER="http://127.0.0.1:${WEB_PORT}"
+DATABASE="digital-realms-g3-fast-$(date +%s)-$$"
+TEMP_DIR="$(mktemp -d)"
+FAST_MODULE="$TEMP_DIR/game-module"
+WEB_LOG="$TEMP_DIR/vite.log"
+WEB_PID=""
+DATABASE_CREATED="false"
+
+cleanup() {
+  if [[ -n "$WEB_PID" ]] && kill -0 "$WEB_PID" 2>/dev/null; then
+    kill "$WEB_PID" 2>/dev/null || true
+    wait "$WEB_PID" 2>/dev/null || true
+  fi
+  if [[ "$DATABASE_CREATED" == "true" ]]; then
+    spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$TEMP_DIR"
+}
+trap cleanup EXIT INT TERM
+
+if ! spacetime login show >/dev/null 2>&1; then
+  printf '%s\n' 'Shared fast G3 smoke requires an authenticated SpaceTimeDB CLI identity.' >&2
+  exit 1
+fi
+if ss -ltn 2>/dev/null | grep -q ":${WEB_PORT}"; then
+  printf 'Required shared-smoke web port is already occupied: %s\n' "$WEB_PORT" >&2
+  exit 1
+fi
+
+bash tools/spacetime/create-fast-test-module.sh "$FAST_MODULE"
+
+spacetime publish \
+  --no-config \
+  --server "$SERVER" \
+  --module-path "$FAST_MODULE" \
+  --delete-data=never \
+  --yes \
+  "$DATABASE"
+DATABASE_CREATED="true"
+
+pushd apps/web >/dev/null
+VITE_DIGITAL_REALMS_ENV=staging \
+VITE_LOG_LEVEL=info \
+VITE_SPACETIME_SERVER_URL="$SERVER_URL" \
+VITE_SPACETIME_DATABASE="$DATABASE" \
+VITE_CONTENT_RELEASE=g3-fast-shared \
+VITE_RULESET_VERSION=pulseglass-foundation-1 \
+VITE_OIDC_ISSUER='' \
+VITE_OIDC_CLIENT_ID='' \
+  node_modules/.bin/vite \
+    --mode local-development \
+    --host 127.0.0.1 \
+    --port "$WEB_PORT" >"$WEB_LOG" 2>&1 &
+WEB_PID=$!
+popd >/dev/null
+
+for _ in {1..120}; do
+  if curl --silent --fail --connect-timeout 1 --max-time 2 "$WEB_SERVER/habitat" >/dev/null 2>&1; then
+    break
+  fi
+  if ! kill -0 "$WEB_PID" 2>/dev/null; then
+    cat "$WEB_LOG" >&2
+    exit 1
+  fi
+  sleep 0.25
+done
+
+PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
+  bash tools/playwright/run-e2e.sh \
+  --config=playwright.cross-stack.config.ts \
+  --grep='registers a private player|selects and preserves the positive Mirebit route'
+
+PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
+  bash tools/playwright/run-e2e.sh \
+  --config=playwright.cross-stack.mobile.config.ts \
+  --grep='registers a private player|selects and preserves the positive Mirebit route'
+
+CINDERLYN_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS cinderlyn_count FROM pet_form_history WHERE species_key = 'species.cinderlyn'")"
+MIREBIT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS mirebit_count FROM pet_form_history WHERE species_key = 'species.mirebit'")"
+CARE_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS care_call_count FROM partner_care_call')"
+printf '%s\n%s\n%s\n' "$CINDERLYN_COUNT" "$MIREBIT_COUNT" "$CARE_CALL_COUNT"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
+grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
+
+printf 'Shared fast G3 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

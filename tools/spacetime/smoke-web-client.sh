@@ -36,48 +36,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-mkdir -p "$SMOKE_MODULE/src"
-cp modules/game/package.json modules/game/tsconfig.json "$SMOKE_MODULE/"
-cp modules/game/src/index.ts "$SMOKE_MODULE/src/index.ts"
-ln -s "$(realpath modules/game/node_modules)" "$SMOKE_MODULE/node_modules"
-python3 - "$SMOKE_MODULE/src/index.ts" <<'PYMODULE'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-source = path.read_text(encoding="utf-8")
-replacements = {
-    "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
-    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,": "1 * 1000, // fast-test growth override",
-    "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
-    {
-      ...blinkseedPollenRequirementSet,
-      hardGates: blinkseedPollenRequirementSet.hardGates.map((gate) =>
-        gate.id === 'minimum_stage_elapsed_time'
-          ? { ...gate, condition: { ...gate.condition, value: 1 } }
-          : gate,
-      ),
-    },
-    {""",
-    "nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),": """nextInteger: (maxExclusive) =>
-        currentPlayer.username.startsWith('event_universal_')
-          ? 0
-          : currentPlayer.username.startsWith('event_line_')
-            ? maxExclusive === 440
-              ? 100
-              : 0
-            : maxExclusive - 1, // smoke-only deterministic event roll""",
-    "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
-    "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
-    "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
-    ": Math.floor((nowMilliseconds - Number(enteredAt.toMillis())) / 1000) + growthSecondsDelta,": ": pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
-}
-for needle, replacement in replacements.items():
-    if source.count(needle) != 1:
-        raise SystemExit(f"Unable to create the smoke-only module override for: {needle}")
-    source = source.replace(needle, replacement)
-path.write_text(source, encoding="utf-8")
-PYMODULE
+bash tools/spacetime/create-fast-test-module.sh "$SMOKE_MODULE"
 
 for port in "$DB_PORT" "$WEB_PORT"; do
   if ss -ltn 2>/dev/null | grep -q ":${port}"; then

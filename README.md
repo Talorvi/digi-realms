@@ -90,7 +90,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Web application initialized
 - [x] Player identity mapping and profile onboarding implemented
 - [x] First vertical slice implemented and externally verified
-- [ ] G3 first deterministic growth path verified
+- [x] G3 first deterministic growth path verified
 - [x] G3 Blinkseed → Pollen slice externally verified
 - [x] G3 care evidence slice externally verified
 - [x] G3 bond foundation externally verified
