@@ -12,6 +12,12 @@ const partnerEligible = computed(
 );
 const latestBattle = computed(() => session.practiceBattles[0] ?? null);
 const practiceEncounter = computed(() => session.practiceEncounters[0] ?? null);
+const equippedTechniqueKeys = computed(
+  () => session.combatLoadout?.equippedTechniqueKeys ?? Object.freeze([]),
+);
+const strategyTechniqueKeys = computed(
+  () => session.combatLoadout?.strategyTechniqueKeys ?? Object.freeze([]),
+);
 const latestEvents = computed(() => {
   const battle = latestBattle.value;
   if (!battle) return [];
@@ -69,6 +75,41 @@ function resultLabel(): string {
   if (battle.winnerSide === 'player') return 'Practice complete — victory';
   if (battle.winnerSide === 'opponent') return 'Practice complete — training loss';
   return 'Practice complete — round limit';
+}
+
+function knownTechnique(techniqueKey: string) {
+  return (
+    session.knownTechniques.find((technique) => technique.techniqueKey === techniqueKey) ?? null
+  );
+}
+
+async function toggleTechnique(techniqueKey: string): Promise<void> {
+  const equipped = [...equippedTechniqueKeys.value];
+  const strategy = [...strategyTechniqueKeys.value];
+  const index = equipped.indexOf(techniqueKey);
+  if (index >= 0) {
+    if (equipped.length === 1) return;
+    equipped.splice(index, 1);
+    const strategyIndex = strategy.indexOf(techniqueKey);
+    if (strategyIndex >= 0) strategy.splice(strategyIndex, 1);
+  } else {
+    if (equipped.length >= 4) return;
+    equipped.push(techniqueKey);
+    strategy.push(techniqueKey);
+  }
+  await session.updateCombatLoadout(equipped, strategy);
+}
+
+async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<void> {
+  const strategy = [...strategyTechniqueKeys.value];
+  const currentIndex = strategy.indexOf(techniqueKey);
+  const targetIndex = currentIndex + direction;
+  if (currentIndex < 0 || targetIndex < 0 || targetIndex >= strategy.length) return;
+  [strategy[currentIndex], strategy[targetIndex]] = [
+    strategy[targetIndex]!,
+    strategy[currentIndex]!,
+  ];
+  await session.updateCombatLoadout([...equippedTechniqueKeys.value], strategy);
 }
 </script>
 
@@ -188,5 +229,127 @@ function resultLabel(): string {
         </div>
       </article>
     </div>
+
+    <section
+      v-if="session.combatLoadout"
+      class="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+      data-testid="combat-loadout"
+      aria-labelledby="combat-loadout-heading"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+            Partner loadout
+          </p>
+          <h2 id="combat-loadout-heading" class="mt-2 text-xl font-semibold">
+            Four active technique slots
+          </h2>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
+            Equipped techniques are snapshotted into each battle. Strategy order decides which legal
+            technique your partner tries first.
+          </p>
+        </div>
+        <span
+          class="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600"
+          data-testid="combat-loadout-revision"
+        >
+          Revision {{ session.combatLoadout.revision }}
+        </span>
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div
+          v-for="slotIndex in 4"
+          :key="slotIndex"
+          class="min-h-24 rounded-2xl border border-stone-200 p-4"
+          :data-testid="`combat-loadout-slot-${slotIndex}`"
+        >
+          <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">
+            Slot {{ slotIndex }}
+          </p>
+          <p class="mt-2 text-sm font-semibold">
+            {{
+              equippedTechniqueKeys[slotIndex - 1]
+                ? (knownTechnique(equippedTechniqueKeys[slotIndex - 1]!)?.displayName ??
+                  'Technique')
+                : 'Empty'
+            }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
+        <article
+          v-for="technique in session.knownTechniques"
+          :key="technique.id"
+          class="rounded-2xl border border-stone-200 p-4"
+          :data-testid="`known-technique-${technique.techniqueKey}`"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ technique.displayName }}</p>
+              <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+                {{ technique.category }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+              :disabled="
+                session.combatLoadoutCommandPending ||
+                (equippedTechniqueKeys.includes(technique.techniqueKey) &&
+                  equippedTechniqueKeys.length === 1) ||
+                (!equippedTechniqueKeys.includes(technique.techniqueKey) &&
+                  equippedTechniqueKeys.length >= 4)
+              "
+              :data-testid="`toggle-technique-${technique.techniqueKey}`"
+              @click="toggleTechnique(technique.techniqueKey)"
+            >
+              {{ equippedTechniqueKeys.includes(technique.techniqueKey) ? 'Unequip' : 'Equip' }}
+            </button>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-stone-600">{{ technique.summary }}</p>
+        </article>
+      </div>
+
+      <div class="mt-6" data-testid="combat-strategy-order">
+        <p class="text-sm font-semibold">Automatic strategy order</p>
+        <ol class="mt-3 space-y-2">
+          <li
+            v-for="(techniqueKey, index) in strategyTechniqueKeys"
+            :key="techniqueKey"
+            class="flex items-center justify-between gap-3 rounded-xl bg-stone-50 px-4 py-3"
+            :data-testid="`strategy-technique-${techniqueKey}`"
+          >
+            <span class="text-sm font-semibold">
+              {{ index + 1 }}.
+              {{ knownTechnique(techniqueKey)?.displayName ?? techniqueName(techniqueKey) }}
+            </span>
+            <span class="flex gap-2">
+              <button
+                type="button"
+                class="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold disabled:opacity-30"
+                :disabled="index === 0 || session.combatLoadoutCommandPending"
+                :data-testid="`strategy-up-${techniqueKey}`"
+                @click="moveStrategy(techniqueKey, -1)"
+              >
+                Earlier
+              </button>
+              <button
+                type="button"
+                class="rounded-lg border border-stone-300 px-2.5 py-1 text-xs font-semibold disabled:opacity-30"
+                :disabled="
+                  index === strategyTechniqueKeys.length - 1 || session.combatLoadoutCommandPending
+                "
+                :data-testid="`strategy-down-${techniqueKey}`"
+                @click="moveStrategy(techniqueKey, 1)"
+              >
+                Later
+              </button>
+            </span>
+          </li>
+        </ol>
+      </div>
+    </section>
   </section>
 </template>

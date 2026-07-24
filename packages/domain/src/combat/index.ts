@@ -202,6 +202,19 @@ export interface BattleResult {
   readonly events: readonly BattleEvent[];
 }
 
+export interface ValidateCombatLoadoutInput {
+  readonly equippedTechniqueKeys: readonly string[];
+  readonly strategyTechniqueKeys: readonly string[];
+  readonly knownTechniqueKeys: ReadonlySet<string>;
+  readonly eligibleTechniqueKeys: ReadonlySet<string>;
+  readonly maximumSlots: number;
+}
+
+export interface ValidatedCombatLoadout {
+  readonly equippedTechniqueKeys: readonly string[];
+  readonly strategyTechniqueKeys: readonly string[];
+}
+
 interface MutableCombatantState {
   readonly snapshot: CombatantSnapshot;
   health: number;
@@ -220,6 +233,43 @@ interface MutableCombatantState {
 
 function fail(code: string, message: string): never {
   throw new DomainInvariantError(code, message);
+}
+
+export function validateCombatLoadout(input: ValidateCombatLoadoutInput): ValidatedCombatLoadout {
+  assertPositiveInteger(input.maximumSlots, 'combat.loadout.invalid_slot_limit', 'maximumSlots');
+  const equipped = [...input.equippedTechniqueKeys];
+  const strategy = [...input.strategyTechniqueKeys];
+  if (equipped.length === 0 || equipped.length > input.maximumSlots) {
+    fail(
+      'combat.loadout.invalid_size',
+      `A combat loadout requires between one and ${input.maximumSlots} slots`,
+    );
+  }
+  if (new Set(equipped).size !== equipped.length) {
+    fail('combat.loadout.duplicate_technique', 'Equipped technique slots must be unique');
+  }
+  if (
+    strategy.length !== equipped.length ||
+    new Set(strategy).size !== strategy.length ||
+    strategy.some((techniqueKey) => !equipped.includes(techniqueKey))
+  ) {
+    fail(
+      'combat.strategy.invalid_order',
+      'Strategy must contain every equipped technique exactly once',
+    );
+  }
+  for (const techniqueKey of equipped) {
+    if (!input.knownTechniqueKeys.has(techniqueKey)) {
+      fail('combat.loadout.technique_unknown', 'The partner has not learned this technique');
+    }
+    if (!input.eligibleTechniqueKeys.has(techniqueKey)) {
+      fail('combat.loadout.technique_ineligible', 'The technique is not eligible for this partner');
+    }
+  }
+  return Object.freeze({
+    equippedTechniqueKeys: Object.freeze(equipped),
+    strategyTechniqueKeys: Object.freeze(strategy),
+  });
 }
 
 function assertPositiveInteger(value: number, code: string, label: string): void {

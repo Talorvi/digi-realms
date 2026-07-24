@@ -1,6 +1,6 @@
 # G4 — First deterministic practice battle
 
-STATUS: OPEN — SCHEMA 13 DEPLOYED; LOADOUT AND STRATEGY PENDING
+STATUS: OPEN — SCHEMA 14 LOADOUT VERIFIED; PRODUCTION DEPLOYMENT PENDING
 
 - Evaluation date: 2026-07-24
 - Scope: DR-0400 through DR-0451
@@ -67,9 +67,22 @@ STATUS: OPEN — SCHEMA 13 DEPLOYED; LOADOUT AND STRATEGY PENDING
   published bindings matched the committed client, and the remote diagnostic passed in 2.2 seconds;
 - production SQL reported module `0.13.0-practice-battle-persistence`, schema `13`, and exactly zero
   retroactive `practice_battle` or `practice_battle_event` rows immediately after migration.
+- schema 14 adds private `partner_technique_knowledge` and `partner_combat_loadout`, caller-scoped
+  `my_known_techniques` and `my_combat_loadout`, and idempotent `update_combat_loadout`;
+- pure domain tests enforce one-to-four unique known/eligible slots and a strategy containing every
+  equipped technique exactly once;
+- desktop and Pixel 7 flows reorder Cinderlyn and Mirebit strategies, persist revision `0 → 1`, run
+  practice with the new order, and restore the same order after reload;
+- local final verification passes 21 files and 106 tests, 144 modules, 245 dependencies, zero
+  architecture violations, 18/18 standard E2E, build/privacy checks, and the full fast cross-stack in
+  about 64 seconds;
+- schema-13-to-14 migration preserves one historical Cinderlyn battle and 73 events, then creates
+  exactly two `migration_backfill` knowledge rows and one revision-zero loadout on reconnect;
+- isolated Maincloud persists four revision-one loadouts, eight knowledge rows, four battles, and 309
+  events across desktop/mobile Cinderlyn/Mirebit flows; cleanup returns `404 No such database`.
 
 ## Gate decision
 
-G4 remains open only for DR-0430/DR-0431 partner-owned loadout and strategy persistence plus their
-final migration and shared-staging verification.
+G4 remains open only for coordinated production Vercel/Maincloud schema-14 deployment, remote schema
+diagnostic, and final gate-status commit.
 

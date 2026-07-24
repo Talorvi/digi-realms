@@ -48,6 +48,7 @@ import RegisterPlayerReducer from "./register_player_reducer";
 import ResolveRandomEventReducer from "./resolve_random_event_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
+import UpdateCombatLoadoutReducer from "./update_combat_loadout_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
 import WakePartnerReducer from "./wake_partner_reducer";
 
@@ -58,7 +59,9 @@ import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
 import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
+import MyCombatLoadoutRow from "./my_combat_loadout_table";
 import MyEggsRow from "./my_eggs_table";
+import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
@@ -109,6 +112,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCareEvidenceSummaryRow),
+  myCombatLoadout: __table({
+    name: 'my_combat_loadout',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCombatLoadoutRow),
   myEggs: __table({
     name: 'my_eggs',
     indexes: [
@@ -116,6 +126,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyEggsRow),
+  myKnownTechniques: __table({
+    name: 'my_known_techniques',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyKnownTechniquesRow),
   myPartnerBond: __table({
     name: 'my_partner_bond',
     indexes: [
@@ -225,6 +242,7 @@ const reducersSchema = __reducers(
   __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
+  __reducerSchema("update_combat_loadout", UpdateCombatLoadoutReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
   __reducerSchema("wake_partner", WakePartnerReducer),
 );

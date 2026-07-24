@@ -5,6 +5,7 @@ import type {
   CareEvidenceKind,
   CinderlynResonanceState,
   CleanPartnerInput,
+  CombatTechniqueCategory,
   ChooseStarterEggInput,
   DismissRandomEventInput,
   EggId,
@@ -16,6 +17,8 @@ import type {
   MyActivePartner,
   MyCareCall,
   MyCareEvidenceSummary,
+  MyCombatLoadout,
+  MyKnownTechnique,
   MyOwnedEgg,
   MyPartnerBond,
   MyPartnerEnvironment,
@@ -51,6 +54,7 @@ import type {
   StartPracticeBattleInput,
   TrainPartnerInput,
   UpdatePlayerProfileInput,
+  UpdateCombatLoadoutInput,
   WakePartnerInput,
 } from '@digital-realms/contracts';
 import { Uuid } from 'spacetimedb';
@@ -101,6 +105,8 @@ export interface FoundationClientSnapshot {
   readonly practiceBattles: readonly MyPracticeBattle[];
   readonly practiceBattleEvents: readonly MyPracticeBattleEvent[];
   readonly practiceEncounters: readonly MyPracticeEncounter[];
+  readonly knownTechniques: readonly MyKnownTechnique[];
+  readonly combatLoadout: MyCombatLoadout | null;
 }
 
 interface MyPlayerRowLike {
@@ -367,6 +373,31 @@ interface MyPracticeEncounterRowLike {
   readonly rewardPolicy: string;
 }
 
+interface MyKnownTechniqueRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: string;
+  readonly source: string;
+  readonly learnedAt: { toISOString(): string };
+}
+
+interface MyCombatLoadoutRowLike {
+  readonly petId: { toString(): string };
+  readonly revision: number;
+  readonly slotOne: string | undefined;
+  readonly slotTwo: string | undefined;
+  readonly slotThree: string | undefined;
+  readonly slotFour: string | undefined;
+  readonly strategyOne: string | undefined;
+  readonly strategyTwo: string | undefined;
+  readonly strategyThree: string | undefined;
+  readonly strategyFour: string | undefined;
+  readonly updatedAt: { toISOString(): string };
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -398,6 +429,8 @@ export class FoundationSpacetimeClient {
   #practiceBattles: readonly MyPracticeBattle[] = Object.freeze([]);
   #practiceBattleEvents: readonly MyPracticeBattleEvent[] = Object.freeze([]);
   #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
+  #knownTechniques: readonly MyKnownTechnique[] = Object.freeze([]);
+  #combatLoadout: MyCombatLoadout | null = null;
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -584,6 +617,27 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.startPracticeBattle({
       commandId: input.commandId,
       encounterKey: input.encounterKey,
+    });
+  }
+
+  public async updateCombatLoadout(input: UpdateCombatLoadoutInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    const slots = [...input.equippedTechniqueKeys, undefined, undefined, undefined, undefined];
+    const strategy = [...input.strategyTechniqueKeys, undefined, undefined, undefined, undefined];
+    await this.#connection.reducers.updateCombatLoadout({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      expectedRevision: input.expectedRevision,
+      slotOne: slots[0],
+      slotTwo: slots[1],
+      slotThree: slots[2],
+      slotFour: slots[3],
+      strategyOne: strategy[0],
+      strategyTwo: strategy[1],
+      strategyThree: strategy[2],
+      strategyFour: strategy[3],
     });
   }
 
@@ -814,6 +868,22 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myKnownTechniques.onInsert((_context, row) => this.#upsertKnownTechnique(row));
+    connection.db.myKnownTechniques.onUpdate((_context, _oldRow, row) =>
+      this.#upsertKnownTechnique(row),
+    );
+    connection.db.myKnownTechniques.onDelete((_context, row) => {
+      this.#knownTechniques = Object.freeze(
+        this.#knownTechniques.filter((technique) => technique.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myCombatLoadout.onInsert((_context, row) => this.#setCombatLoadout(row));
+    connection.db.myCombatLoadout.onUpdate((_context, _oldRow, row) => this.#setCombatLoadout(row));
+    connection.db.myCombatLoadout.onDelete(() => {
+      this.#combatLoadout = null;
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -891,6 +961,13 @@ export class FoundationSpacetimeClient {
             .map((encounter) => this.#mapPracticeEncounter(encounter))
             .sort((left, right) => left.encounterKey.localeCompare(right.encounterKey)),
         );
+        this.#knownTechniques = Object.freeze(
+          Array.from(connection.db.myKnownTechniques.iter())
+            .map((technique) => this.#mapKnownTechnique(technique))
+            .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+        );
+        const combatLoadout = connection.db.myCombatLoadout.iter().next().value;
+        this.#combatLoadout = combatLoadout ? this.#mapCombatLoadout(combatLoadout) : null;
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -922,7 +999,69 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_practice_battles',
         'SELECT * FROM my_practice_battle_events',
         'SELECT * FROM my_practice_encounters',
+        'SELECT * FROM my_known_techniques',
+        'SELECT * FROM my_combat_loadout',
       ]);
+  }
+
+  #mapKnownTechnique(row: MyKnownTechniqueRowLike): MyKnownTechnique {
+    const categories: readonly CombatTechniqueCategory[] = [
+      'attack',
+      'defence',
+      'support',
+      'control',
+    ];
+    if (!categories.includes(row.category as CombatTechniqueCategory)) {
+      throw new Error(`Unsupported combat technique category: ${row.category}`);
+    }
+    if (!['evolution', 'migration_backfill'].includes(row.source)) {
+      throw new Error(`Unsupported combat technique source: ${row.source}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      techniqueKey: row.techniqueKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      category: row.category as CombatTechniqueCategory,
+      source: row.source as 'evolution' | 'migration_backfill',
+      learnedAt: row.learnedAt.toISOString(),
+    });
+  }
+
+  #upsertKnownTechnique(row: MyKnownTechniqueRowLike): void {
+    const technique = this.#mapKnownTechnique(row);
+    this.#knownTechniques = Object.freeze(
+      [
+        ...this.#knownTechniques.filter((candidate) => candidate.id !== technique.id),
+        technique,
+      ].sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapCombatLoadout(row: MyCombatLoadoutRowLike): MyCombatLoadout {
+    const equippedTechniqueKeys = [row.slotOne, row.slotTwo, row.slotThree, row.slotFour].filter(
+      (value): value is string => value !== undefined,
+    );
+    const strategyTechniqueKeys = [
+      row.strategyOne,
+      row.strategyTwo,
+      row.strategyThree,
+      row.strategyFour,
+    ].filter((value): value is string => value !== undefined);
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      revision: row.revision,
+      equippedTechniqueKeys: Object.freeze(equippedTechniqueKeys),
+      strategyTechniqueKeys: Object.freeze(strategyTechniqueKeys),
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #setCombatLoadout(row: MyCombatLoadoutRowLike): void {
+    this.#combatLoadout = this.#mapCombatLoadout(row);
+    this.#emitSnapshot();
   }
 
   #mapPracticeEncounter(row: MyPracticeEncounterRowLike): MyPracticeEncounter {
@@ -1546,6 +1685,8 @@ export class FoundationSpacetimeClient {
         practiceBattles: this.#practiceBattles,
         practiceBattleEvents: this.#practiceBattleEvents,
         practiceEncounters: this.#practiceEncounters,
+        knownTechniques: this.#knownTechniques,
+        combatLoadout: this.#combatLoadout,
       }),
     );
   }

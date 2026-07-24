@@ -110,4 +110,5 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-13 immutable practice battles and replay verified locally
 - [x] Fast Cinderlyn/Mirebit practice verified on isolated Maincloud desktop and mobile
 - [x] Schema-13 practice persistence deployed to Vercel and Maincloud
+- [x] Partner-owned four-slot loadout and deterministic strategy verified locally and on isolated Maincloud
 - [ ] G4 first deterministic practice battle verified

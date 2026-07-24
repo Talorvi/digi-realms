@@ -110,8 +110,41 @@ export const MyCareEvidenceSummaryRow = __t.object("MyCareEvidenceSummaryRow", {
 });
 export type MyCareEvidenceSummaryRow = __Infer<typeof MyCareEvidenceSummaryRow>;
 
+export const MyCombatLoadout = __t.object("MyCombatLoadout", {});
+export type MyCombatLoadout = __Infer<typeof MyCombatLoadout>;
+
+export const MyCombatLoadoutRow = __t.object("MyCombatLoadoutRow", {
+  petId: __t.uuid(),
+  revision: __t.u32(),
+  slotOne: __t.option(__t.string()),
+  slotTwo: __t.option(__t.string()),
+  slotThree: __t.option(__t.string()),
+  slotFour: __t.option(__t.string()),
+  strategyOne: __t.option(__t.string()),
+  strategyTwo: __t.option(__t.string()),
+  strategyThree: __t.option(__t.string()),
+  strategyFour: __t.option(__t.string()),
+  updatedAt: __t.timestamp(),
+});
+export type MyCombatLoadoutRow = __Infer<typeof MyCombatLoadoutRow>;
+
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
+
+export const MyKnownTechniqueRow = __t.object("MyKnownTechniqueRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  techniqueKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  category: __t.string(),
+  source: __t.string(),
+  learnedAt: __t.timestamp(),
+});
+export type MyKnownTechniqueRow = __Infer<typeof MyKnownTechniqueRow>;
+
+export const MyKnownTechniques = __t.object("MyKnownTechniques", {});
+export type MyKnownTechniques = __Infer<typeof MyKnownTechniques>;
 
 export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
   eggId: __t.uuid(),
@@ -451,6 +484,24 @@ export const PartnerCareCall = __t.object("PartnerCareCall", {
 });
 export type PartnerCareCall = __Infer<typeof PartnerCareCall>;
 
+export const PartnerCombatLoadout = __t.object("PartnerCombatLoadout", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  slotOne: __t.option(__t.string()),
+  slotTwo: __t.option(__t.string()),
+  slotThree: __t.option(__t.string()),
+  slotFour: __t.option(__t.string()),
+  strategyOne: __t.option(__t.string()),
+  strategyTwo: __t.option(__t.string()),
+  strategyThree: __t.option(__t.string()),
+  strategyFour: __t.option(__t.string()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerCombatLoadout = __Infer<typeof PartnerCombatLoadout>;
+
 export const PartnerEnvironmentEvent = __t.object("PartnerEnvironmentEvent", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -643,6 +694,18 @@ export const PartnerResearchClue = __t.object("PartnerResearchClue", {
   rulesetVersion: __t.string(),
 });
 export type PartnerResearchClue = __Infer<typeof PartnerResearchClue>;
+
+export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  techniqueKey: __t.string(),
+  source: __t.string(),
+  learnedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerTechniqueKnowledge = __Infer<typeof PartnerTechniqueKnowledge>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),

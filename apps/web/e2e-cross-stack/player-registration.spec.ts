@@ -4,6 +4,7 @@ test('registers a private player and restores the same identity after reload', a
   browser,
   page,
 }) => {
+  test.setTimeout(60_000);
   const username = `player_${Date.now().toString(36)}`;
 
   await page.goto('/habitat');
@@ -242,6 +243,14 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
 
   await page.goto('/battle');
+  await expect(page.getByTestId('combat-loadout')).toBeVisible();
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(2);
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 0');
+  await page.getByTestId('strategy-down-technique.cinderlyn.ember_relay').click();
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
+    'Ember Packet',
+  );
   await page.getByTestId('start-practice-battle').click();
   await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
     timeout: 10_000,
@@ -257,6 +266,10 @@ test('registers a private player and restores the same identity after reload', a
   });
   await expect(page.getByTestId('practice-battle-replay').locator('li')).toHaveCount(
     cinderlynReplayCount,
+  );
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
+    'Ember Packet',
   );
 
   await page.goto('/onboarding');

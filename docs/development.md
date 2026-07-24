@@ -141,6 +141,15 @@ corepack pnpm smoke:migration:practice-battles
 It preserves existing growth data and proves that adding immutable battle snapshots and event tables
 does not create any retroactive practice battle.
 
+Run the non-destructive schema-13-to-14 combat-loadout migration proof with:
+
+```bash
+corepack pnpm smoke:migration:combat-loadouts
+```
+
+It preserves a historical Rookie battle and its ordered events, then verifies that reconnect creates
+exactly one revision-zero default loadout and canonical `migration_backfill` technique knowledge.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -159,7 +168,8 @@ corepack pnpm smoke:shared-fast:g4
 ```
 
 It verifies Cinderlyn and Mirebit practice results, replay persistence, private battle/event counts,
-desktop/mobile behavior, and automatic temporary-database cleanup without production-time waits.
+partner loadout revisions and knowledge counts, desktop/mobile behavior, and automatic
+temporary-database cleanup without production-time waits.
 
 ## Verified shared staging targets
 

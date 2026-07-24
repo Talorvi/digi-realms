@@ -92,12 +92,21 @@ PRACTICE_BATTLE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE
   'SELECT COUNT(*) AS practice_battle_count FROM practice_battle')"
 PRACTICE_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS practice_event_count FROM practice_battle_event')"
-printf '%s\n%s\n%s\n%s\n%s\n' \
+LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS loadout_count FROM partner_combat_loadout')"
+LOADOUT_REVISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS loadout_revision_count FROM partner_combat_loadout WHERE revision = 1')"
+TECHNIQUE_KNOWLEDGE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS technique_knowledge_count FROM partner_technique_knowledge')"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$CARE_CALL_COUNT" \
   "$PRACTICE_BATTLE_COUNT" \
-  "$PRACTICE_EVENT_COUNT"
+  "$PRACTICE_EVENT_COUNT" \
+  "$LOADOUT_COUNT" \
+  "$LOADOUT_REVISION_COUNT" \
+  "$TECHNIQUE_KNOWLEDGE_COUNT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
@@ -106,5 +115,8 @@ if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
   printf '%s\n' 'Shared practice battles did not persist complete event replays.' >&2
   exit 1
 fi
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_COUNT")"
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
+grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
 
 printf 'Shared fast G3/G4 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

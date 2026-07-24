@@ -23,6 +23,7 @@ import {
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import {
   resolveDeterministicBattle,
+  validateCombatLoadout,
   type BattleEvent,
   type CombatantSnapshot,
 } from '@digital-realms/domain/combat';
@@ -81,8 +82,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.13.0-practice-battle-persistence';
-const SCHEMA_VERSION = 13;
+const MODULE_VERSION = '0.14.0-partner-combat-loadouts';
+const SCHEMA_VERSION = 14;
 
 const player = table(
   {},
@@ -248,6 +249,40 @@ const practiceBattleEvent = table(
     round: t.option(t.u16()),
     eventJson: t.string(),
     occurredAt: t.timestamp(),
+  },
+);
+
+const partnerTechniqueKnowledge = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    techniqueKey: t.string(),
+    source: t.string(),
+    learnedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerCombatLoadout = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    revision: t.u32(),
+    slotOne: t.option(t.string()),
+    slotTwo: t.option(t.string()),
+    slotThree: t.option(t.string()),
+    slotFour: t.option(t.string()),
+    strategyOne: t.option(t.string()),
+    strategyTwo: t.option(t.string()),
+    strategyThree: t.option(t.string()),
+    strategyFour: t.option(t.string()),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -914,6 +949,31 @@ const myPracticeBattleEventRow = t.row('MyPracticeBattleEventRow', {
   occurredAt: t.timestamp(),
 });
 
+const myKnownTechniqueRow = t.row('MyKnownTechniqueRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  techniqueKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  category: t.string(),
+  source: t.string(),
+  learnedAt: t.timestamp(),
+});
+
+const myCombatLoadoutRow = t.row('MyCombatLoadoutRow', {
+  petId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  slotOne: t.option(t.string()),
+  slotTwo: t.option(t.string()),
+  slotThree: t.option(t.string()),
+  slotFour: t.option(t.string()),
+  strategyOne: t.option(t.string()),
+  strategyTwo: t.option(t.string()),
+  strategyThree: t.option(t.string()),
+  strategyFour: t.option(t.string()),
+  updatedAt: t.timestamp(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -981,6 +1041,8 @@ const spacetimedb = schema({
   partnerEvolutionEvidenceEvent,
   practiceBattle,
   practiceBattleEvent,
+  partnerTechniqueKnowledge,
+  partnerCombatLoadout,
   processedCommand,
 });
 
@@ -1055,6 +1117,9 @@ type StoredRandomEventSelection = NonNullable<
 >;
 type StoredRandomEventInstance = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstance']['id']['find']>
+>;
+type StoredPartnerCombatLoadout = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerCombatLoadout']['petId']['find']>
 >;
 type StoredRandomEventInstanceChoice = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
@@ -1203,6 +1268,7 @@ function recordProcessedCommand(
 }
 
 type CombatProfile = (typeof pulseglassCombatRuleset.combatantProfiles)[number];
+type CombatTechnique = (typeof pulseglassCombatRuleset.techniques)[number];
 
 function requirePracticeEncounter(encounterKey: string) {
   const encounter = pulseglassCombatRuleset.practiceEncounters.find(
@@ -1234,10 +1300,114 @@ function requirePartnerCombatProfile(currentPet: StoredPet): CombatProfile {
   return profile;
 }
 
+function combatTechnique(techniqueKey: string): CombatTechnique | null {
+  return (
+    pulseglassCombatRuleset.techniques.find((technique) => technique.key === techniqueKey) ?? null
+  );
+}
+
+function combatLoadoutSlots(loadout: StoredPartnerCombatLoadout): string[] {
+  return [loadout.slotOne, loadout.slotTwo, loadout.slotThree, loadout.slotFour].filter(
+    (value): value is string => value !== undefined,
+  );
+}
+
+function combatStrategySlots(loadout: StoredPartnerCombatLoadout): string[] {
+  return [
+    loadout.strategyOne,
+    loadout.strategyTwo,
+    loadout.strategyThree,
+    loadout.strategyFour,
+  ].filter((value): value is string => value !== undefined);
+}
+
+function ensurePartnerCombatState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  source: 'evolution' | 'migration_backfill',
+): StoredPartnerCombatLoadout | null {
+  const profile = pulseglassCombatRuleset.combatantProfiles.find(
+    (candidate) => candidate.speciesKey === currentPet.speciesKey,
+  );
+  if (!profile || currentPet.stage !== 'Rookie') return null;
+
+  for (const techniqueKey of profile.techniqueKeys) {
+    const id = `${currentPet.id.toString()}:${techniqueKey}`;
+    if (ctx.db.partnerTechniqueKnowledge.id.find(id)) continue;
+    ctx.db.partnerTechniqueKnowledge.insert({
+      id,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      techniqueKey,
+      source,
+      learnedAt: ctx.timestamp,
+      contentRelease: pulseglassCombatRuleset.contentRelease,
+      rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+    });
+  }
+
+  const existing = ctx.db.partnerCombatLoadout.petId.find(currentPet.id);
+  if (existing) return existing;
+  const slots = [...profile.techniqueKeys].slice(0, 4);
+  const strategy = profile.strategyTechniqueKeys
+    .filter((techniqueKey) => slots.includes(techniqueKey))
+    .slice(0, 4);
+  return ctx.db.partnerCombatLoadout.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    revision: 0,
+    slotOne: slots[0],
+    slotTwo: slots[1],
+    slotThree: slots[2],
+    slotFour: slots[3],
+    strategyOne: strategy[0],
+    strategyTwo: strategy[1],
+    strategyThree: strategy[2],
+    strategyFour: strategy[3],
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassCombatRuleset.contentRelease,
+    rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+  });
+}
+
+function validateCombatLoadoutUpdate(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  slots: readonly (string | undefined)[],
+  strategy: readonly (string | undefined)[],
+): ReturnType<typeof validateCombatLoadout> {
+  const equipped = slots.filter((value): value is string => value !== undefined);
+  const orderedStrategy = strategy.filter((value): value is string => value !== undefined);
+  const profile = requirePartnerCombatProfile(currentPet);
+  const eligible = new Set<string>(profile.techniqueKeys);
+  const known = new Set(
+    Array.from(ctx.db.partnerTechniqueKnowledge.petId.filter(currentPet.id)).map(
+      (entry) => entry.techniqueKey,
+    ),
+  );
+  try {
+    return validateCombatLoadout({
+      equippedTechniqueKeys: equipped,
+      strategyTechniqueKeys: orderedStrategy,
+      knownTechniqueKeys: known,
+      eligibleTechniqueKeys: new Set(
+        [...eligible].filter((techniqueKey) => combatTechnique(techniqueKey) !== null),
+      ),
+      maximumSlots: 4,
+    });
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+}
+
 function combatantSnapshot(
   profile: CombatProfile,
   combatantId: string,
   side: 'player' | 'opponent',
+  techniqueKeys: readonly string[] = profile.techniqueKeys,
+  strategyTechniqueKeys: readonly string[] = profile.strategyTechniqueKeys,
 ): CombatantSnapshot {
   return Object.freeze({
     combatantId,
@@ -1248,8 +1418,8 @@ function combatantSnapshot(
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
-    techniqueKeys: profile.techniqueKeys,
-    strategyTechniqueKeys: profile.strategyTechniqueKeys,
+    techniqueKeys,
+    strategyTechniqueKeys,
   });
 }
 
@@ -4040,6 +4210,62 @@ export const myPracticeBattleEvents = spacetimedb.view(
   },
 );
 
+export const myKnownTechniques = spacetimedb.view(
+  { name: 'my_known_techniques', public: true },
+  t.array(myKnownTechniqueRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    return Array.from(ctx.db.partnerTechniqueKnowledge.petId.filter(selection.petId))
+      .map((entry) => {
+        const technique = combatTechnique(entry.techniqueKey);
+        if (!technique) return null;
+        return {
+          id: entry.id,
+          petId: entry.petId,
+          techniqueKey: entry.techniqueKey,
+          displayName: technique.displayName,
+          summary: technique.summary,
+          category: technique.category,
+          source: entry.source,
+          learnedAt: entry.learnedAt,
+        };
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey));
+  },
+);
+
+export const myCombatLoadout = spacetimedb.view(
+  { name: 'my_combat_loadout', public: true },
+  t.array(myCombatLoadoutRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const loadout = ctx.db.partnerCombatLoadout.petId.find(selection.petId);
+    if (!loadout) return [];
+    return [
+      {
+        petId: loadout.petId,
+        revision: loadout.revision,
+        slotOne: loadout.slotOne,
+        slotTwo: loadout.slotTwo,
+        slotThree: loadout.slotThree,
+        slotFour: loadout.slotFour,
+        strategyOne: loadout.strategyOne,
+        strategyTwo: loadout.strategyTwo,
+        strategyThree: loadout.strategyThree,
+        strategyFour: loadout.strategyFour,
+        updatedAt: loadout.updatedAt,
+      },
+    ];
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -4053,6 +4279,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
   ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensurePollenCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
+  ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
   reconcilePollenCareCalls(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
@@ -4066,6 +4293,86 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     lastSeenAt: ctx.timestamp,
   });
 });
+
+export const updateCombatLoadout = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    petId: t.uuid(),
+    expectedRevision: t.u32(),
+    slotOne: t.option(t.string()),
+    slotTwo: t.option(t.string()),
+    slotThree: t.option(t.string()),
+    slotFour: t.option(t.string()),
+    strategyOne: t.option(t.string()),
+    strategyTwo: t.option(t.string()),
+    strategyThree: t.option(t.string()),
+    strategyFour: t.option(t.string()),
+  },
+  (
+    ctx,
+    {
+      commandId,
+      petId,
+      expectedRevision,
+      slotOne,
+      slotTwo,
+      slotThree,
+      slotFour,
+      strategyOne,
+      strategyTwo,
+      strategyThree,
+      strategyFour,
+    },
+  ) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'update_combat_loadout');
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    if (currentPet.stage !== 'Rookie') {
+      reducerError('combat.loadout.stage_ineligible', 'Combat loadouts require a Rookie partner');
+    }
+    const current = ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
+    if (!current) reducerError('combat.loadout.missing', 'The partner has no combat loadout');
+    if (current.revision !== expectedRevision) {
+      reducerError(
+        'combat.loadout.revision_conflict',
+        'The combat loadout changed; refresh and retry',
+      );
+    }
+    validateCombatLoadoutUpdate(
+      ctx,
+      currentPet,
+      [slotOne, slotTwo, slotThree, slotFour],
+      [strategyOne, strategyTwo, strategyThree, strategyFour],
+    );
+    ctx.db.partnerCombatLoadout.petId.update({
+      ...current,
+      revision: current.revision + 1,
+      slotOne,
+      slotTwo,
+      slotThree,
+      slotFour,
+      strategyOne,
+      strategyTwo,
+      strategyThree,
+      strategyFour,
+      updatedAt: ctx.timestamp,
+      contentRelease: pulseglassCombatRuleset.contentRelease,
+      rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+    });
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'update_combat_loadout',
+      currentPet.id.toString(),
+    );
+  },
+);
 
 export const startPracticeBattle = spacetimedb.reducer(
   { commandId: t.string(), encounterKey: t.string() },
@@ -4096,11 +4403,25 @@ export const startPracticeBattle = spacetimedb.reducer(
     }
 
     const playerProfile = requirePartnerCombatProfile(currentPet);
+    const loadout = ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
+    if (!loadout) {
+      reducerError('combat.loadout.missing', 'The active partner has no combat loadout');
+    }
+    const equippedTechniqueKeys = combatLoadoutSlots(loadout);
+    const strategyTechniqueKeys = combatStrategySlots(loadout);
+    validateCombatLoadoutUpdate(
+      ctx,
+      currentPet,
+      [loadout.slotOne, loadout.slotTwo, loadout.slotThree, loadout.slotFour],
+      [loadout.strategyOne, loadout.strategyTwo, loadout.strategyThree, loadout.strategyFour],
+    );
     const opponentProfile = requireCombatProfile(encounter.opponentProfileKey);
     const playerSnapshot = combatantSnapshot(
       playerProfile,
       `pet:${currentPet.id.toString()}`,
       'player',
+      equippedTechniqueKeys,
+      strategyTechniqueKeys,
     );
     const opponentSnapshot = combatantSnapshot(
       opponentProfile,
@@ -4174,7 +4495,13 @@ export const startPracticeBattle = spacetimedb.reducer(
         maximumStatusesPerCombatant: pulseglassCombatRuleset.maximumStatusesPerCombatant,
       }),
       statusesSnapshotJson: JSON.stringify(pulseglassCombatRuleset.statuses),
-      techniquesSnapshotJson: JSON.stringify(pulseglassCombatRuleset.techniques),
+      techniquesSnapshotJson: JSON.stringify(
+        pulseglassCombatRuleset.techniques.filter(
+          (technique) =>
+            playerSnapshot.techniqueKeys.includes(technique.key) ||
+            opponentSnapshot.techniqueKeys.includes(technique.key),
+        ),
+      ),
       playerSnapshotJson: JSON.stringify(playerSnapshot),
       opponentSnapshotJson: JSON.stringify(opponentSnapshot),
       resultSnapshotJson: JSON.stringify(result),
@@ -4309,6 +4636,9 @@ export const evolvePartner = spacetimedb.reducer(
     recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
     if (policy.routeKey === blinkseedPollenPolicy.routeKey) {
       ensurePollenCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
+    }
+    if (evolvedPet.stage === 'Rookie') {
+      ensurePartnerCombatState(ctx, currentPlayer, evolvedPet, 'evolution');
     }
     selectRandomEventForFormTransition(
       ctx,

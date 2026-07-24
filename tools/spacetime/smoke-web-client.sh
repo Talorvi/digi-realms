@@ -642,6 +642,26 @@ spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   evolve_partner "$ROOKIE_EVOLVE_COMMAND_ID" "$CLI_PET_ARG" route.pollen.cinderlyn
 
 PRACTICE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+
+CLI_TECHNIQUE_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT technique_key, source FROM partner_technique_knowledge WHERE pet_id = '$CLI_PET_ID'")"
+CLI_LOADOUT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT revision, slot_one, slot_two, strategy_one, strategy_two FROM partner_combat_loadout WHERE pet_id = '$CLI_PET_ID'")"
+printf '%s\n%s\n' "$CLI_TECHNIQUE_RESULT" "$CLI_LOADOUT_RESULT"
+if [[ "$(grep -c '"evolution"' <<<"$CLI_TECHNIQUE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Rookie evolution did not create exactly two learned techniques.' >&2
+  exit 1
+fi
+grep -q '"technique.cinderlyn.ember_packet"' <<<"$CLI_TECHNIQUE_RESULT"
+grep -q '"technique.cinderlyn.ember_relay"' <<<"$CLI_TECHNIQUE_RESULT"
+grep -Eq '^[[:space:]]*0[[:space:]]*\|' <<<"$(tail -n 1 <<<"$CLI_LOADOUT_RESULT")"
+
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   start_practice_battle "$PRACTICE_COMMAND_ID" encounter.practice.signal_droid
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
@@ -794,6 +814,23 @@ ACTIVE_RESULT="$(spacetime sql \
   'SELECT player_id, pet_id FROM active_partner')"
 printf '%s\n' "$ACTIVE_RESULT"
 grep -q "$CLI_PET_ID" <<<"$ACTIVE_RESULT"
+
+GLOBAL_LOADOUT_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT revision, slot_one, slot_two, strategy_one, strategy_two FROM partner_combat_loadout')"
+GLOBAL_TECHNIQUE_COUNT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS technique_count FROM partner_technique_knowledge')"
+GLOBAL_LOADOUT_COMMANDS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'update_combat_loadout'")"
+printf '%s\n%s\n%s\n' "$GLOBAL_LOADOUT_RESULT" "$GLOBAL_TECHNIQUE_COUNT" "$GLOBAL_LOADOUT_COMMANDS"
+if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Desktop/mobile strategy updates did not persist four revision-one loadouts.' >&2
+  exit 1
+fi
+grep -Eq '^[[:space:]]*10[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 4 ]]; then
+  printf '%s\n' 'Desktop/mobile loadout updates did not create exactly four command records.' >&2
+  exit 1
+fi
 
 GLOBAL_SELECTION_RESULT="$(spacetime sql \
   --no-config \

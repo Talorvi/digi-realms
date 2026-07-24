@@ -158,13 +158,18 @@ DR-0400 Phase 3 contracts and G4 gate
   persists exactly one battle for a repeated `command_id`.
 - DR-0422: completed and deployed — caller-scoped encounter, result, and replay
   views restore the same ordered event count after reload while private snapshots remain server-only.
-- DR-0430 through DR-0431: pending — partner-owned technique knowledge, four-slot loadout, and
-  persistent strategy are not yet implemented.
+- DR-0430: completed locally and on isolated Maincloud — schema 14 stores immutable partner technique
+  knowledge and a revisioned four-slot loadout; Rookie evolution initializes source `evolution`,
+  existing Rookie reconnect initializes source `migration_backfill`, and safe caller views expose
+  name, summary, category, slots, order, and revision without effect internals.
+- DR-0431: completed locally and on isolated Maincloud — strategy contains every equipped technique
+  exactly once, uses a pure domain validator and optimistic revision, persists Earlier/Later UI
+  changes, and is snapshotted into every subsequent battle.
 - DR-0440: completed and deployed — Battle now provides eligible Training, result summaries, health,
   energy, barrier, rounds, and a text-first ordered replay on desktop and mobile.
-- DR-0450: completed for the persisted default-profile slice — local fast cross-stack passes in about 69 seconds; isolated
-  Maincloud passes four desktop/mobile practice flows with four battles and 267 events in about 105
-  seconds, followed by verified database cleanup. Production Vercel → Maincloud schema-13 diagnostic
-  passes in 2.2 seconds, and migration left zero retroactive battles/events.
-- DR-0451: pending.
+- DR-0450: completed locally and on isolated Maincloud for the full loadout slice — the local
+  desktop/mobile cross-stack passes in about 64 seconds; isolated Maincloud persists four revision-one
+  loadouts, eight knowledge rows, four battles, and 309 events across Cinderlyn and Mirebit desktop
+  and Pixel 7 flows, followed by verified database cleanup.
+- DR-0451: pending production schema-14 deployment and final gate evidence.
 

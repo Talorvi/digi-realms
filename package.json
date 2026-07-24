@@ -53,6 +53,7 @@
     "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh",
     "smoke:migration:rookie-routes": "bash tools/spacetime/smoke-rookie-route-migration.sh",
     "smoke:migration:practice-battles": "bash tools/spacetime/smoke-practice-battle-migration.sh",
+    "smoke:migration:combat-loadouts": "bash tools/spacetime/smoke-combat-loadout-migration.sh",
     "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g4": "bash tools/spacetime/smoke-shared-fast-g3.sh"
   },

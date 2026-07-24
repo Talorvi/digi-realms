@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   resolveDeterministicBattle,
+  validateCombatLoadout,
   type CombatRulesetDefinition,
   type CombatStatusDefinition,
   type CombatTechniqueDefinition,
@@ -98,6 +99,50 @@ function combatant(
 }
 
 describe('deterministic battle engine', () => {
+  it('validates a complete ordered combat loadout', () => {
+    expect(
+      validateCombatLoadout({
+        equippedTechniqueKeys: ['technique.test.guard', 'technique.test.strike'],
+        strategyTechniqueKeys: ['technique.test.strike', 'technique.test.guard'],
+        knownTechniqueKeys: new Set(['technique.test.guard', 'technique.test.strike']),
+        eligibleTechniqueKeys: new Set(['technique.test.guard', 'technique.test.strike']),
+        maximumSlots: 4,
+      }),
+    ).toEqual({
+      equippedTechniqueKeys: ['technique.test.guard', 'technique.test.strike'],
+      strategyTechniqueKeys: ['technique.test.strike', 'technique.test.guard'],
+    });
+  });
+
+  it('rejects duplicate, unknown, and incomplete loadout strategies', () => {
+    const base = {
+      knownTechniqueKeys: new Set(['technique.test.guard', 'technique.test.strike']),
+      eligibleTechniqueKeys: new Set(['technique.test.guard', 'technique.test.strike']),
+      maximumSlots: 4,
+    } as const;
+    expect(() =>
+      validateCombatLoadout({
+        ...base,
+        equippedTechniqueKeys: ['technique.test.guard', 'technique.test.guard'],
+        strategyTechniqueKeys: ['technique.test.guard', 'technique.test.guard'],
+      }),
+    ).toThrowError(/must be unique/);
+    expect(() =>
+      validateCombatLoadout({
+        ...base,
+        equippedTechniqueKeys: ['technique.test.drain'],
+        strategyTechniqueKeys: ['technique.test.drain'],
+      }),
+    ).toThrowError(/has not learned/);
+    expect(() =>
+      validateCombatLoadout({
+        ...base,
+        equippedTechniqueKeys: ['technique.test.guard', 'technique.test.strike'],
+        strategyTechniqueKeys: ['technique.test.guard'],
+      }),
+    ).toThrowError(/every equipped technique exactly once/);
+  });
+
   it('replays the same snapshot and seed byte-for-byte', () => {
     const input = {
       battleId: 'battle.test.replay',

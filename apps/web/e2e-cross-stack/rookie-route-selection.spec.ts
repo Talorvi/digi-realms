@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('selects and preserves the positive Mirebit route without missed care', async ({ page }) => {
+  test.setTimeout(60_000);
   const username = `mire_${Date.now().toString(36)}`;
 
   await page.goto('/onboarding');
@@ -69,6 +70,14 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
 
   await page.goto('/battle');
+  await expect(page.getByTestId('combat-loadout')).toBeVisible();
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(2);
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 0');
+  await page.getByTestId('strategy-down-technique.mirebit.silt_guard').click();
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
+    'Static Ripple',
+  );
   await page.getByTestId('start-practice-battle').click();
   await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
     timeout: 10_000,
@@ -81,5 +90,9 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   });
   await expect(page.getByTestId('practice-battle-replay').locator('li')).toHaveCount(
     mirebitReplayCount,
+  );
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
+    'Static Ripple',
   );
 });

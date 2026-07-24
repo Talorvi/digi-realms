@@ -20,6 +20,7 @@ import RegisterPlayerReducer from "../register_player_reducer";
 import ResolveRandomEventReducer from "../resolve_random_event_reducer";
 import StartPracticeBattleReducer from "../start_practice_battle_reducer";
 import TrainPartnerReducer from "../train_partner_reducer";
+import UpdateCombatLoadoutReducer from "../update_combat_loadout_reducer";
 import UpdatePlayerProfileReducer from "../update_player_profile_reducer";
 import WakePartnerReducer from "../wake_partner_reducer";
 
@@ -37,6 +38,7 @@ export type RegisterPlayerParams = __Infer<typeof RegisterPlayerReducer>;
 export type ResolveRandomEventParams = __Infer<typeof ResolveRandomEventReducer>;
 export type StartPracticeBattleParams = __Infer<typeof StartPracticeBattleReducer>;
 export type TrainPartnerParams = __Infer<typeof TrainPartnerReducer>;
+export type UpdateCombatLoadoutParams = __Infer<typeof UpdateCombatLoadoutReducer>;
 export type UpdatePlayerProfileParams = __Infer<typeof UpdatePlayerProfileReducer>;
 export type WakePartnerParams = __Infer<typeof WakePartnerReducer>;
 

@@ -338,6 +338,27 @@ export interface MyPracticeEncounter {
   readonly rewardPolicy: 'none';
 }
 
+export type CombatTechniqueCategory = 'attack' | 'defence' | 'support' | 'control';
+
+export interface MyKnownTechnique {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: CombatTechniqueCategory;
+  readonly source: 'evolution' | 'migration_backfill';
+  readonly learnedAt: string;
+}
+
+export interface MyCombatLoadout {
+  readonly petId: PetId;
+  readonly revision: number;
+  readonly equippedTechniqueKeys: readonly string[];
+  readonly strategyTechniqueKeys: readonly string[];
+  readonly updatedAt: string;
+}
+
 export interface MyPracticeBattleEvent {
   readonly id: string;
   readonly battleId: PracticeBattleId;
@@ -387,6 +408,14 @@ export interface DismissRandomEventInput {
 export interface StartPracticeBattleInput {
   readonly commandId: CommandId;
   readonly encounterKey: string;
+}
+
+export interface UpdateCombatLoadoutInput {
+  readonly commandId: CommandId;
+  readonly petId: PetId;
+  readonly expectedRevision: number;
+  readonly equippedTechniqueKeys: readonly string[];
+  readonly strategyTechniqueKeys: readonly string[];
 }
 
 export type ConnectionStatus =
