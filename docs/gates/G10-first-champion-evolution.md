@@ -1,6 +1,6 @@
 # G10 — First Champion evolution
 
-STATUS: OPEN — SCHEMA 20 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-1000 through DR-1041
@@ -70,5 +70,23 @@ STATUS: OPEN — SCHEMA 20 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G10 remains open only for coordinated production Vercel/Maincloud schema-20 deployment,
-post-migration count comparison, remote diagnostic, and final closure.
+G10 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-20 client from commit `18094f3` before backend publication;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.20.0-first-champion-evolution`, schema `20`;
+- private decision table, caller-scoped readiness/history views, extended active-partner projection,
+  and generated bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 3.4 seconds;
+- historical production counts remained identical before and after migration: 14 partners, 24 form
+  records, 15 Eggs, 14 focus rows, one progression state, zero learned-technique rows, zero battles,
+  zero loadouts, one health state, and zero library grant/reward/clock rows;
+- `partner_evolution_decision` contained zero rows and form history contained zero Rampartusk rows
+  immediately after publication, proving there was no retrospective Champion evolution;
+- the dedicated schema-19-to-20 migration independently preserves historical Cinderlyn progression,
+  health, loadout, focus, form history, and library clock while producing zero decision rows;
+- local and isolated tests verify actual Cinderlyn-to-Rampartusk evolution, full private metrics,
+  stable identity, Champion techniques/loadout, Journal/history integration, freeze/resume,
+  desktop/mobile persistence, privacy, and temporary-database cleanup.

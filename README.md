@@ -148,4 +148,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 9 first-Champion scope and G10 gate defined
 - [x] Schema-20 Cinderlyn-to-Rampartusk flow verified locally
 - [x] Schema-20 Champion flow verified on isolated Maincloud desktop and mobile
-- [ ] G10 first Champion evolution verified
+- [x] G10 first Champion evolution verified
