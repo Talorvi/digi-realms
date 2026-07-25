@@ -943,6 +943,99 @@ def validate_combat_rulesets(
         report.error(f"duplicate combat ruleset key {duplicate!r}")
 
 
+def validate_health_rulesets(project_root: Path, report: ValidationReport) -> None:
+    health_root = project_root / "content/health"
+    schema_path = health_root / "_schema/health-ruleset.schema.json"
+    if not health_root.exists():
+        report.error(f"{health_root}: health ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    training_keys: set[str] = set()
+    for care_path in sorted((project_root / "content/care").glob("*.json")):
+        care = load_json(care_path, report)
+        if not isinstance(care, dict):
+            continue
+        for training in care.get("trainingActivities", []):
+            if isinstance(training, dict) and isinstance(training.get("key"), str):
+                training_keys.add(training["key"])
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in health_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{health_root}: no health rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        conditions = [
+            item for item in data.get("conditions", []) if isinstance(item, dict)
+        ]
+        treatments = [
+            item for item in data.get("treatments", []) if isinstance(item, dict)
+        ]
+        condition_keys = [
+            item["key"] for item in conditions if isinstance(item.get("key"), str)
+        ]
+        treatment_keys = [
+            item["key"] for item in treatments if isinstance(item.get("key"), str)
+        ]
+        known_conditions = set(condition_keys)
+        known_treatments = set(treatment_keys)
+        for duplicate in sorted(find_duplicate(condition_keys)):
+            report.error(f"{path}: duplicate health condition key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(treatment_keys)):
+            report.error(f"{path}: duplicate health treatment key {duplicate!r}")
+
+        for condition in conditions:
+            condition_key = condition.get("key")
+            trigger = condition.get("trigger")
+            if isinstance(trigger, dict):
+                action_key = trigger.get("actionKey")
+                if action_key not in training_keys:
+                    report.error(
+                        f"{path}: condition {condition_key!r} references unknown training {action_key!r}"
+                    )
+            for treatment_key in condition.get("treatmentKeys", []):
+                if treatment_key not in known_treatments:
+                    report.error(
+                        f"{path}: condition {condition_key!r} references unknown treatment {treatment_key!r}"
+                    )
+
+        for treatment in treatments:
+            treatment_key = treatment.get("key")
+            for condition_key in treatment.get("eligibleConditionKeys", []):
+                if condition_key not in known_conditions:
+                    report.error(
+                        f"{path}: treatment {treatment_key!r} references unknown condition {condition_key!r}"
+                    )
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate health ruleset key {duplicate!r}")
+
+
 def validate_random_event_catalogs(
     project_root: Path,
     manifest: dict,
@@ -1304,6 +1397,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_personality_rulesets(project_root, report)
     validate_environment_rulesets(project_root, report)
     validate_combat_rulesets(project_root, node_map, report)
+    validate_health_rulesets(project_root, report)
     validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report

@@ -106,12 +106,18 @@ creates two deterministic Pollen care calls, resolves each once through authorit
 verifies bounded bond rewards and no care-mistake capability, then completes both deterministic
 Pollen → Cinderlyn and Pollen → Mirebit branches with stable identity and reload persistence. Exact
 route scores remain server-private. The two complete Rookie branches run on both Desktop Chrome and
-the Pixel 7 mobile profile.
+the Pixel 7 mobile profile. The Cinderlyn branch also performs two Overclock Sprints, receives Signal
+Strain, resolves Guided Recovery, reconciles the one-second test deadline, and restores healthy state
+plus immutable health history after reload. A CLI fixture retries the same treatment command to prove
+idempotency.
 
 The cross-stack smoke publishes a temporary copy of the module with one-second overrides for Egg
 incubation, stage maturity, care-call delay, and timed events so the full growth loop finishes quickly. It never modifies
 the tracked module or generated runtime content. Local development, staging, and production retain
 both canonical 600-second windows.
+
+Persistent-health production content keeps Guided Recovery at 900 seconds. The temporary fast module
+changes only that recovery duration to one second for test execution.
 
 Run the non-destructive schema-10-to-11 migration proof with:
 
@@ -150,6 +156,16 @@ corepack pnpm smoke:migration:combat-loadouts
 It preserves a historical Rookie battle and its ordered events, then verifies that reconnect creates
 exactly one revision-zero default loadout and canonical `migration_backfill` technique knowledge.
 
+Run the non-destructive schema-14-to-15 persistent-health migration proof with:
+
+```bash
+corepack pnpm smoke:migration:health
+```
+
+It preserves an existing Cinderlyn, loadout, technique knowledge, battle, and replay, then verifies
+that the first post-migration connection creates one healthy revision-zero state without synthetic
+condition, treatment, recovery, or health-call history.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -170,6 +186,15 @@ corepack pnpm smoke:shared-fast:g4
 It verifies Cinderlyn and Mirebit practice results, replay persistence, private battle/event counts,
 partner loadout revisions and knowledge counts, desktop/mobile behavior, and automatic
 temporary-database cleanup without production-time waits.
+
+The G5 alias includes the recoverable Signal Strain flow and private health counts:
+
+```bash
+corepack pnpm smoke:shared-fast:g5
+```
+
+It verifies two complete health flows on desktop/mobile, no health care mistakes, unaffected Mirebit
+and practice-battle behavior, and automatic temporary-database cleanup.
 
 ## Verified shared staging targets
 

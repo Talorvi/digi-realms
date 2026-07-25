@@ -359,6 +359,56 @@ export interface MyCombatLoadout {
   readonly updatedAt: string;
 }
 
+export type PartnerHealthStatus = 'healthy' | 'condition' | 'recovering';
+export type HealthConditionSeverity = 'mild' | 'moderate' | 'severe';
+export type HealthEventType = 'condition_started' | 'treatment_started' | 'recovered';
+
+export interface MyPartnerHealth {
+  readonly petId: PetId;
+  readonly revision: number;
+  readonly status: PartnerHealthStatus;
+  readonly conditionKey: string | null;
+  readonly conditionDisplayName: string | null;
+  readonly conditionSummary: string | null;
+  readonly symptomSummary: string | null;
+  readonly severity: number;
+  readonly severityKey: HealthConditionSeverity | null;
+  readonly treatmentKey: string | null;
+  readonly treatmentDisplayName: string | null;
+  readonly treatmentSummary: string | null;
+  readonly recoveryReadyAt: string | null;
+  readonly updatedAt: string;
+}
+
+export interface MyHealthEvent {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly eventType: HealthEventType;
+  readonly conditionKey: string | null;
+  readonly conditionDisplayName: string | null;
+  readonly treatmentKey: string | null;
+  readonly treatmentDisplayName: string | null;
+  readonly statusBefore: PartnerHealthStatus;
+  readonly statusAfter: PartnerHealthStatus;
+  readonly revisionBefore: number;
+  readonly revisionAfter: number;
+  readonly occurredAt: string;
+}
+
+export interface MyHealthCall {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly conditionKey: string;
+  readonly status: 'offered' | 'resolved';
+  readonly displayName: string;
+  readonly summary: string;
+  readonly createdAt: string;
+  readonly graceDeadline: string;
+  readonly canGenerateCareMistake: false;
+  readonly resolvedAt: string | null;
+  readonly treatmentKey: string | null;
+}
+
 export interface MyPracticeBattleEvent {
   readonly id: string;
   readonly battleId: PracticeBattleId;
@@ -416,6 +466,12 @@ export interface UpdateCombatLoadoutInput {
   readonly expectedRevision: number;
   readonly equippedTechniqueKeys: readonly string[];
   readonly strategyTechniqueKeys: readonly string[];
+}
+
+export interface StartHealthTreatmentInput {
+  readonly commandId: CommandId;
+  readonly petId: PetId;
+  readonly treatmentKey: string;
 }
 
 export type ConnectionStatus =

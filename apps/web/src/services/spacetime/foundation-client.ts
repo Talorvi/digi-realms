@@ -13,15 +13,20 @@ import type {
   EvolvePartnerInput,
   FeedPartnerInput,
   HatchEggInput,
+  HealthConditionSeverity,
+  HealthEventType,
   InteractWithEnvironmentInput,
   MyActivePartner,
   MyCareCall,
   MyCareEvidenceSummary,
   MyCombatLoadout,
   MyKnownTechnique,
+  MyHealthCall,
+  MyHealthEvent,
   MyOwnedEgg,
   MyPartnerBond,
   MyPartnerEnvironment,
+  MyPartnerHealth,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
@@ -35,6 +40,7 @@ import type {
   MyPollenRookieRoute,
   OwnedEggStatus,
   PartnerFormHistoryEntry,
+  PartnerHealthStatus,
   PetId,
   PlayerId,
   PlayerStatus,
@@ -52,6 +58,7 @@ import type {
   RegisterPlayerInput,
   ResolveRandomEventInput,
   StartPracticeBattleInput,
+  StartHealthTreatmentInput,
   TrainPartnerInput,
   UpdatePlayerProfileInput,
   UpdateCombatLoadoutInput,
@@ -107,6 +114,9 @@ export interface FoundationClientSnapshot {
   readonly practiceEncounters: readonly MyPracticeEncounter[];
   readonly knownTechniques: readonly MyKnownTechnique[];
   readonly combatLoadout: MyCombatLoadout | null;
+  readonly partnerHealth: MyPartnerHealth | null;
+  readonly healthEvents: readonly MyHealthEvent[];
+  readonly healthCalls: readonly MyHealthCall[];
 }
 
 interface MyPlayerRowLike {
@@ -398,6 +408,52 @@ interface MyCombatLoadoutRowLike {
   readonly updatedAt: { toISOString(): string };
 }
 
+interface MyPartnerHealthRowLike {
+  readonly petId: { toString(): string };
+  readonly revision: number;
+  readonly status: string;
+  readonly conditionKey: string | undefined;
+  readonly conditionDisplayName: string | undefined;
+  readonly conditionSummary: string | undefined;
+  readonly symptomSummary: string | undefined;
+  readonly severity: number;
+  readonly severityKey: string | undefined;
+  readonly treatmentKey: string | undefined;
+  readonly treatmentDisplayName: string | undefined;
+  readonly treatmentSummary: string | undefined;
+  readonly recoveryReadyAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyHealthEventRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly eventType: string;
+  readonly conditionKey: string | undefined;
+  readonly conditionDisplayName: string | undefined;
+  readonly treatmentKey: string | undefined;
+  readonly treatmentDisplayName: string | undefined;
+  readonly statusBefore: string;
+  readonly statusAfter: string;
+  readonly revisionBefore: number;
+  readonly revisionAfter: number;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyHealthCallRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly conditionKey: string;
+  readonly status: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly createdAt: { toISOString(): string };
+  readonly graceDeadline: { toISOString(): string };
+  readonly canGenerateCareMistake: boolean;
+  readonly resolvedAt: { toISOString(): string } | undefined;
+  readonly treatmentKey: string | undefined;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -431,6 +487,9 @@ export class FoundationSpacetimeClient {
   #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
   #knownTechniques: readonly MyKnownTechnique[] = Object.freeze([]);
   #combatLoadout: MyCombatLoadout | null = null;
+  #partnerHealth: MyPartnerHealth | null = null;
+  #healthEvents: readonly MyHealthEvent[] = Object.freeze([]);
+  #healthCalls: readonly MyHealthCall[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -617,6 +676,17 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.startPracticeBattle({
       commandId: input.commandId,
       encounterKey: input.encounterKey,
+    });
+  }
+
+  public async startHealthTreatment(input: StartHealthTreatmentInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startHealthTreatment({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      treatmentKey: input.treatmentKey,
     });
   }
 
@@ -884,6 +954,24 @@ export class FoundationSpacetimeClient {
       this.#combatLoadout = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerHealth.onInsert((_context, row) => this.#setPartnerHealth(row));
+    connection.db.myPartnerHealth.onUpdate((_context, _oldRow, row) => this.#setPartnerHealth(row));
+    connection.db.myPartnerHealth.onDelete(() => {
+      this.#partnerHealth = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myHealthEvents.onInsert((_context, row) => this.#upsertHealthEvent(row));
+    connection.db.myHealthEvents.onUpdate((_context, _oldRow, row) => this.#upsertHealthEvent(row));
+    connection.db.myHealthEvents.onDelete((_context, row) => {
+      this.#healthEvents = Object.freeze(this.#healthEvents.filter((event) => event.id !== row.id));
+      this.#emitSnapshot();
+    });
+    connection.db.myHealthCalls.onInsert((_context, row) => this.#upsertHealthCall(row));
+    connection.db.myHealthCalls.onUpdate((_context, _oldRow, row) => this.#upsertHealthCall(row));
+    connection.db.myHealthCalls.onDelete((_context, row) => {
+      this.#healthCalls = Object.freeze(this.#healthCalls.filter((call) => call.id !== row.id));
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -968,6 +1056,18 @@ export class FoundationSpacetimeClient {
         );
         const combatLoadout = connection.db.myCombatLoadout.iter().next().value;
         this.#combatLoadout = combatLoadout ? this.#mapCombatLoadout(combatLoadout) : null;
+        const partnerHealth = connection.db.myPartnerHealth.iter().next().value;
+        this.#partnerHealth = partnerHealth ? this.#mapPartnerHealth(partnerHealth) : null;
+        this.#healthEvents = Object.freeze(
+          Array.from(connection.db.myHealthEvents.iter())
+            .map((event) => this.#mapHealthEvent(event))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
+        this.#healthCalls = Object.freeze(
+          Array.from(connection.db.myHealthCalls.iter())
+            .map((call) => this.#mapHealthCall(call))
+            .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -1001,7 +1101,116 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_practice_encounters',
         'SELECT * FROM my_known_techniques',
         'SELECT * FROM my_combat_loadout',
+        'SELECT * FROM my_partner_health',
+        'SELECT * FROM my_health_events',
+        'SELECT * FROM my_health_calls',
       ]);
+  }
+
+  #mapPartnerHealth(row: MyPartnerHealthRowLike): MyPartnerHealth {
+    const statuses: readonly PartnerHealthStatus[] = ['healthy', 'condition', 'recovering'];
+    const severities: readonly HealthConditionSeverity[] = ['mild', 'moderate', 'severe'];
+    if (!statuses.includes(row.status as PartnerHealthStatus)) {
+      throw new Error(`Unsupported partner health status: ${row.status}`);
+    }
+    if (row.severityKey && !severities.includes(row.severityKey as HealthConditionSeverity)) {
+      throw new Error(`Unsupported health severity: ${row.severityKey}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      revision: row.revision,
+      status: row.status as PartnerHealthStatus,
+      conditionKey: row.conditionKey ?? null,
+      conditionDisplayName: row.conditionDisplayName ?? null,
+      conditionSummary: row.conditionSummary ?? null,
+      symptomSummary: row.symptomSummary ?? null,
+      severity: row.severity,
+      severityKey: (row.severityKey as HealthConditionSeverity | undefined) ?? null,
+      treatmentKey: row.treatmentKey ?? null,
+      treatmentDisplayName: row.treatmentDisplayName ?? null,
+      treatmentSummary: row.treatmentSummary ?? null,
+      recoveryReadyAt: row.recoveryReadyAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #setPartnerHealth(row: MyPartnerHealthRowLike): void {
+    this.#partnerHealth = this.#mapPartnerHealth(row);
+    this.#emitSnapshot();
+  }
+
+  #mapHealthEvent(row: MyHealthEventRowLike): MyHealthEvent {
+    const eventTypes: readonly HealthEventType[] = [
+      'condition_started',
+      'treatment_started',
+      'recovered',
+    ];
+    const statuses: readonly PartnerHealthStatus[] = ['healthy', 'condition', 'recovering'];
+    if (!eventTypes.includes(row.eventType as HealthEventType)) {
+      throw new Error(`Unsupported health event type: ${row.eventType}`);
+    }
+    if (
+      !statuses.includes(row.statusBefore as PartnerHealthStatus) ||
+      !statuses.includes(row.statusAfter as PartnerHealthStatus)
+    ) {
+      throw new Error('Unsupported health event status transition');
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      eventType: row.eventType as HealthEventType,
+      conditionKey: row.conditionKey ?? null,
+      conditionDisplayName: row.conditionDisplayName ?? null,
+      treatmentKey: row.treatmentKey ?? null,
+      treatmentDisplayName: row.treatmentDisplayName ?? null,
+      statusBefore: row.statusBefore as PartnerHealthStatus,
+      statusAfter: row.statusAfter as PartnerHealthStatus,
+      revisionBefore: row.revisionBefore,
+      revisionAfter: row.revisionAfter,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertHealthEvent(row: MyHealthEventRowLike): void {
+    const event = this.#mapHealthEvent(row);
+    this.#healthEvents = Object.freeze(
+      [...this.#healthEvents.filter((candidate) => candidate.id !== event.id), event].sort(
+        (left, right) => left.occurredAt.localeCompare(right.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapHealthCall(row: MyHealthCallRowLike): MyHealthCall {
+    if (!['offered', 'resolved'].includes(row.status)) {
+      throw new Error(`Unsupported health call status: ${row.status}`);
+    }
+    if (row.canGenerateCareMistake) {
+      throw new Error('Foundation health calls cannot generate care mistakes');
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      conditionKey: row.conditionKey,
+      status: row.status as 'offered' | 'resolved',
+      displayName: row.displayName,
+      summary: row.summary,
+      createdAt: row.createdAt.toISOString(),
+      graceDeadline: row.graceDeadline.toISOString(),
+      canGenerateCareMistake: false,
+      resolvedAt: row.resolvedAt?.toISOString() ?? null,
+      treatmentKey: row.treatmentKey ?? null,
+    });
+  }
+
+  #upsertHealthCall(row: MyHealthCallRowLike): void {
+    const call = this.#mapHealthCall(row);
+    this.#healthCalls = Object.freeze(
+      [...this.#healthCalls.filter((candidate) => candidate.id !== call.id), call].sort(
+        (left, right) => left.createdAt.localeCompare(right.createdAt),
+      ),
+    );
+    this.#emitSnapshot();
   }
 
   #mapKnownTechnique(row: MyKnownTechniqueRowLike): MyKnownTechnique {
@@ -1687,6 +1896,9 @@ export class FoundationSpacetimeClient {
         practiceEncounters: this.#practiceEncounters,
         knownTechniques: this.#knownTechniques,
         combatLoadout: this.#combatLoadout,
+        partnerHealth: this.#partnerHealth,
+        healthEvents: this.#healthEvents,
+        healthCalls: this.#healthCalls,
       }),
     );
   }

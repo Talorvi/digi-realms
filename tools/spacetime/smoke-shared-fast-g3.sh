@@ -98,7 +98,15 @@ LOADOUT_REVISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABAS
   'SELECT COUNT(*) AS loadout_revision_count FROM partner_combat_loadout WHERE revision = 1')"
 TECHNIQUE_KNOWLEDGE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS technique_knowledge_count FROM partner_technique_knowledge')"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+HEALTH_STATE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS health_state_count FROM partner_health_state')"
+HEALTH_REVISION_THREE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS health_revision_three_count FROM partner_health_state WHERE status = 'healthy' AND revision = 3")"
+HEALTH_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS health_event_count FROM partner_health_event')"
+HEALTH_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS health_call_count FROM partner_health_call WHERE status = 'resolved' AND can_generate_care_mistake = false")"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$CARE_CALL_COUNT" \
@@ -106,7 +114,11 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$PRACTICE_EVENT_COUNT" \
   "$LOADOUT_COUNT" \
   "$LOADOUT_REVISION_COUNT" \
-  "$TECHNIQUE_KNOWLEDGE_COUNT"
+  "$TECHNIQUE_KNOWLEDGE_COUNT" \
+  "$HEALTH_STATE_COUNT" \
+  "$HEALTH_REVISION_THREE_COUNT" \
+  "$HEALTH_EVENT_COUNT" \
+  "$HEALTH_CALL_COUNT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
@@ -118,5 +130,9 @@ fi
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_REVISION_THREE_COUNT")"
+grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_CALL_COUNT")"
 
-printf 'Shared fast G3/G4 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"
+printf 'Shared fast G3/G4/G5 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

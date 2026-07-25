@@ -17,6 +17,7 @@ import {
   pulseglassCareCallRuleset,
   pulseglassEnvironmentRuleset,
   pulseglassCombatRuleset,
+  pulseglassHealthRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
 } from '@digital-realms/content/generated/server';
@@ -28,6 +29,15 @@ import {
   type CombatantSnapshot,
 } from '@digital-realms/domain/combat';
 import { DomainInvariantError } from '@digital-realms/domain/common';
+import {
+  applyHealthCondition,
+  assertPersistentHealthActionAllowed,
+  beginHealthTreatment,
+  createHealthyPartnerHealthSnapshot,
+  reconcilePartnerHealth,
+  type PartnerHealthSnapshot,
+  type PersistentHealthAction,
+} from '@digital-realms/domain/health';
 import {
   applyEvolutionEvidenceDelta,
   applyGrowthTimingDelta,
@@ -82,8 +92,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.14.0-partner-combat-loadouts';
-const SCHEMA_VERSION = 14;
+const MODULE_VERSION = '0.15.0-persistent-health-foundation';
+const SCHEMA_VERSION = 15;
 
 const player = table(
   {},
@@ -281,6 +291,69 @@ const partnerCombatLoadout = table(
     strategyThree: t.option(t.string()),
     strategyFour: t.option(t.string()),
     updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerHealthState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    revision: t.u32(),
+    status: t.string(),
+    conditionKey: t.option(t.string()),
+    severity: t.u16(),
+    conditionStartedAt: t.option(t.timestamp()),
+    treatmentKey: t.option(t.string()),
+    treatmentStartedAt: t.option(t.timestamp()),
+    recoveryReadyAt: t.option(t.timestamp()),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerHealthEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    commandId: t.option(t.string()),
+    eventType: t.string(),
+    conditionKey: t.option(t.string()),
+    treatmentKey: t.option(t.string()),
+    statusBefore: t.string(),
+    statusAfter: t.string(),
+    revisionBefore: t.u32(),
+    revisionAfter: t.u32(),
+    sourceKind: t.string(),
+    sourceActionKey: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerHealthCall = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    conditionKey: t.string(),
+    status: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    createdAt: t.timestamp(),
+    graceDeadline: t.timestamp(),
+    canGenerateCareMistake: t.bool(),
+    resolvedAt: t.option(t.timestamp()),
+    resolutionCommandId: t.option(t.string()),
+    treatmentKey: t.option(t.string()),
+    source: t.string(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -974,6 +1047,52 @@ const myCombatLoadoutRow = t.row('MyCombatLoadoutRow', {
   updatedAt: t.timestamp(),
 });
 
+const myPartnerHealthRow = t.row('MyPartnerHealthRow', {
+  petId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  status: t.string(),
+  conditionKey: t.option(t.string()),
+  conditionDisplayName: t.option(t.string()),
+  conditionSummary: t.option(t.string()),
+  symptomSummary: t.option(t.string()),
+  severity: t.u16(),
+  severityKey: t.option(t.string()),
+  treatmentKey: t.option(t.string()),
+  treatmentDisplayName: t.option(t.string()),
+  treatmentSummary: t.option(t.string()),
+  recoveryReadyAt: t.option(t.timestamp()),
+  updatedAt: t.timestamp(),
+});
+
+const myHealthEventRow = t.row('MyHealthEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  eventType: t.string(),
+  conditionKey: t.option(t.string()),
+  conditionDisplayName: t.option(t.string()),
+  treatmentKey: t.option(t.string()),
+  treatmentDisplayName: t.option(t.string()),
+  statusBefore: t.string(),
+  statusAfter: t.string(),
+  revisionBefore: t.u32(),
+  revisionAfter: t.u32(),
+  occurredAt: t.timestamp(),
+});
+
+const myHealthCallRow = t.row('MyHealthCallRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  conditionKey: t.string(),
+  status: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  createdAt: t.timestamp(),
+  graceDeadline: t.timestamp(),
+  canGenerateCareMistake: t.bool(),
+  resolvedAt: t.option(t.timestamp()),
+  treatmentKey: t.option(t.string()),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -1043,6 +1162,9 @@ const spacetimedb = schema({
   practiceBattleEvent,
   partnerTechniqueKnowledge,
   partnerCombatLoadout,
+  partnerHealthState,
+  partnerHealthEvent,
+  partnerHealthCall,
   processedCommand,
 });
 
@@ -1120,6 +1242,9 @@ type StoredRandomEventInstance = NonNullable<
 >;
 type StoredPartnerCombatLoadout = NonNullable<
   ReturnType<GameReducerContext['db']['partnerCombatLoadout']['petId']['find']>
+>;
+type StoredPartnerHealthState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerHealthState']['petId']['find']>
 >;
 type StoredRandomEventInstanceChoice = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
@@ -1431,6 +1556,254 @@ function practiceBattleSeed(ctx: GameReducerContext): number {
 
 function eventRound(event: BattleEvent): number | undefined {
   return 'round' in event ? event.round : undefined;
+}
+
+type HealthCondition = (typeof pulseglassHealthRuleset.conditions)[number];
+type HealthTreatment = (typeof pulseglassHealthRuleset.treatments)[number];
+
+function healthCondition(conditionKey: string | null): HealthCondition | null {
+  if (conditionKey === null) return null;
+  return (
+    pulseglassHealthRuleset.conditions.find((condition) => condition.key === conditionKey) ?? null
+  );
+}
+
+function healthTreatment(treatmentKey: string): HealthTreatment | null {
+  return (
+    pulseglassHealthRuleset.treatments.find((treatment) => treatment.key === treatmentKey) ?? null
+  );
+}
+
+function healthSnapshotFromRow(row: StoredPartnerHealthState): PartnerHealthSnapshot {
+  return Object.freeze({
+    status: row.status as PartnerHealthSnapshot['status'],
+    conditionKey: row.conditionKey ?? null,
+    severity: row.severity,
+    conditionStartedAt:
+      row.conditionStartedAt === undefined ? null : Number(row.conditionStartedAt.toMillis()),
+    treatmentKey: row.treatmentKey ?? null,
+    treatmentStartedAt:
+      row.treatmentStartedAt === undefined ? null : Number(row.treatmentStartedAt.toMillis()),
+    recoveryReadyAt:
+      row.recoveryReadyAt === undefined ? null : Number(row.recoveryReadyAt.toMillis()),
+    revision: row.revision,
+  });
+}
+
+function ensurePartnerHealthState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerHealthState {
+  const existing = ctx.db.partnerHealthState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const healthy = createHealthyPartnerHealthSnapshot();
+  return ctx.db.partnerHealthState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    revision: healthy.revision,
+    status: healthy.status,
+    conditionKey: undefined,
+    severity: healthy.severity,
+    conditionStartedAt: undefined,
+    treatmentKey: undefined,
+    treatmentStartedAt: undefined,
+    recoveryReadyAt: undefined,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassHealthRuleset.contentRelease,
+    rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
+  });
+}
+
+function persistPartnerHealthSnapshot(
+  ctx: GameReducerContext,
+  row: StoredPartnerHealthState,
+  snapshot: PartnerHealthSnapshot,
+): StoredPartnerHealthState {
+  return ctx.db.partnerHealthState.petId.update({
+    ...row,
+    revision: snapshot.revision,
+    status: snapshot.status,
+    conditionKey: snapshot.conditionKey ?? undefined,
+    severity: snapshot.severity,
+    conditionStartedAt:
+      snapshot.conditionStartedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(snapshot.conditionStartedAt)),
+    treatmentKey: snapshot.treatmentKey ?? undefined,
+    treatmentStartedAt:
+      snapshot.treatmentStartedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(snapshot.treatmentStartedAt)),
+    recoveryReadyAt:
+      snapshot.recoveryReadyAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(snapshot.recoveryReadyAt)),
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassHealthRuleset.contentRelease,
+    rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
+  });
+}
+
+function recordPartnerHealthEvent(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  id: string,
+  commandId: string | null,
+  eventType: 'condition_started' | 'treatment_started' | 'recovered',
+  before: PartnerHealthSnapshot,
+  after: PartnerHealthSnapshot,
+  sourceKind: 'training' | 'treatment' | 'elapsed_recovery',
+  sourceActionKey: string | null,
+): void {
+  if (ctx.db.partnerHealthEvent.id.find(id)) return;
+  ctx.db.partnerHealthEvent.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    commandId: commandId ?? undefined,
+    eventType,
+    conditionKey: after.conditionKey ?? before.conditionKey ?? undefined,
+    treatmentKey: after.treatmentKey ?? before.treatmentKey ?? undefined,
+    statusBefore: before.status,
+    statusAfter: after.status,
+    revisionBefore: before.revision,
+    revisionAfter: after.revision,
+    sourceKind,
+    sourceActionKey: sourceActionKey ?? undefined,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassHealthRuleset.contentRelease,
+    rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
+  });
+}
+
+function reconcilePartnerHealthState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerHealthState {
+  const current = ensurePartnerHealthState(ctx, currentPlayer, currentPet);
+  const before = healthSnapshotFromRow(current);
+  const reconciliation = reconcilePartnerHealth(before, Number(ctx.timestamp.toMillis()));
+  if (!reconciliation.recovered) return current;
+  const updated = persistPartnerHealthSnapshot(ctx, current, reconciliation.snapshot);
+  recordPartnerHealthEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${currentPet.id.toString()}:health-recovered:${reconciliation.snapshot.revision}`,
+    null,
+    'recovered',
+    before,
+    reconciliation.snapshot,
+    'elapsed_recovery',
+    null,
+  );
+  return updated;
+}
+
+function resolveHealthCallForTreatment(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  commandId: string,
+  treatmentKey: string,
+): void {
+  const call = Array.from(ctx.db.partnerHealthCall.petId.filter(currentPet.id))
+    .filter((candidate) => candidate.status === 'offered')
+    .sort((left, right) => Number(left.createdAt.toMillis() - right.createdAt.toMillis()))[0];
+  if (!call) return;
+  ctx.db.partnerHealthCall.id.update({
+    ...call,
+    status: 'resolved',
+    resolvedAt: ctx.timestamp,
+    resolutionCommandId: commandId.trim().toLowerCase(),
+    treatmentKey,
+  });
+}
+
+function maybeApplyHealthConditionAfterCareAction(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  commandId: string,
+  kind: CareEvidenceKind,
+  actionKey: string,
+): void {
+  const definition = pulseglassHealthRuleset.conditions.find(
+    (condition) =>
+      condition.trigger.careKind === kind &&
+      condition.trigger.actionKey === actionKey &&
+      condition.trigger.eligibleStages.some((stage) => stage === currentPet.stage),
+  );
+  if (!definition) return;
+  const current = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+  const before = healthSnapshotFromRow(current);
+  if (before.status !== 'healthy') return;
+  const consecutiveCount = priorConsecutiveCareActionCount(ctx, currentPet, kind, actionKey);
+  if (consecutiveCount < definition.trigger.minimumCount) return;
+
+  let after: PartnerHealthSnapshot;
+  try {
+    after = applyHealthCondition(before, definition, Number(ctx.timestamp.toMillis()));
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  persistPartnerHealthSnapshot(ctx, current, after);
+  recordPartnerHealthEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${commandKey}:health-condition`,
+    commandId,
+    'condition_started',
+    before,
+    after,
+    'training',
+    actionKey,
+  );
+  const callDefinition = pulseglassHealthRuleset.careCall;
+  const callId = `${currentPet.id.toString()}:${after.revision}:${callDefinition.key}`;
+  if (!ctx.db.partnerHealthCall.id.find(callId)) {
+    ctx.db.partnerHealthCall.insert({
+      id: callId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      conditionKey: definition.key,
+      status: 'offered',
+      displayName: callDefinition.displayName,
+      summary: callDefinition.summary,
+      createdAt: ctx.timestamp,
+      graceDeadline: Timestamp.fromDate(
+        new Date(Number(ctx.timestamp.toMillis()) + callDefinition.graceSeconds * 1000),
+      ),
+      canGenerateCareMistake: callDefinition.canGenerateCareMistake,
+      resolvedAt: undefined,
+      resolutionCommandId: undefined,
+      treatmentKey: undefined,
+      source: 'training',
+      contentRelease: pulseglassHealthRuleset.contentRelease,
+      rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
+    });
+  }
+}
+
+function assertHealthActionAllowedForPet(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  action: PersistentHealthAction,
+): void {
+  const state = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+  const snapshot = healthSnapshotFromRow(state);
+  try {
+    assertPersistentHealthActionAllowed(snapshot, healthCondition(snapshot.conditionKey), action);
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
 }
 
 function careReducerError(error: unknown): never {
@@ -3518,6 +3891,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     asleep: false,
   });
   ensurePartnerProvenance(ctx, currentPlayer, insertedPet, 'hatch');
+  ensurePartnerHealthState(ctx, currentPlayer, insertedPet);
   ctx.db.petFormHistory.insert({
     id: petFormHistoryId(petId, 0),
     petId,
@@ -4266,6 +4640,95 @@ export const myCombatLoadout = spacetimedb.view(
   },
 );
 
+export const myPartnerHealth = spacetimedb.view(
+  { name: 'my_partner_health', public: true },
+  t.array(myPartnerHealthRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const state = ctx.db.partnerHealthState.petId.find(selection.petId);
+    if (!state) return [];
+    const condition = healthCondition(state.conditionKey ?? null);
+    const recommendedTreatmentKey = state.treatmentKey ?? condition?.treatmentKeys[0];
+    const treatment = recommendedTreatmentKey ? healthTreatment(recommendedTreatmentKey) : null;
+    return [
+      {
+        petId: state.petId,
+        revision: state.revision,
+        status: state.status,
+        conditionKey: state.conditionKey,
+        conditionDisplayName: condition?.displayName,
+        conditionSummary: condition?.summary,
+        symptomSummary: condition?.symptomSummary,
+        severity: state.severity,
+        severityKey: condition?.severity,
+        treatmentKey: recommendedTreatmentKey,
+        treatmentDisplayName: treatment?.displayName,
+        treatmentSummary: treatment?.summary,
+        recoveryReadyAt: state.recoveryReadyAt,
+        updatedAt: state.updatedAt,
+      },
+    ];
+  },
+);
+
+export const myHealthEvents = spacetimedb.view(
+  { name: 'my_health_events', public: true },
+  t.array(myHealthEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    return Array.from(ctx.db.partnerHealthEvent.petId.filter(selection.petId))
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((event) => ({
+        id: event.id,
+        petId: event.petId,
+        eventType: event.eventType,
+        conditionKey: event.conditionKey,
+        conditionDisplayName: healthCondition(event.conditionKey ?? null)?.displayName,
+        treatmentKey: event.treatmentKey,
+        treatmentDisplayName: event.treatmentKey
+          ? healthTreatment(event.treatmentKey)?.displayName
+          : undefined,
+        statusBefore: event.statusBefore,
+        statusAfter: event.statusAfter,
+        revisionBefore: event.revisionBefore,
+        revisionAfter: event.revisionAfter,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const myHealthCalls = spacetimedb.view(
+  { name: 'my_health_calls', public: true },
+  t.array(myHealthCallRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    return Array.from(ctx.db.partnerHealthCall.petId.filter(selection.petId))
+      .sort((left, right) => Number(left.createdAt.toMillis() - right.createdAt.toMillis()))
+      .map((call) => ({
+        id: call.id,
+        petId: call.petId,
+        conditionKey: call.conditionKey,
+        status: call.status,
+        displayName: call.displayName,
+        summary: call.summary,
+        createdAt: call.createdAt,
+        graceDeadline: call.graceDeadline,
+        canGenerateCareMistake: call.canGenerateCareMistake,
+        resolvedAt: call.resolvedAt,
+        treatmentKey: call.treatmentKey,
+      }));
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -4280,6 +4743,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensurePollenCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
+  reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
   reconcilePollenCareCalls(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
@@ -4293,6 +4757,59 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     lastSeenAt: ctx.timestamp,
   });
 });
+
+export const startHealthTreatment = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), treatmentKey: t.string() },
+  (ctx, { commandId, petId, treatmentKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'start_health_treatment',
+    );
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const treatment = healthTreatment(treatmentKey);
+    if (!treatment) {
+      reducerError('health.treatment.unknown', 'The requested treatment is unavailable');
+    }
+    const current = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+    const before = healthSnapshotFromRow(current);
+    let after: PartnerHealthSnapshot;
+    try {
+      after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    persistPartnerHealthSnapshot(ctx, current, after);
+    recordPartnerHealthEvent(
+      ctx,
+      currentPlayer,
+      currentPet,
+      `${command.key}:health-treatment`,
+      commandId,
+      'treatment_started',
+      before,
+      after,
+      'treatment',
+      treatment.key,
+    );
+    resolveHealthCallForTreatment(ctx, currentPet, commandId, treatment.key);
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_health_treatment',
+      currentPet.id.toString(),
+    );
+  },
+);
 
 export const updateCombatLoadout = spacetimedb.reducer(
   {
@@ -4382,6 +4899,7 @@ export const startPracticeBattle = spacetimedb.reducer(
     if (command.duplicate) return;
 
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'battle');
     if (currentPet.status !== 'active' || currentPet.stage !== 'Rookie') {
       reducerError(
         'combat.partner.ineligible',
@@ -4814,6 +5332,7 @@ export const feedPartner = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'feed_partner');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'feed');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
@@ -4867,6 +5386,7 @@ export const trainPartner = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'train_partner');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'train');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
@@ -4912,6 +5432,15 @@ export const trainPartner = spacetimedb.reducer(
       training.key,
       updatedPet.stateRevision,
     );
+    maybeApplyHealthConditionAfterCareAction(
+      ctx,
+      currentPlayer,
+      currentPet,
+      command.key,
+      commandId,
+      'train',
+      training.key,
+    );
     resolvePollenCareCallForAction(
       ctx,
       currentPlayer,
@@ -4938,6 +5467,7 @@ export const cleanPartner = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'clean_partner');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'clean');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
@@ -4987,6 +5517,7 @@ export const putPartnerToSleep = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'put_partner_to_sleep');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'sleep');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
@@ -5032,6 +5563,7 @@ export const wakePartner = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'wake_partner');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'wake');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }

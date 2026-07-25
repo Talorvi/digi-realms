@@ -106,6 +106,9 @@ for table_name in (
     "practice_battle_event",
     "partner_technique_knowledge",
     "partner_combat_loadout",
+    "partner_health_state",
+    "partner_health_event",
+    "partner_health_call",
     "active_partner",
     "processed_command",
 ):
@@ -132,6 +135,7 @@ for reducer_name in (
     "dismiss_random_event",
     "start_practice_battle",
     "update_combat_loadout",
+    "start_health_treatment",
 ):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
@@ -156,6 +160,9 @@ for view_name in (
     "my_practice_encounters",
     "my_known_techniques",
     "my_combat_loadout",
+    "my_partner_health",
+    "my_health_events",
+    "my_health_calls",
 ):
     view = views.get(view_name)
     if view is None:
@@ -171,7 +178,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required partner combat-loadout surface.")
+print("Published staging schema contains the required persistent-health surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -195,7 +202,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.14.0-partner-combat-loadouts' <<<"$RESULT"
-grep -Eq '[|[:space:]]14[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.15.0-persistent-health-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]15[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

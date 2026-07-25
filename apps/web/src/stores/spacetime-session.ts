@@ -7,9 +7,12 @@ import type {
   MyCareCall,
   MyCareEvidenceSummary,
   MyCombatLoadout,
+  MyHealthCall,
+  MyHealthEvent,
   MyKnownTechnique,
   MyPartnerBond,
   MyPartnerEnvironment,
+  MyPartnerHealth,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
@@ -66,6 +69,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const practiceEncounters = ref<readonly MyPracticeEncounter[]>(Object.freeze([]));
   const knownTechniques = ref<readonly MyKnownTechnique[]>(Object.freeze([]));
   const combatLoadout = ref<MyCombatLoadout | null>(null);
+  const partnerHealth = ref<MyPartnerHealth | null>(null);
+  const healthEvents = ref<readonly MyHealthEvent[]>(Object.freeze([]));
+  const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -75,6 +81,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const randomEventCommandPending = ref(false);
   const practiceBattleCommandPending = ref(false);
   const combatLoadoutCommandPending = ref(false);
+  const healthCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -104,6 +111,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceEncounters.value = snapshot.practiceEncounters;
     knownTechniques.value = snapshot.knownTechniques;
     combatLoadout.value = snapshot.combatLoadout;
+    partnerHealth.value = snapshot.partnerHealth;
+    healthEvents.value = snapshot.healthEvents;
+    healthCalls.value = snapshot.healthCalls;
 
     if (
       pendingRequestId.value &&
@@ -162,6 +172,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEventCommandPending.value = false;
     practiceBattleCommandPending.value = false;
     combatLoadoutCommandPending.value = false;
+    healthCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -395,6 +406,32 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function startHealthTreatment(treatmentKey: string): Promise<void> {
+    const partner = activePartner.value;
+    const health = partnerHealth.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      !health ||
+      health.status !== 'condition' ||
+      healthCommandPending.value ||
+      !treatmentKey
+    ) {
+      return;
+    }
+    healthCommandPending.value = true;
+    try {
+      await client.value.startHealthTreatment({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        treatmentKey,
+      });
+    } finally {
+      healthCommandPending.value = false;
+    }
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -432,6 +469,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceEncounters,
     knownTechniques,
     combatLoadout,
+    partnerHealth,
+    healthEvents,
+    healthCalls,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,
@@ -441,6 +481,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEventCommandPending,
     practiceBattleCommandPending,
     combatLoadoutCommandPending,
+    healthCommandPending,
     isReady,
     isPinging,
     connect,
@@ -461,6 +502,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     dismissRandomEvent,
     startPracticeBattle,
     updateCombatLoadout,
+    startHealthTreatment,
     sendPing,
   };
 });

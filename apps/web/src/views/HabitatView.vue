@@ -14,6 +14,7 @@ const careError = ref<string | null>(null);
 const evolutionError = ref<string | null>(null);
 const environmentError = ref<string | null>(null);
 const randomEventError = ref<string | null>(null);
+const healthError = ref<string | null>(null);
 const expiryRequestInstanceId = ref<string | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -78,6 +79,24 @@ const careEvidence = computed(() => {
 const careCalls = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.careCalls.filter((call) => call.petId === petId) : [];
+});
+const partnerHealth = computed(() => {
+  const current = session.partnerHealth;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const activeHealthCall = computed(() => {
+  const petId = partner.value?.petId;
+  return (
+    session.healthCalls.find((call) => call.petId === petId && call.status === 'offered') ?? null
+  );
+});
+const currentHealthEvents = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.healthEvents.filter((event) => event.petId === petId) : [];
+});
+const recoveryRemainingSeconds = computed(() => {
+  const readyAt = partnerHealth.value?.recoveryReadyAt;
+  return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
 });
 const visibleCareCalls = computed(() =>
   careCalls.value.map((call) => {
@@ -207,6 +226,12 @@ const bondProgressPercent = computed(() => {
   );
 });
 const careDisabled = computed(() => !session.isReady || session.careCommandPending);
+const trainingDisabled = computed(
+  () =>
+    careDisabled.value ||
+    partner.value?.asleep === true ||
+    partnerHealth.value?.status !== 'healthy',
+);
 const environmentDisabled = computed(
   () => !session.isReady || session.environmentCommandPending || partner.value?.asleep === true,
 );
@@ -256,6 +281,17 @@ async function performCare(action: () => Promise<void>): Promise<void> {
     await action();
   } catch (error) {
     careError.value = error instanceof Error ? error.message : 'Partner care action failed';
+  }
+}
+
+async function startHealthTreatment(): Promise<void> {
+  const treatmentKey = partnerHealth.value?.treatmentKey;
+  if (!treatmentKey) return;
+  healthError.value = null;
+  try {
+    await session.startHealthTreatment(treatmentKey);
+  } catch (error) {
+    healthError.value = error instanceof Error ? error.message : 'Health treatment failed';
   }
 }
 
@@ -548,6 +584,111 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
+        v-if="partnerHealth"
+        class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"
+        aria-labelledby="partner-health-heading"
+        data-testid="partner-health-card"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
+              Persistent health
+            </p>
+            <h3 id="partner-health-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              <template v-if="partnerHealth.status === 'healthy'">Healthy and stable</template>
+              <template v-else>{{ partnerHealth.conditionDisplayName }}</template>
+            </h3>
+          </div>
+          <span
+            class="rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider"
+            data-testid="partner-health-status"
+          >
+            {{ partnerHealth.status }}
+          </span>
+        </div>
+
+        <template v-if="partnerHealth.status === 'healthy'">
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-stone-700">
+            No persistent illness or injury is active. Battle HP remains separate and resets between
+            practice battles.
+          </p>
+        </template>
+
+        <template v-else-if="partnerHealth.status === 'condition'">
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-stone-700">
+            {{ partnerHealth.conditionSummary }}
+          </p>
+          <p class="mt-2 text-sm font-medium text-stone-800" data-testid="health-symptoms">
+            {{ partnerHealth.symptomSummary }}
+          </p>
+          <div
+            v-if="activeHealthCall"
+            class="mt-4 rounded-xl border border-emerald-200 bg-white p-4"
+            data-testid="health-care-call"
+          >
+            <p class="font-semibold">{{ activeHealthCall.displayName }}</p>
+            <p class="mt-1 text-sm leading-6 text-stone-600">{{ activeHealthCall.summary }}</p>
+            <p class="mt-2 text-xs text-stone-500">
+              This health call cannot generate a care mistake.
+            </p>
+          </div>
+          <div class="mt-4 rounded-xl border border-emerald-200 bg-white p-4">
+            <p class="font-semibold">{{ partnerHealth.treatmentDisplayName }}</p>
+            <p class="mt-1 text-sm leading-6 text-stone-600">
+              {{ partnerHealth.treatmentSummary }}
+            </p>
+            <button
+              type="button"
+              class="mt-4 rounded-xl bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+              :disabled="!session.isReady || session.healthCommandPending"
+              data-testid="start-health-treatment"
+              @click="startHealthTreatment"
+            >
+              {{ session.healthCommandPending ? 'Starting recovery…' : 'Start guided recovery' }}
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <p class="mt-3 max-w-2xl text-sm leading-6 text-stone-700">
+            {{ partnerHealth.treatmentSummary }}
+          </p>
+          <p class="mt-3 font-mono text-sm text-emerald-900" data-testid="health-recovery-timer">
+            <template v-if="recoveryRemainingSeconds === 0">
+              Recovery is ready to reconcile on reconnect or the next server action.
+            </template>
+            <template v-else>{{ recoveryRemainingSeconds }}s remaining</template>
+          </p>
+        </template>
+
+        <p
+          v-if="healthError"
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          role="alert"
+          data-testid="health-error"
+        >
+          {{ healthError }}
+        </p>
+
+        <ol
+          v-if="currentHealthEvents.length > 0"
+          class="mt-5 grid gap-2 sm:grid-cols-3"
+          data-testid="health-event-history"
+        >
+          <li
+            v-for="event in currentHealthEvents"
+            :key="event.id"
+            class="rounded-xl border border-emerald-200 bg-white p-3 text-sm"
+          >
+            <p class="font-semibold">{{ event.eventType.replaceAll('_', ' ') }}</p>
+            <p class="mt-1 text-xs text-stone-600">
+              Revision {{ event.revisionBefore }} → {{ event.revisionAfter }}
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section
         v-if="visibleCareCalls.length > 0"
         class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5"
         aria-labelledby="care-call-heading"
@@ -734,7 +875,7 @@ async function dismissEvent(): Promise<void> {
               :key="training.key"
               type="button"
               class="rounded-2xl border border-stone-200 p-4 text-left transition hover:border-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="careDisabled || partner.asleep"
+              :disabled="trainingDisabled"
               :data-testid="`train-${training.key}`"
               @click="performCare(() => session.trainPartner(training.key))"
             >

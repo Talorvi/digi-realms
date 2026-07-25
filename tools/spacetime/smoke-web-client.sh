@@ -662,6 +662,49 @@ grep -q '"technique.cinderlyn.ember_packet"' <<<"$CLI_TECHNIQUE_RESULT"
 grep -q '"technique.cinderlyn.ember_relay"' <<<"$CLI_TECHNIQUE_RESULT"
 grep -Eq '^[[:space:]]*0[[:space:]]*\|' <<<"$(tail -n 1 <<<"$CLI_LOADOUT_RESULT")"
 
+HEALTH_TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+SECOND_HEALTH_TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+HEALTH_TREATMENT_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  train_partner "$HEALTH_TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.overclock_sprint
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  train_partner "$SECOND_HEALTH_TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.overclock_sprint
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  start_health_treatment "$HEALTH_TREATMENT_COMMAND_ID" "$CLI_PET_ARG" treatment.guided_recovery
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  start_health_treatment "$HEALTH_TREATMENT_COMMAND_ID" "$CLI_PET_ARG" treatment.guided_recovery
+sleep 1.1
+spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
+  development_ping "health-recovery-$CLI_USERNAME"
+
+CLI_HEALTH_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT status, revision, condition_key, treatment_key, recovery_ready_at FROM partner_health_state WHERE pet_id = '$CLI_PET_ID'")"
+CLI_HEALTH_EVENT_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT event_type, revision_before, revision_after FROM partner_health_event WHERE pet_id = '$CLI_PET_ID'")"
+CLI_HEALTH_CALL_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT status, treatment_key, can_generate_care_mistake, resolution_command_id FROM partner_health_call WHERE pet_id = '$CLI_PET_ID'")"
+CLI_HEALTH_COMMAND_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT command_id, reducer_name FROM processed_command WHERE command_id = '$HEALTH_TREATMENT_COMMAND_ID'")"
+printf '%s\n%s\n%s\n%s\n' \
+  "$CLI_HEALTH_RESULT" \
+  "$CLI_HEALTH_EVENT_RESULT" \
+  "$CLI_HEALTH_CALL_RESULT" \
+  "$CLI_HEALTH_COMMAND_RESULT"
+grep -Eq '^[[:space:]]*"healthy"[[:space:]]*\|[[:space:]]*3[[:space:]]*\|' <<<"$(tail -n 1 <<<"$CLI_HEALTH_RESULT")"
+if [[ "$(grep -c '"condition_started"' <<<"$CLI_HEALTH_EVENT_RESULT")" -ne 1 ]] || \
+  [[ "$(grep -c '"treatment_started"' <<<"$CLI_HEALTH_EVENT_RESULT")" -ne 1 ]] || \
+  [[ "$(grep -c '"recovered"' <<<"$CLI_HEALTH_EVENT_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The CLI health flow did not create exactly one event per transition.' >&2
+  exit 1
+fi
+grep -q '"resolved"' <<<"$CLI_HEALTH_CALL_RESULT"
+grep -q '"treatment.guided_recovery"' <<<"$CLI_HEALTH_CALL_RESULT"
+grep -q 'false' <<<"$CLI_HEALTH_CALL_RESULT"
+if [[ "$(grep -c "$HEALTH_TREATMENT_COMMAND_ID" <<<"$CLI_HEALTH_COMMAND_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate treatment command was recorded more than once.' >&2
+  exit 1
+fi
+
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   start_practice_battle "$PRACTICE_COMMAND_ID" encounter.practice.signal_droid
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
@@ -832,6 +875,54 @@ if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 4
   exit 1
 fi
 
+HEALTH_STATE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT status, revision, condition_key, treatment_key, recovery_ready_at FROM partner_health_state')"
+HEALTH_EVENT_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT event_type, condition_key, treatment_key, status_before, status_after, revision_before, revision_after FROM partner_health_event')"
+HEALTH_CALL_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT status, condition_key, treatment_key, can_generate_care_mistake, resolution_command_id FROM partner_health_call')"
+HEALTH_COMMAND_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'start_health_treatment'")"
+printf '%s\n%s\n%s\n%s\n' \
+  "$HEALTH_STATE_RESULT" \
+  "$HEALTH_EVENT_RESULT" \
+  "$HEALTH_CALL_RESULT" \
+  "$HEALTH_COMMAND_RESULT"
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 7 ]]; then
+  printf '%s\n' 'Every verified active partner did not finish with a healthy persistent state.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '\|[[:space:]]*3[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 3 ]]; then
+  printf '%s\n' 'The three Cinderlyn health flows did not finish at health revision three.' >&2
+  exit 1
+fi
+for event_type in condition_started treatment_started recovered; do
+  if [[ "$(grep -c "\"$event_type\"" <<<"$HEALTH_EVENT_RESULT")" -ne 3 ]]; then
+    printf 'Expected exactly three %s health events.\n' "$event_type" >&2
+    exit 1
+  fi
+done
+if [[ "$(grep -c '"health_condition.signal_strain"' <<<"$HEALTH_EVENT_RESULT")" -ne 9 ]]; then
+  printf '%s\n' 'Health event history did not retain Signal Strain across all complete flows.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"resolved"' <<<"$HEALTH_CALL_RESULT")" -ne 3 ]]; then
+  printf '%s\n' 'All health calls were not resolved by treatment.' >&2
+  exit 1
+fi
+if grep -q 'true' <<<"$HEALTH_CALL_RESULT"; then
+  printf '%s\n' 'A foundation health call unexpectedly allowed a care mistake.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"treatment.guided_recovery"' <<<"$HEALTH_CALL_RESULT")" -ne 3 ]]; then
+  printf '%s\n' 'All health calls were not resolved with Guided Recovery.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"start_health_treatment"' <<<"$HEALTH_COMMAND_RESULT")" -ne 3 ]]; then
+  printf '%s\n' 'Desktop/mobile/CLI health treatment did not create exactly three command records.' >&2
+  exit 1
+fi
+
 GLOBAL_SELECTION_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -876,4 +967,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, growth, evidence, deterministic practice battles, replay persistence, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, growth, evidence, recoverable health, deterministic practice battles, replay persistence, and unavailable-backend smoke tests passed.'

@@ -46,6 +46,7 @@ import InteractWithEnvironmentReducer from "./interact_with_environment_reducer"
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
 import ResolveRandomEventReducer from "./resolve_random_event_reducer";
+import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdateCombatLoadoutReducer from "./update_combat_loadout_reducer";
@@ -61,10 +62,13 @@ import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyCombatLoadoutRow from "./my_combat_loadout_table";
 import MyEggsRow from "./my_eggs_table";
+import MyHealthCallsRow from "./my_health_calls_table";
+import MyHealthEventsRow from "./my_health_events_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
+import MyPartnerHealthRow from "./my_partner_health_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
@@ -126,6 +130,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyEggsRow),
+  myHealthCalls: __table({
+    name: 'my_health_calls',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyHealthCallsRow),
+  myHealthEvents: __table({
+    name: 'my_health_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyHealthEventsRow),
   myKnownTechniques: __table({
     name: 'my_known_techniques',
     indexes: [
@@ -154,6 +172,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerFormHistoryRow),
+  myPartnerHealth: __table({
+    name: 'my_partner_health',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerHealthRow),
   myPartnerPersonality: __table({
     name: 'my_partner_personality',
     indexes: [
@@ -240,6 +265,7 @@ const reducersSchema = __reducers(
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
   __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
+  __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_combat_loadout", UpdateCombatLoadoutReducer),

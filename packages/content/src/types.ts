@@ -609,3 +609,56 @@ export interface CombatRuleset {
   readonly combatantProfiles: readonly CombatantProfileDefinition[];
   readonly practiceEncounters: readonly PracticeEncounterDefinition[];
 }
+
+export type HealthConditionSeverity = 'mild' | 'moderate' | 'severe';
+export type PersistentHealthAction = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'battle';
+
+export interface HealthConditionTriggerDefinition {
+  readonly kind: 'consecutive_care_action';
+  readonly careKind: 'train';
+  readonly actionKey: string;
+  readonly minimumCount: number;
+  readonly eligibleStages: readonly EvolutionStage[];
+}
+
+export interface HealthConditionDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly symptomSummary: string;
+  readonly severity: HealthConditionSeverity;
+  readonly initialSeverity: number;
+  readonly maximumSeverity: number;
+  readonly causeCategory: string;
+  readonly blockedActions: readonly PersistentHealthAction[];
+  readonly trigger: HealthConditionTriggerDefinition;
+  readonly treatmentKeys: readonly string[];
+}
+
+export interface HealthTreatmentDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly eligibleConditionKeys: readonly string[];
+  readonly recoverySeconds: number;
+}
+
+export interface HealthCareCallDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly graceSeconds: number;
+  readonly canGenerateCareMistake: false;
+}
+
+export interface HealthRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly severityScale: 1000;
+  readonly conditions: readonly HealthConditionDefinition[];
+  readonly treatments: readonly HealthTreatmentDefinition[];
+  readonly careCall: HealthCareCallDefinition;
+}

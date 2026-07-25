@@ -1,0 +1,46 @@
+{
+  "$schema": "./_schema/health-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "health.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "severityScale": 1000,
+  "conditions": [
+    {
+      "key": "health_condition.signal_strain",
+      "displayName": "Signal Strain",
+      "summary": "A mild recoverable overexertion condition caused by repeated high-output training.",
+      "symptomSummary": "Pulse timing is uneven and the partner needs a guided recovery period.",
+      "severity": "mild",
+      "initialSeverity": 250,
+      "maximumSeverity": 1000,
+      "causeCategory": "training_overexertion",
+      "blockedActions": ["train"],
+      "trigger": {
+        "kind": "consecutive_care_action",
+        "careKind": "train",
+        "actionKey": "training.overclock_sprint",
+        "minimumCount": 2,
+        "eligibleStages": ["Rookie"]
+      },
+      "treatmentKeys": ["treatment.guided_recovery"]
+    }
+  ],
+  "treatments": [
+    {
+      "key": "treatment.guided_recovery",
+      "displayName": "Guided Recovery",
+      "summary": "A calm monitored recovery cycle that clears Signal Strain after fifteen minutes.",
+      "eligibleConditionKeys": ["health_condition.signal_strain"],
+      "recoverySeconds": 900
+    }
+  ],
+  "careCall": {
+    "key": "health_call.recovery_needed",
+    "displayName": "Recovery needed",
+    "summary": "Your partner is showing a mild strain signal. Start the recommended recovery cycle.",
+    "graceSeconds": 1800,
+    "canGenerateCareMistake": false
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/health-ruleset.schema.json",
+  "title": "Digital Realms health ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "severityScale",
+    "conditions",
+    "treatments",
+    "careCall"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "rulesetKey": { "type": "string", "pattern": "^health\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "severityScale": { "type": "integer", "const": 1000 },
+    "conditions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/condition" }
+    },
+    "treatments": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/treatment" }
+    },
+    "careCall": { "$ref": "#/$defs/careCall" }
+  },
+  "$defs": {
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "symptomSummary",
+        "severity",
+        "initialSeverity",
+        "maximumSeverity",
+        "causeCategory",
+        "blockedActions",
+        "trigger",
+        "treatmentKeys"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^health_condition\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "symptomSummary": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["mild", "moderate", "severe"] },
+        "initialSeverity": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "maximumSeverity": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "causeCategory": { "type": "string", "pattern": "^[a-z0-9_.-]+$" },
+        "blockedActions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["feed", "train", "clean", "sleep", "wake", "battle"]
+          }
+        },
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "careKind", "actionKey", "minimumCount", "eligibleStages"],
+          "properties": {
+            "kind": { "const": "consecutive_care_action" },
+            "careKind": { "const": "train" },
+            "actionKey": { "type": "string", "pattern": "^training\\.[a-z0-9_.-]+$" },
+            "minimumCount": { "type": "integer", "minimum": 2, "maximum": 20 },
+            "eligibleStages": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+              }
+            }
+          }
+        },
+        "treatmentKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^treatment\\.[a-z0-9_.-]+$" }
+        }
+      }
+    },
+    "treatment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "eligibleConditionKeys", "recoverySeconds"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^treatment\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "eligibleConditionKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^health_condition\\.[a-z0-9_.-]+$" }
+        },
+        "recoverySeconds": { "type": "integer", "minimum": 0, "maximum": 604800 }
+      }
+    },
+    "careCall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "graceSeconds", "canGenerateCareMistake"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^health_call\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "graceSeconds": { "type": "integer", "minimum": 0, "maximum": 604800 },
+        "canGenerateCareMistake": { "const": false }
+      }
+    }
+  }
+}

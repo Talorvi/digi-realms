@@ -241,6 +241,29 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('partner-health-status')).toHaveText('healthy');
+
+  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
+  await overclockSprint.click();
+  await expect(overclockSprint).toBeEnabled();
+  await overclockSprint.click();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId('health-symptoms')).toContainText('Pulse timing is uneven');
+  await expect(page.getByTestId('health-care-call')).toBeVisible();
+  await expect(overclockSprint).toBeDisabled();
+  await page.getByTestId('start-health-treatment').click();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('recovering', {
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId('health-recovery-timer')).toBeVisible();
+  await page.waitForTimeout(1_100);
+  await page.reload();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('health-event-history').locator('li')).toHaveCount(3);
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();

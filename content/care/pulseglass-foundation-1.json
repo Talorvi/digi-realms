@@ -62,6 +62,15 @@
       "energyDelta": -10000,
       "hygieneDelta": -1000,
       "moodDelta": 2000
+    },
+    {
+      "key": "training.overclock_sprint",
+      "displayName": "Overclock Sprint",
+      "summary": "A high-output movement drill. Repeating it without recovery can cause mild signal strain.",
+      "satietyDelta": -7000,
+      "energyDelta": -18000,
+      "hygieneDelta": -4000,
+      "moodDelta": 6000
     }
   ],
   "cleaning": {

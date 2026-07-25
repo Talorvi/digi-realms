@@ -131,6 +131,43 @@ export type MyCombatLoadoutRow = __Infer<typeof MyCombatLoadoutRow>;
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
 
+export const MyHealthCallRow = __t.object("MyHealthCallRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  conditionKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  treatmentKey: __t.option(__t.string()),
+});
+export type MyHealthCallRow = __Infer<typeof MyHealthCallRow>;
+
+export const MyHealthCalls = __t.object("MyHealthCalls", {});
+export type MyHealthCalls = __Infer<typeof MyHealthCalls>;
+
+export const MyHealthEventRow = __t.object("MyHealthEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  eventType: __t.string(),
+  conditionKey: __t.option(__t.string()),
+  conditionDisplayName: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentDisplayName: __t.option(__t.string()),
+  statusBefore: __t.string(),
+  statusAfter: __t.string(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+});
+export type MyHealthEventRow = __Infer<typeof MyHealthEventRow>;
+
+export const MyHealthEvents = __t.object("MyHealthEvents", {});
+export type MyHealthEvents = __Infer<typeof MyHealthEvents>;
+
 export const MyKnownTechniqueRow = __t.object("MyKnownTechniqueRow", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -222,6 +259,27 @@ export const MyPartnerFormHistoryRow = __t.object("MyPartnerFormHistoryRow", {
   rulesetVersion: __t.string(),
 });
 export type MyPartnerFormHistoryRow = __Infer<typeof MyPartnerFormHistoryRow>;
+
+export const MyPartnerHealth = __t.object("MyPartnerHealth", {});
+export type MyPartnerHealth = __Infer<typeof MyPartnerHealth>;
+
+export const MyPartnerHealthRow = __t.object("MyPartnerHealthRow", {
+  petId: __t.uuid(),
+  revision: __t.u32(),
+  status: __t.string(),
+  conditionKey: __t.option(__t.string()),
+  conditionDisplayName: __t.option(__t.string()),
+  conditionSummary: __t.option(__t.string()),
+  symptomSummary: __t.option(__t.string()),
+  severity: __t.u16(),
+  severityKey: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentDisplayName: __t.option(__t.string()),
+  treatmentSummary: __t.option(__t.string()),
+  recoveryReadyAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerHealthRow = __Infer<typeof MyPartnerHealthRow>;
 
 export const MyPartnerPersonality = __t.object("MyPartnerPersonality", {});
 export type MyPartnerPersonality = __Infer<typeof MyPartnerPersonality>;
@@ -601,6 +659,63 @@ export const PartnerGrowthState = __t.object("PartnerGrowthState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerGrowthState = __Infer<typeof PartnerGrowthState>;
+
+export const PartnerHealthCall = __t.object("PartnerHealthCall", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  conditionKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  resolutionCommandId: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  source: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerHealthCall = __Infer<typeof PartnerHealthCall>;
+
+export const PartnerHealthEvent = __t.object("PartnerHealthEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  commandId: __t.option(__t.string()),
+  eventType: __t.string(),
+  conditionKey: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  statusBefore: __t.string(),
+  statusAfter: __t.string(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  sourceKind: __t.string(),
+  sourceActionKey: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerHealthEvent = __Infer<typeof PartnerHealthEvent>;
+
+export const PartnerHealthState = __t.object("PartnerHealthState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  status: __t.string(),
+  conditionKey: __t.option(__t.string()),
+  severity: __t.u16(),
+  conditionStartedAt: __t.option(__t.timestamp()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentStartedAt: __t.option(__t.timestamp()),
+  recoveryReadyAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerHealthState = __Infer<typeof PartnerHealthState>;
 
 export const PartnerJournalObservation = __t.object("PartnerJournalObservation", {
   id: __t.string(),

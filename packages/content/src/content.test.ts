@@ -12,6 +12,7 @@ import {
   loadEnvironmentRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
+  loadHealthRulesetFile,
   loadRandomEventCatalogFile,
   loadStarterCatalogFile,
   loadPersonalityRulesetFile,
@@ -29,6 +30,7 @@ const bond = `${root}content/bond`;
 const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
 const events = `${root}content/events`;
+const health = `${root}content/health`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -114,7 +116,8 @@ describe('content registry', () => {
       'food.balanced_meal',
       'food.comfort_treat',
     ]);
-    expect(ruleset.trainingActivities).toHaveLength(2);
+    expect(ruleset.trainingActivities).toHaveLength(3);
+    expect(ruleset.trainingActivities[2]?.key).toBe('training.overclock_sprint');
     expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
@@ -179,6 +182,30 @@ describe('content registry', () => {
       rewardPolicy: 'none',
     });
     expect(Object.isFrozen(ruleset.techniques[0]?.effects)).toBe(true);
+  });
+
+  it('loads the server-authoritative persistent health foundation', async () => {
+    const ruleset = await loadHealthRulesetFile(`${health}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetKey).toBe('health.pulseglass.foundation');
+    expect(ruleset.conditions).toEqual([
+      expect.objectContaining({
+        key: 'health_condition.signal_strain',
+        severity: 'mild',
+        blockedActions: ['train'],
+        trigger: expect.objectContaining({
+          actionKey: 'training.overclock_sprint',
+          minimumCount: 2,
+          eligibleStages: ['Rookie'],
+        }),
+      }),
+    ]);
+    expect(ruleset.treatments[0]).toMatchObject({
+      key: 'treatment.guided_recovery',
+      recoverySeconds: 900,
+    });
+    expect(ruleset.careCall.canGenerateCareMistake).toBe(false);
+    expect(Object.isFrozen(ruleset.conditions)).toBe(true);
   });
 
   it('rejects a combat strategy that references an unequipped technique', async () => {
