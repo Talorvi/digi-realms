@@ -88,6 +88,10 @@ MIREBIT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS mirebit_count FROM pet_form_history WHERE species_key = 'species.mirebit'")"
 RAMPARTUSK_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS rampartusk_count FROM pet WHERE species_key = 'species.rampartusk' AND stage = 'Champion'")"
+RAMPARTUSK_FORM_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT species_key, stage, entered_via_route_key, requirement_set_key, exited_at FROM pet_form_history WHERE species_key = 'species.rampartusk'")"
+CINDERLYN_FORM_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT species_key, stage, exited_at FROM pet_form_history WHERE species_key = 'species.cinderlyn'")"
 CARE_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS care_call_count FROM partner_care_call')"
 PRACTICE_BATTLE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -132,12 +136,18 @@ ACCUMULATED_FREEZE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATAB
   'SELECT COUNT(*) AS accumulated_freeze_count FROM partner_time_freeze WHERE accumulated_frozen_milliseconds >= 1000')"
 CHAMPION_DECISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS champion_decision_count FROM partner_evolution_decision WHERE route_key = 'route.cinderlyn.rampartusk' AND source_species_key = 'species.cinderlyn' AND target_species_key = 'species.rampartusk' AND target_stage = 'Champion'")"
+CHAMPION_DECISION_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT command_id, form_sequence, route_key, requirement_set_key, source_species_key, source_stage, target_species_key, target_stage, score, resonance_threshold, matched_signal_ids_json, metric_snapshot_json, content_release, ruleset_version FROM partner_evolution_decision WHERE route_key = 'route.cinderlyn.rampartusk'")"
+CHAMPION_EVOLUTION_COMMAND_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT command_id, reducer_name, result_ref FROM processed_command WHERE reducer_name = 'evolve_partner'")"
 GUARDIAN_TRAINING_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT action_key FROM care_evidence_event')"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$RAMPARTUSK_COUNT" \
+  "$RAMPARTUSK_FORM_RESULT" \
+  "$CINDERLYN_FORM_RESULT" \
   "$CARE_CALL_COUNT" \
   "$PRACTICE_BATTLE_COUNT" \
   "$PRACTICE_EVENT_COUNT" \
@@ -160,10 +170,26 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n
   "$COMPANION_PROVENANCE_COUNT" \
   "$ACCUMULATED_FREEZE_COUNT" \
   "$CHAMPION_DECISION_COUNT" \
+  "$CHAMPION_DECISION_RESULT" \
+  "$CHAMPION_EVOLUTION_COMMAND_RESULT" \
   "$GUARDIAN_TRAINING_RESULT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$RAMPARTUSK_COUNT")"
+if [[ "$(grep -c '"species.rampartusk"' <<<"$RAMPARTUSK_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"Champion"' <<<"$RAMPARTUSK_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"route.cinderlyn.rampartusk"' <<<"$RAMPARTUSK_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"requirements.cinderlyn.rampartusk"' <<<"$RAMPARTUSK_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '(none = ())' <<<"$RAMPARTUSK_FORM_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two open canonical Rampartusk Champion forms.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"species.cinderlyn"' <<<"$CINDERLYN_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"Rookie"' <<<"$CINDERLYN_FORM_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '(some =' <<<"$CINDERLYN_FORM_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two closed Cinderlyn Rookie forms.' >&2
+  exit 1
+fi
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
 if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
@@ -196,6 +222,46 @@ grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_REWARD_COU
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_PROVENANCE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$ACCUMULATED_FREEZE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CHAMPION_DECISION_COUNT")"
+mapfile -t CHAMPION_DECISION_COMMAND_IDS < <(
+  grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}' \
+    <<<"$CHAMPION_DECISION_RESULT"
+)
+if [[ "${#CHAMPION_DECISION_COMMAND_IDS[@]}" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two command IDs in the Champion decision ledger.' >&2
+  exit 1
+fi
+for champion_command_id in "${CHAMPION_DECISION_COMMAND_IDS[@]}"; do
+  if [[ "$(grep -c "$champion_command_id" <<<"$CHAMPION_EVOLUTION_COMMAND_RESULT")" -ne 1 ]]; then
+    printf 'Champion decision command is missing or duplicated in processed_command: %s\n' \
+      "$champion_command_id" >&2
+    exit 1
+  fi
+done
+if [[ "$(grep -c '"route.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two immutable Cinderlyn-to-Rampartusk decision snapshots.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"requirements.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.cinderlyn"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"Rookie"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"Champion"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Champion decision provenance does not match the canonical route.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '\|[[:space:]]*[3-9][0-9][[:space:]]*\|[[:space:]]*30[[:space:]]*\|' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Fast Champion decisions did not satisfy the test-only resonance threshold.' >&2
+  exit 1
+fi
+if [[ "$(grep -c 'guardian_mastery' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"progression.level":3' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"combat.practice_battle_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"training.guardian_intercept_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"health.is_healthy":true' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"pulseglass-foundation-1"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Champion decision metric snapshots or version provenance are incomplete.' >&2
+  exit 1
+fi
 if [[ "$(grep -c '"training.guardian_intercept"' <<<"$GUARDIAN_TRAINING_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Expected exactly two shared Guardian Intercept evidence rows.' >&2
   exit 1

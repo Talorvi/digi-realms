@@ -61,10 +61,11 @@ DR-1000 Phase 9 contracts and G10 gate
   and Partners recognize Rampartusk.
 - DR-1040: completed and deployed — 124/124 tests, 18/18 standard E2E, local
   desktop/mobile Cinderlyn-to-Rampartusk flows, private decision snapshots, schema-19-to-20 migration,
-  two shared Champion forms, Champion combat loadouts, and automatic temporary-database cleanup pass.
-  Vercel and Maincloud use matching schema-20 bindings, remote diagnostic passes in 3.4 seconds, all
-  historical production counts remain unchanged, and no retrospective Champion form or decision is
-  created.
+  two shared active Rampartusks, two canonical open Champion forms, two closed Cinderlyn forms, full
+  immutable decision metrics linked one-to-one with processed evolution commands, Champion combat
+  loadouts, and automatic temporary-database cleanup pass. Vercel and Maincloud use matching
+  schema-20 bindings, remote diagnostic passes in 3.4 seconds, all historical production counts
+  remain unchanged, and no retrospective Champion form or decision is created.
 - DR-1041: completed — G10 passed with versioned multi-system requirements, freeze-aware maturity,
   transactional decision snapshots, stable partner identity, Rampartusk combat state, desktop/mobile
   persistence, non-destructive migration, isolated-Maincloud cleanup, and production compatibility.

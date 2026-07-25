@@ -60,12 +60,17 @@ STATUS: PASSED
   architecture violations, successful SpaceTimeDB/PWA builds, and server-private bundle checks;
 - 18/18 standard responsive E2E pass;
 - isolated Maincloud completes two Cinderlyn-to-Rampartusk paths on Desktop Chrome and Pixel 7,
-  persists two Champion forms, two private decision rows, two Guardian Intercept evidence rows, and
-  two revision-three Rampartusk loadouts;
+  persists two active Rampartusks, two canonical open Champion forms, two closed Cinderlyn forms, two
+  private decision rows, two Guardian Intercept evidence rows, and two revision-three Rampartusk
+  loadouts;
+- both isolated decision rows preserve the canonical route and requirement set, Rookie-to-Champion
+  provenance, score 70 against the fast threshold 30, Guardian mastery, level 3, one practice, one
+  Guardian Intercept, healthy state, matching content/ruleset versions, and exactly one corresponding
+  processed `evolve_partner` command;
 - shared verification preserves two Mirebits, two companion Blinkseeds, four practice battles, 288
   replay events, four level-three progression states, four level technique unlocks, six active
   partner clocks, and all earlier health/library flows;
-- isolated verification completes in about 201 seconds and cleanup is independently confirmed by
+- isolated verification completes in about 180 seconds and cleanup is independently confirmed by
   `404 No such database`.
 
 ## Gate decision
