@@ -167,6 +167,9 @@ for view_name in (
     "my_health_calls",
     "my_partner_progression",
     "my_progression_events",
+    "my_species_journal",
+    "my_technique_journal",
+    "my_partner_archive",
 ):
     view = views.get(view_name)
     if view is None:
@@ -182,7 +185,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required level-technique-unlock surface.")
+print("Published staging schema contains the required private collection-journal surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -206,7 +209,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.17.0-level-technique-unlocks' <<<"$RESULT"
-grep -Eq '[|[:space:]]17[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.18.0-collection-journal-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]18[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

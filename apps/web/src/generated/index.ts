@@ -65,6 +65,7 @@ import MyEggsRow from "./my_eggs_table";
 import MyHealthCallsRow from "./my_health_calls_table";
 import MyHealthEventsRow from "./my_health_events_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
+import MyPartnerArchiveRow from "./my_partner_archive_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
@@ -81,6 +82,8 @@ import MyProgressionEventsRow from "./my_progression_events_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
+import MySpeciesJournalRow from "./my_species_journal_table";
+import MyTechniqueJournalRow from "./my_technique_journal_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -153,6 +156,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyKnownTechniquesRow),
+  myPartnerArchive: __table({
+    name: 'my_partner_archive',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerArchiveRow),
   myPartnerBond: __table({
     name: 'my_partner_bond',
     indexes: [
@@ -265,6 +275,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyRandomEventOutcomesRow),
+  mySpeciesJournal: __table({
+    name: 'my_species_journal',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MySpeciesJournalRow),
+  myTechniqueJournal: __table({
+    name: 'my_technique_journal',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyTechniqueJournalRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */

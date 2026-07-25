@@ -184,6 +184,15 @@ corepack pnpm smoke:migration:technique-unlocks
 It preserves a level-three partner, three progression events, three historical battles, replay,
 health, and loadout state, then backfills exactly one source-linked technique without equipping it.
 
+Run the projection-only schema-17-to-18 Collection Journal migration proof with:
+
+```bash
+corepack pnpm smoke:migration:collection-journal
+```
+
+It preserves identical private form, technique, progression, battle, and loadout state while adding
+only caller-scoped Journal views.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -234,6 +243,12 @@ Production content remains at 100 XP. The smoke verifies source-linked Relay Pou
 learning, manual third-slot equipment, revision-two loadouts, desktop/mobile reload persistence, and
 automatic temporary-database cleanup.
 
+The G8 alias verifies the responsive private Collection Journal together with all earlier fast flows:
+
+```bash
+corepack pnpm smoke:shared-fast:g8
+```
+
 ## Verified shared staging targets
 
 G1 was verified against:
@@ -242,8 +257,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.17.0-level-technique-unlocks`;
-- schema version: `17`.
+- module version: `0.18.0-collection-journal-foundation`;
+- schema version: `18`.
 
 Run the remote browser smoke test with:
 

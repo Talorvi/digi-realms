@@ -111,4 +111,29 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
+
+  await page.goto('/journal');
+  await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(3);
+  await expect(page.getByTestId('species-journal-entry-species.blinkseed')).toContainText(
+    'Blinkseed',
+  );
+  await expect(page.getByTestId('species-journal-entry-species.pollen')).toContainText('Pollen');
+  await expect(page.getByTestId('species-journal-entry-species.mirebit')).toContainText('Mirebit');
+  await page.getByTestId('journal-tab-techniques').click();
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(3);
+  await expect(
+    page.getByTestId('technique-journal-entry-technique.mirebit.silt_echo'),
+  ).toContainText('Silt Echo');
+  await expect(
+    page.getByTestId('technique-journal-entry-technique.mirebit.silt_echo'),
+  ).toContainText('Equipped');
+  await page.getByTestId('journal-tab-partners').click();
+  await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Mirebit');
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Level 3');
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('300 XP');
+  await page.reload();
+  await page.getByTestId('journal-tab-partners').click();
+  await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Mirebit');
 });

@@ -14,11 +14,14 @@ import type {
   MyPartnerEnvironment,
   MyPartnerHealth,
   MyPartnerProgression,
+  MyPartnerArchiveEntry,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
   MyProgressionEvent,
+  MySpeciesJournalEntry,
+  MyTechniqueJournalEntry,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -76,6 +79,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
   const partnerProgression = ref<MyPartnerProgression | null>(null);
   const progressionEvents = ref<readonly MyProgressionEvent[]>(Object.freeze([]));
+  const speciesJournal = ref<readonly MySpeciesJournalEntry[]>(Object.freeze([]));
+  const techniqueJournal = ref<readonly MyTechniqueJournalEntry[]>(Object.freeze([]));
+  const partnerArchive = ref<readonly MyPartnerArchiveEntry[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -120,6 +126,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     healthCalls.value = snapshot.healthCalls;
     partnerProgression.value = snapshot.partnerProgression;
     progressionEvents.value = snapshot.progressionEvents;
+    speciesJournal.value = snapshot.speciesJournal;
+    techniqueJournal.value = snapshot.techniqueJournal;
+    partnerArchive.value = snapshot.partnerArchive;
 
     if (
       pendingRequestId.value &&
@@ -480,6 +489,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     healthCalls,
     partnerProgression,
     progressionEvents,
+    speciesJournal,
+    techniqueJournal,
+    partnerArchive,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,

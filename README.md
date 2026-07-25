@@ -68,6 +68,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 4 progression and persistent health roadmap](docs/agent-implementation-roadmap-phase-4.md)
 - [Phase 5 partner progression roadmap](docs/agent-implementation-roadmap-phase-5.md)
 - [Phase 6 technique progression roadmap](docs/agent-implementation-roadmap-phase-6.md)
+- [Phase 7 private Collection Journal roadmap](docs/agent-implementation-roadmap-phase-7.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -78,6 +79,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G5 first recoverable health condition](docs/gates/G5-first-recoverable-health-condition.md)
 - [G6 first persistent partner progression](docs/gates/G6-first-persistent-partner-progression.md)
 - [G7 first level-based technique unlock](docs/gates/G7-first-level-technique-unlock.md)
+- [G8 first private Collection Journal](docs/gates/G8-first-private-collection-journal.md)
 
 ## Status
 
@@ -130,3 +132,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-17 level technique unlock verified locally
 - [x] Schema-17 technique unlock verified on isolated Maincloud desktop and mobile
 - [x] G7 first level-based technique unlock verified
+- [x] Phase 7 private Collection Journal scope and G8 gate defined
+- [x] Schema-18 Journal verified locally
+- [x] Schema-18 Journal verified on isolated Maincloud desktop and mobile
+- [ ] G8 first private Collection Journal verified

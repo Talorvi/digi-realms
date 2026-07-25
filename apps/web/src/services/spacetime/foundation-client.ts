@@ -28,11 +28,14 @@ import type {
   MyPartnerEnvironment,
   MyPartnerHealth,
   MyPartnerProgression,
+  MyPartnerArchiveEntry,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
   MyProgressionEvent,
+  MySpeciesJournalEntry,
+  MyTechniqueJournalEntry,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -121,6 +124,9 @@ export interface FoundationClientSnapshot {
   readonly healthCalls: readonly MyHealthCall[];
   readonly partnerProgression: MyPartnerProgression | null;
   readonly progressionEvents: readonly MyProgressionEvent[];
+  readonly speciesJournal: readonly MySpeciesJournalEntry[];
+  readonly techniqueJournal: readonly MyTechniqueJournalEntry[];
+  readonly partnerArchive: readonly MyPartnerArchiveEntry[];
 }
 
 interface MyPlayerRowLike {
@@ -494,6 +500,55 @@ interface MyProgressionEventRowLike {
   readonly occurredAt: { toISOString(): string };
 }
 
+interface MySpeciesJournalRowLike {
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly discoveryState: string;
+  readonly firstDiscoveredAt: { toISOString(): string };
+  readonly lastDiscoveredAt: { toISOString(): string };
+  readonly formVisitCount: number;
+  readonly raisedPartnerCount: number;
+  readonly currentPartnerCount: number;
+  readonly discoveredRouteCount: number;
+  readonly latestRouteKey: string | undefined;
+}
+
+interface MyTechniqueJournalRowLike {
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: string;
+  readonly firstLearnedAt: { toISOString(): string };
+  readonly lastLearnedAt: { toISOString(): string };
+  readonly knownPartnerCount: number;
+  readonly activePartnerKnows: boolean;
+  readonly currentlyEquipped: boolean;
+  readonly learnedViaEvolution: boolean;
+  readonly learnedViaLevel: boolean;
+  readonly learnedViaBackfill: boolean;
+  readonly earliestUnlockLevel: number | undefined;
+}
+
+interface MyPartnerArchiveRowLike {
+  readonly petId: { toString(): string };
+  readonly nickname: string | undefined;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly status: string;
+  readonly bornAt: { toISOString(): string };
+  readonly active: boolean;
+  readonly firstFormAt: { toISOString(): string };
+  readonly lastFormAt: { toISOString(): string };
+  readonly formCount: number;
+  readonly discoveredRouteCount: number;
+  readonly knownTechniqueCount: number;
+  readonly practiceBattleCount: number;
+  readonly experience: number;
+  readonly level: number;
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -532,6 +587,9 @@ export class FoundationSpacetimeClient {
   #healthCalls: readonly MyHealthCall[] = Object.freeze([]);
   #partnerProgression: MyPartnerProgression | null = null;
   #progressionEvents: readonly MyProgressionEvent[] = Object.freeze([]);
+  #speciesJournal: readonly MySpeciesJournalEntry[] = Object.freeze([]);
+  #techniqueJournal: readonly MyTechniqueJournalEntry[] = Object.freeze([]);
+  #partnerArchive: readonly MyPartnerArchiveEntry[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -1036,6 +1094,36 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.mySpeciesJournal.onInsert((_context, row) => this.#upsertSpeciesJournal(row));
+    connection.db.mySpeciesJournal.onUpdate((_context, _oldRow, row) =>
+      this.#upsertSpeciesJournal(row),
+    );
+    connection.db.mySpeciesJournal.onDelete((_context, row) => {
+      this.#speciesJournal = Object.freeze(
+        this.#speciesJournal.filter((entry) => entry.speciesKey !== row.speciesKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myTechniqueJournal.onInsert((_context, row) => this.#upsertTechniqueJournal(row));
+    connection.db.myTechniqueJournal.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTechniqueJournal(row),
+    );
+    connection.db.myTechniqueJournal.onDelete((_context, row) => {
+      this.#techniqueJournal = Object.freeze(
+        this.#techniqueJournal.filter((entry) => entry.techniqueKey !== row.techniqueKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myPartnerArchive.onInsert((_context, row) => this.#upsertPartnerArchive(row));
+    connection.db.myPartnerArchive.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerArchive(row),
+    );
+    connection.db.myPartnerArchive.onDelete((_context, row) => {
+      this.#partnerArchive = Object.freeze(
+        this.#partnerArchive.filter((entry) => entry.petId !== row.petId.toString()),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -1141,6 +1229,25 @@ export class FoundationSpacetimeClient {
             .map((event) => this.#mapProgressionEvent(event))
             .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
         );
+        this.#speciesJournal = Object.freeze(
+          Array.from(connection.db.mySpeciesJournal.iter())
+            .map((entry) => this.#mapSpeciesJournal(entry))
+            .sort((left, right) => left.firstDiscoveredAt.localeCompare(right.firstDiscoveredAt)),
+        );
+        this.#techniqueJournal = Object.freeze(
+          Array.from(connection.db.myTechniqueJournal.iter())
+            .map((entry) => this.#mapTechniqueJournal(entry))
+            .sort((left, right) => left.firstLearnedAt.localeCompare(right.firstLearnedAt)),
+        );
+        this.#partnerArchive = Object.freeze(
+          Array.from(connection.db.myPartnerArchive.iter())
+            .map((entry) => this.#mapPartnerArchive(entry))
+            .sort(
+              (left, right) =>
+                Number(right.active) - Number(left.active) ||
+                left.bornAt.localeCompare(right.bornAt),
+            ),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -1179,6 +1286,9 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_health_calls',
         'SELECT * FROM my_partner_progression',
         'SELECT * FROM my_progression_events',
+        'SELECT * FROM my_species_journal',
+        'SELECT * FROM my_technique_journal',
+        'SELECT * FROM my_partner_archive',
       ]);
   }
 
@@ -1233,6 +1343,108 @@ export class FoundationSpacetimeClient {
     this.#progressionEvents = Object.freeze(
       [...this.#progressionEvents.filter((candidate) => candidate.id !== event.id), event].sort(
         (left, right) => left.occurredAt.localeCompare(right.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapSpeciesJournal(row: MySpeciesJournalRowLike): MySpeciesJournalEntry {
+    if (!['hatched', 'evolved'].includes(row.discoveryState)) {
+      throw new Error(`Unsupported species discovery state: ${row.discoveryState}`);
+    }
+    return Object.freeze({
+      speciesKey: row.speciesKey,
+      displayName: row.displayName,
+      stage: row.stage,
+      discoveryState: row.discoveryState as 'hatched' | 'evolved',
+      firstDiscoveredAt: row.firstDiscoveredAt.toISOString(),
+      lastDiscoveredAt: row.lastDiscoveredAt.toISOString(),
+      formVisitCount: row.formVisitCount,
+      raisedPartnerCount: row.raisedPartnerCount,
+      currentPartnerCount: row.currentPartnerCount,
+      discoveredRouteCount: row.discoveredRouteCount,
+      latestRouteKey: row.latestRouteKey ?? null,
+    });
+  }
+
+  #upsertSpeciesJournal(row: MySpeciesJournalRowLike): void {
+    const entry = this.#mapSpeciesJournal(row);
+    this.#speciesJournal = Object.freeze(
+      [
+        ...this.#speciesJournal.filter((candidate) => candidate.speciesKey !== entry.speciesKey),
+        entry,
+      ].sort((left, right) => left.firstDiscoveredAt.localeCompare(right.firstDiscoveredAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTechniqueJournal(row: MyTechniqueJournalRowLike): MyTechniqueJournalEntry {
+    const categories: readonly CombatTechniqueCategory[] = [
+      'attack',
+      'defence',
+      'support',
+      'control',
+    ];
+    if (!categories.includes(row.category as CombatTechniqueCategory)) {
+      throw new Error(`Unsupported journal technique category: ${row.category}`);
+    }
+    return Object.freeze({
+      techniqueKey: row.techniqueKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      category: row.category as CombatTechniqueCategory,
+      firstLearnedAt: row.firstLearnedAt.toISOString(),
+      lastLearnedAt: row.lastLearnedAt.toISOString(),
+      knownPartnerCount: row.knownPartnerCount,
+      activePartnerKnows: row.activePartnerKnows,
+      currentlyEquipped: row.currentlyEquipped,
+      learnedViaEvolution: row.learnedViaEvolution,
+      learnedViaLevel: row.learnedViaLevel,
+      learnedViaBackfill: row.learnedViaBackfill,
+      earliestUnlockLevel: row.earliestUnlockLevel ?? null,
+    });
+  }
+
+  #upsertTechniqueJournal(row: MyTechniqueJournalRowLike): void {
+    const entry = this.#mapTechniqueJournal(row);
+    this.#techniqueJournal = Object.freeze(
+      [
+        ...this.#techniqueJournal.filter(
+          (candidate) => candidate.techniqueKey !== entry.techniqueKey,
+        ),
+        entry,
+      ].sort((left, right) => left.firstLearnedAt.localeCompare(right.firstLearnedAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerArchive(row: MyPartnerArchiveRowLike): MyPartnerArchiveEntry {
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      nickname: row.nickname ?? null,
+      speciesKey: row.speciesKey,
+      displayName: row.displayName,
+      stage: row.stage,
+      status: row.status,
+      bornAt: row.bornAt.toISOString(),
+      active: row.active,
+      firstFormAt: row.firstFormAt.toISOString(),
+      lastFormAt: row.lastFormAt.toISOString(),
+      formCount: row.formCount,
+      discoveredRouteCount: row.discoveredRouteCount,
+      knownTechniqueCount: row.knownTechniqueCount,
+      practiceBattleCount: row.practiceBattleCount,
+      experience: row.experience,
+      level: row.level,
+    });
+  }
+
+  #upsertPartnerArchive(row: MyPartnerArchiveRowLike): void {
+    const entry = this.#mapPartnerArchive(row);
+    this.#partnerArchive = Object.freeze(
+      [...this.#partnerArchive.filter((candidate) => candidate.petId !== entry.petId), entry].sort(
+        (left, right) =>
+          Number(right.active) - Number(left.active) || left.bornAt.localeCompare(right.bornAt),
       ),
     );
     this.#emitSnapshot();
@@ -2034,6 +2246,9 @@ export class FoundationSpacetimeClient {
         healthCalls: this.#healthCalls,
         partnerProgression: this.#partnerProgression,
         progressionEvents: this.#progressionEvents,
+        speciesJournal: this.#speciesJournal,
+        techniqueJournal: this.#techniqueJournal,
+        partnerArchive: this.#partnerArchive,
       }),
     );
   }

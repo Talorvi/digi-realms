@@ -445,6 +445,57 @@ export interface MyProgressionEvent {
   readonly occurredAt: string;
 }
 
+export type SpeciesJournalDiscoveryState = 'hatched' | 'evolved';
+
+export interface MySpeciesJournalEntry {
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly discoveryState: SpeciesJournalDiscoveryState;
+  readonly firstDiscoveredAt: string;
+  readonly lastDiscoveredAt: string;
+  readonly formVisitCount: number;
+  readonly raisedPartnerCount: number;
+  readonly currentPartnerCount: number;
+  readonly discoveredRouteCount: number;
+  readonly latestRouteKey: string | null;
+}
+
+export interface MyTechniqueJournalEntry {
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: CombatTechniqueCategory;
+  readonly firstLearnedAt: string;
+  readonly lastLearnedAt: string;
+  readonly knownPartnerCount: number;
+  readonly activePartnerKnows: boolean;
+  readonly currentlyEquipped: boolean;
+  readonly learnedViaEvolution: boolean;
+  readonly learnedViaLevel: boolean;
+  readonly learnedViaBackfill: boolean;
+  readonly earliestUnlockLevel: number | null;
+}
+
+export interface MyPartnerArchiveEntry {
+  readonly petId: PetId;
+  readonly nickname: string | null;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly status: string;
+  readonly bornAt: string;
+  readonly active: boolean;
+  readonly firstFormAt: string;
+  readonly lastFormAt: string;
+  readonly formCount: number;
+  readonly discoveredRouteCount: number;
+  readonly knownTechniqueCount: number;
+  readonly practiceBattleCount: number;
+  readonly experience: number;
+  readonly level: number;
+}
+
 export interface MyPracticeBattleEvent {
   readonly id: string;
   readonly battleId: PracticeBattleId;

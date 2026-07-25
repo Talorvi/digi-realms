@@ -201,6 +201,29 @@ export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
 });
 export type MyOwnedEggRow = __Infer<typeof MyOwnedEggRow>;
 
+export const MyPartnerArchive = __t.object("MyPartnerArchive", {});
+export type MyPartnerArchive = __Infer<typeof MyPartnerArchive>;
+
+export const MyPartnerArchiveRow = __t.object("MyPartnerArchiveRow", {
+  petId: __t.uuid(),
+  nickname: __t.option(__t.string()),
+  speciesKey: __t.string(),
+  displayName: __t.string(),
+  stage: __t.string(),
+  status: __t.string(),
+  bornAt: __t.timestamp(),
+  active: __t.bool(),
+  firstFormAt: __t.timestamp(),
+  lastFormAt: __t.timestamp(),
+  formCount: __t.u16(),
+  discoveredRouteCount: __t.u16(),
+  knownTechniqueCount: __t.u16(),
+  practiceBattleCount: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+});
+export type MyPartnerArchiveRow = __Infer<typeof MyPartnerArchiveRow>;
+
 export const MyPartnerBond = __t.object("MyPartnerBond", {});
 export type MyPartnerBond = __Infer<typeof MyPartnerBond>;
 
@@ -509,6 +532,44 @@ export const MyRandomEventRow = __t.object("MyRandomEventRow", {
   rulesetVersion: __t.string(),
 });
 export type MyRandomEventRow = __Infer<typeof MyRandomEventRow>;
+
+export const MySpeciesJournal = __t.object("MySpeciesJournal", {});
+export type MySpeciesJournal = __Infer<typeof MySpeciesJournal>;
+
+export const MySpeciesJournalRow = __t.object("MySpeciesJournalRow", {
+  speciesKey: __t.string(),
+  displayName: __t.string(),
+  stage: __t.string(),
+  discoveryState: __t.string(),
+  firstDiscoveredAt: __t.timestamp(),
+  lastDiscoveredAt: __t.timestamp(),
+  formVisitCount: __t.u32(),
+  raisedPartnerCount: __t.u32(),
+  currentPartnerCount: __t.u32(),
+  discoveredRouteCount: __t.u16(),
+  latestRouteKey: __t.option(__t.string()),
+});
+export type MySpeciesJournalRow = __Infer<typeof MySpeciesJournalRow>;
+
+export const MyTechniqueJournal = __t.object("MyTechniqueJournal", {});
+export type MyTechniqueJournal = __Infer<typeof MyTechniqueJournal>;
+
+export const MyTechniqueJournalRow = __t.object("MyTechniqueJournalRow", {
+  techniqueKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  category: __t.string(),
+  firstLearnedAt: __t.timestamp(),
+  lastLearnedAt: __t.timestamp(),
+  knownPartnerCount: __t.u32(),
+  activePartnerKnows: __t.bool(),
+  currentlyEquipped: __t.bool(),
+  learnedViaEvolution: __t.bool(),
+  learnedViaLevel: __t.bool(),
+  learnedViaBackfill: __t.bool(),
+  earliestUnlockLevel: __t.option(__t.u16()),
+});
+export type MyTechniqueJournalRow = __Infer<typeof MyTechniqueJournalRow>;
 
 export const OwnedEgg = __t.object("OwnedEgg", {
   id: __t.uuid(),

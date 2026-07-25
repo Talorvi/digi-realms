@@ -29,6 +29,11 @@ import {
   type BattleEvent,
   type CombatantSnapshot,
 } from '@digital-realms/domain/combat';
+import {
+  buildPartnerArchive,
+  buildSpeciesJournal,
+  buildTechniqueJournal,
+} from '@digital-realms/domain/collection';
 import { DomainInvariantError } from '@digital-realms/domain/common';
 import {
   applyHealthCondition,
@@ -99,8 +104,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.17.0-level-technique-unlocks';
-const SCHEMA_VERSION = 17;
+const MODULE_VERSION = '0.18.0-collection-journal-foundation';
+const SCHEMA_VERSION = 18;
 
 const player = table(
   {},
@@ -1175,6 +1180,55 @@ const myProgressionEventRow = t.row('MyProgressionEventRow', {
   occurredAt: t.timestamp(),
 });
 
+const mySpeciesJournalRow = t.row('MySpeciesJournalRow', {
+  speciesKey: t.string().primaryKey(),
+  displayName: t.string(),
+  stage: t.string(),
+  discoveryState: t.string(),
+  firstDiscoveredAt: t.timestamp(),
+  lastDiscoveredAt: t.timestamp(),
+  formVisitCount: t.u32(),
+  raisedPartnerCount: t.u32(),
+  currentPartnerCount: t.u32(),
+  discoveredRouteCount: t.u16(),
+  latestRouteKey: t.option(t.string()),
+});
+
+const myTechniqueJournalRow = t.row('MyTechniqueJournalRow', {
+  techniqueKey: t.string().primaryKey(),
+  displayName: t.string(),
+  summary: t.string(),
+  category: t.string(),
+  firstLearnedAt: t.timestamp(),
+  lastLearnedAt: t.timestamp(),
+  knownPartnerCount: t.u32(),
+  activePartnerKnows: t.bool(),
+  currentlyEquipped: t.bool(),
+  learnedViaEvolution: t.bool(),
+  learnedViaLevel: t.bool(),
+  learnedViaBackfill: t.bool(),
+  earliestUnlockLevel: t.option(t.u16()),
+});
+
+const myPartnerArchiveRow = t.row('MyPartnerArchiveRow', {
+  petId: t.uuid().primaryKey(),
+  nickname: t.option(t.string()),
+  speciesKey: t.string(),
+  displayName: t.string(),
+  stage: t.string(),
+  status: t.string(),
+  bornAt: t.timestamp(),
+  active: t.bool(),
+  firstFormAt: t.timestamp(),
+  lastFormAt: t.timestamp(),
+  formCount: t.u16(),
+  discoveredRouteCount: t.u16(),
+  knownTechniqueCount: t.u16(),
+  practiceBattleCount: t.u32(),
+  experience: t.u32(),
+  level: t.u16(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -1516,6 +1570,22 @@ function combatTechnique(techniqueKey: string): CombatTechnique | null {
   return (
     pulseglassCombatRuleset.techniques.find((technique) => technique.key === techniqueKey) ?? null
   );
+}
+
+function speciesPublicDisplayName(speciesKey: string): string {
+  if (speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
+    return blinkseedPollenPolicy.fromDisplayName;
+  }
+  if (speciesKey === blinkseedPollenPolicy.targetSpeciesKey) {
+    return blinkseedPollenPolicy.targetDisplayName;
+  }
+  if (speciesKey === pollenCinderlynPolicy.targetSpeciesKey) {
+    return pollenCinderlynPolicy.targetDisplayName;
+  }
+  if (speciesKey === pollenMirebitPolicy.targetSpeciesKey) {
+    return pollenMirebitPolicy.targetDisplayName;
+  }
+  return speciesKey.replace('species.', '');
 }
 
 function combatLoadoutSlots(loadout: StoredPartnerCombatLoadout): string[] {
@@ -5049,6 +5119,175 @@ export const myProgressionEvents = spacetimedb.view(
         revisionAfter: event.revisionAfter,
         occurredAt: event.occurredAt,
       }));
+  },
+);
+
+export const mySpeciesJournal = spacetimedb.view(
+  { name: 'my_species_journal', public: true },
+  t.array(mySpeciesJournalRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
+    const entries = buildSpeciesJournal(
+      Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)).map((form) => ({
+        id: form.id,
+        petId: form.petId.toString(),
+        sequence: form.sequence,
+        speciesKey: form.speciesKey,
+        stage: form.stage,
+        enteredAt: Number(form.enteredAt.toMillis()),
+        exitedAt: form.exitedAt ? Number(form.exitedAt.toMillis()) : null,
+        enteredViaRouteKey: form.enteredViaRouteKey ?? null,
+      })),
+      pets.map((currentPet) => ({
+        petId: currentPet.id.toString(),
+        nickname: currentPet.nickname ?? null,
+        speciesKey: currentPet.speciesKey,
+        stage: currentPet.stage,
+        status: currentPet.status,
+        bornAt: Number(currentPet.bornAt.toMillis()),
+        active: currentPet.status === 'active',
+      })),
+    );
+    return entries.map((entry) => ({
+      speciesKey: entry.speciesKey,
+      displayName: speciesPublicDisplayName(entry.speciesKey),
+      stage: entry.stage,
+      discoveryState: entry.discoveryState,
+      firstDiscoveredAt: Timestamp.fromDate(new Date(entry.firstDiscoveredAt)),
+      lastDiscoveredAt: Timestamp.fromDate(new Date(entry.lastDiscoveredAt)),
+      formVisitCount: entry.formVisitCount,
+      raisedPartnerCount: entry.raisedPartnerCount,
+      currentPartnerCount: entry.currentPartnerCount,
+      discoveredRouteCount: entry.discoveredRouteKeys.length,
+      latestRouteKey: entry.discoveredRouteKeys.at(-1),
+    }));
+  },
+);
+
+export const myTechniqueJournal = spacetimedb.view(
+  { name: 'my_technique_journal', public: true },
+  t.array(myTechniqueJournalRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    const activePetId = selection?.petId.toString() ?? null;
+    const loadout = selection ? ctx.db.partnerCombatLoadout.petId.find(selection.petId) : undefined;
+    const equipped = new Set(loadout ? combatLoadoutSlots(loadout) : []);
+    return buildTechniqueJournal(
+      Array.from(ctx.db.partnerTechniqueKnowledge.playerId.filter(currentPlayer.id)).map(
+        (entry) => ({
+          id: entry.id,
+          petId: entry.petId.toString(),
+          techniqueKey: entry.techniqueKey,
+          source: entry.source as 'evolution' | 'level_unlock' | 'migration_backfill',
+          unlockLevel: entry.unlockLevel ?? null,
+          learnedAt: Number(entry.learnedAt.toMillis()),
+        }),
+      ),
+      activePetId,
+    ).flatMap((entry) => {
+      const technique = combatTechnique(entry.techniqueKey);
+      if (!technique) return [];
+      return [
+        {
+          techniqueKey: entry.techniqueKey,
+          displayName: technique.displayName,
+          summary: technique.summary,
+          category: technique.category,
+          firstLearnedAt: Timestamp.fromDate(new Date(entry.firstLearnedAt)),
+          lastLearnedAt: Timestamp.fromDate(new Date(entry.lastLearnedAt)),
+          knownPartnerCount: entry.knownPartnerCount,
+          activePartnerKnows: entry.activePartnerKnows,
+          currentlyEquipped: entry.activePartnerKnows && equipped.has(entry.techniqueKey),
+          learnedViaEvolution: entry.learnedViaEvolution,
+          learnedViaLevel: entry.learnedViaLevel,
+          learnedViaBackfill: entry.learnedViaBackfill,
+          earliestUnlockLevel: entry.earliestUnlockLevel ?? undefined,
+        },
+      ];
+    });
+  },
+);
+
+export const myPartnerArchive = spacetimedb.view(
+  { name: 'my_partner_archive', public: true },
+  t.array(myPartnerArchiveRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
+    const petIds = new Map(pets.map((currentPet) => [currentPet.id.toString(), currentPet.id]));
+    return buildPartnerArchive({
+      pets: pets.map((currentPet) => ({
+        petId: currentPet.id.toString(),
+        nickname: currentPet.nickname ?? null,
+        speciesKey: currentPet.speciesKey,
+        stage: currentPet.stage,
+        status: currentPet.status,
+        bornAt: Number(currentPet.bornAt.toMillis()),
+        active: selection?.petId.toString() === currentPet.id.toString(),
+      })),
+      forms: Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)).map((form) => ({
+        id: form.id,
+        petId: form.petId.toString(),
+        sequence: form.sequence,
+        speciesKey: form.speciesKey,
+        stage: form.stage,
+        enteredAt: Number(form.enteredAt.toMillis()),
+        exitedAt: form.exitedAt ? Number(form.exitedAt.toMillis()) : null,
+        enteredViaRouteKey: form.enteredViaRouteKey ?? null,
+      })),
+      techniques: Array.from(
+        ctx.db.partnerTechniqueKnowledge.playerId.filter(currentPlayer.id),
+      ).map((entry) => ({
+        id: entry.id,
+        petId: entry.petId.toString(),
+        techniqueKey: entry.techniqueKey,
+        source: entry.source as 'evolution' | 'level_unlock' | 'migration_backfill',
+        unlockLevel: entry.unlockLevel ?? null,
+        learnedAt: Number(entry.learnedAt.toMillis()),
+      })),
+      progression: Array.from(ctx.db.partnerProgressionState.playerId.filter(currentPlayer.id)).map(
+        (entry) => ({
+          petId: entry.petId.toString(),
+          experience: entry.experience,
+          level: entry.level,
+        }),
+      ),
+      battles: Array.from(ctx.db.practiceBattle.playerId.filter(currentPlayer.id)).map(
+        (battle) => ({
+          id: battle.id,
+          petId: battle.petId.toString(),
+        }),
+      ),
+    }).flatMap((entry) => {
+      const petId = petIds.get(entry.petId);
+      if (!petId) return [];
+      return [
+        {
+          petId,
+          nickname: entry.nickname ?? undefined,
+          speciesKey: entry.speciesKey,
+          displayName: speciesPublicDisplayName(entry.speciesKey),
+          stage: entry.stage,
+          status: entry.status,
+          bornAt: Timestamp.fromDate(new Date(entry.bornAt)),
+          active: entry.active,
+          firstFormAt: Timestamp.fromDate(new Date(entry.firstFormAt)),
+          lastFormAt: Timestamp.fromDate(new Date(entry.lastFormAt)),
+          formCount: entry.formCount,
+          discoveredRouteCount: entry.discoveredRouteCount,
+          knownTechniqueCount: entry.knownTechniqueCount,
+          practiceBattleCount: entry.practiceBattleCount,
+          experience: entry.experience,
+          level: entry.level,
+        },
+      ];
+    });
   },
 );
 
