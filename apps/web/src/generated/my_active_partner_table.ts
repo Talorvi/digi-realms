@@ -33,5 +33,6 @@ export default __t.row({
   evolutionTargetDisplayName: __t.option(__t.string()).name("evolution_target_display_name"),
   evolutionTargetStage: __t.option(__t.string()).name("evolution_target_stage"),
   evolutionReadyAt: __t.option(__t.timestamp()).name("evolution_ready_at"),
+  evolutionReady: __t.bool().name("evolution_ready"),
   evolutionHint: __t.option(__t.string()).name("evolution_hint"),
 });

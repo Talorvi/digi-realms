@@ -124,6 +124,36 @@
       ]
     },
     {
+      "key": "technique.rampartusk.citadel_charge",
+      "displayName": "Citadel Charge",
+      "summary": "A disciplined impact that damages the opponent and converts part of the force into a protective barrier.",
+      "category": "defence",
+      "tags": ["guard", "contact", "interception", "pulse"],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 20,
+      "accuracyBasisPoints": 9500,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 620 },
+        { "kind": "add_barrier", "target": "self", "amount": 300 }
+      ]
+    },
+    {
+      "key": "technique.rampartusk.warning_bulwark",
+      "displayName": "Warning Bulwark",
+      "summary": "Rampartusk raises its ceramic plates and broadcasts a warning pulse through a dense barrier.",
+      "category": "defence",
+      "tags": ["guard", "barrier", "pulse"],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "add_barrier", "target": "self", "amount": 420 },
+        { "kind": "modify_energy", "target": "self", "amount": 40 }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -194,6 +224,27 @@
       ]
     },
     {
+      "key": "combatant.species.rampartusk.foundation",
+      "speciesKey": "species.rampartusk",
+      "displayName": "Rampartusk",
+      "maximumHealth": 2700,
+      "attack": 980,
+      "defence": 430,
+      "speed": 180,
+      "initialTechniqueKeys": [
+        "technique.rampartusk.citadel_charge",
+        "technique.rampartusk.warning_bulwark"
+      ],
+      "techniqueKeys": [
+        "technique.rampartusk.citadel_charge",
+        "technique.rampartusk.warning_bulwark"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.rampartusk.warning_bulwark",
+        "technique.rampartusk.citadel_charge"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -221,8 +272,8 @@
       "displayName": "Signal Calibration",
       "summary": "A safe deterministic duel against a predictable training droid. It grants partner experience but no combat loot.",
       "opponentProfileKey": "combatant.practice.signal_droid",
-      "eligibleSpeciesKeys": ["species.cinderlyn", "species.mirebit"],
-      "eligibleStages": ["Rookie"],
+      "eligibleSpeciesKeys": ["species.cinderlyn", "species.mirebit", "species.rampartusk"],
+      "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"
     }
   ]

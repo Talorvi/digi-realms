@@ -6,7 +6,9 @@ import type {
   MyActivePartner,
   MyCareCall,
   MyCareEvidenceSummary,
+  MyChampionReadiness,
   MyCombatLoadout,
+  MyEvolutionDecision,
   MyHealthCall,
   MyHealthEvent,
   MyKnownTechnique,
@@ -61,6 +63,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
   const activePartner = ref<MyActivePartner | null>(null);
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
+  const championReadiness = ref<MyChampionReadiness | null>(null);
+  const evolutionDecisions = ref<readonly MyEvolutionDecision[]>(Object.freeze([]));
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
   const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
@@ -111,6 +115,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     eggs.value = snapshot.eggs;
     activePartner.value = snapshot.activePartner;
     partnerFormHistory.value = snapshot.partnerFormHistory;
+    championReadiness.value = snapshot.championReadiness;
+    evolutionDecisions.value = snapshot.evolutionDecisions;
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     careCalls.value = snapshot.careCalls;
     pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
@@ -518,6 +524,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     eggs,
     activePartner,
     partnerFormHistory,
+    championReadiness,
+    evolutionDecisions,
     careEvidenceSummary,
     careCalls,
     pollenCinderlynReadiness,

@@ -7,7 +7,13 @@
   "status": "review",
   "axisScale": 1000,
   "stableLabelThreshold": 200,
-  "repetitionMultipliers": [1000, 750, 500, 250, 100],
+  "repetitionMultipliers": [
+    1000,
+    750,
+    500,
+    250,
+    100
+  ],
   "axes": [
     {
       "key": "courage",
@@ -123,6 +129,22 @@
         "aggression": 0,
         "playfulness": 0,
         "resilience": 0
+      }
+    },
+    {
+      "key": "personality.training.guardian_intercept",
+      "displayName": "Protective interception practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.guardian_intercept",
+      "deltas": {
+        "courage": 60,
+        "discipline": 140,
+        "curiosity": 0,
+        "sociability": 120,
+        "patience": 60,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
       }
     }
   ]

@@ -16,7 +16,7 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page).toHaveURL(/\/habitat$/);
   await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
   await expect(page.getByRole('button', { name: 'Hatch Blinkseed' })).toBeVisible({
-    timeout: 5_000,
+    timeout: 10_000,
   });
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
 

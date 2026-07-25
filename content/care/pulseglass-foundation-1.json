@@ -71,6 +71,15 @@
       "energyDelta": -18000,
       "hygieneDelta": -4000,
       "moodDelta": 6000
+    },
+    {
+      "key": "training.guardian_intercept",
+      "displayName": "Guardian Intercept",
+      "summary": "A controlled interception drill that trades energy for disciplined protective movement.",
+      "satietyDelta": -5000,
+      "energyDelta": -14000,
+      "hygieneDelta": -2500,
+      "moodDelta": 3000
     }
   ],
   "cleaning": {

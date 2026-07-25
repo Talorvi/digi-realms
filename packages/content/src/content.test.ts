@@ -51,9 +51,12 @@ describe('content registry', () => {
     const pollen = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/blinkseed-pollen.json`,
     );
+    const rampartusk = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/cinderlyn-rampartusk.json`,
+    );
     const registry = createContentRegistry({
       manifests: [manifest],
-      requirementSets: [hatch, pollen, cinderlyn, mirebit],
+      requirementSets: [hatch, pollen, cinderlyn, mirebit, rampartusk],
     });
 
     expect(manifest.nodes).toHaveLength(18);
@@ -79,6 +82,10 @@ describe('content registry', () => {
         priority: 10,
         fallbackRouteKey: 'route.pollen.cinderlyn',
       },
+    });
+    expect(registry.getRequirementSet('requirements.cinderlyn.rampartusk')).toMatchObject({
+      routeKey: 'route.cinderlyn.rampartusk',
+      resonanceThreshold: 60,
     });
     expect(Object.isFrozen(manifest)).toBe(true);
   });
@@ -120,8 +127,9 @@ describe('content registry', () => {
       'food.balanced_meal',
       'food.comfort_treat',
     ]);
-    expect(ruleset.trainingActivities).toHaveLength(3);
+    expect(ruleset.trainingActivities).toHaveLength(4);
     expect(ruleset.trainingActivities[2]?.key).toBe('training.overclock_sprint');
+    expect(ruleset.trainingActivities[3]?.key).toBe('training.guardian_intercept');
     expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
@@ -177,6 +185,8 @@ describe('content registry', () => {
       'technique.mirebit.silt_guard',
       'technique.mirebit.static_ripple',
       'technique.mirebit.silt_echo',
+      'technique.rampartusk.citadel_charge',
+      'technique.rampartusk.warning_bulwark',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
@@ -191,13 +201,14 @@ describe('content registry', () => {
     expect(ruleset.combatantProfiles.map((profile) => profile.speciesKey)).toEqual([
       'species.cinderlyn',
       'species.mirebit',
+      'species.rampartusk',
       null,
     ]);
     expect(ruleset.practiceEncounters[0]).toMatchObject({
       key: 'encounter.practice.signal_droid',
       opponentProfileKey: 'combatant.practice.signal_droid',
-      eligibleSpeciesKeys: ['species.cinderlyn', 'species.mirebit'],
-      eligibleStages: ['Rookie'],
+      eligibleSpeciesKeys: ['species.cinderlyn', 'species.mirebit', 'species.rampartusk'],
+      eligibleStages: ['Rookie', 'Champion'],
       rewardPolicy: 'none',
     });
     expect(Object.isFrozen(ruleset.techniques[0]?.effects)).toBe(true);
@@ -367,6 +378,13 @@ describe('content registry', () => {
       sourceKind: 'random_event',
       sourceActionKey: 'event.pulseglass.first_pulse_echo',
       deltas: { curiosity: 80, patience: 100 },
+    });
+    expect(
+      ruleset.impulses.find((impulse) => impulse.key === 'personality.training.guardian_intercept'),
+    ).toMatchObject({
+      sourceKind: 'train',
+      sourceActionKey: 'training.guardian_intercept',
+      deltas: { discipline: 140, sociability: 120, resilience: 80 },
     });
     expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
   });

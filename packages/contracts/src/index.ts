@@ -95,7 +95,44 @@ export interface MyActivePartner {
   readonly evolutionTargetDisplayName: string | null;
   readonly evolutionTargetStage: string | null;
   readonly evolutionReadyAt: string | null;
+  readonly evolutionReady: boolean;
   readonly evolutionHint: string | null;
+}
+
+export interface MyChampionReadiness {
+  readonly petId: PetId;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: 'Champion';
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: string;
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly guardianInterceptCount: number;
+  readonly requiredGuardianInterceptCount: number;
+  readonly healthReady: boolean;
+}
+
+export interface MyEvolutionDecision {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly formSequence: number;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly sourceSpeciesKey: string;
+  readonly sourceStage: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly matchedSignalCount: number;
+  readonly occurredAt: string;
 }
 
 export interface PartnerFormHistoryEntry {

@@ -20,6 +20,10 @@ const mirebitRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/pollen-mirebit.json',
 );
+const rampartuskRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/cinderlyn-rampartusk.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
@@ -54,6 +58,7 @@ const hatchRequirement = withoutSchema(await readJson(requirementPath));
 const growthRequirement = withoutSchema(await readJson(growthRequirementPath));
 const cinderlynRequirement = withoutSchema(await readJson(cinderlynRequirementPath));
 const mirebitRequirement = withoutSchema(await readJson(mirebitRequirementPath));
+const rampartuskRequirement = withoutSchema(await readJson(rampartuskRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -94,6 +99,9 @@ if (cinderlynRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
 }
 if (mirebitRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Mirebit requirement and starter catalog use different ruleset versions');
+}
+if (rampartuskRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Rampartusk requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -550,6 +558,72 @@ if (mirebitPositiveScoreWithoutExpiredCalls < mirebitRequirement.resonanceThresh
   fail('Mirebit must remain reachable without intentionally expiring a care call');
 }
 
+const rampartuskRoute = manifest.routes?.find(
+  (route) => route.key === rampartuskRequirement.routeKey,
+);
+if (!rampartuskRoute) {
+  fail('Rampartusk requirement route is missing from the Pulseglass manifest');
+}
+if (rampartuskRoute.requirementSetKey !== rampartuskRequirement.requirementSetKey) {
+  fail('Rampartusk route and requirement set use different requirementSetKey values');
+}
+const rampartuskElapsedGate = rampartuskRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'lifecycle.stage_elapsed_seconds' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+const rampartuskLevelGate = rampartuskRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'progression.level' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+const rampartuskPracticeGate = rampartuskRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'combat.practice_battle_count' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+const rampartuskTrainingGate = rampartuskRequirement.hardGates.find(
+  (gate) =>
+    gate.condition?.metric === 'training.guardian_intercept_count' &&
+    gate.condition?.operator === 'gte' &&
+    Number.isFinite(gate.condition?.value),
+);
+if (
+  !rampartuskElapsedGate ||
+  !rampartuskLevelGate ||
+  !rampartuskPracticeGate ||
+  !rampartuskTrainingGate
+) {
+  fail(
+    'Rampartusk requirements must define maturity, level, practice, and Guardian Intercept gates',
+  );
+}
+const cinderlynRampartuskPolicy = {
+  routeKey: rampartuskRoute.key,
+  requirementSetKey: rampartuskRequirement.requirementSetKey,
+  fromSpeciesKey: rampartuskRoute.from,
+  fromDisplayName: manifest.nodes?.find((node) => node.key === rampartuskRoute.from)?.displayName,
+  targetSpeciesKey: rampartuskRoute.to,
+  targetDisplayName: manifest.nodes?.find((node) => node.key === rampartuskRoute.to)?.displayName,
+  targetStage: manifest.nodes?.find((node) => node.key === rampartuskRoute.to)?.stage,
+  contentRelease: starterCatalog.contentRelease,
+  rulesetVersion: rampartuskRequirement.rulesetVersion,
+  minimumStageElapsedSeconds: rampartuskElapsedGate.condition.value,
+  minimumLevel: rampartuskLevelGate.condition.value,
+  minimumPracticeBattles: rampartuskPracticeGate.condition.value,
+  minimumGuardianIntercepts: rampartuskTrainingGate.condition.value,
+};
+if (
+  !cinderlynRampartuskPolicy.fromDisplayName ||
+  !cinderlynRampartuskPolicy.targetDisplayName ||
+  !cinderlynRampartuskPolicy.targetStage
+) {
+  fail('Rampartusk route species metadata is missing from the manifest');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -624,6 +698,10 @@ export const pollenCinderlynPolicy = deepFreeze(${JSON.stringify(pollenCinderlyn
 export const pollenMirebitRequirementSet = deepFreeze(${JSON.stringify(mirebitRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const pollenMirebitPolicy = deepFreeze(${JSON.stringify(pollenMirebitPolicy, null, 2)} as const);
+
+export const cinderlynRampartuskRequirementSet = deepFreeze(${JSON.stringify(rampartuskRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynRampartuskPolicy = deepFreeze(${JSON.stringify(cinderlynRampartuskPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

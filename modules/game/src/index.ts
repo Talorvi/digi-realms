@@ -9,6 +9,8 @@ import {
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
 import {
+  cinderlynRampartuskPolicy,
+  cinderlynRampartuskRequirementSet,
   pollenCinderlynPolicy,
   pollenCinderlynRequirementSet,
   pollenMirebitPolicy,
@@ -112,8 +114,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.19.0-partner-library-foundation';
-const SCHEMA_VERSION = 19;
+const MODULE_VERSION = '0.20.0-first-champion-evolution';
+const SCHEMA_VERSION = 20;
 
 const player = table(
   {},
@@ -482,6 +484,30 @@ const petFormHistory = table(
     exitedAt: t.option(t.timestamp()),
     enteredViaRouteKey: t.option(t.string()),
     requirementSetKey: t.option(t.string()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerEvolutionDecision = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    commandId: t.string(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    routeKey: t.string(),
+    requirementSetKey: t.string(),
+    sourceSpeciesKey: t.string(),
+    sourceStage: t.string(),
+    targetSpeciesKey: t.string(),
+    targetStage: t.string(),
+    score: t.u32(),
+    resonanceThreshold: t.u32(),
+    matchedSignalIdsJson: t.string(),
+    metricSnapshotJson: t.string(),
+    occurredAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -926,6 +952,42 @@ const myPartnerFormHistoryRow = t.row('MyPartnerFormHistoryRow', {
   rulesetVersion: t.string(),
 });
 
+const myEvolutionDecisionRow = t.row('MyEvolutionDecisionRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  formSequence: t.u16(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  sourceSpeciesKey: t.string(),
+  sourceStage: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  matchedSignalCount: t.u16(),
+  occurredAt: t.timestamp(),
+});
+
+const myChampionReadinessRow = t.row('MyChampionReadinessRow', {
+  petId: t.uuid().primaryKey(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  ready: t.bool(),
+  resonanceReady: t.bool(),
+  maturityReadyAt: t.timestamp(),
+  recognizedHint: t.string(),
+  observedHint: t.string(),
+  currentLevel: t.u16(),
+  requiredLevel: t.u16(),
+  practiceBattleCount: t.u16(),
+  requiredPracticeBattleCount: t.u16(),
+  guardianInterceptCount: t.u16(),
+  requiredGuardianInterceptCount: t.u16(),
+  healthReady: t.bool(),
+});
+
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
   petId: t.uuid().primaryKey(),
   currentFormSequence: t.u16(),
@@ -1332,6 +1394,7 @@ const myActivePartnerRow = t.row('MyActivePartnerRow', {
   evolutionTargetDisplayName: t.option(t.string()),
   evolutionTargetStage: t.option(t.string()),
   evolutionReadyAt: t.option(t.timestamp()),
+  evolutionReady: t.bool(),
   evolutionHint: t.option(t.string()),
 });
 
@@ -1356,6 +1419,7 @@ const spacetimedb = schema({
   playerLibraryRewardClaim,
   partnerTimeFreeze,
   petFormHistory,
+  partnerEvolutionDecision,
   careEvidenceEvent,
   partnerCareCall,
   partnerBondState,
@@ -1874,6 +1938,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   if (speciesKey === pollenMirebitPolicy.targetSpeciesKey) {
     return pollenMirebitPolicy.targetDisplayName;
   }
+  if (speciesKey === cinderlynRampartuskPolicy.targetSpeciesKey) {
+    return cinderlynRampartuskPolicy.targetDisplayName;
+  }
   return speciesKey.replace('species.', '');
 }
 
@@ -1897,11 +1964,12 @@ function ensurePartnerCombatState(
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
   source: 'evolution' | 'migration_backfill',
+  sourceRef?: string,
 ): StoredPartnerCombatLoadout | null {
   const profile = pulseglassCombatRuleset.combatantProfiles.find(
     (candidate) => candidate.speciesKey === currentPet.speciesKey,
   );
-  if (!profile || currentPet.stage !== 'Rookie') return null;
+  if (!profile) return null;
 
   for (const techniqueKey of profile.initialTechniqueKeys) {
     const id = `${currentPet.id.toString()}:${techniqueKey}`;
@@ -1912,7 +1980,7 @@ function ensurePartnerCombatState(
       petId: currentPet.id,
       techniqueKey,
       source,
-      sourceRef: undefined,
+      sourceRef,
       unlockLevel: undefined,
       learnedAt: ctx.timestamp,
       contentRelease: pulseglassCombatRuleset.contentRelease,
@@ -1921,11 +1989,32 @@ function ensurePartnerCombatState(
   }
 
   const existing = ctx.db.partnerCombatLoadout.petId.find(currentPet.id);
-  if (existing) return existing;
   const slots = [...profile.initialTechniqueKeys].slice(0, 4);
   const strategy = profile.strategyTechniqueKeys
     .filter((techniqueKey) => slots.includes(techniqueKey))
     .slice(0, 4);
+  if (existing) {
+    const eligibleTechniqueKeys = new Set<string>(profile.techniqueKeys);
+    const validExistingSlots = combatLoadoutSlots(existing).every((techniqueKey) =>
+      eligibleTechniqueKeys.has(techniqueKey),
+    );
+    if (validExistingSlots) return existing;
+    return ctx.db.partnerCombatLoadout.petId.update({
+      ...existing,
+      revision: existing.revision + 1,
+      slotOne: slots[0],
+      slotTwo: slots[1],
+      slotThree: slots[2],
+      slotFour: slots[3],
+      strategyOne: strategy[0],
+      strategyTwo: strategy[1],
+      strategyThree: strategy[2],
+      strategyFour: strategy[3],
+      updatedAt: ctx.timestamp,
+      contentRelease: pulseglassCombatRuleset.contentRelease,
+      rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+    });
+  }
   return ctx.db.partnerCombatLoadout.insert({
     petId: currentPet.id,
     playerId: currentPlayer.id,
@@ -4071,6 +4160,16 @@ interface PollenRookieEvaluationResult {
   readonly careCallSummary: ReturnType<typeof summarizeCareCalls>;
 }
 
+interface CinderlynRampartuskEvaluationResult {
+  readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
+  readonly maturityReadyAt: Timestamp;
+  readonly metrics: EvolutionMetricSnapshot;
+  readonly currentLevel: number;
+  readonly practiceBattleCount: number;
+  readonly guardianInterceptCount: number;
+  readonly healthReady: boolean;
+}
+
 function pollenRookieEvaluation(
   db: GameReducerContext['db'],
   currentPlayer: StoredPlayer,
@@ -4190,6 +4289,117 @@ function pollenRookieEvaluation(
     metrics,
   );
   return Object.freeze({ selection, maturityReadyAt, careCallSummary });
+}
+
+function cinderlynRampartuskEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): CinderlynRampartuskEvaluationResult {
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? cinderlynRampartuskPolicy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const requiredSeconds = Math.max(
+    0,
+    cinderlynRampartuskPolicy.minimumStageElapsedSeconds - growthSecondsDelta,
+  );
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const guardianInterceptCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.guardian_intercept',
+  ).length;
+  const balancedMealCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'food.balanced_meal',
+  ).length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === cinderlynRampartuskPolicy.fromSpeciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const personality = db.partnerPersonalityState.petId.find(currentPet.id);
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const axisScale = pulseglassPersonalityRuleset.axisScale;
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'training.guardian_intercept_count': guardianInterceptCount,
+    'health.is_healthy': healthReady,
+    'personality.discipline': Math.min(1, Math.max(0, personality?.discipline ?? 0) / axisScale),
+    'personality.protective': Math.min(1, Math.max(0, personality?.sociability ?? 0) / axisScale),
+    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+    'care.balanced_meal_count': balancedMealCount,
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    evaluation: evaluateEvolutionRequirements(cinderlynRampartuskRequirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    guardianInterceptCount,
+    healthReady,
+  });
+}
+
+function recordPartnerEvolutionDecision(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  commandId: string,
+  evaluation: ReturnType<typeof evaluateEvolutionRequirements>,
+  metrics: EvolutionMetricSnapshot,
+): void {
+  if (ctx.db.partnerEvolutionDecision.id.find(commandKey)) return;
+  ctx.db.partnerEvolutionDecision.insert({
+    id: commandKey,
+    commandId: commandId.trim().toLowerCase(),
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    formSequence: currentFormSequence(ctx, currentPet),
+    routeKey: evaluation.routeKey,
+    requirementSetKey: evaluation.requirementSetKey,
+    sourceSpeciesKey: currentPet.speciesKey,
+    sourceStage: currentPet.stage,
+    targetSpeciesKey: cinderlynRampartuskPolicy.targetSpeciesKey,
+    targetStage: cinderlynRampartuskPolicy.targetStage,
+    score: evaluation.score,
+    resonanceThreshold: evaluation.resonanceThreshold,
+    matchedSignalIdsJson: JSON.stringify(evaluation.matchedSignalIds),
+    metricSnapshotJson: JSON.stringify(metrics),
+    occurredAt: ctx.timestamp,
+    contentRelease: cinderlynRampartuskPolicy.contentRelease,
+    rulesetVersion: cinderlynRampartuskPolicy.rulesetVersion,
+  });
 }
 
 function closeCurrentFormAndEnterEvolution(
@@ -4698,6 +4908,7 @@ export const myActivePartner = spacetimedb.view(
     if (!currentPet) return undefined;
     const isBlinkseed = currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey;
     const isPollen = currentPet.speciesKey === pollenCinderlynPolicy.fromSpeciesKey;
+    const isCinderlyn = currentPet.speciesKey === cinderlynRampartuskPolicy.fromSpeciesKey;
     const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
     const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
     const freeze = ctx.db.partnerTimeFreeze.petId.find(currentPet.id);
@@ -4727,6 +4938,14 @@ export const myActivePartner = spacetimedb.view(
         ? pollenCinderlynRequirementSet
         : pollenMirebitRequirementSet
       : undefined;
+    const championResult = isCinderlyn
+      ? cinderlynRampartuskEvaluation(
+          ctx.db as unknown as GameReducerContext['db'],
+          currentPlayer,
+          currentPet,
+          null,
+        )
+      : null;
 
     return {
       petId: currentPet.id,
@@ -4747,27 +4966,38 @@ export const myActivePartner = spacetimedb.view(
       asleep: currentPet.asleep,
       evolutionRouteKey: isBlinkseed
         ? blinkseedPollenPolicy.routeKey
-        : selectedRookiePolicy?.routeKey,
+        : (selectedRookiePolicy?.routeKey ??
+          (championResult ? cinderlynRampartuskPolicy.routeKey : undefined)),
       evolutionRequirementSetKey: isBlinkseed
         ? blinkseedPollenPolicy.requirementSetKey
-        : selectedRookiePolicy?.requirementSetKey,
+        : (selectedRookiePolicy?.requirementSetKey ??
+          (championResult ? cinderlynRampartuskPolicy.requirementSetKey : undefined)),
       evolutionTargetSpeciesKey: isBlinkseed
         ? blinkseedPollenPolicy.targetSpeciesKey
-        : selectedRookiePolicy?.targetSpeciesKey,
+        : (selectedRookiePolicy?.targetSpeciesKey ??
+          (championResult ? cinderlynRampartuskPolicy.targetSpeciesKey : undefined)),
       evolutionTargetDisplayName: isBlinkseed
         ? blinkseedPollenPolicy.targetDisplayName
-        : selectedRookiePolicy?.targetDisplayName,
+        : (selectedRookiePolicy?.targetDisplayName ??
+          (championResult ? cinderlynRampartuskPolicy.targetDisplayName : undefined)),
       evolutionTargetStage: isBlinkseed
         ? blinkseedPollenPolicy.targetStage
-        : selectedRookiePolicy?.targetStage,
+        : (selectedRookiePolicy?.targetStage ??
+          (championResult ? cinderlynRampartuskPolicy.targetStage : undefined)),
       evolutionReadyAt: isBlinkseed
         ? blinkseedReadyAt
         : selectedRookiePolicy
           ? rookieResult?.maturityReadyAt
-          : undefined,
+          : championResult?.maturityReadyAt,
+      evolutionReady: isBlinkseed
+        ? true
+        : selectedRookiePolicy
+          ? (rookieResult?.selection.selected?.evaluation.ready ?? false)
+          : (championResult?.evaluation.ready ?? false),
       evolutionHint: isBlinkseed
         ? blinkseedPollenRequirementSet.publicHints.recognized
-        : selectedRookieRequirement?.publicHints.recognized,
+        : (selectedRookieRequirement?.publicHints.recognized ??
+          (championResult ? cinderlynRampartuskRequirementSet.publicHints.recognized : undefined)),
     };
   },
 );
@@ -4793,6 +5023,82 @@ export const myPartnerFormHistory = spacetimedb.view(
         contentRelease: row.contentRelease,
         rulesetVersion: row.rulesetVersion,
       }));
+  },
+);
+
+export const myEvolutionDecisions = spacetimedb.view(
+  { name: 'my_evolution_decisions', public: true },
+  t.array(myEvolutionDecisionRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerEvolutionDecision.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((decision) => {
+        const matchedSignalCount = (() => {
+          try {
+            const parsed = JSON.parse(decision.matchedSignalIdsJson) as unknown;
+            return Array.isArray(parsed) ? parsed.length : 0;
+          } catch {
+            return 0;
+          }
+        })();
+        return {
+          id: decision.id,
+          petId: decision.petId,
+          formSequence: decision.formSequence,
+          routeKey: decision.routeKey,
+          requirementSetKey: decision.requirementSetKey,
+          sourceSpeciesKey: decision.sourceSpeciesKey,
+          sourceStage: decision.sourceStage,
+          targetSpeciesKey: decision.targetSpeciesKey,
+          targetDisplayName: speciesPublicDisplayName(decision.targetSpeciesKey),
+          targetStage: decision.targetStage,
+          matchedSignalCount,
+          occurredAt: decision.occurredAt,
+        };
+      });
+  },
+);
+
+export const myChampionReadiness = spacetimedb.view(
+  { name: 'my_champion_readiness', public: true },
+  t.option(myChampionReadinessRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet || currentPet.speciesKey !== cinderlynRampartuskPolicy.fromSpeciesKey) {
+      return undefined;
+    }
+    const result = cinderlynRampartuskEvaluation(
+      ctx.db as unknown as GameReducerContext['db'],
+      currentPlayer,
+      currentPet,
+      null,
+    );
+    return {
+      petId: currentPet.id,
+      routeKey: cinderlynRampartuskPolicy.routeKey,
+      requirementSetKey: cinderlynRampartuskPolicy.requirementSetKey,
+      targetSpeciesKey: cinderlynRampartuskPolicy.targetSpeciesKey,
+      targetDisplayName: cinderlynRampartuskPolicy.targetDisplayName,
+      targetStage: cinderlynRampartuskPolicy.targetStage,
+      ready: result.evaluation.ready,
+      resonanceReady: result.evaluation.resonanceReady,
+      maturityReadyAt: result.maturityReadyAt,
+      recognizedHint: cinderlynRampartuskRequirementSet.publicHints.recognized,
+      observedHint: cinderlynRampartuskRequirementSet.publicHints.observed,
+      currentLevel: result.currentLevel,
+      requiredLevel: cinderlynRampartuskPolicy.minimumLevel,
+      practiceBattleCount: Math.min(0xffff, result.practiceBattleCount),
+      requiredPracticeBattleCount: cinderlynRampartuskPolicy.minimumPracticeBattles,
+      guardianInterceptCount: Math.min(0xffff, result.guardianInterceptCount),
+      requiredGuardianInterceptCount: cinderlynRampartuskPolicy.minimumGuardianIntercepts,
+      healthReady: result.healthReady,
+    };
   },
 );
 
@@ -6359,7 +6665,11 @@ export const evolvePartner = spacetimedb.reducer(
       reducerError('partner.not_active', 'The requested partner is not active');
     }
     let policy:
-      typeof blinkseedPollenPolicy | typeof pollenCinderlynPolicy | typeof pollenMirebitPolicy;
+      | typeof blinkseedPollenPolicy
+      | typeof pollenCinderlynPolicy
+      | typeof pollenMirebitPolicy
+      | typeof cinderlynRampartuskPolicy;
+    let championDecision: CinderlynRampartuskEvaluationResult | null = null;
     if (currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
       if (routeKey !== blinkseedPollenPolicy.routeKey) {
         reducerError('evolution.route.unknown', 'The requested evolution route is not available');
@@ -6414,11 +6724,58 @@ export const evolvePartner = spacetimedb.reducer(
       const selectedPolicy = pollenRookiePolicyForRoute(selected.routeKey);
       if (!selectedPolicy) throw new Error(`rookie_route.policy_missing: ${selected.routeKey}`);
       policy = selectedPolicy;
+    } else if (currentPet.speciesKey === cinderlynRampartuskPolicy.fromSpeciesKey) {
+      if (routeKey !== cinderlynRampartuskPolicy.routeKey) {
+        reducerError('evolution.route.unknown', 'The requested Champion route is not available');
+      }
+      reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+      const result = cinderlynRampartuskEvaluation(
+        ctx.db,
+        currentPlayer,
+        currentPet,
+        Number(ctx.timestamp.toMillis()),
+      );
+      const blocker = result.evaluation.blockers[0];
+      if (blocker) {
+        const messages: Record<string, string> = {
+          'evolution.route.not_mature': 'Cinderlyn has not reached Champion maturity',
+          'evolution.route.partner_unavailable': 'Cinderlyn must be raised and focused to evolve',
+          'evolution.route.level_incomplete': 'Cinderlyn has not reached the required level',
+          'evolution.route.practice_incomplete':
+            'Cinderlyn needs more completed Signal Calibration practices',
+          'evolution.route.training_incomplete': 'Cinderlyn needs more Guardian Intercept training',
+          'evolution.route.health_blocked':
+            'Cinderlyn must return to a healthy persistent state before evolving',
+        };
+        reducerError(
+          blocker.failureCode,
+          messages[blocker.failureCode] ?? 'Champion evolution requirements failed',
+        );
+      }
+      if (!result.evaluation.resonanceReady) {
+        reducerError(
+          'evolution.route.resonance_incomplete',
+          'Rampartusk resonance has not stabilized yet',
+        );
+      }
+      championDecision = result;
+      policy = cinderlynRampartuskPolicy;
     } else {
       reducerError('evolution.route.source_mismatch', 'The active partner cannot use this route');
     }
 
     const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    if (championDecision) {
+      recordPartnerEvolutionDecision(
+        ctx,
+        currentPlayer,
+        currentPet,
+        command.key,
+        commandId,
+        championDecision.evaluation,
+        championDecision.metrics,
+      );
+    }
     closeCurrentFormAndEnterEvolution(ctx, currentPlayer, currentPet, policy);
     const evolvedPet = ctx.db.pet.id.update({
       ...currentPet,
@@ -6453,9 +6810,7 @@ export const evolvePartner = spacetimedb.reducer(
     if (policy.routeKey === blinkseedPollenPolicy.routeKey) {
       ensurePollenCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
     }
-    if (evolvedPet.stage === 'Rookie') {
-      ensurePartnerCombatState(ctx, currentPlayer, evolvedPet, 'evolution');
-    }
+    ensurePartnerCombatState(ctx, currentPlayer, evolvedPet, 'evolution', policy.routeKey);
     selectRandomEventForFormTransition(
       ctx,
       currentPlayer,

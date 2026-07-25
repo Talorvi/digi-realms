@@ -203,6 +203,15 @@ It preserves the historical partner, Egg, form history, focus, and lifecycle sta
 neutral freeze clock and the earned tutorial `2/8` capacity grant without creating a reward claim,
 new Egg, or new partner.
 
+Run the non-destructive schema-19-to-20 first-Champion migration proof with:
+
+```bash
+corepack pnpm smoke:migration:champion
+```
+
+It preserves a historical Cinderlyn's form, progression, health, loadout, focus, and library clock,
+then verifies that schema 20 creates no retrospective Rampartusk form or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -269,6 +278,16 @@ It verifies two simultaneous raising slots, eight total library slots, a second 
 Blinkseed for each Cinderlyn browser flow, strict reward-linked provenance, focused-partner changes,
 rest/resume clock accounting, desktop/mobile persistence, and temporary-database cleanup.
 
+The G10 alias adds the first full Champion evolution:
+
+```bash
+corepack pnpm smoke:shared-fast:g10
+```
+
+It verifies two Cinderlyn-to-Rampartusk transitions, private decision snapshots, Rampartusk combat
+loadouts, preserved Cinderlyn technique knowledge, Journal/library integration, desktop/mobile
+persistence, and automatic temporary-database cleanup.
+
 ## Verified shared staging targets
 
 G1 was verified against:
@@ -277,8 +296,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.19.0-partner-library-foundation`;
-- schema version: `19`.
+- module version: `0.20.0-first-champion-evolution`;
+- schema version: `20`.
 
 Run the remote browser smoke test with:
 

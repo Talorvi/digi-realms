@@ -850,15 +850,19 @@ grep -q '"species.blinkseed"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.mirebit"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"species.rampartusk"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.pollen.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.pollen.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"route.cinderlyn.rampartusk"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"requirements.cinderlyn.rampartusk"' <<<"$FORM_HISTORY_RESULT"
 
 POLLEN_FORM_COUNT="$(grep -c '"species.pollen"' <<<"$FORM_HISTORY_RESULT")"
 ROOKIE_FORM_COUNT="$(grep -Ec '"species\.(cinderlyn|mirebit)"' <<<"$FORM_HISTORY_RESULT")"
+CHAMPION_FORM_COUNT="$(grep -c '"species.rampartusk"' <<<"$FORM_HISTORY_RESULT")"
 
 EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   --no-config \
@@ -867,8 +871,35 @@ EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   "SELECT reducer_name, result_ref FROM processed_command WHERE reducer_name = 'evolve_partner'")"
 printf '%s\n' "$EVOLUTION_LEDGER_RESULT"
 grep -q '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT"
-if [[ "$(grep -c '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT")" -ne $((POLLEN_FORM_COUNT + ROOKIE_FORM_COUNT)) ]]; then
-  printf '%s\n' 'The evolution ledger does not match the persisted Pollen and Rookie form transitions.' >&2
+if [[ "$(grep -c '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT")" -ne $((POLLEN_FORM_COUNT + ROOKIE_FORM_COUNT + CHAMPION_FORM_COUNT)) ]]; then
+  printf '%s\n' 'The evolution ledger does not match the persisted Pollen, Rookie, and Champion transitions.' >&2
+  exit 1
+fi
+
+CHAMPION_DECISION_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT route_key, requirement_set_key, source_species_key, source_stage, target_species_key, target_stage, score, resonance_threshold, matched_signal_ids_json, metric_snapshot_json FROM partner_evolution_decision WHERE route_key = 'route.cinderlyn.rampartusk'")"
+printf '%s\n' "$CHAMPION_DECISION_RESULT"
+if [[ "$(grep -c '"route.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two immutable Cinderlyn-to-Rampartusk decisions.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"requirements.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.cinderlyn"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"Champion"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Champion decision provenance does not match the canonical route.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '\|[[:space:]]*[3-9][0-9][[:space:]]*\|[[:space:]]*30[[:space:]]*\|' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Fast Champion decisions did not satisfy the test-only resonance threshold.' >&2
+  exit 1
+fi
+if [[ "$(grep -c 'guardian_mastery' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"progression.level":3' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"combat.practice_battle_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"training.guardian_intercept_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"health.is_healthy":true' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Champion decision metric snapshots are incomplete.' >&2
   exit 1
 fi
 
@@ -887,11 +918,17 @@ GLOBAL_TECHNIQUE_COUNT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATA
 GLOBAL_LOADOUT_COMMANDS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'update_combat_loadout'")"
 printf '%s\n%s\n%s\n' "$GLOBAL_LOADOUT_RESULT" "$GLOBAL_TECHNIQUE_COUNT" "$GLOBAL_LOADOUT_COMMANDS"
-if [[ "$(grep -cE '^[[:space:]]*2[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 4 ]]; then
-  printf '%s\n' 'Desktop/mobile technique unlock flows did not persist four revision-two loadouts.' >&2
+if [[ "$(grep -cE '^[[:space:]]*2[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Desktop/mobile loadouts did not preserve two Rookie and two Champion revisions.' >&2
   exit 1
 fi
-grep -Eq '^[[:space:]]*15[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+grep -Eq '^[[:space:]]*19[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+if [[ "$(grep -c '"technique.rampartusk.citadel_charge"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"technique.rampartusk.warning_bulwark"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Rampartusk loadouts do not contain both Champion techniques.' >&2
+  exit 1
+fi
 if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 8 ]]; then
   printf '%s\n' 'Desktop/mobile strategy and unlock equips did not create exactly eight command records.' >&2
   exit 1
@@ -981,8 +1018,8 @@ if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREE
   printf '%s\n' 'All partner clocks were not resumed at the end of the library flow.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"species.cinderlyn"' <<<"$LIBRARY_FREEZE_RESULT")" -ne 2 ]]; then
-  printf '%s\n' 'Expected two Cinderlyn partners with at least one second of accumulated frozen time.' >&2
+if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"species.rampartusk"' <<<"$LIBRARY_FREEZE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected two Rampartusk partners with at least one second of accumulated frozen time.' >&2
   exit 1
 fi
 if [[ "$(grep -c '"claim_tutorial_companion_egg"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 2 ]] || \

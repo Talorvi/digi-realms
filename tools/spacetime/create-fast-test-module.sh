@@ -40,9 +40,28 @@ replacements = {
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
     "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
     "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
-    "Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +\n          growthSecondsDelta,": "pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
+    "nowMilliseconds === null\n      ? pollenCinderlynPolicy.minimumStageElapsedSeconds\n      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +\n          growthSecondsDelta,": "pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
     "after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));": "after = beginHealthTreatment(before, { ...treatment, recoverySeconds: 1 }, Number(ctx.timestamp.toMillis())); // fast-test health recovery override",
     "return reward.experienceDelta;": "return 300; // fast-test level-three technique unlock override",
+    "cinderlynRampartuskPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Champion maturity override",
+    "return Object.freeze({\n    evaluation: evaluateEvolutionRequirements(cinderlynRampartuskRequirementSet, metrics),": """const fastRampartuskRequirement = {
+    ...cinderlynRampartuskRequirementSet,
+    hardGates: cinderlynRampartuskRequirementSet.hardGates.map((gate) => {
+      if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 3 } };
+      if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'guardian_training') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      return gate;
+    }),
+    weightedSignals: cinderlynRampartuskRequirementSet.weightedSignals.map((signal) =>
+      signal.id === 'guardian_mastery'
+        ? { ...signal, condition: { ...signal.condition, value: 1 } }
+        : signal,
+    ),
+    resonanceThreshold: 30,
+  };
+  return Object.freeze({
+    evaluation: evaluateEvolutionRequirements(fastRampartuskRequirement, metrics),""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

@@ -847,6 +847,251 @@ export const pollenMirebitPolicy = deepFreeze({
   "minimumStageElapsedSeconds": 600
 } as const);
 
+export const cinderlynRampartuskRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.rampartusk",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.rampartusk",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "rampartusk.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "rampartusk.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "rampartusk.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "rampartusk.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "guardian_training",
+      "condition": {
+        "metric": "training.guardian_intercept_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "rampartusk.guardian_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "rampartusk.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "guardian_mastery",
+      "condition": {
+        "metric": "training.guardian_intercept_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "rampartusk.guardian_mastery"
+    },
+    {
+      "id": "disciplined_expression",
+      "condition": {
+        "metric": "personality.discipline",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "rampartusk.discipline"
+    },
+    {
+      "id": "protective_expression",
+      "condition": {
+        "metric": "personality.protective",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "rampartusk.protective"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "rampartusk.bond"
+    },
+    {
+      "id": "balanced_routine",
+      "condition": {
+        "metric": "care.balanced_meal_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "rampartusk.balanced_routine"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its warmth is beginning to hold a line instead of merely crossing it.",
+    "observed": "Guardian drills, practice battles, stable health, and disciplined routines strengthen this route.",
+    "researched": "Rampartusk requires mature Rookie development, repeated interception training, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Guardian Intercept drills, remain healthy, and build 60 Rampartusk resonance through protection, discipline, bond, and balanced routine."
+  },
+  "evidence": [
+    {
+      "key": "rampartusk.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "rampartusk.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "rampartusk.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "rampartusk.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "rampartusk.guardian_training",
+      "metric": "training.guardian_intercept_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.guardian_training"
+    },
+    {
+      "key": "rampartusk.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "rampartusk.guardian_mastery",
+      "metric": "training.guardian_intercept_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.guardian_mastery"
+    },
+    {
+      "key": "rampartusk.discipline",
+      "metric": "personality.discipline",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.discipline"
+    },
+    {
+      "key": "rampartusk.protective",
+      "metric": "personality.protective",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.protective"
+    },
+    {
+      "key": "rampartusk.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "rampartusk.balanced_routine",
+      "metric": "care.balanced_meal_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.balanced_routine"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynRampartuskPolicy = deepFreeze({
+  "routeKey": "route.cinderlyn.rampartusk",
+  "requirementSetKey": "requirements.cinderlyn.rampartusk",
+  "fromSpeciesKey": "species.cinderlyn",
+  "fromDisplayName": "Cinderlyn",
+  "targetSpeciesKey": "species.rampartusk",
+  "targetDisplayName": "Rampartusk",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumGuardianIntercepts": 3
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -1035,6 +1280,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "aggression": 0,
         "playfulness": 0,
         "resilience": 0
+      }
+    },
+    {
+      "key": "personality.training.guardian_intercept",
+      "displayName": "Protective interception practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.guardian_intercept",
+      "deltas": {
+        "courage": 60,
+        "discipline": 140,
+        "curiosity": 0,
+        "sociability": 120,
+        "patience": 60,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
       }
     }
   ]
@@ -1347,6 +1608,61 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.rampartusk.citadel_charge",
+      "displayName": "Citadel Charge",
+      "summary": "A disciplined impact that damages the opponent and converts part of the force into a protective barrier.",
+      "category": "defence",
+      "tags": [
+        "guard",
+        "contact",
+        "interception",
+        "pulse"
+      ],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 20,
+      "accuracyBasisPoints": 9500,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 620
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "key": "technique.rampartusk.warning_bulwark",
+      "displayName": "Warning Bulwark",
+      "summary": "Rampartusk raises its ceramic plates and broadcasts a warning pulse through a dense barrier.",
+      "category": "defence",
+      "tags": [
+        "guard",
+        "barrier",
+        "pulse"
+      ],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 420
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 40
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -1436,6 +1752,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.rampartusk.foundation",
+      "speciesKey": "species.rampartusk",
+      "displayName": "Rampartusk",
+      "maximumHealth": 2700,
+      "attack": 980,
+      "defence": 430,
+      "speed": 180,
+      "initialTechniqueKeys": [
+        "technique.rampartusk.citadel_charge",
+        "technique.rampartusk.warning_bulwark"
+      ],
+      "techniqueKeys": [
+        "technique.rampartusk.citadel_charge",
+        "technique.rampartusk.warning_bulwark"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.rampartusk.warning_bulwark",
+        "technique.rampartusk.citadel_charge"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -1465,10 +1802,12 @@ export const pulseglassCombatRuleset = deepFreeze({
       "opponentProfileKey": "combatant.practice.signal_droid",
       "eligibleSpeciesKeys": [
         "species.cinderlyn",
-        "species.mirebit"
+        "species.mirebit",
+        "species.rampartusk"
       ],
       "eligibleStages": [
-        "Rookie"
+        "Rookie",
+        "Champion"
       ],
       "rewardPolicy": "none"
     }

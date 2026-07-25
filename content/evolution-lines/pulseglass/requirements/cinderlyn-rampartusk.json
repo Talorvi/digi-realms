@@ -1,0 +1,163 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.rampartusk",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.rampartusk",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "rampartusk.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "rampartusk.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "rampartusk.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "rampartusk.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "guardian_training",
+      "condition": {
+        "metric": "training.guardian_intercept_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "rampartusk.guardian_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "rampartusk.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "guardian_mastery",
+      "condition": {
+        "metric": "training.guardian_intercept_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "rampartusk.guardian_mastery"
+    },
+    {
+      "id": "disciplined_expression",
+      "condition": {
+        "metric": "personality.discipline",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "rampartusk.discipline"
+    },
+    {
+      "id": "protective_expression",
+      "condition": {
+        "metric": "personality.protective",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "rampartusk.protective"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "rampartusk.bond"
+    },
+    {
+      "id": "balanced_routine",
+      "condition": {
+        "metric": "care.balanced_meal_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "rampartusk.balanced_routine"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its warmth is beginning to hold a line instead of merely crossing it.",
+    "observed": "Guardian drills, practice battles, stable health, and disciplined routines strengthen this route.",
+    "researched": "Rampartusk requires mature Rookie development, repeated interception training, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Guardian Intercept drills, remain healthy, and build 60 Rampartusk resonance through protection, discipline, bond, and balanced routine."
+  },
+  "evidence": [
+    {"key":"rampartusk.maturity","metric":"lifecycle.stage_elapsed_seconds","visibility":"exact","aggregation":"latest","labelKey":"evolution.evidence.maturity"},
+    {"key":"rampartusk.active_state","metric":"lifecycle.is_active","visibility":"hidden","aggregation":"boolean","labelKey":null},
+    {"key":"rampartusk.level","metric":"progression.level","visibility":"exact","aggregation":"latest","labelKey":"evolution.evidence.level"},
+    {"key":"rampartusk.practice","metric":"combat.practice_battle_count","visibility":"exact","aggregation":"count","labelKey":"evolution.evidence.practice"},
+    {"key":"rampartusk.guardian_training","metric":"training.guardian_intercept_count","visibility":"exact","aggregation":"count","labelKey":"evolution.evidence.guardian_training"},
+    {"key":"rampartusk.health","metric":"health.is_healthy","visibility":"category","aggregation":"boolean","labelKey":"evolution.evidence.health"},
+    {"key":"rampartusk.guardian_mastery","metric":"training.guardian_intercept_count","visibility":"approximate","aggregation":"count","labelKey":"evolution.evidence.guardian_mastery"},
+    {"key":"rampartusk.discipline","metric":"personality.discipline","visibility":"approximate","aggregation":"latest","labelKey":"evolution.evidence.discipline"},
+    {"key":"rampartusk.protective","metric":"personality.protective","visibility":"approximate","aggregation":"latest","labelKey":"evolution.evidence.protective"},
+    {"key":"rampartusk.bond","metric":"bond.experience_normalized","visibility":"category","aggregation":"latest","labelKey":"evolution.evidence.bond"},
+    {"key":"rampartusk.balanced_routine","metric":"care.balanced_meal_count","visibility":"exact","aggregation":"count","labelKey":"evolution.evidence.balanced_routine"}
+  ]
+}

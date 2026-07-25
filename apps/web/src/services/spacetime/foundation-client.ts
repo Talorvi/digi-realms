@@ -20,7 +20,9 @@ import type {
   MyActivePartner,
   MyCareCall,
   MyCareEvidenceSummary,
+  MyChampionReadiness,
   MyCombatLoadout,
+  MyEvolutionDecision,
   MyKnownTechnique,
   MyHealthCall,
   MyHealthEvent,
@@ -109,6 +111,8 @@ export interface FoundationClientSnapshot {
   readonly eggs: readonly MyOwnedEgg[];
   readonly activePartner: MyActivePartner | null;
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
+  readonly championReadiness: MyChampionReadiness | null;
+  readonly evolutionDecisions: readonly MyEvolutionDecision[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly careCalls: readonly MyCareCall[];
   readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
@@ -186,7 +190,44 @@ interface MyActivePartnerRowLike {
   readonly evolutionTargetDisplayName: string | undefined;
   readonly evolutionTargetStage: string | undefined;
   readonly evolutionReadyAt: { toISOString(): string } | undefined;
+  readonly evolutionReady: boolean;
   readonly evolutionHint: string | undefined;
+}
+
+interface MyChampionReadinessRowLike {
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly guardianInterceptCount: number;
+  readonly requiredGuardianInterceptCount: number;
+  readonly healthReady: boolean;
+}
+
+interface MyEvolutionDecisionRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly formSequence: number;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly sourceSpeciesKey: string;
+  readonly sourceStage: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly matchedSignalCount: number;
+  readonly occurredAt: { toISOString(): string };
 }
 
 interface MyPartnerFormHistoryRowLike {
@@ -604,6 +645,8 @@ export class FoundationSpacetimeClient {
   #eggs: readonly MyOwnedEgg[] = Object.freeze([]);
   #activePartner: MyActivePartner | null = null;
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
+  #championReadiness: MyChampionReadiness | null = null;
+  #evolutionDecisions: readonly MyEvolutionDecision[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
   #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
@@ -976,6 +1019,28 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myChampionReadiness.onInsert((_context, row) =>
+      this.#acceptChampionReadiness(row),
+    );
+    connection.db.myChampionReadiness.onUpdate((_context, _oldRow, row) =>
+      this.#acceptChampionReadiness(row),
+    );
+    connection.db.myChampionReadiness.onDelete(() => {
+      this.#championReadiness = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myEvolutionDecisions.onInsert((_context, row) =>
+      this.#upsertEvolutionDecision(row),
+    );
+    connection.db.myEvolutionDecisions.onUpdate((_context, _oldRow, row) =>
+      this.#upsertEvolutionDecision(row),
+    );
+    connection.db.myEvolutionDecisions.onDelete((_context, row) => {
+      this.#evolutionDecisions = Object.freeze(
+        this.#evolutionDecisions.filter((decision) => decision.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myCareEvidenceSummary.onInsert((_context, row) =>
       this.#acceptCareEvidenceSummary(row),
     );
@@ -1228,6 +1293,15 @@ export class FoundationSpacetimeClient {
             .map((entry) => this.#mapPartnerFormHistory(entry))
             .sort((left, right) => left.sequence - right.sequence),
         );
+        const championReadiness = connection.db.myChampionReadiness.iter().next().value;
+        this.#championReadiness = championReadiness
+          ? this.#mapChampionReadiness(championReadiness)
+          : null;
+        this.#evolutionDecisions = Object.freeze(
+          Array.from(connection.db.myEvolutionDecisions.iter())
+            .map((decision) => this.#mapEvolutionDecision(decision))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
         const careEvidenceSummary = connection.db.myCareEvidenceSummary.iter().next().value;
         this.#careEvidenceSummary = careEvidenceSummary
           ? this.#mapCareEvidenceSummary(careEvidenceSummary)
@@ -1367,6 +1441,8 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_eggs',
         'SELECT * FROM my_active_partner',
         'SELECT * FROM my_partner_form_history',
+        'SELECT * FROM my_champion_readiness',
+        'SELECT * FROM my_evolution_decisions',
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_care_calls',
         'SELECT * FROM my_pollen_cinderlyn_readiness',
@@ -1919,6 +1995,7 @@ export class FoundationSpacetimeClient {
       evolutionTargetDisplayName: row.evolutionTargetDisplayName ?? null,
       evolutionTargetStage: row.evolutionTargetStage ?? null,
       evolutionReadyAt: row.evolutionReadyAt?.toISOString() ?? null,
+      evolutionReady: row.evolutionReady,
       evolutionHint: row.evolutionHint ?? null,
     });
   }
@@ -1950,6 +2027,65 @@ export class FoundationSpacetimeClient {
       [...this.#partnerFormHistory.filter((entry) => entry.id !== next.id), next].sort(
         (left, right) => left.sequence - right.sequence,
       ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapChampionReadiness(row: MyChampionReadinessRowLike): MyChampionReadiness {
+    if (row.targetStage !== 'Champion') {
+      throw new Error(`Unsupported Champion readiness target stage: ${row.targetStage}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: 'Champion',
+      ready: row.ready,
+      resonanceReady: row.resonanceReady,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+      observedHint: row.observedHint,
+      currentLevel: row.currentLevel,
+      requiredLevel: row.requiredLevel,
+      practiceBattleCount: row.practiceBattleCount,
+      requiredPracticeBattleCount: row.requiredPracticeBattleCount,
+      guardianInterceptCount: row.guardianInterceptCount,
+      requiredGuardianInterceptCount: row.requiredGuardianInterceptCount,
+      healthReady: row.healthReady,
+    });
+  }
+
+  #acceptChampionReadiness(row: MyChampionReadinessRowLike): void {
+    this.#championReadiness = this.#mapChampionReadiness(row);
+    this.#emitSnapshot();
+  }
+
+  #mapEvolutionDecision(row: MyEvolutionDecisionRowLike): MyEvolutionDecision {
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      formSequence: row.formSequence,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      sourceSpeciesKey: row.sourceSpeciesKey,
+      sourceStage: row.sourceStage,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: row.targetStage,
+      matchedSignalCount: row.matchedSignalCount,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertEvolutionDecision(row: MyEvolutionDecisionRowLike): void {
+    const decision = this.#mapEvolutionDecision(row);
+    this.#evolutionDecisions = Object.freeze(
+      [
+        ...this.#evolutionDecisions.filter((candidate) => candidate.id !== decision.id),
+        decision,
+      ].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
     );
     this.#emitSnapshot();
   }
@@ -2388,6 +2524,8 @@ export class FoundationSpacetimeClient {
         eggs: this.#eggs,
         activePartner: this.#activePartner,
         partnerFormHistory: this.#partnerFormHistory,
+        championReadiness: this.#championReadiness,
+        evolutionDecisions: this.#evolutionDecisions,
         careEvidenceSummary: this.#careEvidenceSummary,
         careCalls: this.#careCalls,
         pollenCinderlynReadiness: this.#pollenCinderlynReadiness,

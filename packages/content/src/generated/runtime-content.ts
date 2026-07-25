@@ -272,6 +272,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -18000,
       "hygieneDelta": -4000,
       "moodDelta": 6000
+    },
+    {
+      "key": "training.guardian_intercept",
+      "displayName": "Guardian Intercept",
+      "summary": "A controlled interception drill that trades energy for disciplined protective movement.",
+      "satietyDelta": -5000,
+      "energyDelta": -14000,
+      "hygieneDelta": -2500,
+      "moodDelta": 3000
     }
   ],
   "cleaning": {
@@ -442,6 +451,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "aggression": 0,
         "playfulness": 140,
         "resilience": 0
+      }
+    },
+    {
+      "key": "personality.training.guardian_intercept",
+      "displayName": "Protective interception practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.guardian_intercept",
+      "deltas": {
+        "courage": 60,
+        "discipline": 140,
+        "curiosity": 0,
+        "sociability": 120,
+        "patience": 60,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
       }
     }
   ]

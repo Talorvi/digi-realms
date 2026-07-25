@@ -310,9 +310,38 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
+  await expect(page.getByTestId('champion-readiness')).toBeVisible();
+  await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
+  await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('0 / 3');
+  await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
+  await page.getByTestId('train-training.guardian_intercept').click();
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Rampartusk');
+  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk', {
+    timeout: 10_000,
+  });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
+  await expect(page.getByTestId('champion-readiness')).toBeHidden();
+  await expect(page.getByTestId('evolution-decision-history').locator('li')).toHaveCount(1);
+  await expect(page.getByTestId('evolution-decision-history')).toContainText('Rampartusk');
+
+  await page.goto('/battle');
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 3');
+  await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Citadel Charge');
+  await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Warning Bulwark');
+  await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
+    'Warning Bulwark',
+  );
 
   await page.goto('/journal');
-  await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(3);
+  await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(4);
   await expect(page.getByTestId('species-journal-entry-species.blinkseed')).toContainText(
     'Blinkseed',
   );
@@ -320,23 +349,32 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('species-journal-entry-species.cinderlyn')).toContainText(
     'Cinderlyn',
   );
+  await expect(page.getByTestId('species-journal-entry-species.rampartusk')).toContainText(
+    'Rampartusk',
+  );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(3);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
   await expect(
     page.getByTestId('technique-journal-entry-technique.cinderlyn.relay_pounce'),
   ).toContainText('Relay Pounce');
   await expect(
     page.getByTestId('technique-journal-entry-technique.cinderlyn.relay_pounce'),
+  ).not.toContainText('Equipped');
+  await expect(
+    page.getByTestId('technique-journal-entry-technique.rampartusk.citadel_charge'),
+  ).toContainText('Equipped');
+  await expect(
+    page.getByTestId('technique-journal-entry-technique.rampartusk.warning_bulwark'),
   ).toContainText('Equipped');
   await page.getByTestId('journal-tab-partners').click();
   await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);
-  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Cinderlyn');
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Rampartusk');
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Level 3');
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('300 XP');
   await page.reload();
   await page.getByTestId('journal-tab-partners').click();
   await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);
-  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Cinderlyn');
+  await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Rampartusk');
 
   await page.goto('/partners');
   await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
@@ -357,7 +395,7 @@ test('registers a private player and restores the same identity after reload', a
   });
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
   await expect(page.getByTestId('incubating-egg')).toBeHidden({ timeout: 10_000 });
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
 
   await page.goto('/partners');
   await expect(page.getByTestId('raising-capacity')).toHaveText('2 / 2');
@@ -377,11 +415,11 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('pet-id')).toHaveText(companionPetId);
 
   await page.goto('/partners');
-  const cinderlynCard = page.getByTestId(`partner-library-entry-${petId}`);
-  await cinderlynCard.getByRole('button', { name: 'Move to library' }).click();
+  const rampartuskCard = page.getByTestId(`partner-library-entry-${petId}`);
+  await rampartuskCard.getByRole('button', { name: 'Move to library' }).click();
   await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
   await expect(page.getByTestId('resting-count')).toHaveText('1');
-  await expect(page.getByTestId('resting-partners')).toContainText('Cinderlyn');
+  await expect(page.getByTestId('resting-partners')).toContainText('Rampartusk');
   await page.waitForTimeout(1_100);
   await page
     .getByTestId(`partner-library-entry-${petId}`)
@@ -394,7 +432,7 @@ test('registers a private player and restores the same identity after reload', a
     .getByRole('button', { name: 'Focus partner' })
     .click();
   await page.goto('/habitat');
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
 
   await page.goto('/onboarding');

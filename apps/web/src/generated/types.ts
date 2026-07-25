@@ -69,6 +69,7 @@ export const MyActivePartnerRow = __t.object("MyActivePartnerRow", {
   evolutionTargetDisplayName: __t.option(__t.string()),
   evolutionTargetStage: __t.option(__t.string()),
   evolutionReadyAt: __t.option(__t.timestamp()),
+  evolutionReady: __t.bool(),
   evolutionHint: __t.option(__t.string()),
 });
 export type MyActivePartnerRow = __Infer<typeof MyActivePartnerRow>;
@@ -110,6 +111,31 @@ export const MyCareEvidenceSummaryRow = __t.object("MyCareEvidenceSummaryRow", {
 });
 export type MyCareEvidenceSummaryRow = __Infer<typeof MyCareEvidenceSummaryRow>;
 
+export const MyChampionReadiness = __t.object("MyChampionReadiness", {});
+export type MyChampionReadiness = __Infer<typeof MyChampionReadiness>;
+
+export const MyChampionReadinessRow = __t.object("MyChampionReadinessRow", {
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  ready: __t.bool(),
+  resonanceReady: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+  observedHint: __t.string(),
+  currentLevel: __t.u16(),
+  requiredLevel: __t.u16(),
+  practiceBattleCount: __t.u16(),
+  requiredPracticeBattleCount: __t.u16(),
+  guardianInterceptCount: __t.u16(),
+  requiredGuardianInterceptCount: __t.u16(),
+  healthReady: __t.bool(),
+});
+export type MyChampionReadinessRow = __Infer<typeof MyChampionReadinessRow>;
+
 export const MyCombatLoadout = __t.object("MyCombatLoadout", {});
 export type MyCombatLoadout = __Infer<typeof MyCombatLoadout>;
 
@@ -130,6 +156,25 @@ export type MyCombatLoadoutRow = __Infer<typeof MyCombatLoadoutRow>;
 
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
+
+export const MyEvolutionDecisionRow = __t.object("MyEvolutionDecisionRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  sourceSpeciesKey: __t.string(),
+  sourceStage: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  matchedSignalCount: __t.u16(),
+  occurredAt: __t.timestamp(),
+});
+export type MyEvolutionDecisionRow = __Infer<typeof MyEvolutionDecisionRow>;
+
+export const MyEvolutionDecisions = __t.object("MyEvolutionDecisions", {});
+export type MyEvolutionDecisions = __Infer<typeof MyEvolutionDecisions>;
 
 export const MyHealthCallRow = __t.object("MyHealthCallRow", {
   id: __t.string(),
@@ -738,6 +783,28 @@ export const PartnerEnvironmentState = __t.object("PartnerEnvironmentState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerEnvironmentState = __Infer<typeof PartnerEnvironmentState>;
+
+export const PartnerEvolutionDecision = __t.object("PartnerEvolutionDecision", {
+  id: __t.string(),
+  commandId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  sourceSpeciesKey: __t.string(),
+  sourceStage: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetStage: __t.string(),
+  score: __t.u32(),
+  resonanceThreshold: __t.u32(),
+  matchedSignalIdsJson: __t.string(),
+  metricSnapshotJson: __t.string(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEvolutionDecision = __Infer<typeof PartnerEvolutionDecision>;
 
 export const PartnerEvolutionEvidenceEvent = __t.object("PartnerEvolutionEvidenceEvent", {
   id: __t.string(),

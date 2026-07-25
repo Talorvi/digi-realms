@@ -71,6 +71,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 6 technique progression roadmap](docs/agent-implementation-roadmap-phase-6.md)
 - [Phase 7 private Collection Journal roadmap](docs/agent-implementation-roadmap-phase-7.md)
 - [Phase 8 partner library roadmap](docs/agent-implementation-roadmap-phase-8.md)
+- [Phase 9 first Champion evolution roadmap](docs/agent-implementation-roadmap-phase-9.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -83,6 +84,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G7 first level-based technique unlock](docs/gates/G7-first-level-technique-unlock.md)
 - [G8 first private Collection Journal](docs/gates/G8-first-private-collection-journal.md)
 - [G9 first limited partner library](docs/gates/G9-first-limited-partner-library.md)
+- [G10 first Champion evolution](docs/gates/G10-first-champion-evolution.md)
 
 ## Status
 
@@ -143,3 +145,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-19 partner-library flow verified locally
 - [x] Schema-19 partner library verified on isolated Maincloud desktop and mobile
 - [x] G9 first limited partner library verified
+- [x] Phase 9 first-Champion scope and G10 gate defined
+- [x] Schema-20 Cinderlyn-to-Rampartusk flow verified locally
+- [x] Schema-20 Champion flow verified on isolated Maincloud desktop and mobile
+- [ ] G10 first Champion evolution verified

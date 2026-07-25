@@ -49,6 +49,7 @@ const partnerDisplayName = computed(() => {
   }
   if (speciesKey === 'species.cinderlyn') return 'Cinderlyn';
   if (speciesKey === 'species.mirebit') return 'Mirebit';
+  if (speciesKey === 'species.rampartusk') return 'Rampartusk';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -59,6 +60,8 @@ const partnerDescription = computed(() => {
       return 'Its signal opens warmly toward clear replies, shared rhythm, and direct expression.';
     case 'species.mirebit':
       return 'Its signal listens through moisture, vibration, patient observation, and environmental memory.';
+    case 'species.rampartusk':
+      return 'Its warmth has become a disciplined warning system, reinforced through ceramic plates and hollow interception tusks.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -68,11 +71,18 @@ const evolutionRemainingSeconds = computed(() => {
   return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
 });
 const estimatedEvolutionReady = computed(
-  () => evolutionRemainingSeconds.value !== null && evolutionRemainingSeconds.value === 0,
+  () =>
+    evolutionRemainingSeconds.value !== null &&
+    evolutionRemainingSeconds.value === 0 &&
+    partner.value?.evolutionReady === true,
 );
 const currentPartnerHistory = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.partnerFormHistory.filter((entry) => entry.petId === petId) : [];
+});
+const currentEvolutionDecisions = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.evolutionDecisions.filter((decision) => decision.petId === petId) : [];
 });
 const careEvidence = computed(() => {
   const current = session.careEvidenceSummary;
@@ -127,6 +137,10 @@ const pollenCinderlynReadiness = computed(() => {
 const pollenRookieRoutes = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.pollenRookieRoutes.filter((route) => route.petId === petId) : [];
+});
+const championReadiness = computed(() => {
+  const current = session.championReadiness;
+  return current?.petId === partner.value?.petId ? current : null;
 });
 const cinderlynMaturityRemainingSeconds = computed(() => {
   const readyAt = pollenCinderlynReadiness.value?.maturityReadyAt;
@@ -299,7 +313,7 @@ async function startHealthTreatment(): Promise<void> {
 
 async function evolve(): Promise<void> {
   const routeKey = partner.value?.evolutionRouteKey;
-  if (!routeKey || !estimatedEvolutionReady.value) return;
+  if (!routeKey || !partner.value?.evolutionReady || !estimatedEvolutionReady.value) return;
   evolutionError.value = null;
   try {
     await session.evolvePartner(routeKey);
@@ -423,7 +437,7 @@ async function dismissEvent(): Promise<void> {
             class="rounded-full border border-cyan-300 bg-white px-3 py-1.5 text-xs font-semibold"
             data-testid="evolution-readiness"
           >
-            {{ estimatedEvolutionReady ? 'Ready to evolve' : 'Stabilizing' }}
+            {{ partner.evolutionReady ? 'Ready to evolve' : 'Requirements forming' }}
           </span>
         </div>
         <div class="mt-4 flex flex-wrap items-center gap-4">
@@ -431,7 +445,7 @@ async function dismissEvent(): Promise<void> {
             {{ evolutionRemainingSeconds }}s remaining
           </span>
           <button
-            v-if="estimatedEvolutionReady"
+            v-if="estimatedEvolutionReady && partner.evolutionReady"
             type="button"
             class="rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
             :disabled="session.evolutionCommandPending"
@@ -453,6 +467,42 @@ async function dismissEvent(): Promise<void> {
         >
           {{ evolutionError }}
         </p>
+
+        <div
+          v-if="championReadiness"
+          class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          data-testid="champion-readiness"
+        >
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
+            <p class="mt-1 font-semibold" data-testid="champion-level-progress">
+              {{ championReadiness.currentLevel }} / {{ championReadiness.requiredLevel }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Practice</p>
+            <p class="mt-1 font-semibold" data-testid="champion-practice-progress">
+              {{ championReadiness.practiceBattleCount }} /
+              {{ championReadiness.requiredPracticeBattleCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Guardian drills</p>
+            <p class="mt-1 font-semibold" data-testid="champion-training-progress">
+              {{ championReadiness.guardianInterceptCount }} /
+              {{ championReadiness.requiredGuardianInterceptCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Persistent health</p>
+            <p class="mt-1 font-semibold" data-testid="champion-health-progress">
+              {{ championReadiness.healthReady ? 'Healthy' : 'Recovery required' }}
+            </p>
+          </div>
+          <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
+            {{ championReadiness.observedHint }}
+          </p>
+        </div>
       </section>
 
       <section
@@ -1264,6 +1314,26 @@ async function dismissEvent(): Promise<void> {
             <p class="mt-1 font-semibold">{{ entry.speciesKey }}</p>
             <p class="mt-1 text-xs text-stone-600">
               {{ entry.stage }} · {{ new Date(entry.enteredAt).toLocaleString() }}
+            </p>
+          </li>
+        </ol>
+      </details>
+
+      <details v-if="currentEvolutionDecisions.length" class="mt-6 border-t border-stone-200 pt-6">
+        <summary class="cursor-pointer text-sm font-semibold">Evolution decisions</summary>
+        <ol class="mt-4 grid gap-3 sm:grid-cols-2" data-testid="evolution-decision-history">
+          <li
+            v-for="decision in currentEvolutionDecisions"
+            :key="decision.id"
+            class="rounded-2xl border border-cyan-100 bg-cyan-50 p-4"
+          >
+            <p class="text-xs uppercase tracking-wider text-cyan-800">
+              {{ decision.sourceStage }} → {{ decision.targetStage }}
+            </p>
+            <p class="mt-1 font-semibold">{{ decision.targetDisplayName }}</p>
+            <p class="mt-1 text-xs text-stone-600">
+              {{ decision.matchedSignalCount }} matched resonance signals ·
+              {{ new Date(decision.occurredAt).toLocaleString() }}
             </p>
           </li>
         </ol>

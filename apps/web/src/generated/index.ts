@@ -63,8 +63,10 @@ import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
 import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
+import MyChampionReadinessRow from "./my_champion_readiness_table";
 import MyCombatLoadoutRow from "./my_combat_loadout_table";
 import MyEggsRow from "./my_eggs_table";
+import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
 import MyHealthCallsRow from "./my_health_calls_table";
 import MyHealthEventsRow from "./my_health_events_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
@@ -126,6 +128,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCareEvidenceSummaryRow),
+  myChampionReadiness: __table({
+    name: 'my_champion_readiness',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyChampionReadinessRow),
   myCombatLoadout: __table({
     name: 'my_combat_loadout',
     indexes: [
@@ -140,6 +149,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyEggsRow),
+  myEvolutionDecisions: __table({
+    name: 'my_evolution_decisions',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyEvolutionDecisionsRow),
   myHealthCalls: __table({
     name: 'my_health_calls',
     indexes: [

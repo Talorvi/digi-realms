@@ -86,6 +86,8 @@ CINDERLYN_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS cinderlyn_count FROM pet_form_history WHERE species_key = 'species.cinderlyn'")"
 MIREBIT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS mirebit_count FROM pet_form_history WHERE species_key = 'species.mirebit'")"
+RAMPARTUSK_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS rampartusk_count FROM pet WHERE species_key = 'species.rampartusk' AND stage = 'Champion'")"
 CARE_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS care_call_count FROM partner_care_call')"
 PRACTICE_BATTLE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -96,6 +98,10 @@ LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS loadout_count FROM partner_combat_loadout')"
 LOADOUT_REVISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS loadout_revision_count FROM partner_combat_loadout WHERE revision = 2')"
+CHAMPION_LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS champion_loadout_count FROM partner_combat_loadout WHERE revision = 3')"
+CHAMPION_LOADOUT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT revision, slot_one, slot_two, strategy_one, strategy_two FROM partner_combat_loadout WHERE revision = 3')"
 TECHNIQUE_KNOWLEDGE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS technique_knowledge_count FROM partner_technique_knowledge')"
 HEALTH_STATE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -124,14 +130,21 @@ COMPANION_PROVENANCE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DAT
   "SELECT COUNT(*) AS companion_provenance_count FROM partner_provenance WHERE provenance_source = 'tutorial_companion_hatch'")"
 ACCUMULATED_FREEZE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS accumulated_freeze_count FROM partner_time_freeze WHERE accumulated_frozen_milliseconds >= 1000')"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+CHAMPION_DECISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS champion_decision_count FROM partner_evolution_decision WHERE route_key = 'route.cinderlyn.rampartusk' AND source_species_key = 'species.cinderlyn' AND target_species_key = 'species.rampartusk' AND target_stage = 'Champion'")"
+GUARDIAN_TRAINING_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT action_key FROM care_evidence_event')"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
+  "$RAMPARTUSK_COUNT" \
   "$CARE_CALL_COUNT" \
   "$PRACTICE_BATTLE_COUNT" \
   "$PRACTICE_EVENT_COUNT" \
   "$LOADOUT_COUNT" \
   "$LOADOUT_REVISION_COUNT" \
+  "$CHAMPION_LOADOUT_COUNT" \
+  "$CHAMPION_LOADOUT_RESULT" \
   "$TECHNIQUE_KNOWLEDGE_COUNT" \
   "$HEALTH_STATE_COUNT" \
   "$HEALTH_REVISION_THREE_COUNT" \
@@ -145,9 +158,12 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n
   "$TUTORIAL_GRANT_COUNT" \
   "$COMPANION_REWARD_COUNT" \
   "$COMPANION_PROVENANCE_COUNT" \
-  "$ACCUMULATED_FREEZE_COUNT"
+  "$ACCUMULATED_FREEZE_COUNT" \
+  "$CHAMPION_DECISION_COUNT" \
+  "$GUARDIAN_TRAINING_RESULT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$RAMPARTUSK_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
 if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
@@ -155,8 +171,14 @@ if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
   exit 1
 fi
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_COUNT")"
-grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
-grep -Eq '^[[:space:]]*12[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CHAMPION_LOADOUT_COUNT")"
+if [[ "$(grep -c '"technique.rampartusk.citadel_charge"' <<<"$CHAMPION_LOADOUT_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"technique.rampartusk.warning_bulwark"' <<<"$CHAMPION_LOADOUT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Shared Rampartusk loadouts do not contain both Champion techniques.' >&2
+  exit 1
+fi
+grep -Eq '^[[:space:]]*16[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_REVISION_THREE_COUNT")"
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
@@ -173,5 +195,10 @@ grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$TUTORIAL_GRANT_COUNT
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_REWARD_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_PROVENANCE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$ACCUMULATED_FREEZE_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CHAMPION_DECISION_COUNT")"
+if [[ "$(grep -c '"training.guardian_intercept"' <<<"$GUARDIAN_TRAINING_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two shared Guardian Intercept evidence rows.' >&2
+  exit 1
+fi
 
-printf 'Shared fast G3/G4/G5/G6/G7/G8/G9 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"
+printf 'Shared fast G3/G4/G5/G6/G7/G8/G9/G10 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

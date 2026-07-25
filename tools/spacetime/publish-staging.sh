@@ -114,6 +114,7 @@ for table_name in (
     "player_library_milestone_grant",
     "player_library_reward_claim",
     "partner_time_freeze",
+    "partner_evolution_decision",
     "active_partner",
     "processed_command",
 ):
@@ -178,6 +179,8 @@ for view_name in (
     "my_partner_archive",
     "my_partner_library_capacity",
     "my_partner_library",
+    "my_champion_readiness",
+    "my_evolution_decisions",
 ):
     view = views.get(view_name)
     if view is None:
@@ -193,7 +196,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required partner-library surface.")
+print("Published staging schema contains the required first-Champion evolution surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -217,7 +220,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.19.0-partner-library-foundation' <<<"$RESULT"
-grep -Eq '[|[:space:]]19[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.20.0-first-champion-evolution' <<<"$RESULT"
+grep -Eq '[|[:space:]]20[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"
