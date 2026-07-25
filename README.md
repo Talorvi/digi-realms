@@ -135,4 +135,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 7 private Collection Journal scope and G8 gate defined
 - [x] Schema-18 Journal verified locally
 - [x] Schema-18 Journal verified on isolated Maincloud desktop and mobile
-- [ ] G8 first private Collection Journal verified
+- [x] G8 first private Collection Journal verified

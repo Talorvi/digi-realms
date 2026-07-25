@@ -49,9 +49,12 @@ DR-0800 Phase 7 contracts and G8 gate
 - DR-0810: completed locally — pure species, technique, and partner aggregators with focused tests.
 - DR-0820: completed locally — schema 18 adds three caller-scoped views and no tables.
 - DR-0830: completed locally — Journal provides responsive Species, Techniques, and Partners tabs.
-- DR-0840: completed locally and on isolated Maincloud — 120/120 tests, 18/18 standard E2E, local
+- DR-0840: completed and deployed — 120/120 tests, 18/18 standard E2E, local
   fast Cinderlyn/Mirebit Journal flows, projection-only schema migration, four shared desktop/mobile
-  Journal flows, and automatic temporary-database cleanup pass. Production deployment remains
-  pending.
-- DR-0841: pending.
+  Journal flows, and automatic temporary-database cleanup pass. Production Vercel and Maincloud use
+  matching schema-18 bindings, remote diagnostic passes in 2.0 seconds, and all pre/post-migration
+  private counts remain identical.
+- DR-0841: completed — G8 passed with projection-only persistence, caller-scoped species, technique,
+  and partner views, no-hidden-content rules, desktop/mobile reload persistence, safe migration,
+  production schema compatibility, and verified cleanup.
 

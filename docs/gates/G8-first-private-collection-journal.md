@@ -1,6 +1,6 @@
 # G8 — First private Collection Journal
 
-STATUS: OPEN — SCHEMA 18 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-0800 through DR-0841
@@ -53,6 +53,18 @@ STATUS: OPEN — SCHEMA 18 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G8 remains open only for coordinated production Vercel/Maincloud schema-18 deployment, remote
-diagnostic, post-migration evidence, and final closure.
+G8 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-18 client from commit `e333472`;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.18.0-collection-journal-foundation`, schema `18`;
+- the migration plan created only `my_species_journal`, `my_technique_journal`, and
+  `my_partner_archive` views;
+- generated bindings and the production client match those caller-scoped projections;
+- Vercel → Maincloud diagnostic passed in 2.0 seconds;
+- private counts before and after publication remained identical: 14 pets, 24 form-history rows,
+  zero technique-knowledge rows, one progression state, zero practice battles, and zero loadouts;
+- local, migration, isolated-Maincloud, privacy, responsive, and cleanup evidence all pass.
 
