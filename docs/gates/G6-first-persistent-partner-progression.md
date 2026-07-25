@@ -1,6 +1,6 @@
 # G6 — First persistent partner progression
 
-STATUS: OPEN — SCHEMA 16 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-0600 through DR-0641
@@ -53,6 +53,18 @@ STATUS: OPEN — SCHEMA 16 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G6 remains open only for coordinated production Vercel/Maincloud schema-16 deployment, remote
-diagnostic, post-migration SQL evidence, and final gate closure.
+G6 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-16 client from commit `b476a34`;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.16.0-partner-progression-foundation`, schema `16`;
+- private state/event tables, caller-scoped views, and generated bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 2.0 seconds;
+- post-migration SQL reported exactly zero retrospective progression state and event rows;
+- schema-15-to-16 migration independently proves existing partners initialize at level 1, 0 XP,
+  revision 0 while historical battles remain unrewarded;
+- Cinderlyn and Mirebit progression, duplicate-command protection, reload persistence,
+  desktop/mobile rendering, privacy, and temporary-database cleanup are verified.
 

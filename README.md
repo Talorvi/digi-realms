@@ -123,4 +123,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 5 partner-progression scope and G6 gate defined
 - [x] Schema-16 XP and level flow verified locally
 - [x] Schema-16 progression verified on isolated Maincloud desktop and mobile
-- [ ] G6 first persistent partner progression verified
+- [x] G6 first persistent partner progression verified

@@ -101,9 +101,12 @@ DR-0600 Phase 5 contracts and G6 gate
   existing practice-command idempotency.
 - DR-0630: completed locally — Habitat and Battle show current level, XP, progress, reward, and
   history without suggesting a power increase.
-- DR-0640: completed locally and on isolated Maincloud — 116/116 tests, 18/18 standard E2E, local
+- DR-0640: completed and deployed — 116/116 tests, 18/18 standard E2E, local
   fast desktop/mobile flow, exactly-once CLI retry evidence, schema-15-to-16 migration, four shared
   level-two states, four immutable shared events, and automatic Maincloud cleanup pass. Production
-  Vercel/Maincloud schema-16 deployment remains pending.
-- DR-0641: pending.
+  Vercel and Maincloud use matching schema-16 bindings, remote diagnostic passes in 2.0 seconds, and
+  post-migration SQL reports zero retroactive progression states or events.
+- DR-0641: completed — G6 passed with power-neutral versioned levels, transactional exactly-once
+  rewards, immutable history, non-destructive migration, desktop/mobile reload persistence, local and
+  isolated-Maincloud evidence, production schema compatibility, and verified cleanup.
 
