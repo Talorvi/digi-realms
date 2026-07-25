@@ -296,4 +296,90 @@ describe('evolution requirement evaluation', () => {
       blockers: [],
     });
   });
+
+  it('keeps a recovery fallback blocked while a higher-priority route is ready', () => {
+    const fallback: EvolutionRequirementDefinition = {
+      requirementSetKey: 'requirements.cinderlyn.patchmire',
+      rulesetVersion: 'pulseglass-foundation-1',
+      routeKey: 'route.cinderlyn.patchmire',
+      hardGates: [
+        {
+          id: 'higher_priority_route_absent',
+          condition: {
+            metric: 'evolution.higher_priority_route_ready',
+            operator: 'eq',
+            value: false,
+          },
+          failureCode: 'evolution.route.higher_priority_ready',
+          evidenceKey: 'patchmire.fallback_priority',
+          publicCategory: null,
+        },
+        {
+          id: 'recovery_identity',
+          condition: {
+            metric: 'evolution.patchmire_recovery_signal_ready',
+            operator: 'eq',
+            value: true,
+          },
+          failureCode: 'evolution.route.recovery_signal_missing',
+          evidenceKey: 'patchmire.recovery_identity',
+          publicCategory: 'recovery',
+        },
+      ],
+      weightedSignals: [
+        {
+          id: 'underdeveloped_level',
+          condition: { metric: 'progression.level', operator: 'lte', value: 3 },
+          weight: 20,
+          cap: 20,
+          group: 'development',
+          evidenceKey: 'patchmire.low_level',
+        },
+        {
+          id: 'limited_training',
+          condition: { metric: 'training.current_form_count', operator: 'lte', value: 1 },
+          weight: 20,
+          cap: 20,
+          group: 'development',
+          evidenceKey: 'patchmire.limited_training',
+        },
+      ],
+      resonanceThreshold: 40,
+    };
+
+    const blocked = evaluateEvolutionRequirements(fallback, {
+      'evolution.higher_priority_route_ready': true,
+      'evolution.patchmire_recovery_signal_ready': true,
+      'progression.level': 1,
+      'training.current_form_count': 0,
+    });
+    const ready = evaluateEvolutionRequirements(fallback, {
+      'evolution.higher_priority_route_ready': false,
+      'evolution.patchmire_recovery_signal_ready': true,
+      'progression.level': 1,
+      'training.current_form_count': 0,
+    });
+    const underdevelopedOnly = evaluateEvolutionRequirements(fallback, {
+      'evolution.higher_priority_route_ready': false,
+      'evolution.patchmire_recovery_signal_ready': false,
+      'progression.level': 1,
+      'training.current_form_count': 0,
+    });
+
+    expect(blocked).toMatchObject({
+      ready: false,
+      resonanceReady: true,
+      score: 40,
+      blockers: [expect.objectContaining({ failureCode: 'evolution.route.higher_priority_ready' })],
+    });
+    expect(ready).toMatchObject({ ready: true, resonanceReady: true, score: 40, blockers: [] });
+    expect(underdevelopedOnly).toMatchObject({
+      ready: false,
+      resonanceReady: true,
+      score: 40,
+      blockers: [
+        expect.objectContaining({ failureCode: 'evolution.route.recovery_signal_missing' }),
+      ],
+    });
+  });
 });

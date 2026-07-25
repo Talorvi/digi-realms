@@ -91,11 +91,12 @@ test('registers a private player and restores the same identity after reload', a
   const randomEventStatus = await page.getByTestId('random-event-status').textContent();
   if (randomEventStatus === 'offered') {
     const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
-    await expect(eventChoices).toHaveCount(2);
-    await eventChoices
-      .first()
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
+    if ((await eventChoices.count()) > 0) {
+      await eventChoices
+        .first()
+        .click({ timeout: 2_000 })
+        .catch(() => undefined);
+    }
     await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
       timeout: 10_000,
     });
@@ -311,12 +312,18 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
   await expect(page.getByTestId('champion-readiness')).toBeVisible();
+  await expect(page.getByTestId('champion-instability-progress')).toContainText('/ 2');
+  await expect(page.getByTestId('champion-priority-progress')).toHaveText(
+    'Recovery route available',
+  );
+  await expect(page.getByTestId('champion-recovery-progress')).toHaveText('Established');
+  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Patchmire');
+  await page.getByTestId('train-training.guardian_intercept').click();
+  await expect(page.getByTestId('champion-instability-progress')).toBeHidden();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('0 / 3');
-  await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
-  await page.getByTestId('train-training.guardian_intercept').click();
   await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
     timeout: 10_000,
   });

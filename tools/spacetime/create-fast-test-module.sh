@@ -44,7 +44,7 @@ replacements = {
     "after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));": "after = beginHealthTreatment(before, { ...treatment, recoverySeconds: 1 }, Number(ctx.timestamp.toMillis())); // fast-test health recovery override",
     "return reward.experienceDelta;": "return 300; // fast-test level-three technique unlock override",
     "cinderlynRampartuskPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Champion maturity override",
-    "return Object.freeze({\n    evaluation: evaluateEvolutionRequirements(cinderlynRampartuskRequirementSet, metrics),": """const fastRampartuskRequirement = {
+    "return Object.freeze({\n    policy: cinderlynRampartuskPolicy,": """const fastRampartuskRequirement = {
     ...cinderlynRampartuskRequirementSet,
     hardGates: cinderlynRampartuskRequirementSet.hardGates.map((gate) => {
       if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
@@ -61,7 +61,18 @@ replacements = {
     resonanceThreshold: 30,
   };
   return Object.freeze({
-    evaluation: evaluateEvolutionRequirements(fastRampartuskRequirement, metrics),""",
+    policy: cinderlynRampartuskPolicy,""",
+    "evaluation: evaluateEvolutionRequirements(cinderlynRampartuskRequirementSet, metrics),": "evaluation: evaluateEvolutionRequirements(fastRampartuskRequirement, metrics),",
+    "policy.minimumStageElapsedSeconds - growthSecondsDelta": "1 /* fast-test Patchmire maturity override */",
+    "const evaluation = evaluateEvolutionRequirements(requirementSet, metrics);": """const fastPatchmireRequirement = {
+    ...requirementSet,
+    hardGates: requirementSet.hardGates.map((gate) =>
+      gate.id === 'stage_maturity'
+        ? { ...gate, condition: { ...gate.condition, value: 1 } }
+        : gate,
+    ),
+  };
+  const evaluation = evaluateEvolutionRequirements(fastPatchmireRequirement, metrics);""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

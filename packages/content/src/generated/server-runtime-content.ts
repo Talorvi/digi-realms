@@ -1092,6 +1092,494 @@ export const cinderlynRampartuskPolicy = deepFreeze({
   "minimumGuardianIntercepts": 3
 } as const);
 
+export const cinderlynPatchmireRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.patchmire",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.patchmire",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "patchmire.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "patchmire.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "patchmire.health",
+      "publicCategory": "health"
+    },
+    {
+      "id": "higher_priority_route_absent",
+      "condition": {
+        "metric": "evolution.higher_priority_route_ready",
+        "operator": "eq",
+        "value": false
+      },
+      "failureCode": "evolution.route.higher_priority_ready",
+      "evidenceKey": "patchmire.fallback_priority",
+      "publicCategory": null
+    },
+    {
+      "id": "recovery_identity",
+      "condition": {
+        "metric": "evolution.patchmire_recovery_signal_ready",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.recovery_signal_missing",
+      "evidenceKey": "patchmire.recovery_identity",
+      "publicCategory": "recovery"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "underdeveloped_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "lte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.low_level"
+    },
+    {
+      "id": "limited_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_practice"
+    },
+    {
+      "id": "limited_training",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_training"
+    },
+    {
+      "id": "recovered_signal_strain",
+      "condition": {
+        "metric": "health.signal_strain_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.signal_strain"
+    },
+    {
+      "id": "unsuitable_overtraining",
+      "condition": {
+        "metric": "training.overclock_sprint_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.overtraining"
+    },
+    {
+      "id": "adaptive_resilience",
+      "condition": {
+        "metric": "personality.resilience",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "patchmire.resilience"
+    }
+  ],
+  "resonanceThreshold": 40,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 0,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its scattered signal is learning to turn discarded fragments into a way forward.",
+    "observed": "Patchmire resonance appears when uneven development is joined by genuine recovery, unsuitable pressure, or adaptive resilience. A stable higher-priority route always remains preferred.",
+    "researched": "Patchmire requires a mature, active, healthy Rookie whose other available Champion route is not ready, at least two persistent instability signals, and at least one genuine recovery, overtraining, or resilience signal.",
+    "mastered": "Remain active and healthy for 3600 Rookie-stage seconds while no higher-priority Champion route is ready. Build at least two Patchmire signals, including recovered Signal Strain, repeated Overclock Sprint, or adaptive resilience; low development alone is insufficient."
+  },
+  "evidence": [
+    {
+      "key": "patchmire.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "patchmire.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "patchmire.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "patchmire.fallback_priority",
+      "metric": "evolution.higher_priority_route_ready",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "patchmire.recovery_identity",
+      "metric": "evolution.patchmire_recovery_signal_ready",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.recovery"
+    },
+    {
+      "key": "patchmire.low_level",
+      "metric": "progression.level",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.development"
+    },
+    {
+      "key": "patchmire.limited_practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "patchmire.limited_training",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.training"
+    },
+    {
+      "key": "patchmire.signal_strain",
+      "metric": "health.signal_strain_count",
+      "visibility": "category",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.recovery"
+    },
+    {
+      "key": "patchmire.overtraining",
+      "metric": "training.overclock_sprint_count",
+      "visibility": "category",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.training_balance"
+    },
+    {
+      "key": "patchmire.resilience",
+      "metric": "personality.resilience",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.resilience"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynPatchmirePolicy = deepFreeze({
+  "routeKey": "route.cinderlyn.patchmire",
+  "requirementSetKey": "requirements.cinderlyn.patchmire",
+  "fromSpeciesKey": "species.cinderlyn",
+  "fromDisplayName": "Cinderlyn",
+  "targetSpeciesKey": "species.patchmire",
+  "targetDisplayName": "Patchmire",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "requiredInstabilitySignals": 2
+} as const);
+
+export const mirebitPatchmireRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.patchmire",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.patchmire",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "patchmire.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "patchmire.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "patchmire.health",
+      "publicCategory": "health"
+    },
+    {
+      "id": "higher_priority_route_absent",
+      "condition": {
+        "metric": "evolution.higher_priority_route_ready",
+        "operator": "eq",
+        "value": false
+      },
+      "failureCode": "evolution.route.higher_priority_ready",
+      "evidenceKey": "patchmire.fallback_priority",
+      "publicCategory": null
+    },
+    {
+      "id": "recovery_identity",
+      "condition": {
+        "metric": "evolution.patchmire_recovery_signal_ready",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.recovery_signal_missing",
+      "evidenceKey": "patchmire.recovery_identity",
+      "publicCategory": "recovery"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "underdeveloped_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "lte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.low_level"
+    },
+    {
+      "id": "limited_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_practice"
+    },
+    {
+      "id": "limited_training",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_training"
+    },
+    {
+      "id": "recovered_signal_strain",
+      "condition": {
+        "metric": "health.signal_strain_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.signal_strain"
+    },
+    {
+      "id": "unsuitable_overtraining",
+      "condition": {
+        "metric": "training.overclock_sprint_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.overtraining"
+    },
+    {
+      "id": "adaptive_resilience",
+      "condition": {
+        "metric": "personality.resilience",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "patchmire.resilience"
+    }
+  ],
+  "resonanceThreshold": 40,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 0,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its stored fragments are beginning to join into a new survival pattern.",
+    "observed": "Patchmire resonance appears when uneven development is joined by genuine recovery, unsuitable pressure, or adaptive resilience. A stable higher-priority route always remains preferred.",
+    "researched": "Patchmire requires a mature, active, healthy Rookie whose other available Champion route is not ready, at least two persistent instability signals, and at least one genuine recovery, overtraining, or resilience signal.",
+    "mastered": "Remain active and healthy for 3600 Rookie-stage seconds while no higher-priority Champion route is ready. Build at least two Patchmire signals, including recovered Signal Strain, repeated Overclock Sprint, or adaptive resilience; low development alone is insufficient."
+  },
+  "evidence": [
+    {
+      "key": "patchmire.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "patchmire.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "patchmire.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "patchmire.fallback_priority",
+      "metric": "evolution.higher_priority_route_ready",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "patchmire.recovery_identity",
+      "metric": "evolution.patchmire_recovery_signal_ready",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.recovery"
+    },
+    {
+      "key": "patchmire.low_level",
+      "metric": "progression.level",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.development"
+    },
+    {
+      "key": "patchmire.limited_practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "patchmire.limited_training",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.training"
+    },
+    {
+      "key": "patchmire.signal_strain",
+      "metric": "health.signal_strain_count",
+      "visibility": "category",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.recovery"
+    },
+    {
+      "key": "patchmire.overtraining",
+      "metric": "training.overclock_sprint_count",
+      "visibility": "category",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.training_balance"
+    },
+    {
+      "key": "patchmire.resilience",
+      "metric": "personality.resilience",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.resilience"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitPatchmirePolicy = deepFreeze({
+  "routeKey": "route.mirebit.patchmire",
+  "requirementSetKey": "requirements.mirebit.patchmire",
+  "fromSpeciesKey": "species.mirebit",
+  "fromDisplayName": "Mirebit",
+  "targetSpeciesKey": "species.patchmire",
+  "targetDisplayName": "Patchmire",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "requiredInstabilitySignals": 2
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -1449,6 +1937,30 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": 0,
       "speedDelta": -110
+    },
+    {
+      "key": "status.corrosion",
+      "displayName": "Corrosion",
+      "summary": "Reclaimed fragments expose weak structure and reduce defence for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -80,
+      "speedDelta": 0
+    },
+    {
+      "key": "status.reclaimed_patch",
+      "displayName": "Reclaimed Patch",
+      "summary": "A deliberately fitted fragment reinforces Patchmire's structure for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 90,
+      "speedDelta": 20
     }
   ],
   "techniques": [
@@ -1663,6 +2175,44 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.patchmire.scrap_bloom",
+      "displayName": "Scrap Bloom",
+      "summary": "Patchmire reclaims a loose field fragment, restores its own resources, and turns the remainder into bounded Corrosion.",
+      "category": "control",
+      "tags": [
+        "recovery",
+        "recycling",
+        "status",
+        "pulse"
+      ],
+      "energyCost": 240,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 360
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 120
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.reclaimed_patch"
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.corrosion"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -1773,6 +2323,24 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.patchmire.foundation",
+      "speciesKey": "species.patchmire",
+      "displayName": "Patchmire",
+      "maximumHealth": 2450,
+      "attack": 820,
+      "defence": 320,
+      "speed": 190,
+      "initialTechniqueKeys": [
+        "technique.patchmire.scrap_bloom"
+      ],
+      "techniqueKeys": [
+        "technique.patchmire.scrap_bloom"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.patchmire.scrap_bloom"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -1803,7 +2371,8 @@ export const pulseglassCombatRuleset = deepFreeze({
       "eligibleSpeciesKeys": [
         "species.cinderlyn",
         "species.mirebit",
-        "species.rampartusk"
+        "species.rampartusk",
+        "species.patchmire"
       ],
       "eligibleStages": [
         "Rookie",

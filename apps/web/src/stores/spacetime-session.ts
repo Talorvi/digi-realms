@@ -430,7 +430,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       !client.value ||
       !isReady.value ||
       !partner ||
-      partner.stage !== 'Rookie' ||
+      !['Rookie', 'Champion'].includes(partner.stage) ||
       practiceBattleCommandPending.value ||
       !encounterKey
     ) {

@@ -50,6 +50,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.cinderlyn') return 'Cinderlyn';
   if (speciesKey === 'species.mirebit') return 'Mirebit';
   if (speciesKey === 'species.rampartusk') return 'Rampartusk';
+  if (speciesKey === 'species.patchmire') return 'Patchmire';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -62,6 +63,8 @@ const partnerDescription = computed(() => {
       return 'Its signal listens through moisture, vibration, patient observation, and environmental memory.';
     case 'species.rampartusk':
       return 'Its warmth has become a disciplined warning system, reinforced through ceramic plates and hollow interception tusks.';
+    case 'species.patchmire':
+      return 'It rebuilds an uneven signal into a resourceful recovery pattern, reclaiming fragments without treating survival as failure.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -473,26 +476,53 @@ async function dismissEvent(): Promise<void> {
           class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
           data-testid="champion-readiness"
         >
-          <div class="rounded-xl border border-cyan-200 bg-white p-3">
-            <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
-            <p class="mt-1 font-semibold" data-testid="champion-level-progress">
-              {{ championReadiness.currentLevel }} / {{ championReadiness.requiredLevel }}
-            </p>
-          </div>
-          <div class="rounded-xl border border-cyan-200 bg-white p-3">
-            <p class="text-xs uppercase tracking-wider text-stone-500">Practice</p>
-            <p class="mt-1 font-semibold" data-testid="champion-practice-progress">
-              {{ championReadiness.practiceBattleCount }} /
-              {{ championReadiness.requiredPracticeBattleCount }}
-            </p>
-          </div>
-          <div class="rounded-xl border border-cyan-200 bg-white p-3">
-            <p class="text-xs uppercase tracking-wider text-stone-500">Guardian drills</p>
-            <p class="mt-1 font-semibold" data-testid="champion-training-progress">
-              {{ championReadiness.guardianInterceptCount }} /
-              {{ championReadiness.requiredGuardianInterceptCount }}
-            </p>
-          </div>
+          <template v-if="championReadiness.fallbackRoute">
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Recovery signals</p>
+              <p class="mt-1 font-semibold" data-testid="champion-instability-progress">
+                {{ championReadiness.instabilitySignalCount }} /
+                {{ championReadiness.requiredInstabilitySignalCount }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Route priority</p>
+              <p class="mt-1 font-semibold" data-testid="champion-priority-progress">
+                {{
+                  championReadiness.higherPriorityRouteReady
+                    ? 'Stable route takes priority'
+                    : 'Recovery route available'
+                }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Recovery identity</p>
+              <p class="mt-1 font-semibold" data-testid="champion-recovery-progress">
+                {{ championReadiness.recoverySignalReady ? 'Established' : 'Still forming' }}
+              </p>
+            </div>
+          </template>
+          <template v-else>
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
+              <p class="mt-1 font-semibold" data-testid="champion-level-progress">
+                {{ championReadiness.currentLevel }} / {{ championReadiness.requiredLevel }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Practice</p>
+              <p class="mt-1 font-semibold" data-testid="champion-practice-progress">
+                {{ championReadiness.practiceBattleCount }} /
+                {{ championReadiness.requiredPracticeBattleCount }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-cyan-200 bg-white p-3">
+              <p class="text-xs uppercase tracking-wider text-stone-500">Guardian drills</p>
+              <p class="mt-1 font-semibold" data-testid="champion-training-progress">
+                {{ championReadiness.guardianInterceptCount }} /
+                {{ championReadiness.requiredGuardianInterceptCount }}
+              </p>
+            </div>
+          </template>
           <div class="rounded-xl border border-cyan-200 bg-white p-3">
             <p class="text-xs uppercase tracking-wider text-stone-500">Persistent health</p>
             <p class="mt-1 font-semibold" data-testid="champion-health-progress">

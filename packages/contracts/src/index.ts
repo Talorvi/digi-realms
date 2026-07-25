@@ -118,6 +118,11 @@ export interface MyChampionReadiness {
   readonly guardianInterceptCount: number;
   readonly requiredGuardianInterceptCount: number;
   readonly healthReady: boolean;
+  readonly fallbackRoute: boolean;
+  readonly instabilitySignalCount: number;
+  readonly requiredInstabilitySignalCount: number;
+  readonly higherPriorityRouteReady: boolean;
+  readonly recoverySignalReady: boolean;
 }
 
 export interface MyEvolutionDecision {

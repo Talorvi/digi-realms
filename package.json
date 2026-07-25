@@ -60,6 +60,7 @@
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",
     "smoke:migration:partner-library": "bash tools/spacetime/smoke-partner-library-migration.sh",
     "smoke:migration:champion": "bash tools/spacetime/smoke-champion-migration.sh",
+    "smoke:migration:shared-recovery-champion": "bash tools/spacetime/smoke-shared-recovery-champion-migration.sh",
     "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g4": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g5": "bash tools/spacetime/smoke-shared-fast-g3.sh",
@@ -67,7 +68,8 @@
     "smoke:shared-fast:g7": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g8": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g9": "bash tools/spacetime/smoke-shared-fast-g3.sh",
-    "smoke:shared-fast:g10": "bash tools/spacetime/smoke-shared-fast-g3.sh"
+    "smoke:shared-fast:g10": "bash tools/spacetime/smoke-shared-fast-g3.sh",
+    "smoke:shared-fast:g11": "bash tools/spacetime/smoke-shared-fast-g3.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

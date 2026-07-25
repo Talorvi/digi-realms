@@ -7,8 +7,10 @@ const session = useSpacetimeSessionStore();
 
 const partnerEligible = computed(
   () =>
-    session.activePartner?.stage === 'Rookie' &&
-    ['species.cinderlyn', 'species.mirebit'].includes(session.activePartner.speciesKey),
+    ['Rookie', 'Champion'].includes(session.activePartner?.stage ?? '') &&
+    ['species.cinderlyn', 'species.mirebit', 'species.rampartusk', 'species.patchmire'].includes(
+      session.activePartner?.speciesKey ?? '',
+    ),
 );
 const latestBattle = computed(() => session.practiceBattles[0] ?? null);
 const practiceEncounter = computed(() => session.practiceEncounters[0] ?? null);
@@ -176,7 +178,7 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
           }}
         </button>
         <p v-if="!partnerEligible" class="mt-3 text-xs leading-5 text-stone-500">
-          Signal Calibration currently supports active Rookie Cinderlyn and Mirebit partners.
+          Signal Calibration currently supports active Rookie and Champion Pulseglass partners.
         </p>
       </article>
 
@@ -188,6 +190,7 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
                 Latest replay
               </p>
               <h2 class="mt-2 text-xl font-semibold" data-testid="practice-battle-result">
+                <span class="sr-only" data-testid="practice-battle-id">{{ latestBattle.id }}</span>
                 {{ resultLabel() }}
               </h2>
             </div>

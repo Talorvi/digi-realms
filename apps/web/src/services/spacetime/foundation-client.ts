@@ -213,6 +213,11 @@ interface MyChampionReadinessRowLike {
   readonly guardianInterceptCount: number;
   readonly requiredGuardianInterceptCount: number;
   readonly healthReady: boolean;
+  readonly fallbackRoute: boolean;
+  readonly instabilitySignalCount: number;
+  readonly requiredInstabilitySignalCount: number;
+  readonly higherPriorityRouteReady: boolean;
+  readonly recoverySignalReady: boolean;
 }
 
 interface MyEvolutionDecisionRowLike {
@@ -2054,6 +2059,11 @@ export class FoundationSpacetimeClient {
       guardianInterceptCount: row.guardianInterceptCount,
       requiredGuardianInterceptCount: row.requiredGuardianInterceptCount,
       healthReady: row.healthReady,
+      fallbackRoute: row.fallbackRoute,
+      instabilitySignalCount: row.instabilitySignalCount,
+      requiredInstabilitySignalCount: row.requiredInstabilitySignalCount,
+      higherPriorityRouteReady: row.higherPriorityRouteReady,
+      recoverySignalReady: row.recoverySignalReady,
     });
   }
 

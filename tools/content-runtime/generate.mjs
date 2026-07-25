@@ -24,6 +24,14 @@ const rampartuskRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/cinderlyn-rampartusk.json',
 );
+const cinderlynPatchmireRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/cinderlyn-patchmire.json',
+);
+const mirebitPatchmireRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/mirebit-patchmire.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
@@ -59,6 +67,10 @@ const growthRequirement = withoutSchema(await readJson(growthRequirementPath));
 const cinderlynRequirement = withoutSchema(await readJson(cinderlynRequirementPath));
 const mirebitRequirement = withoutSchema(await readJson(mirebitRequirementPath));
 const rampartuskRequirement = withoutSchema(await readJson(rampartuskRequirementPath));
+const cinderlynPatchmireRequirement = withoutSchema(
+  await readJson(cinderlynPatchmireRequirementPath),
+);
+const mirebitPatchmireRequirement = withoutSchema(await readJson(mirebitPatchmireRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -102,6 +114,12 @@ if (mirebitRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
 }
 if (rampartuskRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Rampartusk requirement and starter catalog use different ruleset versions');
+}
+if (cinderlynPatchmireRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Cinderlyn Patchmire requirement and starter catalog use different ruleset versions');
+}
+if (mirebitPatchmireRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Mirebit Patchmire requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -624,6 +642,72 @@ if (
   fail('Rampartusk route species metadata is missing from the manifest');
 }
 
+function buildPatchmirePolicy(requirement, sourceLabel) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail(`${sourceLabel} Patchmire route is missing from the Pulseglass manifest`);
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail(`${sourceLabel} Patchmire route and requirement set use different keys`);
+  }
+  const elapsedGate = requirement.hardGates.find(
+    (gate) =>
+      gate.condition?.metric === 'lifecycle.stage_elapsed_seconds' &&
+      gate.condition?.operator === 'gte' &&
+      Number.isFinite(gate.condition?.value),
+  );
+  const fallbackGate = requirement.hardGates.find(
+    (gate) =>
+      gate.condition?.metric === 'evolution.higher_priority_route_ready' &&
+      gate.condition?.operator === 'eq' &&
+      gate.condition?.value === false,
+  );
+  const recoveryGate = requirement.hardGates.find(
+    (gate) =>
+      gate.condition?.metric === 'evolution.patchmire_recovery_signal_ready' &&
+      gate.condition?.operator === 'eq' &&
+      gate.condition?.value === true,
+  );
+  if (!elapsedGate || !fallbackGate || !recoveryGate) {
+    fail(
+      `${sourceLabel} Patchmire requirements must define maturity, strict fallback, and recovery-identity gates`,
+    );
+  }
+  const signalWeights = new Set(
+    requirement.weightedSignals.map((signal) =>
+      signal.cap === null ? signal.weight : Math.min(signal.weight, Math.abs(signal.cap)),
+    ),
+  );
+  const [signalWeight] = signalWeights;
+  if (signalWeights.size !== 1 || !Number.isSafeInteger(signalWeight) || signalWeight <= 0) {
+    fail(`${sourceLabel} Patchmire signals must use one positive bounded weight`);
+  }
+  if (requirement.resonanceThreshold % signalWeight !== 0) {
+    fail(`${sourceLabel} Patchmire threshold must resolve to an exact signal count`);
+  }
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: elapsedGate.condition.value,
+    requiredInstabilitySignals: requirement.resonanceThreshold / signalWeight,
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail(`${sourceLabel} Patchmire route species metadata is missing from the manifest`);
+  }
+  return policy;
+}
+
+const cinderlynPatchmirePolicy = buildPatchmirePolicy(cinderlynPatchmireRequirement, 'Cinderlyn');
+const mirebitPatchmirePolicy = buildPatchmirePolicy(mirebitPatchmireRequirement, 'Mirebit');
+if (cinderlynPatchmirePolicy.targetSpeciesKey !== mirebitPatchmirePolicy.targetSpeciesKey) {
+  fail('Both Patchmire routes must converge on the same target species');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -702,6 +786,14 @@ export const pollenMirebitPolicy = deepFreeze(${JSON.stringify(pollenMirebitPoli
 export const cinderlynRampartuskRequirementSet = deepFreeze(${JSON.stringify(rampartuskRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const cinderlynRampartuskPolicy = deepFreeze(${JSON.stringify(cinderlynRampartuskPolicy, null, 2)} as const);
+
+export const cinderlynPatchmireRequirementSet = deepFreeze(${JSON.stringify(cinderlynPatchmireRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynPatchmirePolicy = deepFreeze(${JSON.stringify(cinderlynPatchmirePolicy, null, 2)} as const);
+
+export const mirebitPatchmireRequirementSet = deepFreeze(${JSON.stringify(mirebitPatchmireRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitPatchmirePolicy = deepFreeze(${JSON.stringify(mirebitPatchmirePolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

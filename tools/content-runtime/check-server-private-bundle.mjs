@@ -21,6 +21,14 @@ const rampartuskRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/cinderlyn-rampartusk.json',
 );
+const cinderlynPatchmireRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/cinderlyn-patchmire.json',
+);
+const mirebitPatchmireRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/mirebit-patchmire.json',
+);
 const distPath = resolve(root, 'apps/web/dist');
 const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 const careCalls = JSON.parse(await readFile(careCallPath, 'utf8'));
@@ -31,6 +39,12 @@ const libraryRuleset = JSON.parse(await readFile(libraryPath, 'utf8'));
 const cinderlynRequirement = JSON.parse(await readFile(cinderlynRequirementPath, 'utf8'));
 const mirebitRequirement = JSON.parse(await readFile(mirebitRequirementPath, 'utf8'));
 const rampartuskRequirement = JSON.parse(await readFile(rampartuskRequirementPath, 'utf8'));
+const cinderlynPatchmireRequirement = JSON.parse(
+  await readFile(cinderlynPatchmireRequirementPath, 'utf8'),
+);
+const mirebitPatchmireRequirement = JSON.parse(
+  await readFile(mirebitPatchmireRequirementPath, 'utf8'),
+);
 const privateSchemaMarkers = [
   'PartnerProvenance',
   'RandomEventSelection',
@@ -74,6 +88,18 @@ const markers = [
   rampartuskRequirement.requirementSetKey,
   ...(rampartuskRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
   ...(rampartuskRequirement.weightedSignals ?? []).flatMap((signal) => [
+    signal.condition?.metric,
+    signal.evidenceKey,
+  ]),
+  cinderlynPatchmireRequirement.requirementSetKey,
+  ...(cinderlynPatchmireRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
+  ...(cinderlynPatchmireRequirement.weightedSignals ?? []).flatMap((signal) => [
+    signal.condition?.metric,
+    signal.evidenceKey,
+  ]),
+  mirebitPatchmireRequirement.requirementSetKey,
+  ...(mirebitPatchmireRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
+  ...(mirebitPatchmireRequirement.weightedSignals ?? []).flatMap((signal) => [
     signal.condition?.metric,
     signal.evidenceKey,
   ]),

@@ -38,6 +38,30 @@
       "attackDelta": 0,
       "defenceDelta": 0,
       "speedDelta": -110
+    },
+    {
+      "key": "status.corrosion",
+      "displayName": "Corrosion",
+      "summary": "Reclaimed fragments expose weak structure and reduce defence for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -80,
+      "speedDelta": 0
+    },
+    {
+      "key": "status.reclaimed_patch",
+      "displayName": "Reclaimed Patch",
+      "summary": "A deliberately fitted fragment reinforces Patchmire's structure for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 90,
+      "speedDelta": 20
     }
   ],
   "techniques": [
@@ -154,6 +178,23 @@
       ]
     },
     {
+      "key": "technique.patchmire.scrap_bloom",
+      "displayName": "Scrap Bloom",
+      "summary": "Patchmire reclaims a loose field fragment, restores its own resources, and turns the remainder into bounded Corrosion.",
+      "category": "control",
+      "tags": ["recovery", "recycling", "status", "pulse"],
+      "energyCost": 240,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 360 },
+        { "kind": "modify_energy", "target": "self", "amount": 120 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.reclaimed_patch" },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.corrosion" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -245,6 +286,18 @@
       ]
     },
     {
+      "key": "combatant.species.patchmire.foundation",
+      "speciesKey": "species.patchmire",
+      "displayName": "Patchmire",
+      "maximumHealth": 2450,
+      "attack": 820,
+      "defence": 320,
+      "speed": 190,
+      "initialTechniqueKeys": ["technique.patchmire.scrap_bloom"],
+      "techniqueKeys": ["technique.patchmire.scrap_bloom"],
+      "strategyTechniqueKeys": ["technique.patchmire.scrap_bloom"]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -272,7 +325,12 @@
       "displayName": "Signal Calibration",
       "summary": "A safe deterministic duel against a predictable training droid. It grants partner experience but no combat loot.",
       "opponentProfileKey": "combatant.practice.signal_droid",
-      "eligibleSpeciesKeys": ["species.cinderlyn", "species.mirebit", "species.rampartusk"],
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn",
+        "species.mirebit",
+        "species.rampartusk",
+        "species.patchmire"
+      ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"
     }

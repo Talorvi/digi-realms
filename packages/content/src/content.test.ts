@@ -54,9 +54,23 @@ describe('content registry', () => {
     const rampartusk = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/cinderlyn-rampartusk.json`,
     );
+    const cinderlynPatchmire = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/cinderlyn-patchmire.json`,
+    );
+    const mirebitPatchmire = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/mirebit-patchmire.json`,
+    );
     const registry = createContentRegistry({
       manifests: [manifest],
-      requirementSets: [hatch, pollen, cinderlyn, mirebit, rampartusk],
+      requirementSets: [
+        hatch,
+        pollen,
+        cinderlyn,
+        mirebit,
+        rampartusk,
+        cinderlynPatchmire,
+        mirebitPatchmire,
+      ],
     });
 
     expect(manifest.nodes).toHaveLength(18);
@@ -86,6 +100,16 @@ describe('content registry', () => {
     expect(registry.getRequirementSet('requirements.cinderlyn.rampartusk')).toMatchObject({
       routeKey: 'route.cinderlyn.rampartusk',
       resonanceThreshold: 60,
+    });
+    expect(registry.getRequirementSet('requirements.cinderlyn.patchmire')).toMatchObject({
+      routeKey: 'route.cinderlyn.patchmire',
+      resonanceThreshold: 40,
+      tieBreak: { priority: 0 },
+    });
+    expect(registry.getRequirementSet('requirements.mirebit.patchmire')).toMatchObject({
+      routeKey: 'route.mirebit.patchmire',
+      resonanceThreshold: 40,
+      tieBreak: { priority: 0 },
     });
     expect(Object.isFrozen(manifest)).toBe(true);
   });
@@ -177,6 +201,17 @@ describe('content registry', () => {
         durationRounds: 2,
         speedDelta: -110,
       }),
+      expect.objectContaining({
+        key: 'status.corrosion',
+        durationRounds: 2,
+        defenceDelta: -80,
+      }),
+      expect.objectContaining({
+        key: 'status.reclaimed_patch',
+        classification: 'beneficial',
+        durationRounds: 2,
+        defenceDelta: 90,
+      }),
     ]);
     expect(ruleset.techniques.map((technique) => technique.key)).toEqual([
       'technique.cinderlyn.ember_packet',
@@ -187,6 +222,7 @@ describe('content registry', () => {
       'technique.mirebit.silt_echo',
       'technique.rampartusk.citadel_charge',
       'technique.rampartusk.warning_bulwark',
+      'technique.patchmire.scrap_bloom',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
@@ -202,12 +238,18 @@ describe('content registry', () => {
       'species.cinderlyn',
       'species.mirebit',
       'species.rampartusk',
+      'species.patchmire',
       null,
     ]);
     expect(ruleset.practiceEncounters[0]).toMatchObject({
       key: 'encounter.practice.signal_droid',
       opponentProfileKey: 'combatant.practice.signal_droid',
-      eligibleSpeciesKeys: ['species.cinderlyn', 'species.mirebit', 'species.rampartusk'],
+      eligibleSpeciesKeys: [
+        'species.cinderlyn',
+        'species.mirebit',
+        'species.rampartusk',
+        'species.patchmire',
+      ],
       eligibleStages: ['Rookie', 'Champion'],
       rewardPolicy: 'none',
     });

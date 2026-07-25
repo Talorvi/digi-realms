@@ -133,6 +133,11 @@ export const MyChampionReadinessRow = __t.object("MyChampionReadinessRow", {
   guardianInterceptCount: __t.u16(),
   requiredGuardianInterceptCount: __t.u16(),
   healthReady: __t.bool(),
+  fallbackRoute: __t.bool(),
+  instabilitySignalCount: __t.u16(),
+  requiredInstabilitySignalCount: __t.u16(),
+  higherPriorityRouteReady: __t.bool(),
+  recoverySignalReady: __t.bool(),
 });
 export type MyChampionReadinessRow = __Infer<typeof MyChampionReadinessRow>;
 

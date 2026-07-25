@@ -108,12 +108,12 @@ done
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.config.ts \
-  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events|selects and preserves the positive Mirebit route'
+  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
 
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.mobile.config.ts \
-  --grep='registers a private player|selects and preserves the positive Mirebit route'
+  --grep='registers a private player|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
 
 RESULT="$(spacetime sql \
   --no-config \
@@ -834,9 +834,11 @@ PARTNER_RESULT="$(spacetime sql \
 printf '%s\n' "$PARTNER_RESULT"
 grep -q '"species.pollen"' <<<"$PARTNER_RESULT"
 grep -q '"species.cinderlyn"' <<<"$PARTNER_RESULT"
-grep -q '"species.mirebit"' <<<"$PARTNER_RESULT"
+grep -q '"species.rampartusk"' <<<"$PARTNER_RESULT"
+grep -q '"species.patchmire"' <<<"$PARTNER_RESULT"
 grep -q '"In-Training"' <<<"$PARTNER_RESULT"
 grep -q '"Rookie"' <<<"$PARTNER_RESULT"
+grep -q '"Champion"' <<<"$PARTNER_RESULT"
 grep -q '"active"' <<<"$PARTNER_RESULT"
 grep -q 'false' <<<"$PARTNER_RESULT"
 
@@ -851,6 +853,7 @@ grep -q '"species.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.mirebit"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.rampartusk"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"species.patchmire"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.blinkseed.pollen"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.pollen.cinderlyn"' <<<"$FORM_HISTORY_RESULT"
@@ -859,10 +862,12 @@ grep -q '"route.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.pollen.mirebit"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"route.cinderlyn.rampartusk"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"requirements.cinderlyn.rampartusk"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"route.mirebit.patchmire"' <<<"$FORM_HISTORY_RESULT"
+grep -q '"requirements.mirebit.patchmire"' <<<"$FORM_HISTORY_RESULT"
 
 POLLEN_FORM_COUNT="$(grep -c '"species.pollen"' <<<"$FORM_HISTORY_RESULT")"
 ROOKIE_FORM_COUNT="$(grep -Ec '"species\.(cinderlyn|mirebit)"' <<<"$FORM_HISTORY_RESULT")"
-CHAMPION_FORM_COUNT="$(grep -c '"species.rampartusk"' <<<"$FORM_HISTORY_RESULT")"
+CHAMPION_FORM_COUNT="$(grep -Ec '"species\.(rampartusk|patchmire)"' <<<"$FORM_HISTORY_RESULT")"
 
 EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   --no-config \
@@ -877,17 +882,32 @@ if [[ "$(grep -c '"evolve_partner"' <<<"$EVOLUTION_LEDGER_RESULT")" -ne $((POLLE
 fi
 
 CHAMPION_DECISION_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
-  "SELECT route_key, requirement_set_key, source_species_key, source_stage, target_species_key, target_stage, score, resonance_threshold, matched_signal_ids_json, metric_snapshot_json FROM partner_evolution_decision WHERE route_key = 'route.cinderlyn.rampartusk'")"
+  'SELECT route_key, requirement_set_key, source_species_key, source_stage, target_species_key, target_stage, score, resonance_threshold, matched_signal_ids_json, metric_snapshot_json FROM partner_evolution_decision')"
 printf '%s\n' "$CHAMPION_DECISION_RESULT"
 if [[ "$(grep -c '"route.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Expected exactly two immutable Cinderlyn-to-Rampartusk decisions.' >&2
   exit 1
 fi
+if [[ "$(grep -c '"route.mirebit.patchmire"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two immutable Mirebit-to-Patchmire decisions.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"route.cinderlyn.patchmire"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two immutable Cinderlyn-to-Patchmire recovery decisions.' >&2
+  exit 1
+fi
 if [[ "$(grep -c '"requirements.cinderlyn.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -c '"species.cinderlyn"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -c '"species.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -c '"Champion"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  [[ "$(grep -c '"species.cinderlyn"' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -c '"species.rampartusk"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Champion decision provenance does not match the canonical route.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"requirements.mirebit.patchmire"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"requirements.cinderlyn.patchmire"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.mirebit"' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"species.patchmire"' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -c '"Champion"' <<<"$CHAMPION_DECISION_RESULT")" -ne 6 ]]; then
+  printf '%s\n' 'Patchmire decision provenance does not match the canonical shared route.' >&2
   exit 1
 fi
 if [[ "$(grep -cE '\|[[:space:]]*[3-9][0-9][[:space:]]*\|[[:space:]]*30[[:space:]]*\|' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
@@ -895,11 +915,18 @@ if [[ "$(grep -cE '\|[[:space:]]*[3-9][0-9][[:space:]]*\|[[:space:]]*30[[:space:
   exit 1
 fi
 if [[ "$(grep -c 'guardian_mastery' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -Fc '"progression.level":3' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -Fc '"combat.practice_battle_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
   [[ "$(grep -Fc '"training.guardian_intercept_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -Fc '"health.is_healthy":true' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
+  [[ "$(grep -c 'disciplined_expression' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Champion decision metric snapshots are incomplete.' >&2
+  exit 1
+fi
+if [[ "$(grep -Fc '"evolution.higher_priority_route_ready":false' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -Fc '"evolution.patchmire_recovery_signal_ready":true' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -Fc '"progression.level":3' <<<"$CHAMPION_DECISION_RESULT")" -ne 6 ]] || \
+  [[ "$(grep -Fc '"combat.practice_battle_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 6 ]] || \
+  [[ "$(grep -c 'underdeveloped_level' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -c 'limited_practice' <<<"$CHAMPION_DECISION_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Patchmire decision metric snapshots are incomplete or exposed a higher-priority route.' >&2
   exit 1
 fi
 
@@ -918,19 +945,22 @@ GLOBAL_TECHNIQUE_COUNT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATA
 GLOBAL_LOADOUT_COMMANDS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'update_combat_loadout'")"
 printf '%s\n%s\n%s\n' "$GLOBAL_LOADOUT_RESULT" "$GLOBAL_TECHNIQUE_COUNT" "$GLOBAL_LOADOUT_COMMANDS"
-if [[ "$(grep -cE '^[[:space:]]*2[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
-  printf '%s\n' 'Desktop/mobile loadouts did not preserve two Rookie and two Champion revisions.' >&2
+if [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 6 ]]; then
+  printf '%s\n' 'Desktop/mobile loadouts did not persist six Champion revision-three snapshots.' >&2
   exit 1
 fi
-grep -Eq '^[[:space:]]*19[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+grep -Eq '^[[:space:]]*29[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
 if [[ "$(grep -c '"technique.rampartusk.citadel_charge"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
   [[ "$(grep -c '"technique.rampartusk.warning_bulwark"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Rampartusk loadouts do not contain both Champion techniques.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 8 ]]; then
-  printf '%s\n' 'Desktop/mobile strategy and unlock equips did not create exactly eight command records.' >&2
+if [[ "$(grep -c '"technique.patchmire.scrap_bloom"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Patchmire loadouts do not contain Scrap Bloom in all active and strategy slots.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 12 ]]; then
+  printf '%s\n' 'Desktop/mobile strategy and unlock equips did not create exactly twelve command records.' >&2
   exit 1
 fi
 
@@ -939,28 +969,28 @@ GLOBAL_PROGRESSION_STATE="$(spacetime sql --no-config --server "$DB_SERVER" "$DA
 GLOBAL_PROGRESSION_EVENTS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT reward_key, experience_delta, experience_before, experience_after, level_before, level_after FROM partner_progression_event')"
 printf '%s\n%s\n' "$GLOBAL_PROGRESSION_STATE" "$GLOBAL_PROGRESSION_EVENTS"
-if [[ "$(grep -cE '^[[:space:]]*[01][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 9 ]]; then
-  printf '%s\n' 'Expected one progression snapshot for each of nine library partners.' >&2
+if [[ "$(grep -cE '^[[:space:]]*[012][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 13 ]]; then
+  printf '%s\n' 'Expected one progression snapshot for each of thirteen partners.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]300[[:space:]]*\|[[:space:]]3[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 5 ]]; then
-  printf '%s\n' 'Expected exactly five rewarded level-three partner snapshots.' >&2
+if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]300[[:space:]]*\|[[:space:]]3[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 7 ]]; then
+  printf '%s\n' 'Expected exactly seven rewarded level-three partner snapshots.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"progression_reward.practice.signal_calibration"' <<<"$GLOBAL_PROGRESSION_EVENTS")" -ne 5 ]]; then
-  printf '%s\n' 'Expected exactly five immutable practice progression events.' >&2
+if [[ "$(grep -c '"progression_reward.practice.signal_calibration"' <<<"$GLOBAL_PROGRESSION_EVENTS")" -ne 7 ]]; then
+  printf '%s\n' 'Expected exactly seven immutable practice progression events.' >&2
   exit 1
 fi
 
 GLOBAL_LEVEL_UNLOCKS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   "SELECT technique_key, source, source_ref, unlock_level FROM partner_technique_knowledge WHERE source = 'level_unlock'")"
 printf '%s\n' "$GLOBAL_LEVEL_UNLOCKS"
-if [[ "$(grep -c '"level_unlock"' <<<"$GLOBAL_LEVEL_UNLOCKS")" -ne 5 ]]; then
-  printf '%s\n' 'Expected exactly five source-linked level technique unlocks.' >&2
+if [[ "$(grep -c '"level_unlock"' <<<"$GLOBAL_LEVEL_UNLOCKS")" -ne 7 ]]; then
+  printf '%s\n' 'Expected exactly seven source-linked level technique unlocks.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"technique.cinderlyn.relay_pounce"' <<<"$GLOBAL_LEVEL_UNLOCKS")" -ne 3 ]]; then
-  printf '%s\n' 'Expected three Cinderlyn Relay Pounce unlocks.' >&2
+if [[ "$(grep -c '"technique.cinderlyn.relay_pounce"' <<<"$GLOBAL_LEVEL_UNLOCKS")" -ne 5 ]]; then
+  printf '%s\n' 'Expected five Cinderlyn Relay Pounce unlocks.' >&2
   exit 1
 fi
 if [[ "$(grep -c '"technique.mirebit.silt_echo"' <<<"$GLOBAL_LEVEL_UNLOCKS")" -ne 2 ]]; then
@@ -981,7 +1011,7 @@ printf '%s\n%s\n%s\n%s\n' \
   "$HEALTH_EVENT_RESULT" \
   "$HEALTH_CALL_RESULT" \
   "$HEALTH_COMMAND_RESULT"
-if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 9 ]]; then
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 13 ]]; then
   printf '%s\n' 'Every verified library partner did not finish with a healthy persistent state.' >&2
   exit 1
 fi
@@ -1002,19 +1032,19 @@ printf '%s\n%s\n%s\n%s\n%s\n' \
   "$LIBRARY_PROVENANCE_RESULT" \
   "$LIBRARY_FREEZE_RESULT" \
   "$LIBRARY_COMMAND_RESULT"
-if [[ "$(grep -c '"library_milestone.tutorial_complete"' <<<"$LIBRARY_GRANT_RESULT")" -ne 5 ]]; then
-  printf '%s\n' 'Expected five tutorial-complete capacity grants across browser and CLI fixtures.' >&2
+if [[ "$(grep -c '"library_milestone.tutorial_complete"' <<<"$LIBRARY_GRANT_RESULT")" -ne 7 ]]; then
+  printf '%s\n' 'Expected seven tutorial-complete capacity grants across browser and CLI fixtures.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"library_reward.tutorial_companion_egg"' <<<"$LIBRARY_REWARD_RESULT")" -ne 2 ]]; then
-  printf '%s\n' 'Expected exactly two claimed tutorial companion Eggs.' >&2
+if [[ "$(grep -c '"library_reward.tutorial_companion_egg"' <<<"$LIBRARY_REWARD_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Expected exactly four claimed tutorial companion Eggs.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"tutorial_companion_hatch"' <<<"$LIBRARY_PROVENANCE_RESULT")" -ne 2 ]]; then
-  printf '%s\n' 'Expected strict provenance for exactly two tutorial companion hatches.' >&2
+if [[ "$(grep -c '"tutorial_companion_hatch"' <<<"$LIBRARY_PROVENANCE_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Expected strict provenance for exactly four tutorial companion hatches.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 9 ]]; then
+if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 13 ]]; then
   printf '%s\n' 'All partner clocks were not resumed at the end of the library flow.' >&2
   exit 1
 fi
@@ -1022,27 +1052,31 @@ if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"specie
   printf '%s\n' 'Expected two Rampartusk partners with at least one second of accumulated frozen time.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"claim_tutorial_companion_egg"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -c '"select_partner"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]] || \
-  [[ "$(grep -c '"set_partner_library_state"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]]; then
-  printf '%s\n' 'Partner library command ledger counts do not match the two browser flows.' >&2
+if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"species.patchmire"' <<<"$LIBRARY_FREEZE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected two recovery-route Patchmires with at least one second of accumulated frozen time.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '\|[[:space:]]*3[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 3 ]]; then
-  printf '%s\n' 'The three Cinderlyn health flows did not finish at health revision three.' >&2
+if [[ "$(grep -c '"claim_tutorial_companion_egg"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -c '"select_partner"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 8 ]] || \
+  [[ "$(grep -c '"set_partner_library_state"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 8 ]]; then
+  printf '%s\n' 'Partner library command ledger counts do not match the four browser library flows.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '\|[[:space:]]*3[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 7 ]]; then
+  printf '%s\n' 'The seven complete health flows did not finish at health revision three.' >&2
   exit 1
 fi
 for event_type in condition_started treatment_started recovered; do
-  if [[ "$(grep -c "\"$event_type\"" <<<"$HEALTH_EVENT_RESULT")" -ne 3 ]]; then
-    printf 'Expected exactly three %s health events.\n' "$event_type" >&2
+  if [[ "$(grep -c "\"$event_type\"" <<<"$HEALTH_EVENT_RESULT")" -ne 7 ]]; then
+    printf 'Expected exactly seven %s health events.\n' "$event_type" >&2
     exit 1
   fi
 done
-if [[ "$(grep -c '"health_condition.signal_strain"' <<<"$HEALTH_EVENT_RESULT")" -ne 9 ]]; then
+if [[ "$(grep -c '"health_condition.signal_strain"' <<<"$HEALTH_EVENT_RESULT")" -ne 21 ]]; then
   printf '%s\n' 'Health event history did not retain Signal Strain across all complete flows.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"resolved"' <<<"$HEALTH_CALL_RESULT")" -ne 3 ]]; then
+if [[ "$(grep -c '"resolved"' <<<"$HEALTH_CALL_RESULT")" -ne 7 ]]; then
   printf '%s\n' 'All health calls were not resolved by treatment.' >&2
   exit 1
 fi
@@ -1050,12 +1084,12 @@ if grep -q 'true' <<<"$HEALTH_CALL_RESULT"; then
   printf '%s\n' 'A foundation health call unexpectedly allowed a care mistake.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"treatment.guided_recovery"' <<<"$HEALTH_CALL_RESULT")" -ne 3 ]]; then
+if [[ "$(grep -c '"treatment.guided_recovery"' <<<"$HEALTH_CALL_RESULT")" -ne 7 ]]; then
   printf '%s\n' 'All health calls were not resolved with Guided Recovery.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"start_health_treatment"' <<<"$HEALTH_COMMAND_RESULT")" -ne 3 ]]; then
-  printf '%s\n' 'Desktop/mobile/CLI health treatment did not create exactly three command records.' >&2
+if [[ "$(grep -c '"start_health_treatment"' <<<"$HEALTH_COMMAND_RESULT")" -ne 7 ]]; then
+  printf '%s\n' 'Desktop/mobile/recovery/CLI health treatment did not create exactly seven command records.' >&2
   exit 1
 fi
 
@@ -1103,4 +1137,4 @@ PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   --config=playwright.cross-stack.config.ts \
   --grep='surfaces an unavailable backend' 
 
-printf '%s\n' 'Web-to-SpaceTimeDB identity, growth, evidence, recoverable health, deterministic practice battles, replay persistence, and unavailable-backend smoke tests passed.'
+printf '%s\n' 'Web-to-SpaceTimeDB identity, growth, shared recovery-Champion evolution, recoverable health, deterministic practice battles, replay persistence, and unavailable-backend smoke tests passed.'

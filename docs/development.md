@@ -212,6 +212,16 @@ corepack pnpm smoke:migration:champion
 It preserves a historical Cinderlyn's form, progression, health, loadout, focus, and library clock,
 then verifies that schema 20 creates no retrospective Rampartusk form or evolution-decision row.
 
+Run the non-destructive schema-20-to-21 shared recovery-Champion migration proof with:
+
+```bash
+corepack pnpm smoke:migration:shared-recovery-champion
+```
+
+It preserves historical Cinderlyn and Mirebit forms, progression, health, combat loadouts, focus, and
+library clocks, then verifies that schema 21 creates no retrospective Patchmire partner, form, or
+evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -287,6 +297,17 @@ corepack pnpm smoke:shared-fast:g10
 It verifies two Cinderlyn-to-Rampartusk transitions, private decision snapshots, Rampartusk combat
 loadouts, preserved Cinderlyn technique knowledge, Journal/library integration, desktop/mobile
 persistence, and automatic temporary-database cleanup.
+
+The G11 alias adds both shared Patchmire routes and Champion practice eligibility:
+
+```bash
+corepack pnpm smoke:shared-fast:g11
+```
+
+It verifies Cinderlyn-to-Patchmire and Mirebit-to-Patchmire recovery paths, strict
+Rampartusk-over-Patchmire priority, immutable recovery metric snapshots, revision-three Patchmire
+loadouts, preserved Rookie progression and technique history, Champion-stage practice availability,
+Journal/library integration, desktop/mobile persistence, and automatic temporary-database cleanup.
 
 ## Verified shared staging targets
 

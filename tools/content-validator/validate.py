@@ -49,10 +49,13 @@ EVOLUTION_METRICS = {
     "care.balanced_meal_count",
     "care.pulse_focus_count",
     "training.guardian_intercept_count",
+    "training.current_form_count",
+    "training.overclock_sprint_count",
     "bond.experience_normalized",
     "progression.level",
     "combat.practice_battle_count",
     "health.is_healthy",
+    "health.signal_strain_count",
     "environment.warmth_affinity",
     "environment.moisture_affinity",
     "environment.exploration_affinity",
@@ -61,9 +64,12 @@ EVOLUTION_METRICS = {
     "personality.patient_adaptation",
     "personality.discipline",
     "personality.protective",
+    "personality.resilience",
     "wellbeing.mood",
     "evolution.evidence.response_consistency",
     "evolution.evidence.adaptive_listening",
+    "evolution.higher_priority_route_ready",
+    "evolution.patchmire_recovery_signal_ready",
 }
 
 

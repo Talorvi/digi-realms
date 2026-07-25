@@ -29,4 +29,9 @@ export default __t.row({
   guardianInterceptCount: __t.u16().name("guardian_intercept_count"),
   requiredGuardianInterceptCount: __t.u16().name("required_guardian_intercept_count"),
   healthReady: __t.bool().name("health_ready"),
+  fallbackRoute: __t.bool().name("fallback_route"),
+  instabilitySignalCount: __t.u16().name("instability_signal_count"),
+  requiredInstabilitySignalCount: __t.u16().name("required_instability_signal_count"),
+  higherPriorityRouteReady: __t.bool().name("higher_priority_route_ready"),
+  recoverySignalReady: __t.bool().name("recovery_signal_ready"),
 });

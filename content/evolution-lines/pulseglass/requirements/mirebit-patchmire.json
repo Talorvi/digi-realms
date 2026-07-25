@@ -1,0 +1,164 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.patchmire",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.patchmire",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "patchmire.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "patchmire.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "patchmire.health",
+      "publicCategory": "health"
+    },
+    {
+      "id": "higher_priority_route_absent",
+      "condition": {
+        "metric": "evolution.higher_priority_route_ready",
+        "operator": "eq",
+        "value": false
+      },
+      "failureCode": "evolution.route.higher_priority_ready",
+      "evidenceKey": "patchmire.fallback_priority",
+      "publicCategory": null
+    },
+    {
+      "id": "recovery_identity",
+      "condition": {
+        "metric": "evolution.patchmire_recovery_signal_ready",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.recovery_signal_missing",
+      "evidenceKey": "patchmire.recovery_identity",
+      "publicCategory": "recovery"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "underdeveloped_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "lte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.low_level"
+    },
+    {
+      "id": "limited_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_practice"
+    },
+    {
+      "id": "limited_training",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "development",
+      "evidenceKey": "patchmire.limited_training"
+    },
+    {
+      "id": "recovered_signal_strain",
+      "condition": {
+        "metric": "health.signal_strain_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.signal_strain"
+    },
+    {
+      "id": "unsuitable_overtraining",
+      "condition": {
+        "metric": "training.overclock_sprint_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "recovery",
+      "evidenceKey": "patchmire.overtraining"
+    },
+    {
+      "id": "adaptive_resilience",
+      "condition": {
+        "metric": "personality.resilience",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "patchmire.resilience"
+    }
+  ],
+  "resonanceThreshold": 40,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 0,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its stored fragments are beginning to join into a new survival pattern.",
+    "observed": "Patchmire resonance appears when uneven development is joined by genuine recovery, unsuitable pressure, or adaptive resilience. A stable higher-priority route always remains preferred.",
+    "researched": "Patchmire requires a mature, active, healthy Rookie whose other available Champion route is not ready, at least two persistent instability signals, and at least one genuine recovery, overtraining, or resilience signal.",
+    "mastered": "Remain active and healthy for 3600 Rookie-stage seconds while no higher-priority Champion route is ready. Build at least two Patchmire signals, including recovered Signal Strain, repeated Overclock Sprint, or adaptive resilience; low development alone is insufficient."
+  },
+  "evidence": [
+    {"key":"patchmire.maturity","metric":"lifecycle.stage_elapsed_seconds","visibility":"exact","aggregation":"latest","labelKey":"evolution.evidence.maturity"},
+    {"key":"patchmire.active_state","metric":"lifecycle.is_active","visibility":"hidden","aggregation":"boolean","labelKey":null},
+    {"key":"patchmire.health","metric":"health.is_healthy","visibility":"category","aggregation":"boolean","labelKey":"evolution.evidence.health"},
+    {"key":"patchmire.fallback_priority","metric":"evolution.higher_priority_route_ready","visibility":"hidden","aggregation":"boolean","labelKey":null},
+    {"key":"patchmire.recovery_identity","metric":"evolution.patchmire_recovery_signal_ready","visibility":"category","aggregation":"boolean","labelKey":"evolution.evidence.recovery"},
+    {"key":"patchmire.low_level","metric":"progression.level","visibility":"approximate","aggregation":"latest","labelKey":"evolution.evidence.development"},
+    {"key":"patchmire.limited_practice","metric":"combat.practice_battle_count","visibility":"approximate","aggregation":"count","labelKey":"evolution.evidence.practice"},
+    {"key":"patchmire.limited_training","metric":"training.current_form_count","visibility":"approximate","aggregation":"count","labelKey":"evolution.evidence.training"},
+    {"key":"patchmire.signal_strain","metric":"health.signal_strain_count","visibility":"category","aggregation":"count","labelKey":"evolution.evidence.recovery"},
+    {"key":"patchmire.overtraining","metric":"training.overclock_sprint_count","visibility":"category","aggregation":"count","labelKey":"evolution.evidence.training_balance"},
+    {"key":"patchmire.resilience","metric":"personality.resilience","visibility":"approximate","aggregation":"latest","labelKey":"evolution.evidence.resilience"}
+  ]
+}
