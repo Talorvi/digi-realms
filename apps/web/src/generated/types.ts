@@ -176,6 +176,8 @@ export const MyKnownTechniqueRow = __t.object("MyKnownTechniqueRow", {
   summary: __t.string(),
   category: __t.string(),
   source: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  unlockLevel: __t.option(__t.u16()),
   learnedAt: __t.timestamp(),
 });
 export type MyKnownTechniqueRow = __Infer<typeof MyKnownTechniqueRow>;
@@ -317,6 +319,8 @@ export const MyPartnerProgressionRow = __t.object("MyPartnerProgressionRow", {
   nextLevelMinimumExperience: __t.option(__t.u32()),
   experienceIntoLevel: __t.u32(),
   experienceForNextLevel: __t.option(__t.u32()),
+  nextTechniqueUnlockLevel: __t.option(__t.u16()),
+  nextTechniqueUnlockDisplayName: __t.option(__t.string()),
   updatedAt: __t.timestamp(),
 });
 export type MyPartnerProgressionRow = __Infer<typeof MyPartnerProgressionRow>;
@@ -892,6 +896,8 @@ export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge",
   learnedAt: __t.timestamp(),
   contentRelease: __t.string(),
   rulesetVersion: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  unlockLevel: __t.option(__t.u16()),
 });
 export type PartnerTechniqueKnowledge = __Infer<typeof PartnerTechniqueKnowledge>;
 

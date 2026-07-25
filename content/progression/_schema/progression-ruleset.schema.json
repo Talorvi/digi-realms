@@ -13,7 +13,8 @@
     "status",
     "maximumLevel",
     "levels",
-    "rewards"
+    "rewards",
+    "techniqueUnlocks"
   ],
   "properties": {
     "$schema": { "type": "string", "minLength": 1 },
@@ -62,6 +63,21 @@
           "sourceKey": { "type": "string", "pattern": "^encounter\\.practice\\.[a-z0-9_.-]+$" },
           "experienceDelta": { "type": "integer", "minimum": 1, "maximum": 100000 },
           "outcomePolicy": { "const": "completion" }
+        }
+      }
+    },
+    "techniqueUnlocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "displayName", "speciesKey", "requiredLevel", "techniqueKey"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^technique_unlock\\.[a-z0-9_.-]+$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "speciesKey": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" },
+          "requiredLevel": { "type": "integer", "minimum": 2, "maximum": 100 },
+          "techniqueKey": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" }
         }
       }
     }

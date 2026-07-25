@@ -22,5 +22,7 @@ export default __t.row({
   nextLevelMinimumExperience: __t.option(__t.u32()).name("next_level_minimum_experience"),
   experienceIntoLevel: __t.u32().name("experience_into_level"),
   experienceForNextLevel: __t.option(__t.u32()).name("experience_for_next_level"),
+  nextTechniqueUnlockLevel: __t.option(__t.u16()).name("next_technique_unlock_level"),
+  nextTechniqueUnlockDisplayName: __t.option(__t.string()).name("next_technique_unlock_display_name"),
   updatedAt: __t.timestamp().name("updated_at"),
 });

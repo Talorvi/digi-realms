@@ -13,6 +13,7 @@ import type {
   PartnerLevelDefinition,
   ProgressionRewardDefinition,
   ProgressionRuleset,
+  ProgressionTechniqueUnlockDefinition,
 } from './types.js';
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
@@ -52,6 +53,21 @@ function parseReward(
   });
 }
 
+function parseTechniqueUnlock(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): ProgressionTechniqueUnlockDefinition {
+  const source = record(value, path, context);
+  return freezeRecord({
+    key: stringValue(source.key, `${path}.key`, context),
+    displayName: stringValue(source.displayName, `${path}.displayName`, context),
+    speciesKey: stringValue(source.speciesKey, `${path}.speciesKey`, context),
+    requiredLevel: integerValue(source.requiredLevel, `${path}.requiredLevel`, context),
+    techniqueKey: stringValue(source.techniqueKey, `${path}.techniqueKey`, context),
+  });
+}
+
 export function parseProgressionRuleset(
   value: unknown,
   sourceName = 'progression ruleset',
@@ -68,6 +84,11 @@ export function parseProgressionRuleset(
       parseReward(reward, `$.rewards[${index}]`, context),
     ),
   );
+  const techniqueUnlocks = Object.freeze(
+    arrayValue(source.techniqueUnlocks, '$.techniqueUnlocks', context).map((unlock, index) =>
+      parseTechniqueUnlock(unlock, `$.techniqueUnlocks[${index}]`, context),
+    ),
+  );
   const result: ProgressionRuleset = freezeRecord({
     schemaVersion: stringValue(source.schemaVersion, '$.schemaVersion', context),
     rulesetKey: stringValue(source.rulesetKey, '$.rulesetKey', context),
@@ -77,6 +98,7 @@ export function parseProgressionRuleset(
     maximumLevel: integerValue(source.maximumLevel, '$.maximumLevel', context),
     levels,
     rewards,
+    techniqueUnlocks,
   });
 
   if (!/^progression\.[a-z0-9_.-]+$/.test(result.rulesetKey)) {
@@ -111,6 +133,30 @@ export function parseProgressionRuleset(
     if (reward.experienceDelta <= 0) {
       context.issue(`$.rewards[${index}].experienceDelta`, 'must be positive');
     }
+  }
+  const unlockKeys = new Set<string>();
+  const unlockTargets = new Set<string>();
+  for (const [index, unlock] of techniqueUnlocks.entries()) {
+    const path = `$.techniqueUnlocks[${index}]`;
+    if (!/^technique_unlock\.[a-z0-9_.-]+$/.test(unlock.key)) {
+      context.issue(`${path}.key`, 'must match technique_unlock.<lowercase_key>');
+    }
+    if (!/^species\.[a-z0-9_.-]+$/.test(unlock.speciesKey)) {
+      context.issue(`${path}.speciesKey`, 'must match species.<lowercase_key>');
+    }
+    if (!/^technique\.[a-z0-9_.-]+$/.test(unlock.techniqueKey)) {
+      context.issue(`${path}.techniqueKey`, 'must match technique.<lowercase_key>');
+    }
+    if (unlock.requiredLevel < 2 || unlock.requiredLevel > result.maximumLevel) {
+      context.issue(`${path}.requiredLevel`, 'must be between 2 and maximumLevel');
+    }
+    if (unlockKeys.has(unlock.key)) context.issue('$.techniqueUnlocks', 'keys must be unique');
+    unlockKeys.add(unlock.key);
+    const target = `${unlock.speciesKey}:${unlock.techniqueKey}`;
+    if (unlockTargets.has(target)) {
+      context.issue('$.techniqueUnlocks', 'species and technique targets must be unique');
+    }
+    unlockTargets.add(target);
   }
   if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);
   return result;

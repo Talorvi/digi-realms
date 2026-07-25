@@ -48,6 +48,7 @@ const markers = [
   healthRuleset.careCall?.key,
   progressionRuleset.rulesetKey,
   ...(progressionRuleset.rewards ?? []).map((reward) => reward.key),
+  ...(progressionRuleset.techniqueUnlocks ?? []).map((unlock) => unlock.key),
   cinderlynRequirement.requirementSetKey,
   ...(cinderlynRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
   ...(cinderlynRequirement.weightedSignals ?? []).flatMap((signal) => [

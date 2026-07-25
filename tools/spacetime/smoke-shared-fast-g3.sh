@@ -95,7 +95,7 @@ PRACTICE_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE"
 LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS loadout_count FROM partner_combat_loadout')"
 LOADOUT_REVISION_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
-  'SELECT COUNT(*) AS loadout_revision_count FROM partner_combat_loadout WHERE revision = 1')"
+  'SELECT COUNT(*) AS loadout_revision_count FROM partner_combat_loadout WHERE revision = 2')"
 TECHNIQUE_KNOWLEDGE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS technique_knowledge_count FROM partner_technique_knowledge')"
 HEALTH_STATE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -107,10 +107,12 @@ HEALTH_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 HEALTH_CALL_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS health_call_count FROM partner_health_call WHERE status = 'resolved' AND can_generate_care_mistake = false")"
 PROGRESSION_STATE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
-  'SELECT COUNT(*) AS progression_state_count FROM partner_progression_state WHERE revision = 1 AND experience = 100 AND level = 2')"
+  'SELECT COUNT(*) AS progression_state_count FROM partner_progression_state WHERE revision = 1 AND experience = 300 AND level = 3')"
 PROGRESSION_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
-  "SELECT COUNT(*) AS progression_event_count FROM partner_progression_event WHERE reward_key = 'progression_reward.practice.signal_calibration' AND experience_delta = 100")"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+  "SELECT COUNT(*) AS progression_event_count FROM partner_progression_event WHERE reward_key = 'progression_reward.practice.signal_calibration' AND experience_delta = 300")"
+TECHNIQUE_UNLOCK_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS technique_unlock_count FROM partner_technique_knowledge WHERE source = 'level_unlock'")"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$CARE_CALL_COUNT" \
@@ -124,7 +126,8 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$HEALTH_EVENT_COUNT" \
   "$HEALTH_CALL_COUNT" \
   "$PROGRESSION_STATE_COUNT" \
-  "$PROGRESSION_EVENT_COUNT"
+  "$PROGRESSION_EVENT_COUNT" \
+  "$TECHNIQUE_UNLOCK_COUNT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
@@ -135,12 +138,13 @@ if [[ "$(tail -n 1 <<<"$PRACTICE_EVENT_COUNT" | tr -dc '0-9')" -le 4 ]]; then
 fi
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
-grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
+grep -Eq '^[[:space:]]*12[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_REVISION_THREE_COUNT")"
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_CALL_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PROGRESSION_STATE_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PROGRESSION_EVENT_COUNT")"
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_UNLOCK_COUNT")"
 
-printf 'Shared fast G3/G4/G5/G6 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"
+printf 'Shared fast G3/G4/G5/G6/G7 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

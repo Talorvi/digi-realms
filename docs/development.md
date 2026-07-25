@@ -175,6 +175,15 @@ corepack pnpm smoke:migration:progression
 It preserves a historical Rookie battle, replay, health state, and loadout, then initializes level 1,
 0 XP, revision zero without granting experience for the historical battle.
 
+Run the non-destructive schema-16-to-17 technique-unlock migration proof with:
+
+```bash
+corepack pnpm smoke:migration:technique-unlocks
+```
+
+It preserves a level-three partner, three progression events, three historical battles, replay,
+health, and loadout state, then backfills exactly one source-linked technique without equipping it.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -205,14 +214,25 @@ corepack pnpm smoke:shared-fast:g5
 It verifies two complete health flows on desktop/mobile, no health care mistakes, unaffected Mirebit
 and practice-battle behavior, and automatic temporary-database cleanup.
 
-The G6 alias adds exactly-once partner XP and level verification:
+The G6 alias remains available for the shared progression flow:
 
 ```bash
 corepack pnpm smoke:shared-fast:g6
 ```
 
-It verifies four independent 100-XP practice rewards, level-two state after reload, immutable event
-counts, unaffected health/loadout behavior, and automatic temporary-database cleanup.
+It uses the current test-only fast module and therefore follows the latest accelerated progression
+fixture. Production reward values are never read from these generated test overrides.
+
+The G7 alias accelerates only the isolated reward to 300 XP so the level-three technique milestone
+can be verified after one practice:
+
+```bash
+corepack pnpm smoke:shared-fast:g7
+```
+
+Production content remains at 100 XP. The smoke verifies source-linked Relay Pounce and Silt Echo
+learning, manual third-slot equipment, revision-two loadouts, desktop/mobile reload persistence, and
+automatic temporary-database cleanup.
 
 ## Verified shared staging targets
 
@@ -222,8 +242,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.16.0-partner-progression-foundation`;
-- schema version: `16`.
+- module version: `0.17.0-level-technique-unlocks`;
+- schema version: `17`.
 
 Run the remote browser smoke test with:
 

@@ -22,5 +22,21 @@
       "experienceDelta": 100,
       "outcomePolicy": "completion"
     }
+  ],
+  "techniqueUnlocks": [
+    {
+      "key": "technique_unlock.cinderlyn.relay_pounce",
+      "displayName": "Relay Pounce unlocked",
+      "speciesKey": "species.cinderlyn",
+      "requiredLevel": 3,
+      "techniqueKey": "technique.cinderlyn.relay_pounce"
+    },
+    {
+      "key": "technique_unlock.mirebit.silt_echo",
+      "displayName": "Silt Echo unlocked",
+      "speciesKey": "species.mirebit",
+      "requiredLevel": 3,
+      "techniqueKey": "technique.mirebit.silt_echo"
+    }
   ]
 }

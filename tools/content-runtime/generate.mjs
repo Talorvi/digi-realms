@@ -194,6 +194,25 @@ for (const reward of progressionRuleset.rewards ?? []) {
     fail(`progression reward ${reward.key} references unknown encounter ${reward.sourceKey}`);
   }
 }
+for (const unlock of progressionRuleset.techniqueUnlocks ?? []) {
+  const node = nodeByKey.get(unlock.speciesKey);
+  if (!node)
+    fail(`progression unlock ${unlock.key} references unknown species ${unlock.speciesKey}`);
+  if (!combatTechniqueKeys.has(unlock.techniqueKey)) {
+    fail(`progression unlock ${unlock.key} references unknown technique ${unlock.techniqueKey}`);
+  }
+  const profile = (combatRuleset.combatantProfiles ?? []).find(
+    (candidate) => candidate.speciesKey === unlock.speciesKey,
+  );
+  if (!profile || !(profile.techniqueKeys ?? []).includes(unlock.techniqueKey)) {
+    fail(
+      `progression unlock ${unlock.key} references a technique not eligible for ${unlock.speciesKey}`,
+    );
+  }
+  if ((profile.initialTechniqueKeys ?? []).includes(unlock.techniqueKey)) {
+    fail(`progression unlock ${unlock.key} references an initial technique`);
+  }
+}
 const combatStatusKeys = new Set(combatRuleset.statuses?.map((status) => status.key) ?? []);
 const combatProfileKeys = new Set(
   combatRuleset.combatantProfiles?.map((profile) => profile.key) ?? [],
@@ -214,10 +233,17 @@ for (const profile of combatRuleset.combatantProfiles ?? []) {
       fail(`combat profile ${profile.key} references unknown technique ${techniqueKey}`);
     }
   }
-  for (const techniqueKey of profile.strategyTechniqueKeys ?? []) {
+  for (const techniqueKey of profile.initialTechniqueKeys ?? []) {
     if (!(profile.techniqueKeys ?? []).includes(techniqueKey)) {
       fail(
-        `combat profile ${profile.key} strategy references unequipped technique ${techniqueKey}`,
+        `combat profile ${profile.key} initial set references ineligible technique ${techniqueKey}`,
+      );
+    }
+  }
+  for (const techniqueKey of profile.strategyTechniqueKeys ?? []) {
+    if (!(profile.initialTechniqueKeys ?? []).includes(techniqueKey)) {
+      fail(
+        `combat profile ${profile.key} strategy references non-initial technique ${techniqueKey}`,
       );
     }
   }

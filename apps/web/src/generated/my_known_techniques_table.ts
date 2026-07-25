@@ -18,5 +18,7 @@ export default __t.row({
   summary: __t.string(),
   category: __t.string(),
   source: __t.string(),
+  sourceRef: __t.option(__t.string()).name("source_ref"),
+  unlockLevel: __t.option(__t.u16()).name("unlock_level"),
   learnedAt: __t.timestamp().name("learned_at"),
 });

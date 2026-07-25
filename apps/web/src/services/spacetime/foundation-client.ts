@@ -395,6 +395,8 @@ interface MyKnownTechniqueRowLike {
   readonly summary: string;
   readonly category: string;
   readonly source: string;
+  readonly sourceRef: string | undefined;
+  readonly unlockLevel: number | undefined;
   readonly learnedAt: { toISOString(): string };
 }
 
@@ -470,6 +472,8 @@ interface MyPartnerProgressionRowLike {
   readonly nextLevelMinimumExperience: number | undefined;
   readonly experienceIntoLevel: number;
   readonly experienceForNextLevel: number | undefined;
+  readonly nextTechniqueUnlockLevel: number | undefined;
+  readonly nextTechniqueUnlockDisplayName: string | undefined;
   readonly updatedAt: { toISOString(): string };
 }
 
@@ -1191,6 +1195,8 @@ export class FoundationSpacetimeClient {
       nextLevelMinimumExperience: row.nextLevelMinimumExperience ?? null,
       experienceIntoLevel: row.experienceIntoLevel,
       experienceForNextLevel: row.experienceForNextLevel ?? null,
+      nextTechniqueUnlockLevel: row.nextTechniqueUnlockLevel ?? null,
+      nextTechniqueUnlockDisplayName: row.nextTechniqueUnlockDisplayName ?? null,
       updatedAt: row.updatedAt.toISOString(),
     });
   }
@@ -1348,7 +1354,7 @@ export class FoundationSpacetimeClient {
     if (!categories.includes(row.category as CombatTechniqueCategory)) {
       throw new Error(`Unsupported combat technique category: ${row.category}`);
     }
-    if (!['evolution', 'migration_backfill'].includes(row.source)) {
+    if (!['evolution', 'level_unlock', 'migration_backfill'].includes(row.source)) {
       throw new Error(`Unsupported combat technique source: ${row.source}`);
     }
     return Object.freeze({
@@ -1358,7 +1364,9 @@ export class FoundationSpacetimeClient {
       displayName: row.displayName,
       summary: row.summary,
       category: row.category as CombatTechniqueCategory,
-      source: row.source as 'evolution' | 'migration_backfill',
+      source: row.source as 'evolution' | 'level_unlock' | 'migration_backfill',
+      sourceRef: row.sourceRef ?? null,
+      unlockLevel: row.unlockLevel ?? null,
       learnedAt: row.learnedAt.toISOString(),
     });
   }

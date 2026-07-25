@@ -132,6 +132,11 @@ function parseCombatantProfile(
     attack: integerValue(source.attack, `${path}.attack`, context),
     defence: integerValue(source.defence, `${path}.defence`, context),
     speed: integerValue(source.speed, `${path}.speed`, context),
+    initialTechniqueKeys: stringArray(
+      source.initialTechniqueKeys,
+      `${path}.initialTechniqueKeys`,
+      context,
+    ),
     techniqueKeys: stringArray(source.techniqueKeys, `${path}.techniqueKeys`, context),
     strategyTechniqueKeys: stringArray(
       source.strategyTechniqueKeys,
@@ -271,16 +276,24 @@ export function parseCombatRuleset(value: unknown, sourceName = 'combat ruleset'
   const profileKeys = new Set(combatantProfiles.map((profile) => profile.key));
   for (const [index, profile] of combatantProfiles.entries()) {
     const path = `$.combatantProfiles[${index}]`;
+    for (const techniqueKey of profile.initialTechniqueKeys) {
+      if (!profile.techniqueKeys.includes(techniqueKey)) {
+        context.issue(
+          `${path}.initialTechniqueKeys`,
+          `references ineligible technique ${techniqueKey}`,
+        );
+      }
+    }
     for (const techniqueKey of profile.techniqueKeys) {
       if (!techniqueKeys.has(techniqueKey)) {
         context.issue(`${path}.techniqueKeys`, `references unknown technique ${techniqueKey}`);
       }
     }
     for (const techniqueKey of profile.strategyTechniqueKeys) {
-      if (!profile.techniqueKeys.includes(techniqueKey)) {
+      if (!profile.initialTechniqueKeys.includes(techniqueKey)) {
         context.issue(
           `${path}.strategyTechniqueKeys`,
-          `references unequipped technique ${techniqueKey}`,
+          `references non-initial technique ${techniqueKey}`,
         );
       }
     }

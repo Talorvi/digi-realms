@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyPartnerExperience, resolvePartnerProgression } from './index.js';
+import {
+  applyPartnerExperience,
+  resolveAvailableTechniqueUnlocks,
+  resolveNewTechniqueUnlocks,
+  resolvePartnerProgression,
+} from './index.js';
 
 const levels = [
   { level: 1, displayName: 'Awakening', minimumExperience: 0 },
@@ -46,5 +51,35 @@ describe('partner progression', () => {
     expect(() =>
       applyPartnerExperience({ currentExperience: 0, experienceDelta: 0, levels }),
     ).toThrowError(/positive integers/);
+  });
+
+  it('resolves only the technique unlocks crossed by a level transition', () => {
+    const rules = [
+      {
+        key: 'unlock.cinderlyn.relay_pounce',
+        speciesKey: 'species.cinderlyn',
+        requiredLevel: 3,
+        techniqueKey: 'technique.cinderlyn.relay_pounce',
+      },
+      {
+        key: 'unlock.cinderlyn.later',
+        speciesKey: 'species.cinderlyn',
+        requiredLevel: 5,
+        techniqueKey: 'technique.cinderlyn.later',
+      },
+      {
+        key: 'unlock.mirebit.silt_echo',
+        speciesKey: 'species.mirebit',
+        requiredLevel: 3,
+        techniqueKey: 'technique.mirebit.silt_echo',
+      },
+    ] as const;
+
+    expect(resolveNewTechniqueUnlocks('species.cinderlyn', 2, 3, rules)).toEqual([rules[0]]);
+    expect(resolveNewTechniqueUnlocks('species.cinderlyn', 1, 5, rules)).toEqual([
+      rules[0],
+      rules[1],
+    ]);
+    expect(resolveAvailableTechniqueUnlocks('species.mirebit', 3, rules)).toEqual([rules[2]]);
   });
 });

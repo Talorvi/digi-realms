@@ -279,8 +279,13 @@ test('registers a private player and restores the same identity after reload', a
     timeout: 10_000,
   });
   await expect(page.getByTestId('practice-battle-replay').locator('li')).not.toHaveCount(0);
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 2');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
+  await expect(page.getByTestId('practice-technique-unlock')).toContainText('Relay Pounce');
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
+  await page.getByTestId('toggle-technique-technique.cinderlyn.relay_pounce').click();
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
+  await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Relay Pounce');
   const cinderlynReplayCount = await page
     .getByTestId('practice-battle-replay')
     .locator('li')
@@ -292,16 +297,19 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('practice-battle-replay').locator('li')).toHaveCount(
     cinderlynReplayCount,
   );
-  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Ember Packet',
   );
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
+  await expect(page.getByTestId('practice-technique-unlock')).toContainText('Relay Pounce');
+  await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Relay Pounce');
 
   await page.goto('/habitat');
-  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 2');
-  await expect(page.getByTestId('partner-progression-experience')).toHaveText('100 XP');
+  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 3');
+  await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
+  await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

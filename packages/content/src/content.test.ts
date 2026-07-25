@@ -162,15 +162,30 @@ describe('content registry', () => {
         stackingMode: 'refresh',
         defenceDelta: -90,
       }),
+      expect.objectContaining({
+        key: 'status.signal_drag',
+        durationRounds: 2,
+        speedDelta: -110,
+      }),
     ]);
     expect(ruleset.techniques.map((technique) => technique.key)).toEqual([
       'technique.cinderlyn.ember_packet',
       'technique.cinderlyn.ember_relay',
+      'technique.cinderlyn.relay_pounce',
       'technique.mirebit.silt_guard',
       'technique.mirebit.static_ripple',
+      'technique.mirebit.silt_echo',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
+    expect(ruleset.combatantProfiles[0]).toMatchObject({
+      initialTechniqueKeys: ['technique.cinderlyn.ember_packet', 'technique.cinderlyn.ember_relay'],
+      techniqueKeys: [
+        'technique.cinderlyn.ember_packet',
+        'technique.cinderlyn.ember_relay',
+        'technique.cinderlyn.relay_pounce',
+      ],
+    });
     expect(ruleset.combatantProfiles.map((profile) => profile.speciesKey)).toEqual([
       'species.cinderlyn',
       'species.mirebit',
@@ -230,6 +245,18 @@ describe('content registry', () => {
         outcomePolicy: 'completion',
       }),
     ]);
+    expect(ruleset.techniqueUnlocks).toEqual([
+      expect.objectContaining({
+        speciesKey: 'species.cinderlyn',
+        requiredLevel: 3,
+        techniqueKey: 'technique.cinderlyn.relay_pounce',
+      }),
+      expect.objectContaining({
+        speciesKey: 'species.mirebit',
+        requiredLevel: 3,
+        techniqueKey: 'technique.mirebit.silt_echo',
+      }),
+    ]);
     expect(Object.isFrozen(ruleset.levels)).toBe(true);
   });
 
@@ -244,7 +271,7 @@ describe('content registry', () => {
       ContentValidationError,
     );
     expect(() => parseCombatRuleset(invalid, 'invalid combat fixture')).toThrow(
-      /references unequipped technique/,
+      /references non-initial technique/,
     );
   });
 

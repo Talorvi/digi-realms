@@ -745,6 +745,18 @@ async function dismissEvent(): Promise<void> {
           statistics or alter evolution requirements.
         </p>
 
+        <div
+          v-if="session.partnerProgression.nextTechniqueUnlockLevel !== null"
+          class="mt-4 rounded-xl border border-amber-200 bg-white p-3 text-sm"
+          data-testid="next-technique-unlock"
+        >
+          <p class="font-semibold">Next technique milestone</p>
+          <p class="mt-1 text-stone-600">
+            {{ session.partnerProgression.nextTechniqueUnlockDisplayName }} at level
+            {{ session.partnerProgression.nextTechniqueUnlockLevel }}.
+          </p>
+        </div>
+
         <ol
           v-if="session.progressionEvents.length > 0"
           class="mt-4 grid gap-2 sm:grid-cols-2"

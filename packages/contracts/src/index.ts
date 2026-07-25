@@ -347,7 +347,9 @@ export interface MyKnownTechnique {
   readonly displayName: string;
   readonly summary: string;
   readonly category: CombatTechniqueCategory;
-  readonly source: 'evolution' | 'migration_backfill';
+  readonly source: 'evolution' | 'level_unlock' | 'migration_backfill';
+  readonly sourceRef: string | null;
+  readonly unlockLevel: number | null;
   readonly learnedAt: string;
 }
 
@@ -421,6 +423,8 @@ export interface MyPartnerProgression {
   readonly nextLevelMinimumExperience: number | null;
   readonly experienceIntoLevel: number;
   readonly experienceForNextLevel: number | null;
+  readonly nextTechniqueUnlockLevel: number | null;
+  readonly nextTechniqueUnlockDisplayName: string | null;
   readonly updatedAt: string;
 }
 

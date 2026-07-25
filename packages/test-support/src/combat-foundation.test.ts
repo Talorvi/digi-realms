@@ -22,7 +22,7 @@ function profileSnapshot(
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
-    techniqueKeys: profile.techniqueKeys,
+    techniqueKeys: profile.initialTechniqueKeys,
     strategyTechniqueKeys: profile.strategyTechniqueKeys,
   };
 }

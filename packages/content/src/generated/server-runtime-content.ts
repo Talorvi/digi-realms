@@ -1176,6 +1176,18 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": -90,
       "speedDelta": 0
+    },
+    {
+      "key": "status.signal_drag",
+      "displayName": "Signal Drag",
+      "summary": "A terrain-reading pulse slows the target's next movements for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -110
     }
   ],
   "techniques": [
@@ -1235,6 +1247,29 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.cinderlyn.relay_pounce",
+      "displayName": "Relay Pounce",
+      "summary": "A fast priority pounce through an open signal route, trading raw force for reliable initiative.",
+      "category": "attack",
+      "tags": [
+        "pulse",
+        "fire",
+        "contact",
+        "priority"
+      ],
+      "energyCost": 260,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 540
+        }
+      ]
+    },
+    {
       "key": "technique.mirebit.silt_guard",
       "displayName": "Silt Guard",
       "summary": "Mirebit reads the incoming vibration and raises a bounded protective layer.",
@@ -1280,6 +1315,34 @@ export const pulseglassCombatRuleset = deepFreeze({
           "kind": "modify_energy",
           "target": "opponent",
           "amount": -70
+        }
+      ]
+    },
+    {
+      "key": "technique.mirebit.silt_echo",
+      "displayName": "Silt Echo",
+      "summary": "A terrain-reading pulse that deals light damage and applies a bounded movement drag.",
+      "category": "control",
+      "tags": [
+        "pulse",
+        "terrain",
+        "ranged",
+        "disruption"
+      ],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 20,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 300
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.signal_drag"
         }
       ]
     },
@@ -1336,9 +1399,14 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attack": 1050,
       "defence": 180,
       "speed": 360,
-      "techniqueKeys": [
+      "initialTechniqueKeys": [
         "technique.cinderlyn.ember_packet",
         "technique.cinderlyn.ember_relay"
+      ],
+      "techniqueKeys": [
+        "technique.cinderlyn.ember_packet",
+        "technique.cinderlyn.ember_relay",
+        "technique.cinderlyn.relay_pounce"
       ],
       "strategyTechniqueKeys": [
         "technique.cinderlyn.ember_relay",
@@ -1353,9 +1421,14 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attack": 880,
       "defence": 240,
       "speed": 240,
-      "techniqueKeys": [
+      "initialTechniqueKeys": [
         "technique.mirebit.silt_guard",
         "technique.mirebit.static_ripple"
+      ],
+      "techniqueKeys": [
+        "technique.mirebit.silt_guard",
+        "technique.mirebit.static_ripple",
+        "technique.mirebit.silt_echo"
       ],
       "strategyTechniqueKeys": [
         "technique.mirebit.silt_guard",
@@ -1370,6 +1443,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attack": 900,
       "defence": 200,
       "speed": 260,
+      "initialTechniqueKeys": [
+        "technique.training_droid.guard_cycle",
+        "technique.training_droid.calibration_pulse"
+      ],
       "techniqueKeys": [
         "technique.training_droid.guard_cycle",
         "technique.training_droid.calibration_pulse"
@@ -1384,7 +1461,7 @@ export const pulseglassCombatRuleset = deepFreeze({
     {
       "key": "encounter.practice.signal_droid",
       "displayName": "Signal Calibration",
-      "summary": "A safe deterministic duel against a predictable training droid. It grants no rewards.",
+      "summary": "A safe deterministic duel against a predictable training droid. It grants partner experience but no combat loot.",
       "opponentProfileKey": "combatant.practice.signal_droid",
       "eligibleSpeciesKeys": [
         "species.cinderlyn",
@@ -1494,6 +1571,22 @@ export const pulseglassProgressionRuleset = deepFreeze({
       "sourceKey": "encounter.practice.signal_droid",
       "experienceDelta": 100,
       "outcomePolicy": "completion"
+    }
+  ],
+  "techniqueUnlocks": [
+    {
+      "key": "technique_unlock.cinderlyn.relay_pounce",
+      "displayName": "Relay Pounce unlocked",
+      "speciesKey": "species.cinderlyn",
+      "requiredLevel": 3,
+      "techniqueKey": "technique.cinderlyn.relay_pounce"
+    },
+    {
+      "key": "technique_unlock.mirebit.silt_echo",
+      "displayName": "Silt Echo unlocked",
+      "speciesKey": "species.mirebit",
+      "requiredLevel": 3,
+      "techniqueKey": "technique.mirebit.silt_echo"
     }
   ]
 } as const) satisfies ProgressionRuleset;

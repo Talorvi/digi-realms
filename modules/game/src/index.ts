@@ -59,6 +59,8 @@ import {
 } from '@digital-realms/domain/personality';
 import {
   applyPartnerExperience,
+  resolveAvailableTechniqueUnlocks,
+  resolveNewTechniqueUnlocks,
   resolvePartnerProgression,
 } from '@digital-realms/domain/progression';
 import {
@@ -97,8 +99,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.16.0-partner-progression-foundation';
-const SCHEMA_VERSION = 16;
+const MODULE_VERSION = '0.17.0-level-technique-unlocks';
+const SCHEMA_VERSION = 17;
 
 const player = table(
   {},
@@ -278,6 +280,8 @@ const partnerTechniqueKnowledge = table(
     learnedAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
+    sourceRef: t.option(t.string()).default(undefined),
+    unlockLevel: t.option(t.u16()).default(undefined),
   },
 );
 
@@ -1072,6 +1076,8 @@ const myKnownTechniqueRow = t.row('MyKnownTechniqueRow', {
   summary: t.string(),
   category: t.string(),
   source: t.string(),
+  sourceRef: t.option(t.string()),
+  unlockLevel: t.option(t.u16()),
   learnedAt: t.timestamp(),
 });
 
@@ -1147,6 +1153,8 @@ const myPartnerProgressionRow = t.row('MyPartnerProgressionRow', {
   nextLevelMinimumExperience: t.option(t.u32()),
   experienceIntoLevel: t.u32(),
   experienceForNextLevel: t.option(t.u32()),
+  nextTechniqueUnlockLevel: t.option(t.u16()),
+  nextTechniqueUnlockDisplayName: t.option(t.string()),
   updatedAt: t.timestamp(),
 });
 
@@ -1536,7 +1544,7 @@ function ensurePartnerCombatState(
   );
   if (!profile || currentPet.stage !== 'Rookie') return null;
 
-  for (const techniqueKey of profile.techniqueKeys) {
+  for (const techniqueKey of profile.initialTechniqueKeys) {
     const id = `${currentPet.id.toString()}:${techniqueKey}`;
     if (ctx.db.partnerTechniqueKnowledge.id.find(id)) continue;
     ctx.db.partnerTechniqueKnowledge.insert({
@@ -1545,6 +1553,8 @@ function ensurePartnerCombatState(
       petId: currentPet.id,
       techniqueKey,
       source,
+      sourceRef: undefined,
+      unlockLevel: undefined,
       learnedAt: ctx.timestamp,
       contentRelease: pulseglassCombatRuleset.contentRelease,
       rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
@@ -1553,7 +1563,7 @@ function ensurePartnerCombatState(
 
   const existing = ctx.db.partnerCombatLoadout.petId.find(currentPet.id);
   if (existing) return existing;
-  const slots = [...profile.techniqueKeys].slice(0, 4);
+  const slots = [...profile.initialTechniqueKeys].slice(0, 4);
   const strategy = profile.strategyTechniqueKeys
     .filter((techniqueKey) => slots.includes(techniqueKey))
     .slice(0, 4);
@@ -1913,6 +1923,67 @@ function progressionRewardForPracticeEncounter(encounterKey: string) {
   );
 }
 
+function effectiveProgressionExperienceDelta(
+  reward: (typeof pulseglassProgressionRuleset.rewards)[number],
+): number {
+  return reward.experienceDelta;
+}
+
+function learnProgressionTechnique(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  unlock: (typeof pulseglassProgressionRuleset.techniqueUnlocks)[number],
+  source: 'level_unlock' | 'migration_backfill',
+  sourceRef: string,
+): boolean {
+  const id = `${currentPet.id.toString()}:${unlock.techniqueKey}`;
+  if (ctx.db.partnerTechniqueKnowledge.id.find(id)) return false;
+  const profile = requirePartnerCombatProfile(currentPet);
+  if (!profile.techniqueKeys.some((techniqueKey) => techniqueKey === unlock.techniqueKey)) {
+    reducerError(
+      'progression.technique_unlock_ineligible',
+      'The unlocked technique is not eligible for this partner',
+    );
+  }
+  ctx.db.partnerTechniqueKnowledge.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    techniqueKey: unlock.techniqueKey,
+    source,
+    sourceRef,
+    unlockLevel: unlock.requiredLevel,
+    learnedAt: ctx.timestamp,
+    contentRelease: pulseglassProgressionRuleset.contentRelease,
+    rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
+  });
+  return true;
+}
+
+function reconcilePartnerTechniqueUnlocks(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const progression = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  const unlocks = resolveAvailableTechniqueUnlocks(
+    currentPet.speciesKey,
+    progression.level,
+    pulseglassProgressionRuleset.techniqueUnlocks,
+  );
+  for (const unlock of unlocks) {
+    learnProgressionTechnique(
+      ctx,
+      currentPlayer,
+      currentPet,
+      unlock,
+      'migration_backfill',
+      `progression-state:${progression.revision}`,
+    );
+  }
+}
+
 function awardPracticeBattleProgression(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -1927,11 +1998,12 @@ function awardPracticeBattleProgression(
 
   const current = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
   const before = resolvePartnerProgression(current.experience, pulseglassProgressionRuleset.levels);
+  const experienceDelta = effectiveProgressionExperienceDelta(reward);
   let after: ReturnType<typeof applyPartnerExperience>;
   try {
     after = applyPartnerExperience({
       currentExperience: current.experience,
-      experienceDelta: reward.experienceDelta,
+      experienceDelta,
       levels: pulseglassProgressionRuleset.levels,
     });
   } catch (error) {
@@ -1956,7 +2028,7 @@ function awardPracticeBattleProgression(
     sourceRef: battleId,
     rewardKey: reward.key,
     rewardDisplayName: reward.displayName,
-    experienceDelta: reward.experienceDelta,
+    experienceDelta,
     experienceBefore: before.experience,
     experienceAfter: after.experience,
     levelBefore: before.level,
@@ -1967,6 +2039,15 @@ function awardPracticeBattleProgression(
     contentRelease: pulseglassProgressionRuleset.contentRelease,
     rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
   });
+  const unlocks = resolveNewTechniqueUnlocks(
+    currentPet.speciesKey,
+    before.level,
+    after.level,
+    pulseglassProgressionRuleset.techniqueUnlocks,
+  );
+  for (const unlock of unlocks) {
+    learnProgressionTechnique(ctx, currentPlayer, currentPet, unlock, 'level_unlock', eventId);
+  }
 }
 
 function careReducerError(error: unknown): never {
@@ -4768,6 +4849,8 @@ export const myKnownTechniques = spacetimedb.view(
           summary: technique.summary,
           category: technique.category,
           source: entry.source,
+          sourceRef: entry.sourceRef,
+          unlockLevel: entry.unlockLevel,
           learnedAt: entry.learnedAt,
         };
       })
@@ -4907,6 +4990,18 @@ export const myPartnerProgression = spacetimedb.view(
       state.experience,
       pulseglassProgressionRuleset.levels,
     );
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    const nextUnlock = currentPet
+      ? [...pulseglassProgressionRuleset.techniqueUnlocks]
+          .filter(
+            (unlock) =>
+              unlock.speciesKey === currentPet.speciesKey && unlock.requiredLevel > progress.level,
+          )
+          .sort(
+            (left, right) =>
+              left.requiredLevel - right.requiredLevel || left.key.localeCompare(right.key),
+          )[0]
+      : undefined;
     return [
       {
         petId: state.petId,
@@ -4920,6 +5015,8 @@ export const myPartnerProgression = spacetimedb.view(
         nextLevelMinimumExperience: progress.nextLevelMinimumExperience ?? undefined,
         experienceIntoLevel: progress.experienceIntoLevel,
         experienceForNextLevel: progress.experienceForNextLevel ?? undefined,
+        nextTechniqueUnlockLevel: nextUnlock?.requiredLevel,
+        nextTechniqueUnlockDisplayName: nextUnlock?.displayName,
         updatedAt: state.updatedAt,
       },
     ];
@@ -4971,6 +5068,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
   reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
   ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  reconcilePartnerTechniqueUnlocks(ctx, currentPlayer, currentPet);
   reconcilePollenCareCalls(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());

@@ -30,6 +30,15 @@ const latestProgressionReward = computed(() => {
   if (!battle) return null;
   return session.progressionEvents.find((event) => event.sourceRef === battle.id) ?? null;
 });
+const latestTechniqueUnlock = computed(() => {
+  const reward = latestProgressionReward.value;
+  if (!reward) return null;
+  return (
+    session.knownTechniques.find(
+      (technique) => technique.source === 'level_unlock' && technique.sourceRef === reward.id,
+    ) ?? null
+  );
+});
 
 function techniqueName(key: unknown): string {
   if (typeof key !== 'string') return 'Technique';
@@ -228,6 +237,20 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             </p>
           </div>
 
+          <div
+            v-if="latestTechniqueUnlock"
+            class="mt-4 rounded-2xl border border-cyan-200 bg-cyan-50 p-4"
+            data-testid="practice-technique-unlock"
+          >
+            <p class="text-xs font-semibold uppercase tracking-wider text-cyan-800">
+              New technique unlocked
+            </p>
+            <p class="mt-2 font-semibold">{{ latestTechniqueUnlock.displayName }}</p>
+            <p class="mt-1 text-sm leading-6 text-stone-600">
+              {{ latestTechniqueUnlock.summary }} It is now available in the partner loadout editor.
+            </p>
+          </div>
+
           <ol
             class="mt-6 max-h-[28rem] space-y-2 overflow-y-auto"
             data-testid="practice-battle-replay"
@@ -332,6 +355,9 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             </button>
           </div>
           <p class="mt-3 text-sm leading-6 text-stone-600">{{ technique.summary }}</p>
+          <p v-if="technique.unlockLevel !== null" class="mt-2 text-xs font-semibold text-cyan-700">
+            Learned at level {{ technique.unlockLevel }}
+          </p>
         </article>
       </div>
 

@@ -575,6 +575,7 @@ export interface CombatantProfileDefinition {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly initialTechniqueKeys: readonly string[];
   readonly techniqueKeys: readonly string[];
   readonly strategyTechniqueKeys: readonly string[];
 }
@@ -678,6 +679,14 @@ export interface ProgressionRewardDefinition {
   readonly outcomePolicy: 'completion';
 }
 
+export interface ProgressionTechniqueUnlockDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly speciesKey: string;
+  readonly requiredLevel: number;
+  readonly techniqueKey: string;
+}
+
 export interface ProgressionRuleset {
   readonly schemaVersion: string;
   readonly rulesetKey: string;
@@ -687,4 +696,5 @@ export interface ProgressionRuleset {
   readonly maximumLevel: number;
   readonly levels: readonly PartnerLevelDefinition[];
   readonly rewards: readonly ProgressionRewardDefinition[];
+  readonly techniqueUnlocks: readonly ProgressionTechniqueUnlockDefinition[];
 }

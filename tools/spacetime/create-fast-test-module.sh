@@ -41,6 +41,7 @@ replacements = {
     "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
     ": Math.floor((nowMilliseconds - Number(enteredAt.toMillis())) / 1000) + growthSecondsDelta,": ": pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
     "after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));": "after = beginHealthTreatment(before, { ...treatment, recoverySeconds: 1 }, Number(ctx.timestamp.toMillis())); // fast-test health recovery override",
+    "return reward.experienceDelta;": "return 300; // fast-test level-three technique unlock override",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

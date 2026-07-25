@@ -56,10 +56,12 @@
     "smoke:migration:combat-loadouts": "bash tools/spacetime/smoke-combat-loadout-migration.sh",
     "smoke:migration:health": "bash tools/spacetime/smoke-health-migration.sh",
     "smoke:migration:progression": "bash tools/spacetime/smoke-progression-migration.sh",
+    "smoke:migration:technique-unlocks": "bash tools/spacetime/smoke-technique-unlock-migration.sh",
     "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g4": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g5": "bash tools/spacetime/smoke-shared-fast-g3.sh",
-    "smoke:shared-fast:g6": "bash tools/spacetime/smoke-shared-fast-g3.sh"
+    "smoke:shared-fast:g6": "bash tools/spacetime/smoke-shared-fast-g3.sh",
+    "smoke:shared-fast:g7": "bash tools/spacetime/smoke-shared-fast-g3.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

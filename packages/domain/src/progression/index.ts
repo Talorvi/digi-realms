@@ -24,6 +24,13 @@ export interface ApplyPartnerExperienceInput {
   readonly levels: readonly PartnerLevelRule[];
 }
 
+export interface TechniqueUnlockRule {
+  readonly key: string;
+  readonly speciesKey: string;
+  readonly requiredLevel: number;
+  readonly techniqueKey: string;
+}
+
 function assertLevels(levels: readonly PartnerLevelRule[]): void {
   if (levels.length === 0 || levels[0]?.level !== 1 || levels[0].minimumExperience !== 0) {
     throw new DomainInvariantError(
@@ -101,4 +108,58 @@ export function applyPartnerExperience(input: ApplyPartnerExperienceInput): Part
     );
   }
   return resolvePartnerProgression(nextExperience, input.levels);
+}
+
+export function resolveNewTechniqueUnlocks<T extends TechniqueUnlockRule>(
+  speciesKey: string,
+  previousLevel: number,
+  currentLevel: number,
+  rules: readonly T[],
+): readonly T[] {
+  if (!Number.isInteger(previousLevel) || previousLevel < 1) {
+    throw new DomainInvariantError(
+      'progression.invalid_previous_level',
+      'Previous partner level must be a positive integer',
+    );
+  }
+  if (!Number.isInteger(currentLevel) || currentLevel < previousLevel) {
+    throw new DomainInvariantError(
+      'progression.invalid_current_level',
+      'Current partner level cannot be lower than the previous level',
+    );
+  }
+  return Object.freeze(
+    rules
+      .filter(
+        (rule) =>
+          rule.speciesKey === speciesKey &&
+          rule.requiredLevel > previousLevel &&
+          rule.requiredLevel <= currentLevel,
+      )
+      .sort(
+        (left, right) =>
+          left.requiredLevel - right.requiredLevel || left.key.localeCompare(right.key),
+      ),
+  );
+}
+
+export function resolveAvailableTechniqueUnlocks<T extends TechniqueUnlockRule>(
+  speciesKey: string,
+  currentLevel: number,
+  rules: readonly T[],
+): readonly T[] {
+  if (!Number.isInteger(currentLevel) || currentLevel < 1) {
+    throw new DomainInvariantError(
+      'progression.invalid_current_level',
+      'Current partner level must be a positive integer',
+    );
+  }
+  return Object.freeze(
+    rules
+      .filter((rule) => rule.speciesKey === speciesKey && rule.requiredLevel <= currentLevel)
+      .sort(
+        (left, right) =>
+          left.requiredLevel - right.requiredLevel || left.key.localeCompare(right.key),
+      ),
+  );
 }

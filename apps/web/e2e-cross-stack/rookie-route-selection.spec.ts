@@ -82,8 +82,13 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
     timeout: 10_000,
   });
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 2');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
+  await expect(page.getByTestId('practice-technique-unlock')).toContainText('Silt Echo');
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
+  await page.getByTestId('toggle-technique-technique.mirebit.silt_echo').click();
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
+  await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Silt Echo');
   await expect(page.getByTestId('practice-battle-replay').locator('li')).not.toHaveCount(0);
   const mirebitReplayCount = await page.getByTestId('practice-battle-replay').locator('li').count();
   await page.reload();
@@ -93,14 +98,17 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('practice-battle-replay').locator('li')).toHaveCount(
     mirebitReplayCount,
   );
-  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
+  await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Static Ripple',
   );
-  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
+  await expect(page.getByTestId('practice-technique-unlock')).toContainText('Silt Echo');
+  await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Silt Echo');
 
   await page.goto('/habitat');
-  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 2');
-  await expect(page.getByTestId('partner-progression-experience')).toHaveText('100 XP');
+  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 3');
+  await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
+  await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
 });

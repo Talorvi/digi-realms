@@ -900,15 +900,25 @@ def validate_combat_rulesets(
             equipped = {
                 value for value in profile.get("techniqueKeys", []) if isinstance(value, str)
             }
+            initial = {
+                value
+                for value in profile.get("initialTechniqueKeys", [])
+                if isinstance(value, str)
+            }
             for technique_key in equipped:
                 if technique_key not in known_techniques:
                     report.error(
                         f"{path}: combatant profile {profile_key!r} references unknown technique {technique_key!r}"
                     )
-            for technique_key in profile.get("strategyTechniqueKeys", []):
-                if isinstance(technique_key, str) and technique_key not in equipped:
+            for technique_key in initial:
+                if technique_key not in equipped:
                     report.error(
-                        f"{path}: combatant profile {profile_key!r} strategy references unequipped technique {technique_key!r}"
+                        f"{path}: combatant profile {profile_key!r} initial set references ineligible technique {technique_key!r}"
+                    )
+            for technique_key in profile.get("strategyTechniqueKeys", []):
+                if isinstance(technique_key, str) and technique_key not in initial:
+                    report.error(
+                        f"{path}: combatant profile {profile_key!r} strategy references non-initial technique {technique_key!r}"
                     )
 
         encounters = [
@@ -1056,10 +1066,28 @@ def validate_progression_rulesets(project_root: Path, report: ValidationReport) 
                 starter_pairs.add((release, version))
 
     encounter_keys: set[str] = set()
+    technique_keys: set[str] = set()
+    eligible_techniques_by_species: dict[str, set[str]] = {}
+    initial_techniques_by_species: dict[str, set[str]] = {}
     for combat_path in sorted((project_root / "content/combat").glob("*.json")):
         combat = load_json(combat_path, report)
         if not isinstance(combat, dict):
             continue
+        for technique in combat.get("techniques", []):
+            if isinstance(technique, dict) and isinstance(technique.get("key"), str):
+                technique_keys.add(technique["key"])
+        for profile in combat.get("combatantProfiles", []):
+            if not isinstance(profile, dict) or not isinstance(profile.get("speciesKey"), str):
+                continue
+            species_key = profile["speciesKey"]
+            eligible_techniques_by_species[species_key] = {
+                value for value in profile.get("techniqueKeys", []) if isinstance(value, str)
+            }
+            initial_techniques_by_species[species_key] = {
+                value
+                for value in profile.get("initialTechniqueKeys", [])
+                if isinstance(value, str)
+            }
         for encounter in combat.get("practiceEncounters", []):
             if isinstance(encounter, dict) and isinstance(encounter.get("key"), str):
                 encounter_keys.add(encounter["key"])
@@ -1124,6 +1152,48 @@ def validate_progression_rulesets(project_root: Path, report: ValidationReport) 
                     )
         for duplicate in sorted(find_duplicate(reward_keys)):
             report.error(f"{path}: duplicate progression reward key {duplicate!r}")
+
+        unlock_keys: list[str] = []
+        unlock_targets: list[str] = []
+        maximum_level = data.get("maximumLevel")
+        for unlock in data.get("techniqueUnlocks", []):
+            if not isinstance(unlock, dict):
+                continue
+            unlock_key = unlock.get("key")
+            species_key = unlock.get("speciesKey")
+            technique_key = unlock.get("techniqueKey")
+            required_level = unlock.get("requiredLevel")
+            if isinstance(unlock_key, str):
+                unlock_keys.append(unlock_key)
+            if isinstance(species_key, str) and isinstance(technique_key, str):
+                unlock_targets.append(f"{species_key}:{technique_key}")
+            if technique_key not in technique_keys:
+                report.error(
+                    f"{path}: technique unlock {unlock_key!r} references unknown technique {technique_key!r}"
+                )
+            eligible = eligible_techniques_by_species.get(species_key, set())
+            initial = initial_techniques_by_species.get(species_key, set())
+            if technique_key not in eligible:
+                report.error(
+                    f"{path}: technique unlock {unlock_key!r} is not eligible for species {species_key!r}"
+                )
+            if technique_key in initial:
+                report.error(
+                    f"{path}: technique unlock {unlock_key!r} references an initial technique"
+                )
+            if (
+                not isinstance(required_level, int)
+                or not isinstance(maximum_level, int)
+                or required_level < 2
+                or required_level > maximum_level
+            ):
+                report.error(
+                    f"{path}: technique unlock {unlock_key!r} has an invalid required level"
+                )
+        for duplicate in sorted(find_duplicate(unlock_keys)):
+            report.error(f"{path}: duplicate technique unlock key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(unlock_targets)):
+            report.error(f"{path}: duplicate species/technique unlock target {duplicate!r}")
 
     for duplicate in sorted(find_duplicate(ruleset_keys)):
         report.error(f"duplicate progression ruleset key {duplicate!r}")
