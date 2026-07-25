@@ -142,4 +142,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 8 partner-library scope and G9 gate defined
 - [x] Schema-19 partner-library flow verified locally
 - [x] Schema-19 partner library verified on isolated Maincloud desktop and mobile
-- [ ] G9 first limited partner library verified
+- [x] G9 first limited partner library verified

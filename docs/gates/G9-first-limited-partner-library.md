@@ -1,6 +1,6 @@
 # G9 — First limited partner library
 
-STATUS: OPEN — SCHEMA 19 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-0900 through DR-0941
@@ -66,5 +66,23 @@ STATUS: OPEN — SCHEMA 19 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G9 remains open only for coordinated production Vercel/Maincloud schema-19 deployment,
-post-migration count comparison, remote diagnostic, and final closure.
+G9 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-19 client from commit `cf21ff1` before the backend migration;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.19.0-partner-library-foundation`, schema `19`;
+- all private tables, reducers, caller-scoped views, and generated bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 2.4 seconds;
+- historical production counts remained identical before and after migration: 14 partners, 24 form
+  records, 15 Eggs, 14 focus rows, one progression state, zero learned-technique rows, zero battles,
+  zero loadouts, and one health state;
+- the three new reconnect-driven tables contained zero rows immediately after publication, proving
+  the migration created no automatic capacity reward, companion Egg, or partner clock for users who
+  had not reconnected;
+- the dedicated schema-18-to-19 migration independently proves that an eligible reconnect creates
+  only one neutral clock and the earned `2/8` tutorial grant, with no reward claim or new partner;
+- local and isolated tests verify the actual reward claim, normal second hatch, strict provenance,
+  focus changes, simultaneous raising, freeze/resume behavior, desktop/mobile persistence, privacy,
+  and temporary-database cleanup.

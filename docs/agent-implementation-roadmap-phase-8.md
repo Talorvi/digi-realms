@@ -61,8 +61,12 @@ DR-0900 Phase 8 contracts and G9 gate
   capacity-bound, and freeze-aware.
 - DR-0930: completed locally — Partners shows capacity, tutorial reward, focused/raised partners,
   frozen partners, and state-changing controls.
-- DR-0940: completed locally and on isolated Maincloud — 124/124 tests, 18/18 standard E2E, local
+- DR-0940: completed and deployed — 124/124 tests, 18/18 standard E2E, local
   desktop/mobile Cinderlyn/Mirebit flows, real companion-Egg hatches, focus/rest/resume controls,
   schema-18-to-19 migration, six shared partner clocks, and automatic temporary-database cleanup
-  pass. Production deployment remains pending.
-- DR-0941: pending.
+  pass. Vercel and Maincloud use matching schema-19 bindings, remote diagnostic passes in 2.4
+  seconds, and all historical production counts remain unchanged after migration.
+- DR-0941: completed — G9 passed with the versioned `1/4 → 2/8 → 3/12 → 4/16` capacity path,
+  strict tutorial companion provenance, simultaneous raising, server-authoritative focus,
+  frozen-library rest, non-destructive migration, desktop/mobile persistence, isolated-Maincloud
+  cleanup, and production schema compatibility.
