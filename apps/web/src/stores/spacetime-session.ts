@@ -13,6 +13,8 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerHealth,
+  MyPartnerLibraryCapacity,
+  MyPartnerLibraryEntry,
   MyPartnerProgression,
   MyPartnerArchiveEntry,
   MyPartnerPersonality,
@@ -82,6 +84,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const speciesJournal = ref<readonly MySpeciesJournalEntry[]>(Object.freeze([]));
   const techniqueJournal = ref<readonly MyTechniqueJournalEntry[]>(Object.freeze([]));
   const partnerArchive = ref<readonly MyPartnerArchiveEntry[]>(Object.freeze([]));
+  const partnerLibraryCapacity = ref<MyPartnerLibraryCapacity | null>(null);
+  const partnerLibrary = ref<readonly MyPartnerLibraryEntry[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -92,6 +96,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const practiceBattleCommandPending = ref(false);
   const combatLoadoutCommandPending = ref(false);
   const healthCommandPending = ref(false);
+  const libraryCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -129,6 +134,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     speciesJournal.value = snapshot.speciesJournal;
     techniqueJournal.value = snapshot.techniqueJournal;
     partnerArchive.value = snapshot.partnerArchive;
+    partnerLibraryCapacity.value = snapshot.partnerLibraryCapacity;
+    partnerLibrary.value = snapshot.partnerLibrary;
 
     if (
       pendingRequestId.value &&
@@ -237,6 +244,48 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       await client.value.hatchEgg(input);
     } finally {
       eggCommandPending.value = false;
+    }
+  }
+
+  async function claimTutorialCompanionEgg(): Promise<void> {
+    if (!client.value || !isReady.value || libraryCommandPending.value) return;
+    libraryCommandPending.value = true;
+    try {
+      await client.value.claimTutorialCompanionEgg({
+        commandId: crypto.randomUUID() as CommandId,
+      });
+    } finally {
+      libraryCommandPending.value = false;
+    }
+  }
+
+  async function selectPartner(petId: MyPartnerLibraryEntry['petId']): Promise<void> {
+    if (!client.value || !isReady.value || libraryCommandPending.value) return;
+    libraryCommandPending.value = true;
+    try {
+      await client.value.selectPartner({
+        commandId: crypto.randomUUID() as CommandId,
+        petId,
+      });
+    } finally {
+      libraryCommandPending.value = false;
+    }
+  }
+
+  async function setPartnerLibraryState(
+    petId: MyPartnerLibraryEntry['petId'],
+    desiredState: 'raising' | 'resting',
+  ): Promise<void> {
+    if (!client.value || !isReady.value || libraryCommandPending.value) return;
+    libraryCommandPending.value = true;
+    try {
+      await client.value.setPartnerLibraryState({
+        commandId: crypto.randomUUID() as CommandId,
+        petId,
+        desiredState,
+      });
+    } finally {
+      libraryCommandPending.value = false;
     }
   }
 
@@ -492,6 +541,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     speciesJournal,
     techniqueJournal,
     partnerArchive,
+    partnerLibraryCapacity,
+    partnerLibrary,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,
@@ -502,6 +553,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceBattleCommandPending,
     combatLoadoutCommandPending,
     healthCommandPending,
+    libraryCommandPending,
     isReady,
     isPinging,
     connect,
@@ -511,6 +563,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     chooseStarterEgg,
     acknowledgeEgg,
     hatchEgg,
+    claimTutorialCompanionEgg,
+    selectPartner,
+    setPartnerLibraryState,
     feedPartner,
     trainPartner,
     cleanPartner,

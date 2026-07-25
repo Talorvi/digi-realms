@@ -18,7 +18,9 @@ const healthError = ref<string | null>(null);
 const expiryRequestInstanceId = ref<string | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 
-const egg = computed(() => session.eggs[0] ?? null);
+const egg = computed(
+  () => session.eggs.find((candidate) => candidate.status !== 'hatched') ?? null,
+);
 const partner = computed(() => session.activePartner);
 const remainingSeconds = computed(() =>
   egg.value ? Math.max(0, Math.ceil((Date.parse(egg.value.readyAt) - now.value) / 1000)) : 0,
@@ -1269,7 +1271,7 @@ async function dismissEvent(): Promise<void> {
     </article>
 
     <article
-      v-else-if="egg"
+      v-if="egg"
       class="mt-8 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
       data-testid="incubating-egg"
     >

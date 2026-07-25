@@ -3,6 +3,7 @@ import type {
   CareCallResolutionKind,
   CareCallStatus,
   CareEvidenceKind,
+  ClaimTutorialCompanionEggInput,
   CinderlynResonanceState,
   CleanPartnerInput,
   CombatTechniqueCategory,
@@ -27,6 +28,8 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerHealth,
+  MyPartnerLibraryCapacity,
+  MyPartnerLibraryEntry,
   MyPartnerProgression,
   MyPartnerArchiveEntry,
   MyPartnerPersonality,
@@ -62,6 +65,8 @@ import type {
   RookieRouteResonanceState,
   RegisterPlayerInput,
   ResolveRandomEventInput,
+  SelectPartnerInput,
+  SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
   StartHealthTreatmentInput,
   TrainPartnerInput,
@@ -127,6 +132,8 @@ export interface FoundationClientSnapshot {
   readonly speciesJournal: readonly MySpeciesJournalEntry[];
   readonly techniqueJournal: readonly MyTechniqueJournalEntry[];
   readonly partnerArchive: readonly MyPartnerArchiveEntry[];
+  readonly partnerLibraryCapacity: MyPartnerLibraryCapacity | null;
+  readonly partnerLibrary: readonly MyPartnerLibraryEntry[];
 }
 
 interface MyPlayerRowLike {
@@ -549,6 +556,36 @@ interface MyPartnerArchiveRowLike {
   readonly level: number;
 }
 
+interface MyPartnerLibraryCapacityRowLike {
+  readonly playerId: { toString(): string };
+  readonly raisingSlots: number;
+  readonly librarySlots: number;
+  readonly raisingCount: number;
+  readonly restingCount: number;
+  readonly partnerCount: number;
+  readonly availableRaisingSlots: number;
+  readonly availableLibrarySlots: number;
+  readonly tutorialCompanionEggClaimed: boolean;
+  readonly tutorialCompanionEggAvailable: boolean;
+}
+
+interface MyPartnerLibraryEntryRowLike {
+  readonly petId: { toString(): string };
+  readonly nickname: string | undefined;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly status: string;
+  readonly selected: boolean;
+  readonly frozenAt: { toISOString(): string } | undefined;
+  readonly accumulatedFrozenSeconds: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly healthStatus: string;
+  readonly knownTechniqueCount: number;
+  readonly bornAt: { toISOString(): string };
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -590,6 +627,8 @@ export class FoundationSpacetimeClient {
   #speciesJournal: readonly MySpeciesJournalEntry[] = Object.freeze([]);
   #techniqueJournal: readonly MyTechniqueJournalEntry[] = Object.freeze([]);
   #partnerArchive: readonly MyPartnerArchiveEntry[] = Object.freeze([]);
+  #partnerLibraryCapacity: MyPartnerLibraryCapacity | null = null;
+  #partnerLibrary: readonly MyPartnerLibraryEntry[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -660,6 +699,13 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.chooseStarterEgg(input);
   }
 
+  public async claimTutorialCompanionEgg(input: ClaimTutorialCompanionEggInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.claimTutorialCompanionEgg(input);
+  }
+
   public async acknowledgeEgg(input: AcknowledgeEggInput): Promise<void> {
     if (!this.#connection || this.#state !== 'ready') {
       throw new Error('SpaceTimeDB connection is not ready');
@@ -672,6 +718,27 @@ export class FoundationSpacetimeClient {
       throw new Error('SpaceTimeDB connection is not ready');
     }
     await this.#connection.reducers.hatchEgg({ eggId: Uuid.parse(input.eggId) });
+  }
+
+  public async selectPartner(input: SelectPartnerInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.selectPartner({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+    });
+  }
+
+  public async setPartnerLibraryState(input: SetPartnerLibraryStateInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.setPartnerLibraryState({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      desiredState: input.desiredState,
+    });
   }
 
   public async evolvePartner(input: EvolvePartnerInput): Promise<void> {
@@ -1124,6 +1191,26 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myPartnerLibraryCapacity.onInsert((_context, row) =>
+      this.#setPartnerLibraryCapacity(row),
+    );
+    connection.db.myPartnerLibraryCapacity.onUpdate((_context, _oldRow, row) =>
+      this.#setPartnerLibraryCapacity(row),
+    );
+    connection.db.myPartnerLibraryCapacity.onDelete(() => {
+      this.#partnerLibraryCapacity = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myPartnerLibrary.onInsert((_context, row) => this.#upsertPartnerLibrary(row));
+    connection.db.myPartnerLibrary.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerLibrary(row),
+    );
+    connection.db.myPartnerLibrary.onDelete((_context, row) => {
+      this.#partnerLibrary = Object.freeze(
+        this.#partnerLibrary.filter((entry) => entry.petId !== row.petId.toString()),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -1248,6 +1335,20 @@ export class FoundationSpacetimeClient {
                 left.bornAt.localeCompare(right.bornAt),
             ),
         );
+        const partnerLibraryCapacity = connection.db.myPartnerLibraryCapacity.iter().next().value;
+        this.#partnerLibraryCapacity = partnerLibraryCapacity
+          ? this.#mapPartnerLibraryCapacity(partnerLibraryCapacity)
+          : null;
+        this.#partnerLibrary = Object.freeze(
+          Array.from(connection.db.myPartnerLibrary.iter())
+            .map((entry) => this.#mapPartnerLibrary(entry))
+            .sort(
+              (left, right) =>
+                Number(right.selected) - Number(left.selected) ||
+                Number(left.status === 'resting') - Number(right.status === 'resting') ||
+                left.bornAt.localeCompare(right.bornAt),
+            ),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -1289,6 +1390,8 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_species_journal',
         'SELECT * FROM my_technique_journal',
         'SELECT * FROM my_partner_archive',
+        'SELECT * FROM my_partner_library_capacity',
+        'SELECT * FROM my_partner_library',
       ]);
   }
 
@@ -1445,6 +1548,65 @@ export class FoundationSpacetimeClient {
       [...this.#partnerArchive.filter((candidate) => candidate.petId !== entry.petId), entry].sort(
         (left, right) =>
           Number(right.active) - Number(left.active) || left.bornAt.localeCompare(right.bornAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerLibraryCapacity(row: MyPartnerLibraryCapacityRowLike): MyPartnerLibraryCapacity {
+    return Object.freeze({
+      playerId: row.playerId.toString() as PlayerId,
+      raisingSlots: row.raisingSlots,
+      librarySlots: row.librarySlots,
+      raisingCount: row.raisingCount,
+      restingCount: row.restingCount,
+      partnerCount: row.partnerCount,
+      availableRaisingSlots: row.availableRaisingSlots,
+      availableLibrarySlots: row.availableLibrarySlots,
+      tutorialCompanionEggClaimed: row.tutorialCompanionEggClaimed,
+      tutorialCompanionEggAvailable: row.tutorialCompanionEggAvailable,
+    });
+  }
+
+  #setPartnerLibraryCapacity(row: MyPartnerLibraryCapacityRowLike): void {
+    this.#partnerLibraryCapacity = this.#mapPartnerLibraryCapacity(row);
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerLibrary(row: MyPartnerLibraryEntryRowLike): MyPartnerLibraryEntry {
+    if (row.status !== 'active' && row.status !== 'resting') {
+      throw new Error(`Unsupported partner library status: ${row.status}`);
+    }
+    const healthStatuses: readonly PartnerHealthStatus[] = ['healthy', 'condition', 'recovering'];
+    if (!healthStatuses.includes(row.healthStatus as PartnerHealthStatus)) {
+      throw new Error(`Unsupported partner health status: ${row.healthStatus}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      nickname: row.nickname ?? null,
+      speciesKey: row.speciesKey,
+      displayName: row.displayName,
+      stage: row.stage,
+      status: row.status,
+      selected: row.selected,
+      frozenAt: row.frozenAt?.toISOString() ?? null,
+      accumulatedFrozenSeconds: row.accumulatedFrozenSeconds,
+      experience: row.experience,
+      level: row.level,
+      healthStatus: row.healthStatus as PartnerHealthStatus,
+      knownTechniqueCount: row.knownTechniqueCount,
+      bornAt: row.bornAt.toISOString(),
+    });
+  }
+
+  #upsertPartnerLibrary(row: MyPartnerLibraryEntryRowLike): void {
+    const entry = this.#mapPartnerLibrary(row);
+    this.#partnerLibrary = Object.freeze(
+      [...this.#partnerLibrary.filter((candidate) => candidate.petId !== entry.petId), entry].sort(
+        (left, right) =>
+          Number(right.selected) - Number(left.selected) ||
+          Number(left.status === 'resting') - Number(right.status === 'resting') ||
+          left.bornAt.localeCompare(right.bornAt),
       ),
     );
     this.#emitSnapshot();
@@ -2249,6 +2411,8 @@ export class FoundationSpacetimeClient {
         speciesJournal: this.#speciesJournal,
         techniqueJournal: this.#techniqueJournal,
         partnerArchive: this.#partnerArchive,
+        partnerLibraryCapacity: this.#partnerLibraryCapacity,
+        partnerLibrary: this.#partnerLibrary,
       }),
     );
   }

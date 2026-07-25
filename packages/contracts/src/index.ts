@@ -496,6 +496,38 @@ export interface MyPartnerArchiveEntry {
   readonly level: number;
 }
 
+export interface MyPartnerLibraryCapacity {
+  readonly playerId: PlayerId;
+  readonly raisingSlots: number;
+  readonly librarySlots: number;
+  readonly raisingCount: number;
+  readonly restingCount: number;
+  readonly partnerCount: number;
+  readonly availableRaisingSlots: number;
+  readonly availableLibrarySlots: number;
+  readonly tutorialCompanionEggClaimed: boolean;
+  readonly tutorialCompanionEggAvailable: boolean;
+}
+
+export type PartnerLibraryStatus = 'active' | 'resting';
+
+export interface MyPartnerLibraryEntry {
+  readonly petId: PetId;
+  readonly nickname: string | null;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly status: PartnerLibraryStatus;
+  readonly selected: boolean;
+  readonly frozenAt: string | null;
+  readonly accumulatedFrozenSeconds: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly healthStatus: PartnerHealthStatus;
+  readonly knownTechniqueCount: number;
+  readonly bornAt: string;
+}
+
 export interface MyPracticeBattleEvent {
   readonly id: string;
   readonly battleId: PracticeBattleId;
@@ -509,6 +541,16 @@ export interface MyPracticeBattleEvent {
 export interface PartnerCommandInput {
   readonly commandId: CommandId;
   readonly petId: PetId;
+}
+
+export interface ClaimTutorialCompanionEggInput {
+  readonly commandId: CommandId;
+}
+
+export type SelectPartnerInput = PartnerCommandInput;
+
+export interface SetPartnerLibraryStateInput extends PartnerCommandInput {
+  readonly desiredState: 'raising' | 'resting';
 }
 
 export interface FeedPartnerInput extends PartnerCommandInput {

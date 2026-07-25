@@ -22,6 +22,13 @@ uuid_call_arg() {
 }
 
 cleanup() {
+  local status=$?
+  if [[ "$status" -ne 0 ]]; then
+    printf '%s\n' '--- SpaceTimeDB smoke log after failure ---' >&2
+    cat "$DB_LOG" >&2 2>/dev/null || true
+    printf '%s\n' '--- Vite smoke log after failure ---' >&2
+    cat "$WEB_LOG" >&2 2>/dev/null || true
+  fi
   for pid in "$WEB_PID" "$DB_PID"; do
     if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
       kill "$pid" 2>/dev/null || true
@@ -33,6 +40,7 @@ cleanup() {
     fi
   done
   rm -rf "$TEMP_DIR"
+  return "$status"
 }
 trap cleanup EXIT INT TERM
 
@@ -894,8 +902,8 @@ GLOBAL_PROGRESSION_STATE="$(spacetime sql --no-config --server "$DB_SERVER" "$DA
 GLOBAL_PROGRESSION_EVENTS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT reward_key, experience_delta, experience_before, experience_after, level_before, level_after FROM partner_progression_event')"
 printf '%s\n%s\n' "$GLOBAL_PROGRESSION_STATE" "$GLOBAL_PROGRESSION_EVENTS"
-if [[ "$(grep -cE '^[[:space:]]*[01][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 7 ]]; then
-  printf '%s\n' 'Expected one progression snapshot for each of seven active partners.' >&2
+if [[ "$(grep -cE '^[[:space:]]*[01][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 9 ]]; then
+  printf '%s\n' 'Expected one progression snapshot for each of nine library partners.' >&2
   exit 1
 fi
 if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]300[[:space:]]*\|[[:space:]]3[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 5 ]]; then
@@ -936,8 +944,51 @@ printf '%s\n%s\n%s\n%s\n' \
   "$HEALTH_EVENT_RESULT" \
   "$HEALTH_CALL_RESULT" \
   "$HEALTH_COMMAND_RESULT"
-if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 7 ]]; then
-  printf '%s\n' 'Every verified active partner did not finish with a healthy persistent state.' >&2
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 9 ]]; then
+  printf '%s\n' 'Every verified library partner did not finish with a healthy persistent state.' >&2
+  exit 1
+fi
+
+LIBRARY_GRANT_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT milestone_key, source_kind, source_ref FROM player_library_milestone_grant WHERE milestone_key = 'library_milestone.tutorial_complete'")"
+LIBRARY_REWARD_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT reward_key, result_ref FROM player_library_reward_claim WHERE reward_key = 'library_reward.tutorial_companion_egg'")"
+LIBRARY_PROVENANCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT provenance_source, origin_egg_id FROM partner_provenance WHERE provenance_source = 'tutorial_companion_hatch'")"
+LIBRARY_FREEZE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT partner_time_freeze.frozen_at, partner_time_freeze.accumulated_frozen_milliseconds, pet.species_key, pet.status FROM partner_time_freeze JOIN pet ON partner_time_freeze.pet_id = pet.id')"
+LIBRARY_COMMAND_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  "SELECT reducer_name FROM processed_command WHERE reducer_name = 'claim_tutorial_companion_egg' OR reducer_name = 'select_partner' OR reducer_name = 'set_partner_library_state'")"
+printf '%s\n%s\n%s\n%s\n%s\n' \
+  "$LIBRARY_GRANT_RESULT" \
+  "$LIBRARY_REWARD_RESULT" \
+  "$LIBRARY_PROVENANCE_RESULT" \
+  "$LIBRARY_FREEZE_RESULT" \
+  "$LIBRARY_COMMAND_RESULT"
+if [[ "$(grep -c '"library_milestone.tutorial_complete"' <<<"$LIBRARY_GRANT_RESULT")" -ne 5 ]]; then
+  printf '%s\n' 'Expected five tutorial-complete capacity grants across browser and CLI fixtures.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"library_reward.tutorial_companion_egg"' <<<"$LIBRARY_REWARD_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected exactly two claimed tutorial companion Eggs.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"tutorial_companion_hatch"' <<<"$LIBRARY_PROVENANCE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected strict provenance for exactly two tutorial companion hatches.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 9 ]]; then
+  printf '%s\n' 'All partner clocks were not resumed at the end of the library flow.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"species.cinderlyn"' <<<"$LIBRARY_FREEZE_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Expected two Cinderlyn partners with at least one second of accumulated frozen time.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"claim_tutorial_companion_egg"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -c '"select_partner"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -c '"set_partner_library_state"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'Partner library command ledger counts do not match the two browser flows.' >&2
   exit 1
 fi
 if [[ "$(grep -cE '\|[[:space:]]*3[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 3 ]]; then

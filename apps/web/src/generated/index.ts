@@ -36,6 +36,7 @@ import {
 // Import all reducer arg schemas
 import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
 import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
+import ClaimTutorialCompanionEggReducer from "./claim_tutorial_companion_egg_reducer";
 import CleanPartnerReducer from "./clean_partner_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
 import DismissRandomEventReducer from "./dismiss_random_event_reducer";
@@ -46,6 +47,8 @@ import InteractWithEnvironmentReducer from "./interact_with_environment_reducer"
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
 import ResolveRandomEventReducer from "./resolve_random_event_reducer";
+import SelectPartnerReducer from "./select_partner_reducer";
+import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
@@ -70,6 +73,8 @@ import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerHealthRow from "./my_partner_health_table";
+import MyPartnerLibraryRow from "./my_partner_library_table";
+import MyPartnerLibraryCapacityRow from "./my_partner_library_capacity_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPartnerProgressionRow from "./my_partner_progression_table";
 import MyPlayerRow from "./my_player_table";
@@ -191,6 +196,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerHealthRow),
+  myPartnerLibrary: __table({
+    name: 'my_partner_library',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerLibraryRow),
+  myPartnerLibraryCapacity: __table({
+    name: 'my_partner_library_capacity',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerLibraryCapacityRow),
   myPartnerPersonality: __table({
     name: 'my_partner_personality',
     indexes: [
@@ -295,6 +314,7 @@ const tablesSchema = __schema({
 const reducersSchema = __reducers(
   __reducerSchema("acknowledge_egg", AcknowledgeEggReducer),
   __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
+  __reducerSchema("claim_tutorial_companion_egg", ClaimTutorialCompanionEggReducer),
   __reducerSchema("clean_partner", CleanPartnerReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
   __reducerSchema("dismiss_random_event", DismissRandomEventReducer),
@@ -305,6 +325,8 @@ const reducersSchema = __reducers(
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
   __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
+  __reducerSchema("select_partner", SelectPartnerReducer),
+  __reducerSchema("set_partner_library_state", SetPartnerLibraryStateReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),

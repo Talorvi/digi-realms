@@ -1199,6 +1199,80 @@ def validate_progression_rulesets(project_root: Path, report: ValidationReport) 
         report.error(f"duplicate progression ruleset key {duplicate!r}")
 
 
+def validate_library_rulesets(project_root: Path, report: ValidationReport) -> None:
+    library_root = project_root / "content/library"
+    schema_path = library_root / "_schema/library-ruleset.schema.json"
+    if not library_root.exists():
+        report.error(f"{library_root}: library ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_keys: set[str] = set()
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if not isinstance(starter, dict):
+            continue
+        release = starter.get("contentRelease")
+        version = starter.get("rulesetVersion")
+        if isinstance(release, str) and isinstance(version, str):
+            starter_pairs.add((release, version))
+        for entry in starter.get("starters", []):
+            if isinstance(entry, dict) and isinstance(entry.get("key"), str):
+                starter_keys.add(entry["key"])
+
+    ruleset_paths = sorted(path for path in library_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{library_root}: no library rulesets found")
+        return
+
+    ruleset_keys: list[str] = []
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        milestone_keys: list[str] = []
+        raising_total = data.get("baseRaisingSlots", 0)
+        library_total = data.get("baseLibrarySlots", 0)
+        for milestone in data.get("milestones", []):
+            if not isinstance(milestone, dict):
+                continue
+            milestone_key = milestone.get("key")
+            if isinstance(milestone_key, str):
+                milestone_keys.append(milestone_key)
+            if milestone.get("raisingSlotsDelta") != 1 or milestone.get("librarySlotsDelta") != 4:
+                report.error(f"{path}: each milestone must add 1 raising slot and 4 library slots")
+            raising_total += milestone.get("raisingSlotsDelta", 0)
+            library_total += milestone.get("librarySlotsDelta", 0)
+        for duplicate in sorted(find_duplicate(milestone_keys)):
+            report.error(f"{path}: duplicate library milestone key {duplicate!r}")
+        if raising_total != data.get("maximumRaisingSlots"):
+            report.error(f"{path}: milestone path must reach maximumRaisingSlots exactly")
+        if library_total != data.get("maximumLibrarySlots"):
+            report.error(f"{path}: milestone path must reach maximumLibrarySlots exactly")
+
+        companion = data.get("tutorialCompanionEgg")
+        if isinstance(companion, dict):
+            if companion.get("milestoneKey") not in milestone_keys:
+                report.error(f"{path}: tutorial companion milestoneKey is unknown")
+            if companion.get("starterKey") not in starter_keys:
+                report.error(f"{path}: tutorial companion starterKey is unknown")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate library ruleset key {duplicate!r}")
+
+
 def validate_random_event_catalogs(
     project_root: Path,
     manifest: dict,
@@ -1562,6 +1636,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_combat_rulesets(project_root, node_map, report)
     validate_health_rulesets(project_root, report)
     validate_progression_rulesets(project_root, report)
+    validate_library_rulesets(project_root, report)
     validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report

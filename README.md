@@ -58,6 +58,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [First Egg creature roster](docs/first-egg-creature-roster.md)
 - [Evolution lines content library](content/evolution-lines/README.md)
 - [Pulseglass evolution line](content/evolution-lines/pulseglass/README.md)
+- [Underbloom Covenant evolution line](content/evolution-lines/underbloom-covenant/README.md)
 - [UI, UX and navigation plan](docs/ui-ux-navigation-plan.md)
 - [Architecture and implementation plan](docs/architecture-plan.md)
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
@@ -69,6 +70,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 5 partner progression roadmap](docs/agent-implementation-roadmap-phase-5.md)
 - [Phase 6 technique progression roadmap](docs/agent-implementation-roadmap-phase-6.md)
 - [Phase 7 private Collection Journal roadmap](docs/agent-implementation-roadmap-phase-7.md)
+- [Phase 8 partner library roadmap](docs/agent-implementation-roadmap-phase-8.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -80,6 +82,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G6 first persistent partner progression](docs/gates/G6-first-persistent-partner-progression.md)
 - [G7 first level-based technique unlock](docs/gates/G7-first-level-technique-unlock.md)
 - [G8 first private Collection Journal](docs/gates/G8-first-private-collection-journal.md)
+- [G9 first limited partner library](docs/gates/G9-first-limited-partner-library.md)
 
 ## Status
 
@@ -136,3 +139,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-18 Journal verified locally
 - [x] Schema-18 Journal verified on isolated Maincloud desktop and mobile
 - [x] G8 first private Collection Journal verified
+- [x] Phase 8 partner-library scope and G9 gate defined
+- [x] Schema-19 partner-library flow verified locally
+- [x] Schema-19 partner library verified on isolated Maincloud desktop and mobile
+- [ ] G9 first limited partner library verified

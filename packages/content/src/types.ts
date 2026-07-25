@@ -698,3 +698,31 @@ export interface ProgressionRuleset {
   readonly rewards: readonly ProgressionRewardDefinition[];
   readonly techniqueUnlocks: readonly ProgressionTechniqueUnlockDefinition[];
 }
+
+export interface LibraryMilestoneDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly raisingSlotsDelta: number;
+  readonly librarySlotsDelta: number;
+  readonly triggerKind: 'tutorial_step' | 'partner_stage' | 'external_grant';
+  readonly minimumTutorialStep?: number;
+  readonly stage?: string;
+}
+
+export interface LibraryRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly baseRaisingSlots: number;
+  readonly baseLibrarySlots: number;
+  readonly maximumRaisingSlots: number;
+  readonly maximumLibrarySlots: number;
+  readonly milestones: readonly LibraryMilestoneDefinition[];
+  readonly tutorialCompanionEgg: Readonly<{
+    rewardKey: string;
+    milestoneKey: string;
+    starterKey: string;
+  }>;
+}

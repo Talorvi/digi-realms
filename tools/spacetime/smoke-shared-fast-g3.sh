@@ -112,7 +112,19 @@ PROGRESSION_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABA
   "SELECT COUNT(*) AS progression_event_count FROM partner_progression_event WHERE reward_key = 'progression_reward.practice.signal_calibration' AND experience_delta = 300")"
 TECHNIQUE_UNLOCK_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS technique_unlock_count FROM partner_technique_knowledge WHERE source = 'level_unlock'")"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+PARTNER_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS partner_count FROM pet WHERE status = 'active'")"
+TIME_FREEZE_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT frozen_at FROM partner_time_freeze')"
+TUTORIAL_GRANT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS tutorial_grant_count FROM player_library_milestone_grant WHERE milestone_key = 'library_milestone.tutorial_complete'")"
+COMPANION_REWARD_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS companion_reward_count FROM player_library_reward_claim WHERE reward_key = 'library_reward.tutorial_companion_egg'")"
+COMPANION_PROVENANCE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS companion_provenance_count FROM partner_provenance WHERE provenance_source = 'tutorial_companion_hatch'")"
+ACCUMULATED_FREEZE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS accumulated_freeze_count FROM partner_time_freeze WHERE accumulated_frozen_milliseconds >= 1000')"
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$CARE_CALL_COUNT" \
@@ -127,7 +139,13 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$HEALTH_CALL_COUNT" \
   "$PROGRESSION_STATE_COUNT" \
   "$PROGRESSION_EVENT_COUNT" \
-  "$TECHNIQUE_UNLOCK_COUNT"
+  "$TECHNIQUE_UNLOCK_COUNT" \
+  "$PARTNER_COUNT" \
+  "$TIME_FREEZE_RESULT" \
+  "$TUTORIAL_GRANT_COUNT" \
+  "$COMPANION_REWARD_COUNT" \
+  "$COMPANION_PROVENANCE_COUNT" \
+  "$ACCUMULATED_FREEZE_COUNT"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$CINDERLYN_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIREBIT_COUNT")"
 grep -Eq '^[[:space:]]*8[[:space:]]*$' <<<"$(tail -n 1 <<<"$CARE_CALL_COUNT")"
@@ -139,12 +157,21 @@ fi
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$LOADOUT_REVISION_COUNT")"
 grep -Eq '^[[:space:]]*12[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
-grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
+grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_REVISION_THREE_COUNT")"
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
 grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_CALL_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PROGRESSION_STATE_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$PROGRESSION_EVENT_COUNT")"
 grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_UNLOCK_COUNT")"
+grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$PARTNER_COUNT")"
+if [[ "$(grep -c '(none = ())' <<<"$TIME_FREEZE_RESULT")" -ne 6 ]]; then
+  printf '%s\n' 'All six shared partner clocks were not resumed after the library flow.' >&2
+  exit 1
+fi
+grep -Eq '^[[:space:]]*4[[:space:]]*$' <<<"$(tail -n 1 <<<"$TUTORIAL_GRANT_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_REWARD_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$COMPANION_PROVENANCE_COUNT")"
+grep -Eq '^[[:space:]]*2[[:space:]]*$' <<<"$(tail -n 1 <<<"$ACCUMULATED_FREEZE_COUNT")"
 
-printf 'Shared fast G3/G4/G5/G6/G7/G8 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"
+printf 'Shared fast G3/G4/G5/G6/G7/G8/G9 smoke passed: server=%s database=%s\n' "$SERVER" "$DATABASE"

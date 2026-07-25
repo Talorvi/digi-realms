@@ -4,7 +4,7 @@ test('registers a private player and restores the same identity after reload', a
   browser,
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const username = `player_${Date.now().toString(36)}`;
 
   await page.goto('/habitat');
@@ -337,6 +337,65 @@ test('registers a private player and restores the same identity after reload', a
   await page.getByTestId('journal-tab-partners').click();
   await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Cinderlyn');
+
+  await page.goto('/partners');
+  await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
+  await expect(page.getByTestId('library-capacity')).toHaveText('1 / 8');
+  await expect(page.getByTestId('tutorial-companion-egg')).toBeVisible();
+  await page.getByTestId('claim-tutorial-companion-egg').click();
+  await expect(page.getByTestId('tutorial-companion-egg')).toBeHidden({ timeout: 10_000 });
+
+  await page.goto('/habitat');
+  await expect(page.getByTestId('incubating-egg')).toBeVisible({ timeout: 10_000 });
+  const companionEggId = await page.getByTestId('egg-id').textContent();
+  expect(companionEggId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(companionEggId).not.toBe(eggId);
+  await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
+  await expect(page.getByTestId('egg-acknowledgement')).toHaveText('Complete');
+  await expect(page.getByRole('button', { name: 'Hatch Blinkseed' })).toBeVisible({
+    timeout: 5_000,
+  });
+  await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
+  await expect(page.getByTestId('incubating-egg')).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+
+  await page.goto('/partners');
+  await expect(page.getByTestId('raising-capacity')).toHaveText('2 / 2');
+  await expect(page.getByTestId('library-capacity')).toHaveText('2 / 8');
+  await expect(page.getByTestId('raising-partners').locator('article')).toHaveCount(2);
+  const blinkseedCard = page.getByTestId('raising-partners').locator('article').filter({
+    hasText: 'Blinkseed',
+  });
+  await expect(blinkseedCard).toHaveCount(1);
+  const blinkseedTestId = await blinkseedCard.getAttribute('data-testid');
+  const companionPetId = blinkseedTestId?.replace('partner-library-entry-', '') ?? '';
+  expect(companionPetId).toMatch(/^[0-9a-f-]{36}$/);
+  await blinkseedCard.getByRole('button', { name: 'Focus partner' }).click();
+
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
+  await expect(page.getByTestId('pet-id')).toHaveText(companionPetId);
+
+  await page.goto('/partners');
+  const cinderlynCard = page.getByTestId(`partner-library-entry-${petId}`);
+  await cinderlynCard.getByRole('button', { name: 'Move to library' }).click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('1');
+  await expect(page.getByTestId('resting-partners')).toContainText('Cinderlyn');
+  await page.waitForTimeout(1_100);
+  await page
+    .getByTestId(`partner-library-entry-${petId}`)
+    .getByRole('button', { name: 'Return to raising' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('2 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('0');
+  await page
+    .getByTestId(`partner-library-entry-${petId}`)
+    .getByRole('button', { name: 'Focus partner' })
+    .click();
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

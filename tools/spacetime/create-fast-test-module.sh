@@ -17,7 +17,8 @@ path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
-    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,": "1 * 1000, // fast-test growth override",
+    "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",
+    "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
     "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
     {
       ...blinkseedPollenRequirementSet,
@@ -39,7 +40,7 @@ replacements = {
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
     "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
     "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
-    ": Math.floor((nowMilliseconds - Number(enteredAt.toMillis())) / 1000) + growthSecondsDelta,": ": pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
+    "Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +\n          growthSecondsDelta,": "pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
     "after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));": "after = beginHealthTreatment(before, { ...treatment, recoverySeconds: 1 }, Number(ctx.timestamp.toMillis())); // fast-test health recovery override",
     "return reward.experienceDelta;": "return 300; // fast-test level-three technique unlock override",
 }

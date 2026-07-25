@@ -111,6 +111,9 @@ for table_name in (
     "partner_health_call",
     "partner_progression_state",
     "partner_progression_event",
+    "player_library_milestone_grant",
+    "player_library_reward_claim",
+    "partner_time_freeze",
     "active_partner",
     "processed_command",
 ):
@@ -138,6 +141,9 @@ for reducer_name in (
     "start_practice_battle",
     "update_combat_loadout",
     "start_health_treatment",
+    "claim_tutorial_companion_egg",
+    "select_partner",
+    "set_partner_library_state",
 ):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
@@ -170,6 +176,8 @@ for view_name in (
     "my_species_journal",
     "my_technique_journal",
     "my_partner_archive",
+    "my_partner_library_capacity",
+    "my_partner_library",
 ):
     view = views.get(view_name)
     if view is None:
@@ -185,7 +193,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required private collection-journal surface.")
+print("Published staging schema contains the required partner-library surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -209,7 +217,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.18.0-collection-journal-foundation' <<<"$RESULT"
-grep -Eq '[|[:space:]]18[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.19.0-partner-library-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]19[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

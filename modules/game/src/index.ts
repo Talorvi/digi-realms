@@ -18,6 +18,7 @@ import {
   pulseglassEnvironmentRuleset,
   pulseglassCombatRuleset,
   pulseglassHealthRuleset,
+  pulseglassLibraryRuleset,
   pulseglassProgressionRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
@@ -44,6 +45,13 @@ import {
   type PartnerHealthSnapshot,
   type PersistentHealthAction,
 } from '@digital-realms/domain/health';
+import {
+  assertCanActivatePartner,
+  assertCanAddPartner,
+  beginPartnerFreeze,
+  endPartnerFreeze,
+  resolveLibraryCapacity,
+} from '@digital-realms/domain/library';
 import {
   applyEvolutionEvidenceDelta,
   applyGrowthTimingDelta,
@@ -104,8 +112,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.18.0-collection-journal-foundation';
-const SCHEMA_VERSION = 18;
+const MODULE_VERSION = '0.19.0-partner-library-foundation';
+const SCHEMA_VERSION = 19;
 
 const player = table(
   {},
@@ -416,6 +424,48 @@ const activePartner = table(
     playerId: t.uuid().primaryKey(),
     petId: t.uuid().unique(),
     selectedAt: t.timestamp(),
+  },
+);
+
+const playerLibraryMilestoneGrant = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    milestoneKey: t.string(),
+    sourceKind: t.string(),
+    sourceRef: t.option(t.string()),
+    grantedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const playerLibraryRewardClaim = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    rewardKey: t.string(),
+    resultRef: t.string(),
+    claimedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerTimeFreeze = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    frozenAt: t.option(t.timestamp()),
+    accumulatedFrozenMilliseconds: t.u64(),
+    formSequence: t.u16(),
+    frozenMillisecondsAtFormStart: t.u64(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -1229,6 +1279,36 @@ const myPartnerArchiveRow = t.row('MyPartnerArchiveRow', {
   level: t.u16(),
 });
 
+const myPartnerLibraryCapacityRow = t.row('MyPartnerLibraryCapacityRow', {
+  playerId: t.uuid().primaryKey(),
+  raisingSlots: t.u16(),
+  librarySlots: t.u16(),
+  raisingCount: t.u16(),
+  restingCount: t.u16(),
+  partnerCount: t.u16(),
+  availableRaisingSlots: t.u16(),
+  availableLibrarySlots: t.u16(),
+  tutorialCompanionEggClaimed: t.bool(),
+  tutorialCompanionEggAvailable: t.bool(),
+});
+
+const myPartnerLibraryEntryRow = t.row('MyPartnerLibraryEntryRow', {
+  petId: t.uuid().primaryKey(),
+  nickname: t.option(t.string()),
+  speciesKey: t.string(),
+  displayName: t.string(),
+  stage: t.string(),
+  status: t.string(),
+  selected: t.bool(),
+  frozenAt: t.option(t.timestamp()),
+  accumulatedFrozenSeconds: t.u32(),
+  experience: t.u32(),
+  level: t.u16(),
+  healthStatus: t.string(),
+  knownTechniqueCount: t.u16(),
+  bornAt: t.timestamp(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -1272,6 +1352,9 @@ const spacetimedb = schema({
   ownedEgg,
   pet,
   activePartner,
+  playerLibraryMilestoneGrant,
+  playerLibraryRewardClaim,
+  partnerTimeFreeze,
   petFormHistory,
   careEvidenceEvent,
   partnerCareCall,
@@ -1387,6 +1470,9 @@ type StoredPartnerHealthState = NonNullable<
 type StoredPartnerProgressionState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerProgressionState']['petId']['find']>
 >;
+type StoredPartnerTimeFreeze = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerTimeFreeze']['petId']['find']>
+>;
 type StoredRandomEventInstanceChoice = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
 >;
@@ -1444,7 +1530,210 @@ function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer):
   if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
     reducerError('partner.not_found', 'The active partner could not be resolved');
   }
+  if (currentPet.status !== 'active') {
+    reducerError('partner.not_raising', 'The selected partner is resting in the library');
+  }
   return currentPet;
+}
+
+function libraryMilestoneGrantId(currentPlayer: StoredPlayer, milestoneKey: string): string {
+  return `${currentPlayer.id.toString()}:${milestoneKey}`;
+}
+
+function libraryRewardClaimId(currentPlayer: StoredPlayer, rewardKey: string): string {
+  return `${currentPlayer.id.toString()}:${rewardKey}`;
+}
+
+function grantLibraryMilestone(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  milestoneKey: string,
+  sourceKind: string,
+  sourceRef: string | null,
+): void {
+  const milestone = pulseglassLibraryRuleset.milestones.find(
+    (candidate) => candidate.key === milestoneKey,
+  );
+  if (!milestone) reducerError('library.milestone.unknown', 'Unknown library capacity milestone');
+  const id = libraryMilestoneGrantId(currentPlayer, milestone.key);
+  if (ctx.db.playerLibraryMilestoneGrant.id.find(id)) return;
+  ctx.db.playerLibraryMilestoneGrant.insert({
+    id,
+    playerId: currentPlayer.id,
+    milestoneKey: milestone.key,
+    sourceKind,
+    sourceRef: sourceRef ?? undefined,
+    grantedAt: ctx.timestamp,
+    contentRelease: pulseglassLibraryRuleset.contentRelease,
+    rulesetVersion: pulseglassLibraryRuleset.rulesetVersion,
+  });
+}
+
+function ensureAutomaticLibraryMilestones(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): void {
+  for (const milestone of pulseglassLibraryRuleset.milestones) {
+    if (
+      milestone.triggerKind === 'tutorial_step' &&
+      currentPlayer.tutorialStep >= (milestone.minimumTutorialStep ?? Number.MAX_SAFE_INTEGER)
+    ) {
+      grantLibraryMilestone(
+        ctx,
+        currentPlayer,
+        milestone.key,
+        'tutorial_step',
+        `tutorial-step:${currentPlayer.tutorialStep}`,
+      );
+    }
+    if (
+      milestone.triggerKind === 'partner_stage' &&
+      milestone.stage &&
+      Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)).some(
+        (form) => form.stage === milestone.stage,
+      )
+    ) {
+      grantLibraryMilestone(ctx, currentPlayer, milestone.key, 'partner_stage', milestone.stage);
+    }
+  }
+}
+
+function libraryCapacityForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): ReturnType<typeof resolveLibraryCapacity> {
+  try {
+    return resolveLibraryCapacity(
+      pulseglassLibraryRuleset,
+      Array.from(ctx.db.playerLibraryMilestoneGrant.playerId.filter(currentPlayer.id)).map(
+        (grant) => grant.milestoneKey,
+      ),
+    );
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+}
+
+function currentPartnerCount(ctx: GameReducerContext, currentPlayer: StoredPlayer): number {
+  return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id)).length;
+}
+
+function currentRaisingPartners(ctx: GameReducerContext, currentPlayer: StoredPlayer): StoredPet[] {
+  return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id))
+    .filter((candidate) => candidate.status === 'active')
+    .sort(
+      (left, right) =>
+        Number(left.bornAt.toMillis() - right.bornAt.toMillis()) ||
+        left.id.toString().localeCompare(right.id.toString()),
+    );
+}
+
+function ensurePartnerTimeFreeze(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerTimeFreeze {
+  const existing = ctx.db.partnerTimeFreeze.petId.find(currentPet.id);
+  if (existing) return existing;
+  const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+  return ctx.db.partnerTimeFreeze.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    frozenAt: currentPet.status === 'resting' ? ctx.timestamp : undefined,
+    accumulatedFrozenMilliseconds: 0n,
+    formSequence: currentForm?.sequence ?? 0,
+    frozenMillisecondsAtFormStart: 0n,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassLibraryRuleset.contentRelease,
+    rulesetVersion: pulseglassLibraryRuleset.rulesetVersion,
+  });
+}
+
+function currentFormFrozenMilliseconds(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): number {
+  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+  return currentFormFrozenMillisecondsFromRow(freeze, Number(ctx.timestamp.toMillis()));
+}
+
+function currentFormFrozenMillisecondsFromRow(
+  freeze: StoredPartnerTimeFreeze,
+  nowMilliseconds: number,
+): number {
+  const ongoing = freeze.frozenAt
+    ? Math.max(0, nowMilliseconds - Number(freeze.frozenAt.toMillis()))
+    : 0;
+  return Math.max(
+    0,
+    Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart) + ongoing,
+  );
+}
+
+function updateFreezeBaselineForCurrentForm(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+  const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+  ctx.db.partnerTimeFreeze.petId.update({
+    ...freeze,
+    formSequence: currentForm?.sequence ?? freeze.formSequence,
+    frozenMillisecondsAtFormStart: freeze.accumulatedFrozenMilliseconds,
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function shiftTimestamp(value: Timestamp | undefined, milliseconds: number): Timestamp | undefined {
+  return value ? Timestamp.fromDate(new Date(Number(value.toMillis()) + milliseconds)) : undefined;
+}
+
+function shiftPartnerFrozenTimers(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  frozenDurationMilliseconds: number,
+): void {
+  if (frozenDurationMilliseconds <= 0) return;
+  const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
+  if (health) {
+    ctx.db.partnerHealthState.petId.update({
+      ...health,
+      conditionStartedAt: shiftTimestamp(health.conditionStartedAt, frozenDurationMilliseconds),
+      treatmentStartedAt: shiftTimestamp(health.treatmentStartedAt, frozenDurationMilliseconds),
+      recoveryReadyAt: shiftTimestamp(health.recoveryReadyAt, frozenDurationMilliseconds),
+      updatedAt: ctx.timestamp,
+    });
+  }
+  for (const call of ctx.db.partnerHealthCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerHealthCall.id.update({
+      ...call,
+      createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
+      graceDeadline:
+        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+    });
+  }
+  for (const call of ctx.db.partnerCareCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerCareCall.id.update({
+      ...call,
+      availableAt: shiftTimestamp(call.availableAt, frozenDurationMilliseconds) ?? call.availableAt,
+      graceDeadline:
+        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+    });
+  }
+  for (const instance of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+    if (instance.status !== 'offered') continue;
+    ctx.db.randomEventInstance.id.update({
+      ...instance,
+      offeredAt:
+        shiftTimestamp(instance.offeredAt, frozenDurationMilliseconds) ?? instance.offeredAt,
+      responseDeadline: shiftTimestamp(instance.responseDeadline, frozenDurationMilliseconds),
+    });
+  }
 }
 
 function calculateCurrentCare(currentPet: StoredPet, now: Timestamp) {
@@ -2769,7 +3058,7 @@ function ensurePartnerProvenance(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
-  provenanceSource: 'hatch' | 'migration_backfill',
+  provenanceSource: 'hatch' | 'tutorial_companion_hatch' | 'migration_backfill',
 ): StoredPartnerProvenance {
   const originEgg = ctx.db.ownedEgg.id.find(currentPet.originEggId);
   if (!originEgg || originEgg.playerId.toString() !== currentPlayer.id.toString()) {
@@ -2782,11 +3071,23 @@ function ensurePartnerProvenance(
     throw new Error('provenance.starter_unknown: partner starter provenance is not canonical');
   }
   const starterRecord = ctx.db.starterSelection.playerId.find(currentPlayer.id);
-  if (
-    !starterRecord ||
-    starterRecord.eggId.toString() !== originEgg.id.toString() ||
-    starterRecord.starterKey !== starter.key
-  ) {
+  const matchesStarterSelection =
+    starterRecord?.eggId.toString() === originEgg.id.toString() &&
+    starterRecord.starterKey === starter.key;
+  const companionClaim = ctx.db.playerLibraryRewardClaim.id.find(
+    libraryRewardClaimId(currentPlayer, pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey),
+  );
+  const matchesTutorialCompanionClaim =
+    companionClaim?.rewardKey === pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey &&
+    companionClaim.resultRef === originEgg.id.toString() &&
+    originEgg.starterKey === pulseglassLibraryRuleset.tutorialCompanionEgg.starterKey;
+  const provenanceAllowed =
+    provenanceSource === 'hatch'
+      ? matchesStarterSelection
+      : provenanceSource === 'tutorial_companion_hatch'
+        ? matchesTutorialCompanionClaim
+        : matchesStarterSelection || matchesTutorialCompanionClaim;
+  if (!provenanceAllowed) {
     throw new Error('provenance.selection_mismatch: partner starter selection is inconsistent');
   }
 
@@ -2810,7 +3111,7 @@ function ensurePartnerProvenance(
     starterKey: starter.key,
     originLineKey: starter.lineKey,
     provenanceSource,
-    establishedAt: provenanceSource === 'hatch' ? ctx.timestamp : currentPet.bornAt,
+    establishedAt: provenanceSource === 'migration_backfill' ? currentPet.bornAt : ctx.timestamp,
     contentRelease: originEgg.contentRelease,
     rulesetVersion: originEgg.rulesetVersion,
   });
@@ -3738,9 +4039,12 @@ function blinkseedPollenEvaluation(
   const originEgg = ctx.db.ownedEgg.id.find(currentPet.originEggId);
   const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
   const enteredAt = currentFormEnteredAt(ctx, currentPet);
+  const frozenMilliseconds = currentFormFrozenMilliseconds(ctx, currentPlayer, currentPet);
   const elapsedSeconds = Math.max(
     0,
-    Math.floor(Number(ctx.timestamp.toMillis() - enteredAt.toMillis()) / 1000),
+    Math.floor(
+      (Number(ctx.timestamp.toMillis() - enteredAt.toMillis()) - frozenMilliseconds) / 1000,
+    ),
   );
   return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
@@ -3810,18 +4114,26 @@ function pollenRookieEvaluation(
   );
   const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
   const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
   const elapsedSeconds = Math.max(
     0,
     nowMilliseconds === null
       ? pollenCinderlynPolicy.minimumStageElapsedSeconds
-      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis())) / 1000) + growthSecondsDelta,
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
   );
   const requiredSeconds = Math.max(
     0,
     pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,
   );
   const maturityReadyAt = Timestamp.fromDate(
-    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000),
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
   );
   const axisScale = pulseglassPersonalityRuleset.axisScale;
   const affinityScale = pulseglassEnvironmentRuleset.affinityScale;
@@ -4096,6 +4408,84 @@ export const chooseStarterEgg = spacetimedb.reducer(
   },
 );
 
+export const claimTutorialCompanionEgg = spacetimedb.reducer(
+  { commandId: t.string() },
+  (ctx, { commandId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'claim_tutorial_companion_egg',
+    );
+    if (command.duplicate) return;
+    ensureAutomaticLibraryMilestones(ctx, currentPlayer);
+    const reward = pulseglassLibraryRuleset.tutorialCompanionEgg;
+    const milestoneId = libraryMilestoneGrantId(currentPlayer, reward.milestoneKey);
+    if (!ctx.db.playerLibraryMilestoneGrant.id.find(milestoneId)) {
+      reducerError(
+        'library.tutorial_incomplete',
+        'Complete the tutorial before claiming the companion Egg',
+      );
+    }
+    const claimId = libraryRewardClaimId(currentPlayer, reward.rewardKey);
+    if (ctx.db.playerLibraryRewardClaim.id.find(claimId)) {
+      reducerError('library.reward.claimed', 'The tutorial companion Egg was already claimed');
+    }
+    const capacity = libraryCapacityForPlayer(ctx, currentPlayer);
+    try {
+      assertCanAddPartner(currentPartnerCount(ctx, currentPlayer), capacity.librarySlots);
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    const starter = pulseglassFoundationStarterCatalog.starters.find(
+      (candidate) => candidate.key === reward.starterKey,
+    );
+    if (!starter) {
+      reducerError('starter.unavailable', 'The tutorial companion starter is unavailable');
+    }
+    const eggId = ctx.newUuidV7();
+    const readyAt = Timestamp.fromDate(
+      new Date(
+        Number(ctx.timestamp.toMillis()) + pulseglassHatchPolicy.minimumElapsedSeconds * 1000,
+      ),
+    );
+    ctx.db.ownedEgg.insert({
+      id: eggId,
+      playerId: currentPlayer.id,
+      starterKey: starter.key,
+      eggKey: starter.eggKey,
+      targetSpeciesKey: starter.initialSpeciesKey,
+      requirementSetKey: starter.requirementSetKey,
+      contentRelease: pulseglassFoundationStarterCatalog.contentRelease,
+      rulesetVersion: pulseglassFoundationStarterCatalog.rulesetVersion,
+      status: 'incubating',
+      incubationStartedAt: ctx.timestamp,
+      readyAt,
+      acknowledgementCompletedAt: undefined,
+      hatchedAt: undefined,
+    });
+    ctx.db.playerLibraryRewardClaim.insert({
+      id: claimId,
+      playerId: currentPlayer.id,
+      rewardKey: reward.rewardKey,
+      resultRef: eggId.toString(),
+      claimedAt: ctx.timestamp,
+      contentRelease: pulseglassLibraryRuleset.contentRelease,
+      rulesetVersion: pulseglassLibraryRuleset.rulesetVersion,
+    });
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'claim_tutorial_companion_egg',
+      eggId.toString(),
+    );
+  },
+);
+
 export const acknowledgeEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) {
@@ -4176,8 +4566,17 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     };
     reducerError(blocker, messages[blocker]);
   }
-  if (ctx.db.activePartner.playerId.find(currentPlayer.id)) {
-    reducerError('partner.active_exists', 'This player already has an active partner');
+  ensureAutomaticLibraryMilestones(ctx, currentPlayer);
+  const capacity = libraryCapacityForPlayer(ctx, currentPlayer);
+  try {
+    assertCanAddPartner(currentPartnerCount(ctx, currentPlayer), capacity.librarySlots);
+    assertCanActivatePartner(
+      currentRaisingPartners(ctx, currentPlayer).length,
+      capacity.raisingSlots,
+    );
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
   }
 
   const petId = ctx.newUuidV7();
@@ -4204,7 +4603,15 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     moodRemainder: 0n,
     asleep: false,
   });
-  ensurePartnerProvenance(ctx, currentPlayer, insertedPet, 'hatch');
+  const companionClaim = ctx.db.playerLibraryRewardClaim.id.find(
+    libraryRewardClaimId(currentPlayer, pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey),
+  );
+  ensurePartnerProvenance(
+    ctx,
+    currentPlayer,
+    insertedPet,
+    companionClaim?.resultRef === egg.id.toString() ? 'tutorial_companion_hatch' : 'hatch',
+  );
   ensurePartnerHealthState(ctx, currentPlayer, insertedPet);
   ensurePartnerProgressionState(ctx, currentPlayer, insertedPet);
   ctx.db.petFormHistory.insert({
@@ -4258,11 +4665,14 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     contentRelease: pulseglassEnvironmentRuleset.contentRelease,
     rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
   });
-  ctx.db.activePartner.insert({
-    playerId: currentPlayer.id,
-    petId,
-    selectedAt: ctx.timestamp,
-  });
+  ensurePartnerTimeFreeze(ctx, currentPlayer, insertedPet);
+  if (!ctx.db.activePartner.playerId.find(currentPlayer.id)) {
+    ctx.db.activePartner.insert({
+      playerId: currentPlayer.id,
+      petId,
+      selectedAt: ctx.timestamp,
+    });
+  }
   ctx.db.ownedEgg.id.update({
     ...egg,
     status: 'hatched',
@@ -4290,9 +4700,15 @@ export const myActivePartner = spacetimedb.view(
     const isPollen = currentPet.speciesKey === pollenCinderlynPolicy.fromSpeciesKey;
     const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
     const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+    const freeze = ctx.db.partnerTimeFreeze.petId.find(currentPet.id);
+    const frozenMilliseconds = freeze
+      ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+      : 0;
     const blinkseedReadyAt = Timestamp.fromDate(
       new Date(
-        Number(enteredAt.toMillis()) + blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000,
+        Number(enteredAt.toMillis()) +
+          blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +
+          frozenMilliseconds,
       ),
     );
     const rookieResult = isPollen
@@ -5291,12 +5707,326 @@ export const myPartnerArchive = spacetimedb.view(
   },
 );
 
+export const myPartnerLibraryCapacity = spacetimedb.view(
+  { name: 'my_partner_library_capacity', public: true },
+  t.option(myPartnerLibraryCapacityRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const capacity = libraryCapacityForPlayer(
+      ctx as unknown as GameReducerContext,
+      currentPlayer as StoredPlayer,
+    );
+    const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
+    const raisingCount = pets.filter((currentPet) => currentPet.status === 'active').length;
+    const restingCount = pets.filter((currentPet) => currentPet.status === 'resting').length;
+    const claimId = libraryRewardClaimId(
+      currentPlayer as StoredPlayer,
+      pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey,
+    );
+    const milestoneId = libraryMilestoneGrantId(
+      currentPlayer as StoredPlayer,
+      pulseglassLibraryRuleset.tutorialCompanionEgg.milestoneKey,
+    );
+    const claimed = ctx.db.playerLibraryRewardClaim.id.find(claimId) != null;
+    const tutorialUnlocked = ctx.db.playerLibraryMilestoneGrant.id.find(milestoneId) != null;
+    return {
+      playerId: currentPlayer.id,
+      raisingSlots: capacity.raisingSlots,
+      librarySlots: capacity.librarySlots,
+      raisingCount,
+      restingCount,
+      partnerCount: pets.length,
+      availableRaisingSlots: Math.max(0, capacity.raisingSlots - raisingCount),
+      availableLibrarySlots: Math.max(0, capacity.librarySlots - pets.length),
+      tutorialCompanionEggClaimed: claimed,
+      tutorialCompanionEggAvailable:
+        tutorialUnlocked && !claimed && pets.length < capacity.librarySlots,
+    };
+  },
+);
+
+export const myPartnerLibrary = spacetimedb.view(
+  { name: 'my_partner_library', public: true },
+  t.array(myPartnerLibraryEntryRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(left.bornAt.toMillis() - right.bornAt.toMillis()) ||
+          left.id.toString().localeCompare(right.id.toString()),
+      )
+      .map((currentPet) => {
+        const freeze = ctx.db.partnerTimeFreeze.petId.find(currentPet.id);
+        const progression = ctx.db.partnerProgressionState.petId.find(currentPet.id);
+        const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
+        const knownTechniqueCount = Array.from(
+          ctx.db.partnerTechniqueKnowledge.petId.filter(currentPet.id),
+        ).length;
+        return {
+          petId: currentPet.id,
+          nickname: currentPet.nickname,
+          speciesKey: currentPet.speciesKey,
+          displayName: speciesPublicDisplayName(currentPet.speciesKey),
+          stage: currentPet.stage,
+          status: currentPet.status,
+          selected: selection?.petId.toString() === currentPet.id.toString(),
+          frozenAt: freeze?.frozenAt,
+          accumulatedFrozenSeconds: Math.min(
+            0xffff_ffff,
+            Math.floor(Number(freeze?.accumulatedFrozenMilliseconds ?? 0n) / 1000),
+          ),
+          experience: progression?.experience ?? 0,
+          level: progression?.level ?? 1,
+          healthStatus: health?.status ?? 'healthy',
+          knownTechniqueCount,
+          bornAt: currentPet.bornAt,
+        };
+      });
+  },
+);
+
+export const selectPartner = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid() },
+  (ctx, { commandId, petId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'select_partner');
+    if (command.duplicate) return;
+    const currentPet = ctx.db.pet.id.find(petId);
+    if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
+      reducerError('partner.not_found', 'The requested partner does not belong to this player');
+    }
+    if (currentPet.status !== 'active') {
+      reducerError('partner.resting', 'Move the partner into a raising slot before selecting it');
+    }
+    const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+    if (freeze.frozenAt) {
+      reducerError('partner.clock_frozen', 'A resting partner cannot be selected');
+    }
+
+    let materializedPet = currentPet;
+    const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
+    if (elapsed > 0) {
+      materializedPet = persistCurrentCare(
+        ctx,
+        currentPet,
+        calculateCurrentCare(currentPet, ctx.timestamp),
+        1,
+      );
+    }
+    ensurePartnerBondState(ctx, currentPlayer, materializedPet);
+    ensurePartnerPersonalityState(ctx, currentPlayer, materializedPet);
+    ensurePartnerEnvironmentState(ctx, currentPlayer, materializedPet);
+    ensurePartnerProvenance(ctx, currentPlayer, materializedPet, 'migration_backfill');
+    ensurePollenCareCalls(ctx, currentPlayer, materializedPet, 'migration_backfill');
+    ensurePartnerCombatState(ctx, currentPlayer, materializedPet, 'migration_backfill');
+    reconcilePartnerHealthState(ctx, currentPlayer, materializedPet);
+    ensurePartnerProgressionState(ctx, currentPlayer, materializedPet);
+    reconcilePartnerTechniqueUnlocks(ctx, currentPlayer, materializedPet);
+    reconcilePollenCareCalls(ctx, materializedPet);
+    reconcileRandomEventExpiry(ctx, currentPlayer, materializedPet);
+
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (selection) {
+      ctx.db.activePartner.playerId.update({
+        ...selection,
+        petId: materializedPet.id,
+        selectedAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.activePartner.insert({
+        playerId: currentPlayer.id,
+        petId: materializedPet.id,
+        selectedAt: ctx.timestamp,
+      });
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'select_partner',
+      materializedPet.id.toString(),
+    );
+  },
+);
+
+export const setPartnerLibraryState = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), desiredState: t.string() },
+  (ctx, { commandId, petId, desiredState }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'set_partner_library_state',
+    );
+    if (command.duplicate) return;
+    if (desiredState !== 'raising' && desiredState !== 'resting') {
+      reducerError('library.state.invalid', 'Partner state must be raising or resting');
+    }
+    ensureAutomaticLibraryMilestones(ctx, currentPlayer);
+    const currentPet = ctx.db.pet.id.find(petId);
+    if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
+      reducerError('partner.not_found', 'The requested partner does not belong to this player');
+    }
+    const targetStatus = desiredState === 'raising' ? 'active' : 'resting';
+    if (currentPet.status === targetStatus) {
+      recordProcessedCommand(
+        ctx,
+        currentPlayer,
+        command.key,
+        commandId,
+        'set_partner_library_state',
+        currentPet.id.toString(),
+      );
+      return;
+    }
+
+    const capacity = libraryCapacityForPlayer(ctx, currentPlayer);
+    if (targetStatus === 'resting') {
+      const raisingPartners = currentRaisingPartners(ctx, currentPlayer);
+      if (raisingPartners.length <= 1) {
+        reducerError('library.last_raising_partner', 'At least one partner must remain in raising');
+      }
+      let materializedPet = currentPet;
+      const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
+      if (elapsed > 0) {
+        materializedPet = persistCurrentCare(
+          ctx,
+          currentPet,
+          calculateCurrentCare(currentPet, ctx.timestamp),
+          1,
+        );
+      }
+      reconcilePartnerHealthState(ctx, currentPlayer, materializedPet);
+      ensurePollenCareCalls(ctx, currentPlayer, materializedPet, 'migration_backfill');
+      reconcilePollenCareCalls(ctx, materializedPet);
+      reconcileRandomEventExpiry(ctx, currentPlayer, materializedPet);
+
+      const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, materializedPet);
+      const frozen = beginPartnerFreeze(
+        {
+          frozenAt: freeze.frozenAt ? Number(freeze.frozenAt.toMillis()) : null,
+          accumulatedFrozenMilliseconds: Number(freeze.accumulatedFrozenMilliseconds),
+        },
+        Number(ctx.timestamp.toMillis()),
+      );
+      ctx.db.partnerTimeFreeze.petId.update({
+        ...freeze,
+        frozenAt:
+          frozen.frozenAt === null ? undefined : Timestamp.fromDate(new Date(frozen.frozenAt)),
+        accumulatedFrozenMilliseconds: BigInt(frozen.accumulatedFrozenMilliseconds),
+        updatedAt: ctx.timestamp,
+      });
+      ctx.db.pet.id.update({
+        ...materializedPet,
+        status: 'resting',
+        lastStateAt: ctx.timestamp,
+        stateRevision: materializedPet.stateRevision + 1,
+      });
+
+      const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+      if (selection?.petId.toString() === materializedPet.id.toString()) {
+        const fallback = raisingPartners.find(
+          (candidate) => candidate.id.toString() !== materializedPet.id.toString(),
+        );
+        if (!fallback) {
+          reducerError('library.last_raising_partner', 'No raising partner is available for focus');
+        }
+        ctx.db.activePartner.playerId.update({
+          ...selection,
+          petId: fallback.id,
+          selectedAt: ctx.timestamp,
+        });
+      }
+    } else {
+      try {
+        assertCanActivatePartner(
+          currentRaisingPartners(ctx, currentPlayer).length,
+          capacity.raisingSlots,
+        );
+      } catch (error) {
+        if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+        throw error;
+      }
+      const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+      const resumed = endPartnerFreeze(
+        {
+          frozenAt: freeze.frozenAt ? Number(freeze.frozenAt.toMillis()) : null,
+          accumulatedFrozenMilliseconds: Number(freeze.accumulatedFrozenMilliseconds),
+        },
+        Number(ctx.timestamp.toMillis()),
+      );
+      shiftPartnerFrozenTimers(ctx, currentPet, resumed.frozenDurationMilliseconds);
+      ctx.db.partnerTimeFreeze.petId.update({
+        ...freeze,
+        frozenAt: undefined,
+        accumulatedFrozenMilliseconds: BigInt(resumed.snapshot.accumulatedFrozenMilliseconds),
+        updatedAt: ctx.timestamp,
+      });
+      ctx.db.pet.id.update({
+        ...currentPet,
+        status: 'active',
+        lastStateAt: ctx.timestamp,
+        stateRevision: currentPet.stateRevision + 1,
+      });
+      if (!ctx.db.activePartner.playerId.find(currentPlayer.id)) {
+        ctx.db.activePartner.insert({
+          playerId: currentPlayer.id,
+          petId: currentPet.id,
+          selectedAt: ctx.timestamp,
+        });
+      }
+    }
+
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'set_partner_library_state',
+      currentPet.id.toString(),
+    );
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
+  ensureAutomaticLibraryMilestones(ctx, currentPlayer);
+  const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
+  for (const currentPet of pets) ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+
   const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
-  if (!selection) return;
-  let currentPet = ctx.db.pet.id.find(selection.petId);
+  let currentPet = selection ? ctx.db.pet.id.find(selection.petId) : undefined;
+  if (!currentPet || currentPet.status !== 'active') {
+    const fallback = currentRaisingPartners(ctx, currentPlayer)[0];
+    if (!fallback) {
+      ctx.db.player.id.update({
+        ...currentPlayer,
+        lastSeenAt: ctx.timestamp,
+      });
+      return;
+    }
+    if (selection) {
+      ctx.db.activePartner.playerId.update({
+        ...selection,
+        petId: fallback.id,
+        selectedAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.activePartner.insert({
+        playerId: currentPlayer.id,
+        petId: fallback.id,
+        selectedAt: ctx.timestamp,
+      });
+    }
+    currentPet = fallback;
+  }
   if (!currentPet) return;
 
   ensurePartnerBondState(ctx, currentPlayer, currentPet);
@@ -5708,7 +6438,8 @@ export const evolvePartner = spacetimedb.reducer(
       moodRemainder: currentCare.remainders.mood,
       asleep: currentCare.snapshot.asleep,
     });
-    ctx.db.player.id.update({
+    updateFreezeBaselineForCurrentForm(ctx, currentPlayer, evolvedPet);
+    const updatedPlayer = ctx.db.player.id.update({
       ...currentPlayer,
       tutorialStep: Math.max(
         currentPlayer.tutorialStep,
@@ -5717,6 +6448,7 @@ export const evolvePartner = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       lastSeenAt: ctx.timestamp,
     });
+    ensureAutomaticLibraryMilestones(ctx, updatedPlayer);
     recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
     if (policy.routeKey === blinkseedPollenPolicy.routeKey) {
       ensurePollenCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');

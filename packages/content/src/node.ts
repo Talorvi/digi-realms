@@ -6,6 +6,7 @@ import { parseCareCallRuleset } from './care-calls.js';
 import { parseCombatRuleset } from './combat.js';
 import { parseEnvironmentRuleset } from './environment.js';
 import { parseHealthRuleset } from './health.js';
+import { parseLibraryRuleset } from './library.js';
 import { parseProgressionRuleset } from './progression.js';
 import { parseEvolutionLineManifest } from './manifest.js';
 import { parsePersonalityRuleset } from './personality.js';
@@ -21,6 +22,7 @@ import type {
   EvolutionLineManifest,
   EvolutionRequirementSet,
   HealthRuleset,
+  LibraryRuleset,
   ProgressionRuleset,
   RandomEventCatalog,
   StarterCatalog,
@@ -76,6 +78,10 @@ export async function loadHealthRulesetFile(path: string): Promise<HealthRuleset
 
 export async function loadProgressionRulesetFile(path: string): Promise<ProgressionRuleset> {
   return parseProgressionRuleset(await loadJson(path), path);
+}
+
+export async function loadLibraryRulesetFile(path: string): Promise<LibraryRuleset> {
+  return parseLibraryRuleset(await loadJson(path), path);
 }
 
 export async function loadRandomEventCatalogFile(path: string): Promise<RandomEventCatalog> {

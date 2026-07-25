@@ -193,6 +193,16 @@ corepack pnpm smoke:migration:collection-journal
 It preserves identical private form, technique, progression, battle, and loadout state while adding
 only caller-scoped Journal views.
 
+Run the non-destructive schema-18-to-19 partner-library migration proof with:
+
+```bash
+corepack pnpm smoke:migration:partner-library
+```
+
+It preserves the historical partner, Egg, form history, focus, and lifecycle status, then creates one
+neutral freeze clock and the earned tutorial `2/8` capacity grant without creating a reward claim,
+new Egg, or new partner.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -249,6 +259,16 @@ The G8 alias verifies the responsive private Collection Journal together with al
 corepack pnpm smoke:shared-fast:g8
 ```
 
+The G9 alias adds the real tutorial companion-Egg and frozen-library flow:
+
+```bash
+corepack pnpm smoke:shared-fast:g9
+```
+
+It verifies two simultaneous raising slots, eight total library slots, a second normally hatched
+Blinkseed for each Cinderlyn browser flow, strict reward-linked provenance, focused-partner changes,
+rest/resume clock accounting, desktop/mobile persistence, and temporary-database cleanup.
+
 ## Verified shared staging targets
 
 G1 was verified against:
@@ -257,8 +277,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.18.0-collection-journal-foundation`;
-- schema version: `18`.
+- module version: `0.19.0-partner-library-foundation`;
+- schema version: `19`.
 
 Run the remote browser smoke test with:
 

@@ -8,6 +8,7 @@ import { type Infer as __Infer } from "spacetimedb";
 // Import all reducer arg schemas
 import AcknowledgeEggReducer from "../acknowledge_egg_reducer";
 import ChooseStarterEggReducer from "../choose_starter_egg_reducer";
+import ClaimTutorialCompanionEggReducer from "../claim_tutorial_companion_egg_reducer";
 import CleanPartnerReducer from "../clean_partner_reducer";
 import DevelopmentPingReducer from "../development_ping_reducer";
 import DismissRandomEventReducer from "../dismiss_random_event_reducer";
@@ -18,6 +19,8 @@ import InteractWithEnvironmentReducer from "../interact_with_environment_reducer
 import PutPartnerToSleepReducer from "../put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "../register_player_reducer";
 import ResolveRandomEventReducer from "../resolve_random_event_reducer";
+import SelectPartnerReducer from "../select_partner_reducer";
+import SetPartnerLibraryStateReducer from "../set_partner_library_state_reducer";
 import StartHealthTreatmentReducer from "../start_health_treatment_reducer";
 import StartPracticeBattleReducer from "../start_practice_battle_reducer";
 import TrainPartnerReducer from "../train_partner_reducer";
@@ -27,6 +30,7 @@ import WakePartnerReducer from "../wake_partner_reducer";
 
 export type AcknowledgeEggParams = __Infer<typeof AcknowledgeEggReducer>;
 export type ChooseStarterEggParams = __Infer<typeof ChooseStarterEggReducer>;
+export type ClaimTutorialCompanionEggParams = __Infer<typeof ClaimTutorialCompanionEggReducer>;
 export type CleanPartnerParams = __Infer<typeof CleanPartnerReducer>;
 export type DevelopmentPingParams = __Infer<typeof DevelopmentPingReducer>;
 export type DismissRandomEventParams = __Infer<typeof DismissRandomEventReducer>;
@@ -37,6 +41,8 @@ export type InteractWithEnvironmentParams = __Infer<typeof InteractWithEnvironme
 export type PutPartnerToSleepParams = __Infer<typeof PutPartnerToSleepReducer>;
 export type RegisterPlayerParams = __Infer<typeof RegisterPlayerReducer>;
 export type ResolveRandomEventParams = __Infer<typeof ResolveRandomEventReducer>;
+export type SelectPartnerParams = __Infer<typeof SelectPartnerReducer>;
+export type SetPartnerLibraryStateParams = __Infer<typeof SetPartnerLibraryStateReducer>;
 export type StartHealthTreatmentParams = __Infer<typeof StartHealthTreatmentReducer>;
 export type StartPracticeBattleParams = __Infer<typeof StartPracticeBattleReducer>;
 export type TrainPartnerParams = __Infer<typeof TrainPartnerReducer>;

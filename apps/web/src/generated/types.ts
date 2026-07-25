@@ -306,6 +306,44 @@ export const MyPartnerHealthRow = __t.object("MyPartnerHealthRow", {
 });
 export type MyPartnerHealthRow = __Infer<typeof MyPartnerHealthRow>;
 
+export const MyPartnerLibrary = __t.object("MyPartnerLibrary", {});
+export type MyPartnerLibrary = __Infer<typeof MyPartnerLibrary>;
+
+export const MyPartnerLibraryCapacity = __t.object("MyPartnerLibraryCapacity", {});
+export type MyPartnerLibraryCapacity = __Infer<typeof MyPartnerLibraryCapacity>;
+
+export const MyPartnerLibraryCapacityRow = __t.object("MyPartnerLibraryCapacityRow", {
+  playerId: __t.uuid(),
+  raisingSlots: __t.u16(),
+  librarySlots: __t.u16(),
+  raisingCount: __t.u16(),
+  restingCount: __t.u16(),
+  partnerCount: __t.u16(),
+  availableRaisingSlots: __t.u16(),
+  availableLibrarySlots: __t.u16(),
+  tutorialCompanionEggClaimed: __t.bool(),
+  tutorialCompanionEggAvailable: __t.bool(),
+});
+export type MyPartnerLibraryCapacityRow = __Infer<typeof MyPartnerLibraryCapacityRow>;
+
+export const MyPartnerLibraryEntryRow = __t.object("MyPartnerLibraryEntryRow", {
+  petId: __t.uuid(),
+  nickname: __t.option(__t.string()),
+  speciesKey: __t.string(),
+  displayName: __t.string(),
+  stage: __t.string(),
+  status: __t.string(),
+  selected: __t.bool(),
+  frozenAt: __t.option(__t.timestamp()),
+  accumulatedFrozenSeconds: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+  healthStatus: __t.string(),
+  knownTechniqueCount: __t.u16(),
+  bornAt: __t.timestamp(),
+});
+export type MyPartnerLibraryEntryRow = __Infer<typeof MyPartnerLibraryEntryRow>;
+
 export const MyPartnerPersonality = __t.object("MyPartnerPersonality", {});
 export type MyPartnerPersonality = __Infer<typeof MyPartnerPersonality>;
 
@@ -962,6 +1000,19 @@ export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge",
 });
 export type PartnerTechniqueKnowledge = __Infer<typeof PartnerTechniqueKnowledge>;
 
+export const PartnerTimeFreeze = __t.object("PartnerTimeFreeze", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  frozenAt: __t.option(__t.timestamp()),
+  accumulatedFrozenMilliseconds: __t.u64(),
+  formSequence: __t.u16(),
+  frozenMillisecondsAtFormStart: __t.u64(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerTimeFreeze = __Infer<typeof PartnerTimeFreeze>;
+
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),
   playerId: __t.uuid(),
@@ -1017,6 +1068,29 @@ export const Player = __t.object("Player", {
   lastSeenAt: __t.timestamp(),
 });
 export type Player = __Infer<typeof Player>;
+
+export const PlayerLibraryMilestoneGrant = __t.object("PlayerLibraryMilestoneGrant", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  milestoneKey: __t.string(),
+  sourceKind: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  grantedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PlayerLibraryMilestoneGrant = __Infer<typeof PlayerLibraryMilestoneGrant>;
+
+export const PlayerLibraryRewardClaim = __t.object("PlayerLibraryRewardClaim", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  rewardKey: __t.string(),
+  resultRef: __t.string(),
+  claimedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PlayerLibraryRewardClaim = __Infer<typeof PlayerLibraryRewardClaim>;
 
 export const PracticeBattle = __t.object("PracticeBattle", {
   id: __t.string(),

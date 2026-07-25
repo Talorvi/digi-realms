@@ -13,6 +13,7 @@ import {
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadHealthRulesetFile,
+  loadLibraryRulesetFile,
   loadProgressionRulesetFile,
   loadRandomEventCatalogFile,
   loadStarterCatalogFile,
@@ -32,6 +33,7 @@ const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
 const events = `${root}content/events`;
 const health = `${root}content/health`;
+const library = `${root}content/library`;
 const progression = `${root}content/progression`;
 
 describe('content registry', () => {
@@ -258,6 +260,37 @@ describe('content registry', () => {
       }),
     ]);
     expect(Object.isFrozen(ruleset.levels)).toBe(true);
+  });
+
+  it('loads the server-authoritative partner library foundation', async () => {
+    const ruleset = await loadLibraryRulesetFile(`${library}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetKey).toBe('library.pulseglass.foundation');
+    expect(ruleset.baseRaisingSlots).toBe(1);
+    expect(ruleset.baseLibrarySlots).toBe(4);
+    expect(ruleset.maximumRaisingSlots).toBe(4);
+    expect(ruleset.maximumLibrarySlots).toBe(16);
+    expect(ruleset.milestones).toEqual([
+      expect.objectContaining({
+        key: 'library_milestone.tutorial_complete',
+        triggerKind: 'tutorial_step',
+        minimumTutorialStep: 5,
+      }),
+      expect.objectContaining({
+        key: 'library_milestone.first_mega',
+        triggerKind: 'partner_stage',
+        stage: 'Mega',
+      }),
+      expect.objectContaining({
+        key: 'library_milestone.campaign_expansion',
+        triggerKind: 'external_grant',
+      }),
+    ]);
+    expect(ruleset.tutorialCompanionEgg).toEqual({
+      rewardKey: 'library_reward.tutorial_companion_egg',
+      milestoneKey: 'library_milestone.tutorial_complete',
+      starterKey: 'starter.pulseglass.first_signal',
+    });
   });
 
   it('rejects a combat strategy that references an unequipped technique', async () => {
