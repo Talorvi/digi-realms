@@ -70,12 +70,14 @@ import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerHealthRow from "./my_partner_health_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
+import MyPartnerProgressionRow from "./my_partner_progression_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
 import MyPracticeBattleEventsRow from "./my_practice_battle_events_table";
 import MyPracticeBattlesRow from "./my_practice_battles_table";
 import MyPracticeEncountersRow from "./my_practice_encounters_table";
+import MyProgressionEventsRow from "./my_progression_events_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
@@ -186,6 +188,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerPersonalityRow),
+  myPartnerProgression: __table({
+    name: 'my_partner_progression',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerProgressionRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -228,6 +237,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPracticeEncountersRow),
+  myProgressionEvents: __table({
+    name: 'my_progression_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyProgressionEventsRow),
   myRandomEvent: __table({
     name: 'my_random_event',
     indexes: [

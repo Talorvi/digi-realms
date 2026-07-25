@@ -662,3 +662,29 @@ export interface HealthRuleset {
   readonly treatments: readonly HealthTreatmentDefinition[];
   readonly careCall: HealthCareCallDefinition;
 }
+
+export interface PartnerLevelDefinition {
+  readonly level: number;
+  readonly displayName: string;
+  readonly minimumExperience: number;
+}
+
+export interface ProgressionRewardDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly sourceKind: 'practice_battle';
+  readonly sourceKey: string;
+  readonly experienceDelta: number;
+  readonly outcomePolicy: 'completion';
+}
+
+export interface ProgressionRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly maximumLevel: number;
+  readonly levels: readonly PartnerLevelDefinition[];
+  readonly rewards: readonly ProgressionRewardDefinition[];
+}

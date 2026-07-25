@@ -409,6 +409,38 @@ export interface MyHealthCall {
   readonly treatmentKey: string | null;
 }
 
+export interface MyPartnerProgression {
+  readonly petId: PetId;
+  readonly revision: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly levelDisplayName: string;
+  readonly currentLevelMinimumExperience: number;
+  readonly nextLevel: number | null;
+  readonly nextLevelDisplayName: string | null;
+  readonly nextLevelMinimumExperience: number | null;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | null;
+  readonly updatedAt: string;
+}
+
+export interface MyProgressionEvent {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly sourceKind: 'practice_battle';
+  readonly sourceRef: PracticeBattleId;
+  readonly rewardKey: string;
+  readonly rewardDisplayName: string;
+  readonly experienceDelta: number;
+  readonly experienceBefore: number;
+  readonly experienceAfter: number;
+  readonly levelBefore: number;
+  readonly levelAfter: number;
+  readonly revisionBefore: number;
+  readonly revisionAfter: number;
+  readonly occurredAt: string;
+}
+
 export interface MyPracticeBattleEvent {
   readonly id: string;
   readonly battleId: PracticeBattleId;

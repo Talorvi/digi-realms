@@ -18,6 +18,7 @@ import {
   pulseglassEnvironmentRuleset,
   pulseglassCombatRuleset,
   pulseglassHealthRuleset,
+  pulseglassProgressionRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
 } from '@digital-realms/content/generated/server';
@@ -57,6 +58,10 @@ import {
   type PersonalityAxes,
 } from '@digital-realms/domain/personality';
 import {
+  applyPartnerExperience,
+  resolvePartnerProgression,
+} from '@digital-realms/domain/progression';
+import {
   createRandomEventInstanceLifecycle,
   dismissRandomEventInstance,
   expireRandomEventInstance,
@@ -92,8 +97,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.15.0-persistent-health-foundation';
-const SCHEMA_VERSION = 15;
+const MODULE_VERSION = '0.16.0-partner-progression-foundation';
+const SCHEMA_VERSION = 16;
 
 const player = table(
   {},
@@ -354,6 +359,43 @@ const partnerHealthCall = table(
     resolutionCommandId: t.option(t.string()),
     treatmentKey: t.option(t.string()),
     source: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerProgressionState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    revision: t.u32(),
+    experience: t.u32(),
+    level: t.u16(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerProgressionEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    sourceKind: t.string(),
+    sourceRef: t.string(),
+    rewardKey: t.string(),
+    rewardDisplayName: t.string(),
+    experienceDelta: t.u32(),
+    experienceBefore: t.u32(),
+    experienceAfter: t.u32(),
+    levelBefore: t.u16(),
+    levelAfter: t.u16(),
+    revisionBefore: t.u32(),
+    revisionAfter: t.u32(),
+    occurredAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -1093,6 +1135,38 @@ const myHealthCallRow = t.row('MyHealthCallRow', {
   treatmentKey: t.option(t.string()),
 });
 
+const myPartnerProgressionRow = t.row('MyPartnerProgressionRow', {
+  petId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  experience: t.u32(),
+  level: t.u16(),
+  levelDisplayName: t.string(),
+  currentLevelMinimumExperience: t.u32(),
+  nextLevel: t.option(t.u16()),
+  nextLevelDisplayName: t.option(t.string()),
+  nextLevelMinimumExperience: t.option(t.u32()),
+  experienceIntoLevel: t.u32(),
+  experienceForNextLevel: t.option(t.u32()),
+  updatedAt: t.timestamp(),
+});
+
+const myProgressionEventRow = t.row('MyProgressionEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  sourceKind: t.string(),
+  sourceRef: t.string(),
+  rewardKey: t.string(),
+  rewardDisplayName: t.string(),
+  experienceDelta: t.u32(),
+  experienceBefore: t.u32(),
+  experienceAfter: t.u32(),
+  levelBefore: t.u16(),
+  levelAfter: t.u16(),
+  revisionBefore: t.u32(),
+  revisionAfter: t.u32(),
+  occurredAt: t.timestamp(),
+});
+
 const myActivePartnerRow = t.row('MyActivePartnerRow', {
   petId: t.uuid().primaryKey(),
   originEggId: t.uuid(),
@@ -1165,6 +1239,8 @@ const spacetimedb = schema({
   partnerHealthState,
   partnerHealthEvent,
   partnerHealthCall,
+  partnerProgressionState,
+  partnerProgressionEvent,
   processedCommand,
 });
 
@@ -1245,6 +1321,9 @@ type StoredPartnerCombatLoadout = NonNullable<
 >;
 type StoredPartnerHealthState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerHealthState']['petId']['find']>
+>;
+type StoredPartnerProgressionState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerProgressionState']['petId']['find']>
 >;
 type StoredRandomEventInstanceChoice = NonNullable<
   ReturnType<GameReducerContext['db']['randomEventInstanceChoice']['id']['find']>
@@ -1804,6 +1883,90 @@ function assertHealthActionAllowedForPet(
     if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
     throw error;
   }
+}
+
+function ensurePartnerProgressionState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerProgressionState {
+  const existing = ctx.db.partnerProgressionState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const initial = resolvePartnerProgression(0, pulseglassProgressionRuleset.levels);
+  return ctx.db.partnerProgressionState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    revision: 0,
+    experience: initial.experience,
+    level: initial.level,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassProgressionRuleset.contentRelease,
+    rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
+  });
+}
+
+function progressionRewardForPracticeEncounter(encounterKey: string) {
+  return (
+    pulseglassProgressionRuleset.rewards.find(
+      (reward) => reward.sourceKind === 'practice_battle' && reward.sourceKey === encounterKey,
+    ) ?? null
+  );
+}
+
+function awardPracticeBattleProgression(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  battleId: string,
+  encounterKey: string,
+): void {
+  const reward = progressionRewardForPracticeEncounter(encounterKey);
+  if (!reward) return;
+  const eventId = `${battleId}:${reward.key}`;
+  if (ctx.db.partnerProgressionEvent.id.find(eventId)) return;
+
+  const current = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  const before = resolvePartnerProgression(current.experience, pulseglassProgressionRuleset.levels);
+  let after: ReturnType<typeof applyPartnerExperience>;
+  try {
+    after = applyPartnerExperience({
+      currentExperience: current.experience,
+      experienceDelta: reward.experienceDelta,
+      levels: pulseglassProgressionRuleset.levels,
+    });
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  const nextRevision = current.revision + 1;
+  ctx.db.partnerProgressionState.petId.update({
+    ...current,
+    revision: nextRevision,
+    experience: after.experience,
+    level: after.level,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassProgressionRuleset.contentRelease,
+    rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
+  });
+  ctx.db.partnerProgressionEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    sourceKind: reward.sourceKind,
+    sourceRef: battleId,
+    rewardKey: reward.key,
+    rewardDisplayName: reward.displayName,
+    experienceDelta: reward.experienceDelta,
+    experienceBefore: before.experience,
+    experienceAfter: after.experience,
+    levelBefore: before.level,
+    levelAfter: after.level,
+    revisionBefore: current.revision,
+    revisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassProgressionRuleset.contentRelease,
+    rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
+  });
 }
 
 function careReducerError(error: unknown): never {
@@ -3892,6 +4055,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   });
   ensurePartnerProvenance(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerHealthState(ctx, currentPlayer, insertedPet);
+  ensurePartnerProgressionState(ctx, currentPlayer, insertedPet);
   ctx.db.petFormHistory.insert({
     id: petFormHistoryId(petId, 0),
     petId,
@@ -4729,6 +4893,68 @@ export const myHealthCalls = spacetimedb.view(
   },
 );
 
+export const myPartnerProgression = spacetimedb.view(
+  { name: 'my_partner_progression', public: true },
+  t.array(myPartnerProgressionRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const state = ctx.db.partnerProgressionState.petId.find(selection.petId);
+    if (!state) return [];
+    const progress = resolvePartnerProgression(
+      state.experience,
+      pulseglassProgressionRuleset.levels,
+    );
+    return [
+      {
+        petId: state.petId,
+        revision: state.revision,
+        experience: state.experience,
+        level: progress.level,
+        levelDisplayName: progress.levelDisplayName,
+        currentLevelMinimumExperience: progress.currentLevelMinimumExperience,
+        nextLevel: progress.nextLevel ?? undefined,
+        nextLevelDisplayName: progress.nextLevelDisplayName ?? undefined,
+        nextLevelMinimumExperience: progress.nextLevelMinimumExperience ?? undefined,
+        experienceIntoLevel: progress.experienceIntoLevel,
+        experienceForNextLevel: progress.experienceForNextLevel ?? undefined,
+        updatedAt: state.updatedAt,
+      },
+    ];
+  },
+);
+
+export const myProgressionEvents = spacetimedb.view(
+  { name: 'my_progression_events', public: true },
+  t.array(myProgressionEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    return Array.from(ctx.db.partnerProgressionEvent.petId.filter(selection.petId))
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((event) => ({
+        id: event.id,
+        petId: event.petId,
+        sourceKind: event.sourceKind,
+        sourceRef: event.sourceRef,
+        rewardKey: event.rewardKey,
+        rewardDisplayName: event.rewardDisplayName,
+        experienceDelta: event.experienceDelta,
+        experienceBefore: event.experienceBefore,
+        experienceAfter: event.experienceAfter,
+        levelBefore: event.levelBefore,
+        levelAfter: event.levelAfter,
+        revisionBefore: event.revisionBefore,
+        revisionAfter: event.revisionAfter,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
 export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
@@ -4744,6 +4970,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   ensurePollenCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
   reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+  ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
   reconcilePollenCareCalls(ctx, currentPet);
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
@@ -5040,6 +5267,8 @@ export const startPracticeBattle = spacetimedb.reducer(
         occurredAt: ctx.timestamp,
       });
     }
+
+    awardPracticeBattleProgression(ctx, currentPlayer, currentPet, battleId, encounter.key);
 
     recordProcessedCommand(
       ctx,

@@ -82,6 +82,8 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
     timeout: 10_000,
   });
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 2');
   await expect(page.getByTestId('practice-battle-replay').locator('li')).not.toHaveCount(0);
   const mirebitReplayCount = await page.getByTestId('practice-battle-replay').locator('li').count();
   await page.reload();
@@ -95,4 +97,10 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Static Ripple',
   );
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 2');
+  await expect(page.getByTestId('partner-progression-experience')).toHaveText('100 XP');
+  await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
 });

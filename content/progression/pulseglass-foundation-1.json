@@ -1,0 +1,26 @@
+{
+  "$schema": "./_schema/progression-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "progression.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "production",
+  "maximumLevel": 5,
+  "levels": [
+    { "level": 1, "displayName": "Awakening", "minimumExperience": 0 },
+    { "level": 2, "displayName": "Practiced", "minimumExperience": 100 },
+    { "level": 3, "displayName": "Steady", "minimumExperience": 300 },
+    { "level": 4, "displayName": "Seasoned", "minimumExperience": 600 },
+    { "level": 5, "displayName": "Foundation Mastery", "minimumExperience": 1000 }
+  ],
+  "rewards": [
+    {
+      "key": "progression_reward.practice.signal_calibration",
+      "displayName": "Signal Calibration experience",
+      "sourceKind": "practice_battle",
+      "sourceKey": "encounter.practice.signal_droid",
+      "experienceDelta": 100,
+      "outcomePolicy": "completion"
+    }
+  ]
+}

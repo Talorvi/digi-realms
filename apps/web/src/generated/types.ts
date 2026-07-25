@@ -302,6 +302,25 @@ export const MyPartnerPersonalityRow = __t.object("MyPartnerPersonalityRow", {
 });
 export type MyPartnerPersonalityRow = __Infer<typeof MyPartnerPersonalityRow>;
 
+export const MyPartnerProgression = __t.object("MyPartnerProgression", {});
+export type MyPartnerProgression = __Infer<typeof MyPartnerProgression>;
+
+export const MyPartnerProgressionRow = __t.object("MyPartnerProgressionRow", {
+  petId: __t.uuid(),
+  revision: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+  levelDisplayName: __t.string(),
+  currentLevelMinimumExperience: __t.u32(),
+  nextLevel: __t.option(__t.u16()),
+  nextLevelDisplayName: __t.option(__t.string()),
+  nextLevelMinimumExperience: __t.option(__t.u32()),
+  experienceIntoLevel: __t.u32(),
+  experienceForNextLevel: __t.option(__t.u32()),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerProgressionRow = __Infer<typeof MyPartnerProgressionRow>;
+
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
@@ -412,6 +431,27 @@ export type MyPracticeEncounterRow = __Infer<typeof MyPracticeEncounterRow>;
 
 export const MyPracticeEncounters = __t.object("MyPracticeEncounters", {});
 export type MyPracticeEncounters = __Infer<typeof MyPracticeEncounters>;
+
+export const MyProgressionEventRow = __t.object("MyProgressionEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  sourceKind: __t.string(),
+  sourceRef: __t.string(),
+  rewardKey: __t.string(),
+  rewardDisplayName: __t.string(),
+  experienceDelta: __t.u32(),
+  experienceBefore: __t.u32(),
+  experienceAfter: __t.u32(),
+  levelBefore: __t.u16(),
+  levelAfter: __t.u16(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+});
+export type MyProgressionEventRow = __Infer<typeof MyProgressionEventRow>;
+
+export const MyProgressionEvents = __t.object("MyProgressionEvents", {});
+export type MyProgressionEvents = __Infer<typeof MyProgressionEvents>;
 
 export const MyRandomEvent = __t.object("MyRandomEvent", {});
 export type MyRandomEvent = __Infer<typeof MyRandomEvent>;
@@ -781,6 +821,39 @@ export const PartnerPersonalityState = __t.object("PartnerPersonalityState", {
   rulesetVersion: __t.string(),
 });
 export type PartnerPersonalityState = __Infer<typeof PartnerPersonalityState>;
+
+export const PartnerProgressionEvent = __t.object("PartnerProgressionEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  sourceKind: __t.string(),
+  sourceRef: __t.string(),
+  rewardKey: __t.string(),
+  rewardDisplayName: __t.string(),
+  experienceDelta: __t.u32(),
+  experienceBefore: __t.u32(),
+  experienceAfter: __t.u32(),
+  levelBefore: __t.u16(),
+  levelAfter: __t.u16(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerProgressionEvent = __Infer<typeof PartnerProgressionEvent>;
+
+export const PartnerProgressionState = __t.object("PartnerProgressionState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerProgressionState = __Infer<typeof PartnerProgressionState>;
 
 export const PartnerProvenance = __t.object("PartnerProvenance", {
   petId: __t.uuid(),

@@ -25,6 +25,11 @@ const latestEvents = computed(() => {
     .filter((event) => event.battleId === battle.id)
     .sort((left, right) => left.sequence - right.sequence);
 });
+const latestProgressionReward = computed(() => {
+  const battle = latestBattle.value;
+  if (!battle) return null;
+  return session.progressionEvents.find((event) => event.sourceRef === battle.id) ?? null;
+});
 
 function techniqueName(key: unknown): string {
   if (typeof key !== 'string') return 'Technique';
@@ -118,8 +123,8 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
     <p class="text-sm font-semibold text-cyan-700">Server-authoritative practice</p>
     <h1 id="battle-heading" class="mt-2 text-3xl font-semibold tracking-tight">Battle</h1>
     <p class="mt-3 max-w-3xl leading-7 text-stone-600">
-      Run a safe Signal Calibration duel. Practice battles grant no rewards and do not change your
-      partner's care or permanent health.
+      Run a safe Signal Calibration duel. Completion grants partner experience but does not change
+      care, persistent health, battle statistics, or evolution eligibility.
     </p>
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
@@ -203,6 +208,24 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
                 {{ latestBattle.opponentFinalBarrier }}
               </p>
             </div>
+          </div>
+
+          <div
+            v-if="latestProgressionReward"
+            class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4"
+            data-testid="practice-progression-reward"
+          >
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">
+              Partner progression
+            </p>
+            <p class="mt-2 font-semibold">
+              +{{ latestProgressionReward.experienceDelta }} XP · Level
+              {{ latestProgressionReward.levelAfter }}
+            </p>
+            <p class="mt-1 text-sm text-stone-600">
+              {{ latestProgressionReward.rewardDisplayName }}. The reward is granted once for this
+              immutable battle result.
+            </p>
           </div>
 
           <ol

@@ -7,6 +7,7 @@ const catalogPath = resolve(root, 'content/events/pulseglass-foundation-1.json')
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
 const combatPath = resolve(root, 'content/combat/pulseglass-foundation-1.json');
 const healthPath = resolve(root, 'content/health/pulseglass-foundation-1.json');
+const progressionPath = resolve(root, 'content/progression/pulseglass-foundation-1.json');
 const cinderlynRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/pollen-cinderlyn.json',
@@ -20,6 +21,7 @@ const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
 const careCalls = JSON.parse(await readFile(careCallPath, 'utf8'));
 const combatRuleset = JSON.parse(await readFile(combatPath, 'utf8'));
 const healthRuleset = JSON.parse(await readFile(healthPath, 'utf8'));
+const progressionRuleset = JSON.parse(await readFile(progressionPath, 'utf8'));
 const cinderlynRequirement = JSON.parse(await readFile(cinderlynRequirementPath, 'utf8'));
 const mirebitRequirement = JSON.parse(await readFile(mirebitRequirementPath, 'utf8'));
 const privateSchemaMarkers = [
@@ -44,6 +46,8 @@ const markers = [
   ...(healthRuleset.conditions ?? []).map((condition) => condition.key),
   ...(healthRuleset.treatments ?? []).map((treatment) => treatment.key),
   healthRuleset.careCall?.key,
+  progressionRuleset.rulesetKey,
+  ...(progressionRuleset.rewards ?? []).map((reward) => reward.key),
   cinderlynRequirement.requirementSetKey,
   ...(cinderlynRequirement.hardGates ?? []).map((gate) => gate.evidenceKey),
   ...(cinderlynRequirement.weightedSignals ?? []).flatMap((signal) => [

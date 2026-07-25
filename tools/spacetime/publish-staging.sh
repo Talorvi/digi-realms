@@ -109,6 +109,8 @@ for table_name in (
     "partner_health_state",
     "partner_health_event",
     "partner_health_call",
+    "partner_progression_state",
+    "partner_progression_event",
     "active_partner",
     "processed_command",
 ):
@@ -163,6 +165,8 @@ for view_name in (
     "my_partner_health",
     "my_health_events",
     "my_health_calls",
+    "my_partner_progression",
+    "my_progression_events",
 ):
     view = views.get(view_name)
     if view is None:
@@ -178,7 +182,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required persistent-health surface.")
+print("Published staging schema contains the required partner-progression surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -202,7 +206,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.15.0-persistent-health-foundation' <<<"$RESULT"
-grep -Eq '[|[:space:]]15[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.16.0-partner-progression-foundation' <<<"$RESULT"
+grep -Eq '[|[:space:]]16[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

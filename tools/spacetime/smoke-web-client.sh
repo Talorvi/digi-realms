@@ -737,6 +737,20 @@ if [[ "$(grep -c "$PRACTICE_COMMAND_ID" <<<"$PRACTICE_LEDGER_RESULT")" -ne 1 ]];
   exit 1
 fi
 
+PRACTICE_PROGRESSION_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_progression_event.reward_key, partner_progression_event.experience_delta, partner_progression_event.experience_before, partner_progression_event.experience_after, partner_progression_event.level_before, partner_progression_event.level_after, partner_progression_event.revision_before, partner_progression_event.revision_after FROM partner_progression_event JOIN practice_battle ON partner_progression_event.source_ref = practice_battle.id WHERE practice_battle.command_id = '$PRACTICE_COMMAND_ID'")"
+printf '%s\n' "$PRACTICE_PROGRESSION_RESULT"
+grep -q '"progression_reward.practice.signal_calibration"' <<<"$PRACTICE_PROGRESSION_RESULT"
+grep -Eq '[|[:space:]]100[[:space:]]*\|' <<<"$PRACTICE_PROGRESSION_RESULT"
+grep -Eq '[|[:space:]]0[[:space:]]*\|[[:space:]]100[[:space:]]*\|[[:space:]]1[[:space:]]*\|[[:space:]]2[[:space:]]*\|[[:space:]]0[[:space:]]*\|[[:space:]]1[[:space:]]*$' <<<"$PRACTICE_PROGRESSION_RESULT"
+if [[ "$(grep -c '"progression_reward.practice.signal_calibration"' <<<"$PRACTICE_PROGRESSION_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate practice command created multiple progression events.' >&2
+  exit 1
+fi
+
 PRACTICE_EVENT_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -872,6 +886,24 @@ fi
 grep -Eq '^[[:space:]]*10[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
 if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 4 ]]; then
   printf '%s\n' 'Desktop/mobile loadout updates did not create exactly four command records.' >&2
+  exit 1
+fi
+
+GLOBAL_PROGRESSION_STATE="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT revision, experience, level FROM partner_progression_state')"
+GLOBAL_PROGRESSION_EVENTS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT reward_key, experience_delta, experience_before, experience_after, level_before, level_after FROM partner_progression_event')"
+printf '%s\n%s\n' "$GLOBAL_PROGRESSION_STATE" "$GLOBAL_PROGRESSION_EVENTS"
+if [[ "$(grep -cE '^[[:space:]]*[01][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 7 ]]; then
+  printf '%s\n' 'Expected one progression snapshot for each of seven active partners.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]100[[:space:]]*\|[[:space:]]2[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 5 ]]; then
+  printf '%s\n' 'Expected exactly five rewarded level-two partner snapshots.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"progression_reward.practice.signal_calibration"' <<<"$GLOBAL_PROGRESSION_EVENTS")" -ne 5 ]]; then
+  printf '%s\n' 'Expected exactly five immutable practice progression events.' >&2
   exit 1
 fi
 

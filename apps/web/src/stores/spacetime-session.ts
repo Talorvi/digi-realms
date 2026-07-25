@@ -13,10 +13,12 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerHealth,
+  MyPartnerProgression,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
+  MyProgressionEvent,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -72,6 +74,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const partnerHealth = ref<MyPartnerHealth | null>(null);
   const healthEvents = ref<readonly MyHealthEvent[]>(Object.freeze([]));
   const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
+  const partnerProgression = ref<MyPartnerProgression | null>(null);
+  const progressionEvents = ref<readonly MyProgressionEvent[]>(Object.freeze([]));
   const pendingRequestId = ref<string | null>(null);
   const profileCommandPending = ref(false);
   const eggCommandPending = ref(false);
@@ -114,6 +118,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth.value = snapshot.partnerHealth;
     healthEvents.value = snapshot.healthEvents;
     healthCalls.value = snapshot.healthCalls;
+    partnerProgression.value = snapshot.partnerProgression;
+    progressionEvents.value = snapshot.progressionEvents;
 
     if (
       pendingRequestId.value &&
@@ -472,6 +478,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth,
     healthEvents,
     healthCalls,
+    partnerProgression,
+    progressionEvents,
     pendingRequestId,
     profileCommandPending,
     eggCommandPending,

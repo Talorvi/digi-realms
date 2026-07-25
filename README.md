@@ -66,6 +66,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
 - [Phase 3 combat and practice PvE roadmap](docs/agent-implementation-roadmap-phase-3.md)
 - [Phase 4 progression and persistent health roadmap](docs/agent-implementation-roadmap-phase-4.md)
+- [Phase 5 partner progression roadmap](docs/agent-implementation-roadmap-phase-5.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -74,6 +75,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G3 first deterministic growth path](docs/gates/G3-first-deterministic-growth-path.md)
 - [G4 first deterministic practice battle](docs/gates/G4-first-deterministic-practice-battle.md)
 - [G5 first recoverable health condition](docs/gates/G5-first-recoverable-health-condition.md)
+- [G6 first persistent partner progression](docs/gates/G6-first-persistent-partner-progression.md)
 
 ## Status
 
@@ -118,3 +120,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Recoverable Signal Strain flow implemented locally
 - [x] Schema-15 health flow verified locally and on isolated Maincloud
 - [x] G5 first recoverable health condition verified
+- [x] Phase 5 partner-progression scope and G6 gate defined
+- [x] Schema-16 XP and level flow verified locally
+- [x] Schema-16 progression verified on isolated Maincloud desktop and mobile
+- [ ] G6 first persistent partner progression verified

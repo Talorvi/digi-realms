@@ -689,6 +689,82 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
+        v-if="session.partnerProgression"
+        class="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5"
+        aria-labelledby="partner-progression-heading"
+        data-testid="partner-progression-card"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+              Partner progression
+            </p>
+            <h3 id="partner-progression-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              Level {{ session.partnerProgression.level }} ·
+              {{ session.partnerProgression.levelDisplayName }}
+            </h3>
+          </div>
+          <span
+            class="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="partner-progression-experience"
+          >
+            {{ session.partnerProgression.experience }} XP
+          </span>
+        </div>
+
+        <div class="mt-4" data-testid="partner-progression-progress">
+          <div class="flex justify-between gap-3 text-xs text-stone-600">
+            <span> {{ session.partnerProgression.experienceIntoLevel }} XP in current level </span>
+            <span v-if="session.partnerProgression.experienceForNextLevel !== null">
+              {{ session.partnerProgression.experienceForNextLevel }} XP level span
+            </span>
+            <span v-else>Foundation level cap reached</span>
+          </div>
+          <div class="mt-2 h-2 overflow-hidden rounded-full bg-amber-100">
+            <div
+              class="h-full rounded-full bg-amber-600"
+              :style="{
+                width:
+                  session.partnerProgression.experienceForNextLevel === null
+                    ? '100%'
+                    : `${Math.min(
+                        100,
+                        Math.round(
+                          (session.partnerProgression.experienceIntoLevel /
+                            session.partnerProgression.experienceForNextLevel) *
+                            100,
+                        ),
+                      )}%`,
+              }"
+            />
+          </div>
+        </div>
+
+        <p class="mt-3 max-w-2xl text-sm leading-6 text-stone-700">
+          Practice experience currently records training history only. It does not increase combat
+          statistics or alter evolution requirements.
+        </p>
+
+        <ol
+          v-if="session.progressionEvents.length > 0"
+          class="mt-4 grid gap-2 sm:grid-cols-2"
+          data-testid="progression-event-history"
+        >
+          <li
+            v-for="event in session.progressionEvents.slice(-4).reverse()"
+            :key="event.id"
+            class="rounded-xl border border-amber-200 bg-white p-3 text-sm"
+          >
+            <p class="font-semibold">+{{ event.experienceDelta }} XP</p>
+            <p class="mt-1 text-xs text-stone-600">
+              Level {{ event.levelBefore }} → {{ event.levelAfter }} · Revision
+              {{ event.revisionBefore }} → {{ event.revisionAfter }}
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section
         v-if="visibleCareCalls.length > 0"
         class="mt-8 rounded-2xl border border-rose-200 bg-rose-50 p-5"
         aria-labelledby="care-call-heading"

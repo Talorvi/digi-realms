@@ -27,10 +27,12 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerHealth,
+  MyPartnerProgression,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
+  MyProgressionEvent,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -117,6 +119,8 @@ export interface FoundationClientSnapshot {
   readonly partnerHealth: MyPartnerHealth | null;
   readonly healthEvents: readonly MyHealthEvent[];
   readonly healthCalls: readonly MyHealthCall[];
+  readonly partnerProgression: MyPartnerProgression | null;
+  readonly progressionEvents: readonly MyProgressionEvent[];
 }
 
 interface MyPlayerRowLike {
@@ -454,6 +458,38 @@ interface MyHealthCallRowLike {
   readonly treatmentKey: string | undefined;
 }
 
+interface MyPartnerProgressionRowLike {
+  readonly petId: { toString(): string };
+  readonly revision: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly levelDisplayName: string;
+  readonly currentLevelMinimumExperience: number;
+  readonly nextLevel: number | undefined;
+  readonly nextLevelDisplayName: string | undefined;
+  readonly nextLevelMinimumExperience: number | undefined;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | undefined;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyProgressionEventRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly sourceKind: string;
+  readonly sourceRef: string;
+  readonly rewardKey: string;
+  readonly rewardDisplayName: string;
+  readonly experienceDelta: number;
+  readonly experienceBefore: number;
+  readonly experienceAfter: number;
+  readonly levelBefore: number;
+  readonly levelAfter: number;
+  readonly revisionBefore: number;
+  readonly revisionAfter: number;
+  readonly occurredAt: { toISOString(): string };
+}
+
 export type FoundationClientListener = (snapshot: FoundationClientSnapshot) => void;
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -490,6 +526,8 @@ export class FoundationSpacetimeClient {
   #partnerHealth: MyPartnerHealth | null = null;
   #healthEvents: readonly MyHealthEvent[] = Object.freeze([]);
   #healthCalls: readonly MyHealthCall[] = Object.freeze([]);
+  #partnerProgression: MyPartnerProgression | null = null;
+  #progressionEvents: readonly MyProgressionEvent[] = Object.freeze([]);
   #state: FoundationConnectionState = 'idle';
   #message: string | null = null;
   #manualDisconnect = false;
@@ -972,6 +1010,28 @@ export class FoundationSpacetimeClient {
       this.#healthCalls = Object.freeze(this.#healthCalls.filter((call) => call.id !== row.id));
       this.#emitSnapshot();
     });
+    connection.db.myPartnerProgression.onInsert((_context, row) =>
+      this.#setPartnerProgression(row),
+    );
+    connection.db.myPartnerProgression.onUpdate((_context, _oldRow, row) =>
+      this.#setPartnerProgression(row),
+    );
+    connection.db.myPartnerProgression.onDelete(() => {
+      this.#partnerProgression = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myProgressionEvents.onInsert((_context, row) =>
+      this.#upsertProgressionEvent(row),
+    );
+    connection.db.myProgressionEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertProgressionEvent(row),
+    );
+    connection.db.myProgressionEvents.onDelete((_context, row) => {
+      this.#progressionEvents = Object.freeze(
+        this.#progressionEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
 
     this.#subscription = connection
       .subscriptionBuilder()
@@ -1068,6 +1128,15 @@ export class FoundationSpacetimeClient {
             .map((call) => this.#mapHealthCall(call))
             .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
         );
+        const partnerProgression = connection.db.myPartnerProgression.iter().next().value;
+        this.#partnerProgression = partnerProgression
+          ? this.#mapPartnerProgression(partnerProgression)
+          : null;
+        this.#progressionEvents = Object.freeze(
+          Array.from(connection.db.myProgressionEvents.iter())
+            .map((event) => this.#mapProgressionEvent(event))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
 
         const row = connection.db.moduleInfo.iter().next().value;
         if (row) {
@@ -1104,7 +1173,63 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_partner_health',
         'SELECT * FROM my_health_events',
         'SELECT * FROM my_health_calls',
+        'SELECT * FROM my_partner_progression',
+        'SELECT * FROM my_progression_events',
       ]);
+  }
+
+  #mapPartnerProgression(row: MyPartnerProgressionRowLike): MyPartnerProgression {
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      revision: row.revision,
+      experience: row.experience,
+      level: row.level,
+      levelDisplayName: row.levelDisplayName,
+      currentLevelMinimumExperience: row.currentLevelMinimumExperience,
+      nextLevel: row.nextLevel ?? null,
+      nextLevelDisplayName: row.nextLevelDisplayName ?? null,
+      nextLevelMinimumExperience: row.nextLevelMinimumExperience ?? null,
+      experienceIntoLevel: row.experienceIntoLevel,
+      experienceForNextLevel: row.experienceForNextLevel ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #setPartnerProgression(row: MyPartnerProgressionRowLike): void {
+    this.#partnerProgression = this.#mapPartnerProgression(row);
+    this.#emitSnapshot();
+  }
+
+  #mapProgressionEvent(row: MyProgressionEventRowLike): MyProgressionEvent {
+    if (row.sourceKind !== 'practice_battle') {
+      throw new Error(`Unsupported progression source kind: ${row.sourceKind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      sourceKind: 'practice_battle',
+      sourceRef: row.sourceRef as PracticeBattleId,
+      rewardKey: row.rewardKey,
+      rewardDisplayName: row.rewardDisplayName,
+      experienceDelta: row.experienceDelta,
+      experienceBefore: row.experienceBefore,
+      experienceAfter: row.experienceAfter,
+      levelBefore: row.levelBefore,
+      levelAfter: row.levelAfter,
+      revisionBefore: row.revisionBefore,
+      revisionAfter: row.revisionAfter,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertProgressionEvent(row: MyProgressionEventRowLike): void {
+    const event = this.#mapProgressionEvent(row);
+    this.#progressionEvents = Object.freeze(
+      [...this.#progressionEvents.filter((candidate) => candidate.id !== event.id), event].sort(
+        (left, right) => left.occurredAt.localeCompare(right.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
   }
 
   #mapPartnerHealth(row: MyPartnerHealthRowLike): MyPartnerHealth {
@@ -1899,6 +2024,8 @@ export class FoundationSpacetimeClient {
         partnerHealth: this.#partnerHealth,
         healthEvents: this.#healthEvents,
         healthCalls: this.#healthCalls,
+        partnerProgression: this.#partnerProgression,
+        progressionEvents: this.#progressionEvents,
       }),
     );
   }

@@ -13,6 +13,7 @@ import {
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadHealthRulesetFile,
+  loadProgressionRulesetFile,
   loadRandomEventCatalogFile,
   loadStarterCatalogFile,
   loadPersonalityRulesetFile,
@@ -31,6 +32,7 @@ const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
 const events = `${root}content/events`;
 const health = `${root}content/health`;
+const progression = `${root}content/progression`;
 
 describe('content registry', () => {
   it('loads the current Pulseglass manifest and requirement examples', async () => {
@@ -206,6 +208,29 @@ describe('content registry', () => {
     });
     expect(ruleset.careCall.canGenerateCareMistake).toBe(false);
     expect(Object.isFrozen(ruleset.conditions)).toBe(true);
+  });
+
+  it('loads the server-authoritative partner progression foundation', async () => {
+    const ruleset = await loadProgressionRulesetFile(`${progression}/pulseglass-foundation-1.json`);
+
+    expect(ruleset.rulesetKey).toBe('progression.pulseglass.foundation');
+    expect(ruleset.maximumLevel).toBe(5);
+    expect(ruleset.levels).toEqual([
+      { level: 1, displayName: 'Awakening', minimumExperience: 0 },
+      { level: 2, displayName: 'Practiced', minimumExperience: 100 },
+      { level: 3, displayName: 'Steady', minimumExperience: 300 },
+      { level: 4, displayName: 'Seasoned', minimumExperience: 600 },
+      { level: 5, displayName: 'Foundation Mastery', minimumExperience: 1000 },
+    ]);
+    expect(ruleset.rewards).toEqual([
+      expect.objectContaining({
+        key: 'progression_reward.practice.signal_calibration',
+        sourceKey: 'encounter.practice.signal_droid',
+        experienceDelta: 100,
+        outcomePolicy: 'completion',
+      }),
+    ]);
+    expect(Object.isFrozen(ruleset.levels)).toBe(true);
   });
 
   it('rejects a combat strategy that references an unequipped technique', async () => {

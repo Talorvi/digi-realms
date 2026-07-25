@@ -235,12 +235,6 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('rookie-route-readiness')).toBeHidden();
   await expect(page.getByTestId('care-call-card')).toBeHidden();
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('300 bond experience');
-
-  await page.reload();
-  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
-  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
-  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('partner-health-status')).toHaveText('healthy');
 
   const overclockSprint = page.getByTestId('train-training.overclock_sprint');
@@ -260,10 +254,16 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('health-recovery-timer')).toBeVisible();
   await page.waitForTimeout(1_100);
   await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
     timeout: 20_000,
   });
   await expect(page.getByTestId('health-event-history').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 1');
+  await expect(page.getByTestId('partner-progression-experience')).toHaveText('0 XP');
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
@@ -279,6 +279,8 @@ test('registers a private player and restores the same identity after reload', a
     timeout: 10_000,
   });
   await expect(page.getByTestId('practice-battle-replay').locator('li')).not.toHaveCount(0);
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 2');
   const cinderlynReplayCount = await page
     .getByTestId('practice-battle-replay')
     .locator('li')
@@ -294,6 +296,12 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Ember Packet',
   );
+  await expect(page.getByTestId('practice-progression-reward')).toContainText('+100 XP');
+
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-progression-card')).toContainText('Level 2');
+  await expect(page.getByTestId('partner-progression-experience')).toHaveText('100 XP');
+  await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
 
   await page.goto('/onboarding');
   await expect(page).toHaveURL(/\/habitat$/);

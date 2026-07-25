@@ -166,6 +166,15 @@ It preserves an existing Cinderlyn, loadout, technique knowledge, battle, and re
 that the first post-migration connection creates one healthy revision-zero state without synthetic
 condition, treatment, recovery, or health-call history.
 
+Run the non-destructive schema-15-to-16 partner-progression migration proof with:
+
+```bash
+corepack pnpm smoke:migration:progression
+```
+
+It preserves a historical Rookie battle, replay, health state, and loadout, then initializes level 1,
+0 XP, revision zero without granting experience for the historical battle.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -196,6 +205,15 @@ corepack pnpm smoke:shared-fast:g5
 It verifies two complete health flows on desktop/mobile, no health care mistakes, unaffected Mirebit
 and practice-battle behavior, and automatic temporary-database cleanup.
 
+The G6 alias adds exactly-once partner XP and level verification:
+
+```bash
+corepack pnpm smoke:shared-fast:g6
+```
+
+It verifies four independent 100-XP practice rewards, level-two state after reload, immutable event
+counts, unaffected health/loadout behavior, and automatic temporary-database cleanup.
+
 ## Verified shared staging targets
 
 G1 was verified against:
@@ -204,8 +222,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.15.0-persistent-health-foundation`;
-- schema version: `15`.
+- module version: `0.16.0-partner-progression-foundation`;
+- schema version: `16`.
 
 Run the remote browser smoke test with:
 

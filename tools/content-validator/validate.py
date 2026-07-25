@@ -1036,6 +1036,99 @@ def validate_health_rulesets(project_root: Path, report: ValidationReport) -> No
         report.error(f"duplicate health ruleset key {duplicate!r}")
 
 
+def validate_progression_rulesets(project_root: Path, report: ValidationReport) -> None:
+    progression_root = project_root / "content/progression"
+    schema_path = progression_root / "_schema/progression-ruleset.schema.json"
+    if not progression_root.exists():
+        report.error(f"{progression_root}: progression ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    encounter_keys: set[str] = set()
+    for combat_path in sorted((project_root / "content/combat").glob("*.json")):
+        combat = load_json(combat_path, report)
+        if not isinstance(combat, dict):
+            continue
+        for encounter in combat.get("practiceEncounters", []):
+            if isinstance(encounter, dict) and isinstance(encounter.get("key"), str):
+                encounter_keys.add(encounter["key"])
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in progression_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{progression_root}: no progression rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        levels = [item for item in data.get("levels", []) if isinstance(item, dict)]
+        if levels:
+            first = levels[0]
+            if first.get("level") != 1 or first.get("minimumExperience") != 0:
+                report.error(f"{path}: levels must start at level 1 with zero experience")
+            previous_level = 0
+            previous_experience = -1
+            for level in levels:
+                current_level = level.get("level")
+                current_experience = level.get("minimumExperience")
+                if not isinstance(current_level, int) or current_level != previous_level + 1:
+                    report.error(f"{path}: progression levels must be consecutive")
+                    break
+                if (
+                    not isinstance(current_experience, int)
+                    or current_experience <= previous_experience
+                ):
+                    report.error(
+                        f"{path}: progression experience thresholds must increase strictly"
+                    )
+                    break
+                previous_level = current_level
+                previous_experience = current_experience
+            if data.get("maximumLevel") != levels[-1].get("level"):
+                report.error(f"{path}: maximumLevel must equal the final configured level")
+
+        reward_keys: list[str] = []
+        for reward in data.get("rewards", []):
+            if not isinstance(reward, dict):
+                continue
+            reward_key = reward.get("key")
+            if isinstance(reward_key, str):
+                reward_keys.append(reward_key)
+            if reward.get("sourceKind") == "practice_battle":
+                source_key = reward.get("sourceKey")
+                if source_key not in encounter_keys:
+                    report.error(
+                        f"{path}: progression reward {reward_key!r} references unknown encounter {source_key!r}"
+                    )
+        for duplicate in sorted(find_duplicate(reward_keys)):
+            report.error(f"{path}: duplicate progression reward key {duplicate!r}")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate progression ruleset key {duplicate!r}")
+
+
 def validate_random_event_catalogs(
     project_root: Path,
     manifest: dict,
@@ -1398,6 +1491,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_environment_rulesets(project_root, report)
     validate_combat_rulesets(project_root, node_map, report)
     validate_health_rulesets(project_root, report)
+    validate_progression_rulesets(project_root, report)
     validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report
