@@ -1,6 +1,6 @@
 # G7 — First level-based technique unlock
 
-STATUS: OPEN — SCHEMA 17 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-0700 through DR-0751
@@ -56,6 +56,18 @@ STATUS: OPEN — SCHEMA 17 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G7 remains open only for coordinated production Vercel/Maincloud schema-17 deployment, remote
-diagnostic, post-migration SQL evidence, and final gate closure.
+G7 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-17 client from commit `d023dce`;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.17.0-level-technique-unlocks`, schema `17`;
+- generated bindings and the production client agree on unlock source and level fields;
+- Vercel → Maincloud diagnostic passed in 1.8 seconds;
+- production SQL reports zero `level_unlock` knowledge rows after migration, proving that publishing
+  the schema does not invent unlocks;
+- one neutral progression snapshot may be created by the existing reconnect-driven schema-16
+  backfill, while technique learning remains gated by the qualifying level and species rule;
+- local, migration, isolated-Maincloud, privacy, retry, desktop/mobile, and cleanup evidence all pass.
 

@@ -101,8 +101,11 @@ DR-0700 Phase 6 contracts and G7 gate
   transactional learning, and reconciles already-qualified partners without auto-equipping.
 - DR-0740: completed locally — Battle shows the source-linked unlock, Habitat shows the next
   milestone, and the existing loadout editor equips the third technique.
-- DR-0750: completed locally and on isolated Maincloud — 117/117 tests, 18/18 standard E2E, local
+- DR-0750: completed and deployed — 117/117 tests, 18/18 standard E2E, local
   fast cross-stack, safe migration, four desktop/mobile level-three unlocks, revision-two loadouts,
-  and verified temporary-database cleanup pass. Production deployment remains pending.
-- DR-0751: pending.
+  and verified temporary-database cleanup pass. Production Vercel and Maincloud use matching
+  schema-17 bindings, and the remote diagnostic passes in 1.8 seconds.
+- DR-0751: completed — G7 passed with source-linked exactly-once learning, manual equipment,
+  no-stat-scaling rules, migration backfill, desktop/mobile reload persistence, production schema
+  compatibility, and verified cleanup.
 

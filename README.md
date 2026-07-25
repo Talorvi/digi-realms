@@ -129,4 +129,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 6 technique-progression scope and G7 gate defined
 - [x] Schema-17 level technique unlock verified locally
 - [x] Schema-17 technique unlock verified on isolated Maincloud desktop and mobile
-- [ ] G7 first level-based technique unlock verified
+- [x] G7 first level-based technique unlock verified
