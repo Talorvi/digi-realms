@@ -62,6 +62,7 @@ DR-1100 Phase 10 contracts, ADR, and G11 gate
 - DR-1130: completed locally — Habitat explains safe recovery readiness, while Battle, Journal, and
   Partners recognize Patchmire and preserve freeze/resume behavior.
 - DR-1140: completed — schema-20-to-21 migration, local desktop/mobile cross-stack, repository verify,
-  baseline E2E, and isolated-Maincloud desktop/mobile smoke all pass.
+  baseline E2E, isolated-Maincloud desktop/mobile smoke, matching Vercel schema-21 client, and
+  non-destructive Maincloud publication all pass.
 - DR-1141: completed — G11 is closed with deterministic recovery identity, strict route priority,
-  shared-target provenance, migration safety, and privacy evidence.
+  shared-target provenance, migration safety, privacy evidence, and a 2.1-second remote diagnostic.

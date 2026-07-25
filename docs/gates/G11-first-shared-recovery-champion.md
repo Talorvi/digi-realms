@@ -83,9 +83,24 @@ STATUS: PASSED
 - `corepack pnpm test:e2e` passes 18 baseline browser tests;
 - schema-20-to-21 migration smoke passes without retrospective Patchmire pets, forms, or decisions.
 
+Production deployment evidence:
+
+- Vercel activated the schema-21 client from commit `9e89da3` before backend publication; the active
+  bundle exposes the new recovery-readiness projection;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.21.0-shared-recovery-champion`, schema `21`, and the generated remote
+  bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 2.1 seconds and persisted its explicit diagnostic ping;
+- production counts remained identical before and after migration: 15 Eggs, 14 partners, 24 form
+  records, 14 focus rows, one progression state, zero learned-technique rows, zero battles, zero
+  loadouts, one health state, and zero library grants, rewards, clocks, or evolution decisions;
+- production contained zero Patchmire partners, Patchmire form-history rows, and Patchmire decisions
+  immediately after publication, proving that schema 21 created no retrospective recovery evolution.
+
 ## Gate decision
 
 G11 passes. Schema 21 establishes Patchmire as a dignified shared recovery Champion, proves strict
 Rampartusk-over-fallback priority for Cinderlyn, preserves source-specific private decision evidence,
 and keeps all G3–G10 paths valid across local, migration, desktop/mobile, and isolated-Maincloud
-verification.
+verification. Vercel and Maincloud now run matching schema-21 contracts without changing historical
+production state.
