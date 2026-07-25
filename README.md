@@ -117,4 +117,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 4 persistent-health scope and G5 gate defined
 - [x] Recoverable Signal Strain flow implemented locally
 - [x] Schema-15 health flow verified locally and on isolated Maincloud
-- [ ] G5 first recoverable health condition verified
+- [x] G5 first recoverable health condition verified

@@ -1,6 +1,6 @@
 # G5 — First recoverable health condition
 
-STATUS: OPEN — SCHEMA 15 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
+STATUS: PASSED
 
 - Evaluation date: 2026-07-25
 - Scope: DR-0500 through DR-0541
@@ -65,6 +65,20 @@ STATUS: OPEN — SCHEMA 15 LOCALLY AND ISOLATED-MAINCLOUD VERIFIED
 
 ## Gate decision
 
-G5 remains open only for coordinated production Vercel/Maincloud schema-15 deployment, remote schema
-diagnostic, post-migration SQL evidence, and the final gate-status commit.
+G5 passed.
+
+Production deployment evidence:
+
+- Vercel activated the schema-15 client from commit `04c2d71`;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.15.0-persistent-health-foundation`, schema `15`;
+- required private tables, treatment reducer, caller-scoped views, and generated bindings match the
+  committed client;
+- Vercel → Maincloud diagnostic passed in 2.1 seconds;
+- immediate post-migration SQL reported zero health states, health events, and health calls, proving
+  no synthetic illness or history was created;
+- reconnect-driven healthy backfill remains covered by the schema-14-to-15 migration test;
+- canonical Guided Recovery remains 900 seconds in production while isolated tests use one second;
+- local/private SQL, desktop/mobile, migration, isolated Maincloud, idempotency, privacy, and cleanup
+  evidence all pass.
 

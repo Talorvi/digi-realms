@@ -112,9 +112,13 @@ DR-0500 Phase 4 contracts and G5 gate
   training is restricted without affecting safe care or practice battle.
 - DR-0522: completed locally — treatment is idempotent and recovery is elapsed-time/reconnect based.
 - DR-0530: completed locally — Habitat provides status, symptoms, call, treatment, timer, and history.
-- DR-0540: completed locally and on isolated Maincloud — 111/111 tests, 18/18 standard E2E, fast
+- DR-0540: completed and deployed — 111/111 tests, 18/18 standard E2E, fast
   desktop/mobile health flow, private SQL assertions, explicit duplicate-treatment retry, schema
   14→15 migration, four shared health states, six shared health events, two resolved calls, and
-  automatic Maincloud database cleanup pass. Canonical recovery remains 900 seconds; tests use one.
-- DR-0541: pending coordinated production schema-15 Vercel/Maincloud deployment and final gate commit.
+  automatic Maincloud database cleanup pass. Vercel and Maincloud schema 15 are compatible and the
+  remote diagnostic passes in 2.1 seconds. Canonical recovery remains 900 seconds; tests use one.
+- DR-0541: completed — G5 passed with pure health transitions, server-only content, persistent state,
+  immutable history, non-punitive health calls, idempotent treatment, elapsed recovery, responsive UX,
+  non-destructive migration, local/shared desktop-mobile evidence, production schema compatibility,
+  and verified cleanup.
 
