@@ -26,6 +26,7 @@ import type {
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
+  MyUltimateReadiness,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -64,6 +65,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const activePartner = ref<MyActivePartner | null>(null);
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
   const championReadiness = ref<MyChampionReadiness | null>(null);
+  const ultimateReadiness = ref<MyUltimateReadiness | null>(null);
   const evolutionDecisions = ref<readonly MyEvolutionDecision[]>(Object.freeze([]));
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
@@ -116,6 +118,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     activePartner.value = snapshot.activePartner;
     partnerFormHistory.value = snapshot.partnerFormHistory;
     championReadiness.value = snapshot.championReadiness;
+    ultimateReadiness.value = snapshot.ultimateReadiness;
     evolutionDecisions.value = snapshot.evolutionDecisions;
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     careCalls.value = snapshot.careCalls;
@@ -430,7 +433,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       !client.value ||
       !isReady.value ||
       !partner ||
-      !['Rookie', 'Champion'].includes(partner.stage) ||
+      !['Rookie', 'Champion', 'Ultimate'].includes(partner.stage) ||
       practiceBattleCommandPending.value ||
       !encounterKey
     ) {
@@ -525,6 +528,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     activePartner,
     partnerFormHistory,
     championReadiness,
+    ultimateReadiness,
     evolutionDecisions,
     careEvidenceSummary,
     careCalls,

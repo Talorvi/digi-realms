@@ -229,6 +229,27 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" }
+        },
+        "routeTechniqueInheritance": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["routeKey", "techniqueKeys"],
+            "properties": {
+              "routeKey": {
+                "type": "string",
+                "pattern": "^route\\.[a-z0-9_]+\\.[a-z0-9_]+$"
+              },
+              "techniqueKeys": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^technique\\.[a-z0-9_.-]+$" }
+              }
+            }
+          }
         }
       }
     },

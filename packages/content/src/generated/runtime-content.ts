@@ -344,6 +344,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -13000,
       "hygieneDelta": -1500,
       "moodDelta": 3500
+    },
+    {
+      "key": "training.perimeter_coordination",
+      "displayName": "Perimeter Coordination",
+      "summary": "A settlement-scale protection drill that teaches a Champion to coordinate interception, safe corridors, and controlled access without enclosing allies.",
+      "satietyDelta": -7000,
+      "energyDelta": -17000,
+      "hygieneDelta": -3000,
+      "moodDelta": 3000
     }
   ],
   "cleaning": {
@@ -611,6 +620,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 40,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.perimeter_coordination",
+      "displayName": "Responsible perimeter coordination",
+      "sourceKind": "train",
+      "sourceActionKey": "training.perimeter_coordination",
+      "deltas": {
+        "courage": 40,
+        "discipline": 140,
+        "curiosity": 40,
+        "sociability": 120,
+        "patience": 100,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -788,6 +813,25 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
       "deltas": {
         "warmth": 0,
         "moisture": 20,
+        "exploration": 180
+      }
+    },
+    {
+      "key": "environment.settlement_evacuation_corridor",
+      "displayName": "Coordinate a settlement evacuation corridor",
+      "summary": "Give a defensive Champion a supervised route where it must keep travelers moving, redirect hazards, and preserve voluntary access instead of sealing the perimeter.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.rampartusk",
+        "species.veilwing",
+        "species.skyribbon"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 20,
+        "moisture": 0,
         "exploration": 180
       }
     }

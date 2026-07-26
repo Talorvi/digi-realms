@@ -269,6 +269,16 @@ corepack pnpm smoke:migration:skyribbon-champion
 It preserves historical Cinderlyn and Mirebit state and verifies that schema 26 creates no
 retrospective Skyribbon partner, form, or evolution-decision row.
 
+Run the non-destructive schema-26-to-27 Bastiora migration proof with:
+
+```bash
+corepack pnpm smoke:migration:bastiora-ultimate
+```
+
+It preserves historical Cinderlyn and Mirebit state, creates only the scoped
+`my_ultimate_readiness` public view, and verifies that schema 27 creates no retrospective Bastiora
+partner, form, or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -407,6 +417,17 @@ corepack pnpm smoke:shared-fast:g16
 It runs Skyribbon-over-Patchmire and Tidecoil-over-Skyribbon on Desktop Chrome and Pixel 7, checks
 immutable wind, controlled-feeding, satiety, personality, and priority evidence, validates both
 Champion loadouts, and deletes the isolated Maincloud database automatically.
+
+The G17 alias verifies the first convergent Ultimate and route-history packages:
+
+```bash
+corepack pnpm smoke:shared-fast:g17
+```
+
+It runs Rampartusk, Veilwing, and Skyribbon into Bastiora on Desktop Chrome and Pixel 7, checks
+immutable Champion-source evidence, verifies the common Interception Lattice and Route Counterpulse
+loadout, confirms exactly one inherited Guardian Bulwark, Silent Perimeter, or Tailwind Corridor per
+route, completes Ultimate practice, and deletes the isolated Maincloud database automatically.
 
 ## Verified shared staging targets
 

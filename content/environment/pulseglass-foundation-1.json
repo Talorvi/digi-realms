@@ -147,6 +147,23 @@
         "moisture": 20,
         "exploration": 180
       }
+    },
+    {
+      "key": "environment.settlement_evacuation_corridor",
+      "displayName": "Coordinate a settlement evacuation corridor",
+      "summary": "Give a defensive Champion a supervised route where it must keep travelers moving, redirect hazards, and preserve voluntary access instead of sealing the perimeter.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.rampartusk",
+        "species.veilwing",
+        "species.skyribbon"
+      ],
+      "eligibleStages": ["Champion"],
+      "deltas": {
+        "warmth": 20,
+        "moisture": 0,
+        "exploration": 180
+      }
     }
   ]
 }

@@ -56,6 +56,18 @@ const mirebitSkyribbonRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-skyribbon.json',
 );
+const rampartuskBastioraRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/rampartusk-bastiora.json',
+);
+const veilwingBastioraRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/veilwing-bastiora.json',
+);
+const skyribbonBastioraRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/skyribbon-bastiora.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -110,6 +122,13 @@ const cinderlynGravemawRequirement = withoutSchema(
   await readJson(cinderlynGravemawRequirementPath),
 );
 const mirebitSkyribbonRequirement = withoutSchema(await readJson(mirebitSkyribbonRequirementPath));
+const rampartuskBastioraRequirement = withoutSchema(
+  await readJson(rampartuskBastioraRequirementPath),
+);
+const veilwingBastioraRequirement = withoutSchema(await readJson(veilwingBastioraRequirementPath));
+const skyribbonBastioraRequirement = withoutSchema(
+  await readJson(skyribbonBastioraRequirementPath),
+);
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -180,6 +199,15 @@ if (cinderlynGravemawRequirement.rulesetVersion !== starterCatalog.rulesetVersio
 }
 if (mirebitSkyribbonRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Mirebit Skyribbon requirement and starter catalog use different ruleset versions');
+}
+for (const [label, requirement] of [
+  ['Rampartusk Bastiora', rampartuskBastioraRequirement],
+  ['Veilwing Bastiora', veilwingBastioraRequirement],
+  ['Skyribbon Bastiora', skyribbonBastioraRequirement],
+]) {
+  if (requirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+    fail(`${label} requirement and starter catalog use different ruleset versions`);
+  }
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -1100,6 +1128,77 @@ function buildSkyribbonPolicy(requirement) {
 
 const mirebitSkyribbonPolicy = buildSkyribbonPolicy(mirebitSkyribbonRequirement);
 
+function buildBastioraPolicy(requirement, sourceLabel) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail(`${sourceLabel} Bastiora route is missing from the Pulseglass manifest`);
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail(`${sourceLabel} Bastiora route and requirement set use different keys`);
+  }
+  const routeLabel = `${sourceLabel} Bastiora`;
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      routeLabel,
+    ),
+    minimumLevel: requireNumericGate(requirement, 'progression.level', 'a level gate', routeLabel),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      routeLabel,
+    ),
+    minimumPerimeterCoordination: requireNumericGate(
+      requirement,
+      'training.perimeter_coordination_count',
+      'a Perimeter Coordination gate',
+      routeLabel,
+    ),
+    minimumRouteMasteryUses: requireNumericGate(
+      requirement,
+      'combat.route_mastery_technique_use_count',
+      'a route-mastery technique gate',
+      routeLabel,
+    ),
+    minimumSettlementCorridorExposures: requireNumericGate(
+      requirement,
+      'environment.settlement_corridor_exposure_count',
+      'a settlement-corridor gate',
+      routeLabel,
+    ),
+    minimumBond: requireNumericGate(
+      requirement,
+      'bond.experience_normalized',
+      'a bond gate',
+      routeLabel,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail(`${sourceLabel} Bastiora route species metadata is missing from the manifest`);
+  }
+  return policy;
+}
+
+const rampartuskBastioraPolicy = buildBastioraPolicy(rampartuskBastioraRequirement, 'Rampartusk');
+const veilwingBastioraPolicy = buildBastioraPolicy(veilwingBastioraRequirement, 'Veilwing');
+const skyribbonBastioraPolicy = buildBastioraPolicy(skyribbonBastioraRequirement, 'Skyribbon');
+if (
+  rampartuskBastioraPolicy.targetSpeciesKey !== veilwingBastioraPolicy.targetSpeciesKey ||
+  rampartuskBastioraPolicy.targetSpeciesKey !== skyribbonBastioraPolicy.targetSpeciesKey
+) {
+  fail('All Bastiora routes must converge on the same target species');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1214,6 +1313,18 @@ export const cinderlynGravemawPolicy = deepFreeze(${JSON.stringify(cinderlynGrav
 export const mirebitSkyribbonRequirementSet = deepFreeze(${JSON.stringify(mirebitSkyribbonRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const mirebitSkyribbonPolicy = deepFreeze(${JSON.stringify(mirebitSkyribbonPolicy, null, 2)} as const);
+
+export const rampartuskBastioraRequirementSet = deepFreeze(${JSON.stringify(rampartuskBastioraRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const rampartuskBastioraPolicy = deepFreeze(${JSON.stringify(rampartuskBastioraPolicy, null, 2)} as const);
+
+export const veilwingBastioraRequirementSet = deepFreeze(${JSON.stringify(veilwingBastioraRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const veilwingBastioraPolicy = deepFreeze(${JSON.stringify(veilwingBastioraPolicy, null, 2)} as const);
+
+export const skyribbonBastioraRequirementSet = deepFreeze(${JSON.stringify(skyribbonBastioraRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const skyribbonBastioraPolicy = deepFreeze(${JSON.stringify(skyribbonBastioraPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

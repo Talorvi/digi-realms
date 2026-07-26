@@ -3620,6 +3620,915 @@ export const mirebitSkyribbonPolicy = deepFreeze({
   "minimumCuriousCalmExpression": 0.15
 } as const);
 
+export const rampartuskBastioraRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.rampartusk.bastiora",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.rampartusk.bastiora",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "bastiora.rampartusk.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "bastiora.rampartusk.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "bastiora.rampartusk.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "bastiora.rampartusk.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "perimeter_coordination",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "bastiora.rampartusk.perimeter_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "bastiora.rampartusk.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "settlement_corridor",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "bastiora.rampartusk.corridor",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "protective_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "bastiora.rampartusk.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "bastiora.rampartusk.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "perimeter_mastery",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "bastiora.rampartusk.perimeter_mastery"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "bastiora.rampartusk.technique_mastery"
+    },
+    {
+      "id": "settlement_route_familiarity",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "bastiora.rampartusk.corridor_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "bastiora.rampartusk.established_bond"
+    },
+    {
+      "id": "controlled_training_band",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "between",
+        "value": 4,
+        "secondValue": 10
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "training",
+      "evidenceKey": "bastiora.rampartusk.training_band"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its personal guard pattern is expanding into a route-wide interception field.",
+    "observed": "Perimeter coordination, settlement corridors, repeated defensive technique use, maturity, and bond strengthen this doctrine.",
+    "researched": "Bastiora requires a mature, healthy Rampartusk with maximum foundation development, extensive Champion practice, perimeter training, route-protection fieldwork, and proven use of its inherited guard techniques.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete at least eight Champion practices, three Perimeter Coordination drills, three uses of Rampartusk route-mastery techniques, and two settlement-corridor exercises, maintain at least 40% normalized bond and healthy state, then build 60 Bastiora resonance."
+  },
+  "evidence": [
+    {
+      "key": "bastiora.rampartusk.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "bastiora.rampartusk.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "bastiora.rampartusk.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "bastiora.rampartusk.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "bastiora.rampartusk.perimeter_training",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_coordination"
+    },
+    {
+      "key": "bastiora.rampartusk.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "bastiora.rampartusk.corridor",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_corridor"
+    },
+    {
+      "key": "bastiora.rampartusk.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "bastiora.rampartusk.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "bastiora.rampartusk.perimeter_mastery",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_mastery"
+    },
+    {
+      "key": "bastiora.rampartusk.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "bastiora.rampartusk.corridor_mastery",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.corridor_mastery"
+    },
+    {
+      "key": "bastiora.rampartusk.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    },
+    {
+      "key": "bastiora.rampartusk.training_band",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "band",
+      "labelKey": "evolution.evidence.controlled_training"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const rampartuskBastioraPolicy = deepFreeze({
+  "routeKey": "route.rampartusk.bastiora",
+  "requirementSetKey": "requirements.rampartusk.bastiora",
+  "fromSpeciesKey": "species.rampartusk",
+  "fromDisplayName": "Rampartusk",
+  "targetSpeciesKey": "species.bastiora",
+  "targetDisplayName": "Bastiora",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPerimeterCoordination": 3,
+  "minimumRouteMasteryUses": 3,
+  "minimumSettlementCorridorExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
+export const veilwingBastioraRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.veilwing.bastiora",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.veilwing.bastiora",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "bastiora.veilwing.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "bastiora.veilwing.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "bastiora.veilwing.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "bastiora.veilwing.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "perimeter_coordination",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "bastiora.veilwing.perimeter_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "bastiora.veilwing.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "settlement_corridor",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "bastiora.veilwing.corridor",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "protective_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "bastiora.veilwing.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "bastiora.veilwing.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "perimeter_mastery",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "bastiora.veilwing.perimeter_mastery"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "bastiora.veilwing.technique_mastery"
+    },
+    {
+      "id": "settlement_route_familiarity",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "bastiora.veilwing.corridor_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "bastiora.veilwing.established_bond"
+    },
+    {
+      "id": "controlled_training_band",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "between",
+        "value": 4,
+        "secondValue": 10
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "training",
+      "evidenceKey": "bastiora.veilwing.training_band"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its selective veil is expanding into a moving perimeter that predicts threats before they reach a protected route.",
+    "observed": "Perimeter coordination, settlement corridors, repeated concealment and interception use, maturity, and bond strengthen this doctrine.",
+    "researched": "Bastiora requires a mature, healthy Veilwing with maximum foundation development, extensive Champion practice, perimeter training, route-protection fieldwork, and proven use of its inherited veil techniques.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete at least eight Champion practices, three Perimeter Coordination drills, three uses of Veilwing route-mastery techniques, and two settlement-corridor exercises, maintain at least 40% normalized bond and healthy state, then build 60 Bastiora resonance."
+  },
+  "evidence": [
+    {
+      "key": "bastiora.veilwing.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "bastiora.veilwing.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "bastiora.veilwing.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "bastiora.veilwing.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "bastiora.veilwing.perimeter_training",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_coordination"
+    },
+    {
+      "key": "bastiora.veilwing.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "bastiora.veilwing.corridor",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_corridor"
+    },
+    {
+      "key": "bastiora.veilwing.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "bastiora.veilwing.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "bastiora.veilwing.perimeter_mastery",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_mastery"
+    },
+    {
+      "key": "bastiora.veilwing.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "bastiora.veilwing.corridor_mastery",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.corridor_mastery"
+    },
+    {
+      "key": "bastiora.veilwing.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    },
+    {
+      "key": "bastiora.veilwing.training_band",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "band",
+      "labelKey": "evolution.evidence.controlled_training"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const veilwingBastioraPolicy = deepFreeze({
+  "routeKey": "route.veilwing.bastiora",
+  "requirementSetKey": "requirements.veilwing.bastiora",
+  "fromSpeciesKey": "species.veilwing",
+  "fromDisplayName": "Veilwing",
+  "targetSpeciesKey": "species.bastiora",
+  "targetDisplayName": "Bastiora",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPerimeterCoordination": 3,
+  "minimumRouteMasteryUses": 3,
+  "minimumSettlementCorridorExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
+export const skyribbonBastioraRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.skyribbon.bastiora",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.skyribbon.bastiora",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "bastiora.skyribbon.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "bastiora.skyribbon.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "bastiora.skyribbon.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "bastiora.skyribbon.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "perimeter_coordination",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "bastiora.skyribbon.perimeter_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "bastiora.skyribbon.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "settlement_corridor",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "bastiora.skyribbon.corridor",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "protective_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "bastiora.skyribbon.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "bastiora.skyribbon.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "perimeter_mastery",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "bastiora.skyribbon.perimeter_mastery"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "bastiora.skyribbon.technique_mastery"
+    },
+    {
+      "id": "settlement_route_familiarity",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "bastiora.skyribbon.corridor_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "bastiora.skyribbon.established_bond"
+    },
+    {
+      "id": "controlled_training_band",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "between",
+        "value": 4,
+        "secondValue": 10
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "training",
+      "evidenceKey": "bastiora.skyribbon.training_band"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its weather routes are becoming active corridors that guide and shield entire groups.",
+    "observed": "Perimeter coordination, settlement corridors, repeated current-control use, maturity, and bond strengthen this doctrine.",
+    "researched": "Bastiora requires a mature, healthy Skyribbon with maximum foundation development, extensive Champion practice, perimeter training, route-protection fieldwork, and proven use of its inherited current techniques.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete at least eight Champion practices, three Perimeter Coordination drills, three uses of Skyribbon route-mastery techniques, and two settlement-corridor exercises, maintain at least 40% normalized bond and healthy state, then build 60 Bastiora resonance."
+  },
+  "evidence": [
+    {
+      "key": "bastiora.skyribbon.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "bastiora.skyribbon.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "bastiora.skyribbon.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "bastiora.skyribbon.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "bastiora.skyribbon.perimeter_training",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_coordination"
+    },
+    {
+      "key": "bastiora.skyribbon.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "bastiora.skyribbon.corridor",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_corridor"
+    },
+    {
+      "key": "bastiora.skyribbon.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "bastiora.skyribbon.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "bastiora.skyribbon.perimeter_mastery",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_mastery"
+    },
+    {
+      "key": "bastiora.skyribbon.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "bastiora.skyribbon.corridor_mastery",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.corridor_mastery"
+    },
+    {
+      "key": "bastiora.skyribbon.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    },
+    {
+      "key": "bastiora.skyribbon.training_band",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "band",
+      "labelKey": "evolution.evidence.controlled_training"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const skyribbonBastioraPolicy = deepFreeze({
+  "routeKey": "route.skyribbon.bastiora",
+  "requirementSetKey": "requirements.skyribbon.bastiora",
+  "fromSpeciesKey": "species.skyribbon",
+  "fromDisplayName": "Skyribbon",
+  "targetSpeciesKey": "species.bastiora",
+  "targetDisplayName": "Bastiora",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPerimeterCoordination": 3,
+  "minimumRouteMasteryUses": 3,
+  "minimumSettlementCorridorExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -3905,6 +4814,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 40,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.perimeter_coordination",
+      "displayName": "Responsible perimeter coordination",
+      "sourceKind": "train",
+      "sourceActionKey": "training.perimeter_coordination",
+      "deltas": {
+        "courage": 40,
+        "discipline": 140,
+        "curiosity": 40,
+        "sociability": 120,
+        "patience": 100,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -4099,6 +5024,25 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
       "deltas": {
         "warmth": 0,
         "moisture": 20,
+        "exploration": 180
+      }
+    },
+    {
+      "key": "environment.settlement_evacuation_corridor",
+      "displayName": "Coordinate a settlement evacuation corridor",
+      "summary": "Give a defensive Champion a supervised route where it must keep travelers moving, redirect hazards, and preserve voluntary access instead of sealing the perimeter.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.rampartusk",
+        "species.veilwing",
+        "species.skyribbon"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 20,
+        "moisture": 0,
         "exploration": 180
       }
     }
@@ -4324,6 +5268,54 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": -80,
       "speedDelta": -30
+    },
+    {
+      "key": "status.interception_lattice",
+      "displayName": "Interception Lattice",
+      "summary": "Bastiora projects a bounded defensive network that reinforces its barrier and recycles part of a prevented strike into usable energy.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 150,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.guardian_perimeter",
+      "displayName": "Guardian Perimeter",
+      "summary": "Rampartusk route history hardens Bastiora's lattice into a direct physical interception zone.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 20,
+      "defenceDelta": 120,
+      "speedDelta": -40
+    },
+    {
+      "key": "status.silent_perimeter",
+      "displayName": "Silent Perimeter",
+      "summary": "Veilwing route history lets Bastiora reposition its defence without broadcasting the protected route.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 90,
+      "speedDelta": 50
+    },
+    {
+      "key": "status.tailwind_corridor",
+      "displayName": "Tailwind Corridor",
+      "summary": "Skyribbon route history opens a fast protected corridor through Bastiora's field.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 40,
+      "speedDelta": 160
     }
   ],
   "techniques": [
@@ -4901,6 +5893,171 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.bastiora.interception_lattice",
+      "displayName": "Interception Lattice",
+      "summary": "Bastiora unfolds its shield-wings into a route-wide barrier and converts a bounded share of prevented pressure into energy.",
+      "category": "defence",
+      "tags": [
+        "barrier",
+        "interception",
+        "field",
+        "ultimate"
+      ],
+      "energyCost": 340,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 620
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.interception_lattice"
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 70
+        }
+      ]
+    },
+    {
+      "key": "technique.bastiora.route_counterpulse",
+      "displayName": "Route Counterpulse",
+      "summary": "A listening spire marks the most dangerous approach and returns a counter pulse while preserving part of the lattice.",
+      "category": "control",
+      "tags": [
+        "counter",
+        "mark",
+        "barrier",
+        "ultimate"
+      ],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 520
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.route_mark"
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 240
+        }
+      ]
+    },
+    {
+      "key": "technique.bastiora.guardian_bulwark",
+      "displayName": "Guardian Bulwark",
+      "summary": "Rampartusk ancestry turns one shield-wing into a direct physical intercept that reinforces the entire perimeter.",
+      "category": "defence",
+      "tags": [
+        "guard",
+        "contact",
+        "barrier",
+        "route_inheritance"
+      ],
+      "energyCost": 320,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 420
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 520
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.guardian_perimeter"
+        }
+      ]
+    },
+    {
+      "key": "technique.bastiora.silent_perimeter",
+      "displayName": "Silent Perimeter",
+      "summary": "Veilwing ancestry conceals the lattice's reconfiguration, weakening the opponent's signal while Bastiora moves the protected boundary.",
+      "category": "control",
+      "tags": [
+        "veil",
+        "silence",
+        "field",
+        "route_inheritance"
+      ],
+      "energyCost": 310,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 400
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.hushed_signal"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.silent_perimeter"
+        }
+      ]
+    },
+    {
+      "key": "technique.bastiora.tailwind_corridor",
+      "displayName": "Tailwind Corridor",
+      "summary": "Skyribbon ancestry maps a fast safe passage through the lattice, slowing pursuit while Bastiora gains initiative.",
+      "category": "control",
+      "tags": [
+        "wind",
+        "route",
+        "speed",
+        "route_inheritance"
+      ],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 45,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 380
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.crosswind_slow"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.tailwind_corridor"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -5134,6 +6291,50 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.bastiora.foundation",
+      "speciesKey": "species.bastiora",
+      "displayName": "Bastiora",
+      "maximumHealth": 3500,
+      "attack": 940,
+      "defence": 570,
+      "speed": 280,
+      "initialTechniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse"
+      ],
+      "techniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse",
+        "technique.bastiora.guardian_bulwark",
+        "technique.bastiora.silent_perimeter",
+        "technique.bastiora.tailwind_corridor"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse"
+      ],
+      "routeTechniqueInheritance": [
+        {
+          "routeKey": "route.rampartusk.bastiora",
+          "techniqueKeys": [
+            "technique.bastiora.guardian_bulwark"
+          ]
+        },
+        {
+          "routeKey": "route.veilwing.bastiora",
+          "techniqueKeys": [
+            "technique.bastiora.silent_perimeter"
+          ]
+        },
+        {
+          "routeKey": "route.skyribbon.bastiora",
+          "techniqueKeys": [
+            "technique.bastiora.tailwind_corridor"
+          ]
+        }
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -5170,11 +6371,13 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.veilwing",
         "species.kilnkin",
         "species.gravemaw",
-        "species.skyribbon"
+        "species.skyribbon",
+        "species.bastiora"
       ],
       "eligibleStages": [
         "Rookie",
-        "Champion"
+        "Champion",
+        "Ultimate"
       ],
       "rewardPolicy": "none"
     }

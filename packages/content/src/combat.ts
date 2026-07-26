@@ -20,6 +20,7 @@ import {
   type CombatantProfileDefinition,
   type ContentStatus,
   type PracticeEncounterDefinition,
+  type RouteTechniqueInheritanceDefinition,
 } from './types.js';
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
@@ -124,6 +125,23 @@ function parseCombatantProfile(
   context: ParseContext,
 ): CombatantProfileDefinition {
   const source = record(value, path, context);
+  const routeTechniqueInheritance = Object.freeze(
+    (source.routeTechniqueInheritance === undefined
+      ? []
+      : arrayValue(source.routeTechniqueInheritance, `${path}.routeTechniqueInheritance`, context)
+    ).map((entry, index): RouteTechniqueInheritanceDefinition => {
+      const inheritancePath = `${path}.routeTechniqueInheritance[${index}]`;
+      const inheritance = record(entry, inheritancePath, context);
+      return freezeRecord({
+        routeKey: stringValue(inheritance.routeKey, `${inheritancePath}.routeKey`, context),
+        techniqueKeys: stringArray(
+          inheritance.techniqueKeys,
+          `${inheritancePath}.techniqueKeys`,
+          context,
+        ),
+      });
+    }),
+  );
   return freezeRecord({
     key: stringValue(source.key, `${path}.key`, context),
     speciesKey: nullableString(source.speciesKey, `${path}.speciesKey`, context),
@@ -143,6 +161,7 @@ function parseCombatantProfile(
       `${path}.strategyTechniqueKeys`,
       context,
     ),
+    routeTechniqueInheritance,
   });
 }
 
@@ -295,6 +314,34 @@ export function parseCombatRuleset(value: unknown, sourceName = 'combat ruleset'
           `${path}.strategyTechniqueKeys`,
           `references non-initial technique ${techniqueKey}`,
         );
+      }
+    }
+    const routeTechniqueInheritance = profile.routeTechniqueInheritance ?? [];
+    const routeKeys = routeTechniqueInheritance.map((inheritance) => inheritance.routeKey);
+    if (new Set(routeKeys).size !== routeKeys.length) {
+      context.issue(`${path}.routeTechniqueInheritance`, 'route keys must be unique');
+    }
+    for (const [inheritanceIndex, inheritance] of routeTechniqueInheritance.entries()) {
+      const inheritancePath = `${path}.routeTechniqueInheritance[${inheritanceIndex}]`;
+      if (!/^route\.[a-z0-9_]+\.[a-z0-9_]+$/.test(inheritance.routeKey)) {
+        context.issue(`${inheritancePath}.routeKey`, 'must match route.<from>.<to>');
+      }
+      if (inheritance.techniqueKeys.length === 0) {
+        context.issue(`${inheritancePath}.techniqueKeys`, 'must not be empty');
+      }
+      for (const techniqueKey of inheritance.techniqueKeys) {
+        if (!profile.techniqueKeys.includes(techniqueKey)) {
+          context.issue(
+            `${inheritancePath}.techniqueKeys`,
+            `references ineligible technique ${techniqueKey}`,
+          );
+        }
+        if (!techniqueKeys.has(techniqueKey)) {
+          context.issue(
+            `${inheritancePath}.techniqueKeys`,
+            `references unknown technique ${techniqueKey}`,
+          );
+        }
       }
     }
   }

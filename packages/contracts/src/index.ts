@@ -135,6 +135,35 @@ export interface MyChampionReadiness {
   readonly requiredCareStateMilli: number;
 }
 
+export interface MyUltimateReadiness {
+  readonly petId: PetId;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: 'Ultimate';
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: string;
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly perimeterCoordinationCount: number;
+  readonly requiredPerimeterCoordinationCount: number;
+  readonly routeMasteryTechniqueUseCount: number;
+  readonly requiredRouteMasteryTechniqueUseCount: number;
+  readonly settlementCorridorExposureCount: number;
+  readonly requiredSettlementCorridorExposureCount: number;
+  readonly bondMilli: number;
+  readonly requiredBondMilli: number;
+  readonly healthReady: boolean;
+  readonly inheritedTechniqueKey: string;
+  readonly inheritedTechniqueDisplayName: string;
+}
+
 export interface MyEvolutionDecision {
   readonly id: string;
   readonly petId: PetId;

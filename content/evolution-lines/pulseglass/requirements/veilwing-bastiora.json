@@ -1,0 +1,50 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.veilwing.bastiora",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.veilwing.bastiora",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    { "id": "stage_maturity", "condition": { "metric": "lifecycle.stage_elapsed_seconds", "operator": "gte", "value": 7200 }, "failureCode": "evolution.route.not_mature", "evidenceKey": "bastiora.veilwing.maturity", "publicCategory": "maturity" },
+    { "id": "partner_active", "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true }, "failureCode": "evolution.route.partner_unavailable", "evidenceKey": "bastiora.veilwing.active_state", "publicCategory": null },
+    { "id": "development_level", "condition": { "metric": "progression.level", "operator": "gte", "value": 5 }, "failureCode": "evolution.route.level_incomplete", "evidenceKey": "bastiora.veilwing.level", "publicCategory": "development" },
+    { "id": "practice_experience", "condition": { "metric": "combat.practice_battle_count", "operator": "gte", "value": 8 }, "failureCode": "evolution.route.practice_incomplete", "evidenceKey": "bastiora.veilwing.practice", "publicCategory": "combat" },
+    { "id": "perimeter_coordination", "condition": { "metric": "training.perimeter_coordination_count", "operator": "gte", "value": 3 }, "failureCode": "evolution.route.training_incomplete", "evidenceKey": "bastiora.veilwing.perimeter_training", "publicCategory": "training" },
+    { "id": "route_mastery", "condition": { "metric": "combat.route_mastery_technique_use_count", "operator": "gte", "value": 3 }, "failureCode": "evolution.route.combat_mastery_incomplete", "evidenceKey": "bastiora.veilwing.route_mastery", "publicCategory": "combat" },
+    { "id": "settlement_corridor", "condition": { "metric": "environment.settlement_corridor_exposure_count", "operator": "gte", "value": 2 }, "failureCode": "evolution.route.environment_incomplete", "evidenceKey": "bastiora.veilwing.corridor", "publicCategory": "environment" },
+    { "id": "protective_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.4 }, "failureCode": "evolution.route.bond_incomplete", "evidenceKey": "bastiora.veilwing.bond", "publicCategory": "bond" },
+    { "id": "persistent_health", "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true }, "failureCode": "evolution.route.health_blocked", "evidenceKey": "bastiora.veilwing.health", "publicCategory": "health" }
+  ],
+  "weightedSignals": [
+    { "id": "perimeter_mastery", "condition": { "metric": "training.perimeter_coordination_count", "operator": "gte", "value": 5 }, "weight": 25, "cap": 25, "group": "training", "evidenceKey": "bastiora.veilwing.perimeter_mastery" },
+    { "id": "route_technique_mastery", "condition": { "metric": "combat.route_mastery_technique_use_count", "operator": "gte", "value": 6 }, "weight": 25, "cap": 25, "group": "combat", "evidenceKey": "bastiora.veilwing.technique_mastery" },
+    { "id": "settlement_route_familiarity", "condition": { "metric": "environment.settlement_corridor_exposure_count", "operator": "gte", "value": 3 }, "weight": 20, "cap": 20, "group": "environment", "evidenceKey": "bastiora.veilwing.corridor_mastery" },
+    { "id": "established_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.6 }, "weight": 15, "cap": 15, "group": "bond", "evidenceKey": "bastiora.veilwing.established_bond" },
+    { "id": "controlled_training_band", "condition": { "metric": "training.current_form_count", "operator": "between", "value": 4, "secondValue": 10 }, "weight": 15, "cap": 15, "group": "training", "evidenceKey": "bastiora.veilwing.training_band" }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": { "strategy": "route_priority", "priority": 100, "fallbackRouteKey": null },
+  "publicHints": {
+    "recognized": "Its selective veil is expanding into a moving perimeter that predicts threats before they reach a protected route.",
+    "observed": "Perimeter coordination, settlement corridors, repeated concealment and interception use, maturity, and bond strengthen this doctrine.",
+    "researched": "Bastiora requires a mature, healthy Veilwing with maximum foundation development, extensive Champion practice, perimeter training, route-protection fieldwork, and proven use of its inherited veil techniques.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete at least eight Champion practices, three Perimeter Coordination drills, three uses of Veilwing route-mastery techniques, and two settlement-corridor exercises, maintain at least 40% normalized bond and healthy state, then build 60 Bastiora resonance."
+  },
+  "evidence": [
+    { "key": "bastiora.veilwing.maturity", "metric": "lifecycle.stage_elapsed_seconds", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.maturity" },
+    { "key": "bastiora.veilwing.active_state", "metric": "lifecycle.is_active", "visibility": "hidden", "aggregation": "boolean", "labelKey": null },
+    { "key": "bastiora.veilwing.level", "metric": "progression.level", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.level" },
+    { "key": "bastiora.veilwing.practice", "metric": "combat.practice_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.practice" },
+    { "key": "bastiora.veilwing.perimeter_training", "metric": "training.perimeter_coordination_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.perimeter_coordination" },
+    { "key": "bastiora.veilwing.route_mastery", "metric": "combat.route_mastery_technique_use_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.route_mastery" },
+    { "key": "bastiora.veilwing.corridor", "metric": "environment.settlement_corridor_exposure_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.settlement_corridor" },
+    { "key": "bastiora.veilwing.bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.bond" },
+    { "key": "bastiora.veilwing.health", "metric": "health.is_healthy", "visibility": "category", "aggregation": "boolean", "labelKey": "evolution.evidence.health" },
+    { "key": "bastiora.veilwing.perimeter_mastery", "metric": "training.perimeter_coordination_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.perimeter_mastery" },
+    { "key": "bastiora.veilwing.technique_mastery", "metric": "combat.route_mastery_technique_use_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.technique_mastery" },
+    { "key": "bastiora.veilwing.corridor_mastery", "metric": "environment.settlement_corridor_exposure_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.corridor_mastery" },
+    { "key": "bastiora.veilwing.established_bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.established_bond" },
+    { "key": "bastiora.veilwing.training_band", "metric": "training.current_form_count", "visibility": "approximate", "aggregation": "band", "labelKey": "evolution.evidence.controlled_training" }
+  ]
+}

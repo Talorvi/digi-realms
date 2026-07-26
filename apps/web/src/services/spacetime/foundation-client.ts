@@ -41,6 +41,7 @@ import type {
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
+  MyUltimateReadiness,
   MyRandomEvent,
   MyRandomEventChoice,
   MyRandomEventOutcome,
@@ -112,6 +113,7 @@ export interface FoundationClientSnapshot {
   readonly activePartner: MyActivePartner | null;
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly championReadiness: MyChampionReadiness | null;
+  readonly ultimateReadiness: MyUltimateReadiness | null;
   readonly evolutionDecisions: readonly MyEvolutionDecision[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly careCalls: readonly MyCareCall[];
@@ -228,6 +230,35 @@ interface MyChampionReadinessRowLike {
   readonly requiredCareActionCount: number;
   readonly careStateMilli: number;
   readonly requiredCareStateMilli: number;
+}
+
+interface MyUltimateReadinessRowLike {
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly perimeterCoordinationCount: number;
+  readonly requiredPerimeterCoordinationCount: number;
+  readonly routeMasteryTechniqueUseCount: number;
+  readonly requiredRouteMasteryTechniqueUseCount: number;
+  readonly settlementCorridorExposureCount: number;
+  readonly requiredSettlementCorridorExposureCount: number;
+  readonly bondMilli: number;
+  readonly requiredBondMilli: number;
+  readonly healthReady: boolean;
+  readonly inheritedTechniqueKey: string;
+  readonly inheritedTechniqueDisplayName: string;
 }
 
 interface MyEvolutionDecisionRowLike {
@@ -661,6 +692,7 @@ export class FoundationSpacetimeClient {
   #activePartner: MyActivePartner | null = null;
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #championReadiness: MyChampionReadiness | null = null;
+  #ultimateReadiness: MyUltimateReadiness | null = null;
   #evolutionDecisions: readonly MyEvolutionDecision[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
@@ -1044,6 +1076,16 @@ export class FoundationSpacetimeClient {
       this.#championReadiness = null;
       this.#emitSnapshot();
     });
+    connection.db.myUltimateReadiness.onInsert((_context, row) =>
+      this.#acceptUltimateReadiness(row),
+    );
+    connection.db.myUltimateReadiness.onUpdate((_context, _oldRow, row) =>
+      this.#acceptUltimateReadiness(row),
+    );
+    connection.db.myUltimateReadiness.onDelete(() => {
+      this.#ultimateReadiness = null;
+      this.#emitSnapshot();
+    });
     connection.db.myEvolutionDecisions.onInsert((_context, row) =>
       this.#upsertEvolutionDecision(row),
     );
@@ -1312,6 +1354,10 @@ export class FoundationSpacetimeClient {
         this.#championReadiness = championReadiness
           ? this.#mapChampionReadiness(championReadiness)
           : null;
+        const ultimateReadiness = connection.db.myUltimateReadiness.iter().next().value;
+        this.#ultimateReadiness = ultimateReadiness
+          ? this.#mapUltimateReadiness(ultimateReadiness)
+          : null;
         this.#evolutionDecisions = Object.freeze(
           Array.from(connection.db.myEvolutionDecisions.iter())
             .map((decision) => this.#mapEvolutionDecision(decision))
@@ -1457,6 +1503,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_active_partner',
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_champion_readiness',
+        'SELECT * FROM my_ultimate_readiness',
         'SELECT * FROM my_evolution_decisions',
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_care_calls',
@@ -2092,6 +2139,45 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapUltimateReadiness(row: MyUltimateReadinessRowLike): MyUltimateReadiness {
+    if (row.targetStage !== 'Ultimate') {
+      throw new Error(`Unsupported Ultimate readiness target stage: ${row.targetStage}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: 'Ultimate',
+      ready: row.ready,
+      resonanceReady: row.resonanceReady,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+      observedHint: row.observedHint,
+      currentLevel: row.currentLevel,
+      requiredLevel: row.requiredLevel,
+      practiceBattleCount: row.practiceBattleCount,
+      requiredPracticeBattleCount: row.requiredPracticeBattleCount,
+      perimeterCoordinationCount: row.perimeterCoordinationCount,
+      requiredPerimeterCoordinationCount: row.requiredPerimeterCoordinationCount,
+      routeMasteryTechniqueUseCount: row.routeMasteryTechniqueUseCount,
+      requiredRouteMasteryTechniqueUseCount: row.requiredRouteMasteryTechniqueUseCount,
+      settlementCorridorExposureCount: row.settlementCorridorExposureCount,
+      requiredSettlementCorridorExposureCount: row.requiredSettlementCorridorExposureCount,
+      bondMilli: row.bondMilli,
+      requiredBondMilli: row.requiredBondMilli,
+      healthReady: row.healthReady,
+      inheritedTechniqueKey: row.inheritedTechniqueKey,
+      inheritedTechniqueDisplayName: row.inheritedTechniqueDisplayName,
+    });
+  }
+
+  #acceptUltimateReadiness(row: MyUltimateReadinessRowLike): void {
+    this.#ultimateReadiness = this.#mapUltimateReadiness(row);
+    this.#emitSnapshot();
+  }
+
   #mapEvolutionDecision(row: MyEvolutionDecisionRowLike): MyEvolutionDecision {
     return Object.freeze({
       id: row.id,
@@ -2555,6 +2641,7 @@ export class FoundationSpacetimeClient {
         activePartner: this.#activePartner,
         partnerFormHistory: this.#partnerFormHistory,
         championReadiness: this.#championReadiness,
+        ultimateReadiness: this.#ultimateReadiness,
         evolutionDecisions: this.#evolutionDecisions,
         careEvidenceSummary: this.#careEvidenceSummary,
         careCalls: this.#careCalls,

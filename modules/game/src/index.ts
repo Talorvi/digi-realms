@@ -29,6 +29,10 @@ import {
   mirebitKilnkinRequirementSet,
   mirebitVeilwingPolicy,
   mirebitVeilwingRequirementSet,
+  rampartuskBastioraPolicy,
+  rampartuskBastioraRequirementSet,
+  skyribbonBastioraPolicy,
+  skyribbonBastioraRequirementSet,
   pollenCinderlynPolicy,
   pollenCinderlynRequirementSet,
   pollenMirebitPolicy,
@@ -42,6 +46,8 @@ import {
   pulseglassProgressionRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
+  veilwingBastioraPolicy,
+  veilwingBastioraRequirementSet,
 } from '@digital-realms/content/generated/server';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import {
@@ -132,8 +138,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.26.0-mirebit-current-champion';
-const SCHEMA_VERSION = 26;
+const MODULE_VERSION = '0.27.0-first-convergent-ultimate';
+const SCHEMA_VERSION = 27;
 
 const player = table(
   {},
@@ -1019,6 +1025,35 @@ const myChampionReadinessRow = t.row('MyChampionReadinessRow', {
   requiredCareActionCount: t.u16(),
   careStateMilli: t.u16(),
   requiredCareStateMilli: t.u16(),
+});
+
+const myUltimateReadinessRow = t.row('MyUltimateReadinessRow', {
+  petId: t.uuid().primaryKey(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  ready: t.bool(),
+  resonanceReady: t.bool(),
+  maturityReadyAt: t.timestamp(),
+  recognizedHint: t.string(),
+  observedHint: t.string(),
+  currentLevel: t.u16(),
+  requiredLevel: t.u16(),
+  practiceBattleCount: t.u16(),
+  requiredPracticeBattleCount: t.u16(),
+  perimeterCoordinationCount: t.u16(),
+  requiredPerimeterCoordinationCount: t.u16(),
+  routeMasteryTechniqueUseCount: t.u16(),
+  requiredRouteMasteryTechniqueUseCount: t.u16(),
+  settlementCorridorExposureCount: t.u16(),
+  requiredSettlementCorridorExposureCount: t.u16(),
+  bondMilli: t.u16(),
+  requiredBondMilli: t.u16(),
+  healthReady: t.bool(),
+  inheritedTechniqueKey: t.string(),
+  inheritedTechniqueDisplayName: t.string(),
 });
 
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
@@ -1992,6 +2027,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   if (speciesKey === mirebitSkyribbonPolicy.targetSpeciesKey) {
     return mirebitSkyribbonPolicy.targetDisplayName;
   }
+  if (speciesKey === rampartuskBastioraPolicy.targetSpeciesKey) {
+    return rampartuskBastioraPolicy.targetDisplayName;
+  }
   return speciesKey.replace('species.', '');
 }
 
@@ -2022,7 +2060,18 @@ function ensurePartnerCombatState(
   );
   if (!profile) return null;
 
-  for (const techniqueKey of profile.initialTechniqueKeys) {
+  const currentForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+  const inheritanceRouteKey = sourceRef ?? currentForm?.enteredViaRouteKey;
+  const routeTechniqueInheritance =
+    'routeTechniqueInheritance' in profile ? profile.routeTechniqueInheritance : undefined;
+  const inheritedTechniqueKeys: readonly string[] =
+    routeTechniqueInheritance?.find((inheritance) => inheritance.routeKey === inheritanceRouteKey)
+      ?.techniqueKeys ?? [];
+  const initialTechniqueKeys = Array.from(
+    new Set<string>([...profile.initialTechniqueKeys, ...inheritedTechniqueKeys]),
+  );
+
+  for (const techniqueKey of initialTechniqueKeys) {
     const id = `${currentPet.id.toString()}:${techniqueKey}`;
     if (ctx.db.partnerTechniqueKnowledge.id.find(id)) continue;
     ctx.db.partnerTechniqueKnowledge.insert({
@@ -2040,8 +2089,8 @@ function ensurePartnerCombatState(
   }
 
   const existing = ctx.db.partnerCombatLoadout.petId.find(currentPet.id);
-  const slots = [...profile.initialTechniqueKeys].slice(0, 4);
-  const strategy = profile.strategyTechniqueKeys
+  const slots = [...initialTechniqueKeys].slice(0, 4);
+  const strategy = [...profile.strategyTechniqueKeys, ...inheritedTechniqueKeys]
     .filter((techniqueKey) => slots.includes(techniqueKey))
     .slice(0, 4);
   if (existing) {
@@ -2049,7 +2098,10 @@ function ensurePartnerCombatState(
     const validExistingSlots = combatLoadoutSlots(existing).every((techniqueKey) =>
       eligibleTechniqueKeys.has(techniqueKey),
     );
-    if (validExistingSlots) return existing;
+    const preservesRouteInheritance = inheritedTechniqueKeys.every((techniqueKey) =>
+      combatLoadoutSlots(existing).includes(techniqueKey),
+    );
+    if (validExistingSlots && preservesRouteInheritance) return existing;
     return ctx.db.partnerCombatLoadout.petId.update({
       ...existing,
       revision: existing.revision + 1,
@@ -4235,6 +4287,14 @@ type ChampionRequirementSet =
   | typeof mirebitKilnkinRequirementSet
   | typeof mirebitVeilwingRequirementSet;
 
+type UltimateEvolutionPolicy =
+  typeof rampartuskBastioraPolicy | typeof veilwingBastioraPolicy | typeof skyribbonBastioraPolicy;
+
+type UltimateRequirementSet =
+  | typeof rampartuskBastioraRequirementSet
+  | typeof veilwingBastioraRequirementSet
+  | typeof skyribbonBastioraRequirementSet;
+
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
   readonly requirementSet: ChampionRequirementSet;
@@ -4266,6 +4326,22 @@ interface RookieChampionEvaluationResult {
   readonly candidates: readonly ChampionRouteEvaluationResult[];
   readonly selected: ChampionRouteEvaluationResult | null;
   readonly displayed: ChampionRouteEvaluationResult;
+}
+
+interface UltimateRouteEvaluationResult {
+  readonly policy: UltimateEvolutionPolicy;
+  readonly requirementSet: UltimateRequirementSet;
+  readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
+  readonly maturityReadyAt: Timestamp;
+  readonly metrics: EvolutionMetricSnapshot;
+  readonly currentLevel: number;
+  readonly practiceBattleCount: number;
+  readonly perimeterCoordinationCount: number;
+  readonly routeMasteryTechniqueUseCount: number;
+  readonly settlementCorridorExposureCount: number;
+  readonly bondMilli: number;
+  readonly healthReady: boolean;
+  readonly inheritedTechniqueKey: string;
 }
 
 function pollenRookieEvaluation(
@@ -5301,6 +5377,186 @@ function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | und
   ].find((policy) => policy.routeKey === routeKey);
 }
 
+interface BastioraRouteDefinition {
+  readonly policy: UltimateEvolutionPolicy;
+  readonly requirementSet: UltimateRequirementSet;
+}
+
+const bastioraRoutes = Object.freeze<BastioraRouteDefinition[]>([
+  {
+    policy: rampartuskBastioraPolicy,
+    requirementSet: rampartuskBastioraRequirementSet,
+  },
+  {
+    policy: veilwingBastioraPolicy,
+    requirementSet: veilwingBastioraRequirementSet,
+  },
+  {
+    policy: skyribbonBastioraPolicy,
+    requirementSet: skyribbonBastioraRequirementSet,
+  },
+]);
+
+function bastioraRouteForSource(speciesKey: string): BastioraRouteDefinition | undefined {
+  return bastioraRoutes.find((route) => route.policy.fromSpeciesKey === speciesKey);
+}
+
+function bastioraRouteForRoute(routeKey: string): BastioraRouteDefinition | undefined {
+  return bastioraRoutes.find((route) => route.policy.routeKey === routeKey);
+}
+
+function bastioraInheritedTechniqueKey(routeKey: string): string {
+  const profile = pulseglassCombatRuleset.combatantProfiles.find(
+    (candidate) => candidate.speciesKey === rampartuskBastioraPolicy.targetSpeciesKey,
+  );
+  const routeTechniqueInheritance =
+    profile && 'routeTechniqueInheritance' in profile
+      ? profile.routeTechniqueInheritance
+      : undefined;
+  const techniqueKeys = routeTechniqueInheritance?.find(
+    (inheritance) => inheritance.routeKey === routeKey,
+  )?.techniqueKeys;
+  if (!techniqueKeys || techniqueKeys.length !== 1) {
+    throw new Error(`bastiora.route_inheritance_missing: ${routeKey}`);
+  }
+  return techniqueKeys[0]!;
+}
+
+function championRouteMasteryTechniqueUseCount(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  enteredAt: Timestamp,
+): number {
+  const sourceProfile = pulseglassCombatRuleset.combatantProfiles.find(
+    (candidate) => candidate.speciesKey === currentPet.speciesKey,
+  );
+  if (!sourceProfile) return 0;
+  const routeTechniqueKeys = new Set<string>(sourceProfile.initialTechniqueKeys);
+  const battleIds = new Set(
+    Array.from(db.practiceBattle.petId.filter(currentPet.id))
+      .filter(
+        (battle) =>
+          battle.playerSpeciesKey === currentPet.speciesKey &&
+          battle.createdAt.toMillis() >= enteredAt.toMillis(),
+      )
+      .map((battle) => battle.id),
+  );
+  let useCount = 0;
+  for (const event of db.practiceBattleEvent.playerId.filter(currentPlayer.id)) {
+    if (!battleIds.has(event.battleId) || event.kind !== 'technique_used') continue;
+    try {
+      const parsed = JSON.parse(event.eventJson) as Partial<BattleEvent>;
+      if (
+        parsed.kind === 'technique_used' &&
+        parsed.actorId === `pet:${currentPet.id.toString()}` &&
+        typeof parsed.techniqueKey === 'string' &&
+        routeTechniqueKeys.has(parsed.techniqueKey)
+      ) {
+        useCount += 1;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return useCount;
+}
+
+function bastioraEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): UltimateRouteEvaluationResult {
+  const route = bastioraRouteForSource(currentPet.speciesKey);
+  if (!route) throw new Error(`ultimate_route.source_unsupported: ${currentPet.speciesKey}`);
+  const { policy, requirementSet } = route;
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? policy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const perimeterCoordinationCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.perimeter_coordination',
+  ).length;
+  const trainingCount = currentFormCareEvidence.filter((event) => event.kind === 'train').length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === currentPet.speciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const routeMasteryTechniqueUseCount = championRouteMasteryTechniqueUseCount(
+    db,
+    currentPlayer,
+    currentPet,
+    enteredAt,
+  );
+  const settlementCorridorExposureCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence &&
+      event.exposureKey === 'environment.settlement_evacuation_corridor',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'combat.route_mastery_technique_use_count': routeMasteryTechniqueUseCount,
+    'training.perimeter_coordination_count': perimeterCoordinationCount,
+    'training.current_form_count': trainingCount,
+    'environment.settlement_corridor_exposure_count': settlementCorridorExposureCount,
+    'bond.experience_normalized': normalizedBond,
+    'health.is_healthy': healthReady,
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    policy,
+    requirementSet,
+    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    perimeterCoordinationCount,
+    routeMasteryTechniqueUseCount,
+    settlementCorridorExposureCount,
+    bondMilli: Math.round(normalizedBond * 1_000),
+    healthReady,
+    inheritedTechniqueKey: bastioraInheritedTechniqueKey(policy.routeKey),
+  });
+}
+
 function recordPartnerEvolutionDecision(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -5309,7 +5565,7 @@ function recordPartnerEvolutionDecision(
   commandId: string,
   evaluation: ReturnType<typeof evaluateEvolutionRequirements>,
   metrics: EvolutionMetricSnapshot,
-  policy: ChampionEvolutionPolicy,
+  policy: ChampionEvolutionPolicy | UltimateEvolutionPolicy,
 ): void {
   if (ctx.db.partnerEvolutionDecision.id.find(commandKey)) return;
   ctx.db.partnerEvolutionDecision.insert({
@@ -5882,6 +6138,14 @@ export const myActivePartner = spacetimedb.view(
       : null;
     const displayedChampion = championResult?.displayed ?? null;
     const selectedChampion = championResult?.selected ?? null;
+    const ultimateResult = bastioraRouteForSource(currentPet.speciesKey)
+      ? bastioraEvaluation(
+          ctx.db as unknown as GameReducerContext['db'],
+          currentPlayer,
+          currentPet,
+          null,
+        )
+      : null;
 
     return {
       petId: currentPet.id,
@@ -5902,33 +6166,44 @@ export const myActivePartner = spacetimedb.view(
       asleep: currentPet.asleep,
       evolutionRouteKey: isBlinkseed
         ? blinkseedPollenPolicy.routeKey
-        : (selectedRookiePolicy?.routeKey ?? displayedChampion?.policy.routeKey),
+        : (selectedRookiePolicy?.routeKey ??
+          displayedChampion?.policy.routeKey ??
+          ultimateResult?.policy.routeKey),
       evolutionRequirementSetKey: isBlinkseed
         ? blinkseedPollenPolicy.requirementSetKey
-        : (selectedRookiePolicy?.requirementSetKey ?? displayedChampion?.policy.requirementSetKey),
+        : (selectedRookiePolicy?.requirementSetKey ??
+          displayedChampion?.policy.requirementSetKey ??
+          ultimateResult?.policy.requirementSetKey),
       evolutionTargetSpeciesKey: isBlinkseed
         ? blinkseedPollenPolicy.targetSpeciesKey
-        : (selectedRookiePolicy?.targetSpeciesKey ?? displayedChampion?.policy.targetSpeciesKey),
+        : (selectedRookiePolicy?.targetSpeciesKey ??
+          displayedChampion?.policy.targetSpeciesKey ??
+          ultimateResult?.policy.targetSpeciesKey),
       evolutionTargetDisplayName: isBlinkseed
         ? blinkseedPollenPolicy.targetDisplayName
-        : (selectedRookiePolicy?.targetDisplayName ?? displayedChampion?.policy.targetDisplayName),
+        : (selectedRookiePolicy?.targetDisplayName ??
+          displayedChampion?.policy.targetDisplayName ??
+          ultimateResult?.policy.targetDisplayName),
       evolutionTargetStage: isBlinkseed
         ? blinkseedPollenPolicy.targetStage
-        : (selectedRookiePolicy?.targetStage ?? displayedChampion?.policy.targetStage),
+        : (selectedRookiePolicy?.targetStage ??
+          displayedChampion?.policy.targetStage ??
+          ultimateResult?.policy.targetStage),
       evolutionReadyAt: isBlinkseed
         ? blinkseedReadyAt
         : selectedRookiePolicy
           ? rookieResult?.maturityReadyAt
-          : displayedChampion?.maturityReadyAt,
+          : (displayedChampion?.maturityReadyAt ?? ultimateResult?.maturityReadyAt),
       evolutionReady: isBlinkseed
         ? true
         : selectedRookiePolicy
           ? (rookieResult?.selection.selected?.evaluation.ready ?? false)
-          : selectedChampion !== null,
+          : selectedChampion !== null || (ultimateResult?.evaluation.ready ?? false),
       evolutionHint: isBlinkseed
         ? blinkseedPollenRequirementSet.publicHints.recognized
         : (selectedRookieRequirement?.publicHints.recognized ??
-          displayedChampion?.requirementSet.publicHints.recognized),
+          displayedChampion?.requirementSet.publicHints.recognized ??
+          ultimateResult?.requirementSet.publicHints.recognized),
     };
   },
 );
@@ -6064,6 +6339,57 @@ export const myChampionReadiness = spacetimedb.view(
       requiredCareActionCount: Math.min(0xffff, displayed.requiredCareActionCount ?? 0),
       careStateMilli: Math.min(1_000, displayed.careStateMilli ?? 0),
       requiredCareStateMilli: Math.min(1_000, displayed.requiredCareStateMilli ?? 0),
+    };
+  },
+);
+
+export const myUltimateReadiness = spacetimedb.view(
+  { name: 'my_ultimate_readiness', public: true },
+  t.option(myUltimateReadinessRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet || !bastioraRouteForSource(currentPet.speciesKey)) return undefined;
+    const result = bastioraEvaluation(
+      ctx.db as unknown as GameReducerContext['db'],
+      currentPlayer,
+      currentPet,
+      null,
+    );
+    const inheritedTechnique = combatTechnique(result.inheritedTechniqueKey);
+    if (!inheritedTechnique) {
+      throw new Error(`bastiora.inherited_technique_missing: ${result.inheritedTechniqueKey}`);
+    }
+    return {
+      petId: currentPet.id,
+      routeKey: result.policy.routeKey,
+      requirementSetKey: result.policy.requirementSetKey,
+      targetSpeciesKey: result.policy.targetSpeciesKey,
+      targetDisplayName: result.policy.targetDisplayName,
+      targetStage: result.policy.targetStage,
+      ready: result.evaluation.ready,
+      resonanceReady: result.evaluation.resonanceReady,
+      maturityReadyAt: result.maturityReadyAt,
+      recognizedHint: result.requirementSet.publicHints.recognized,
+      observedHint: result.requirementSet.publicHints.observed,
+      currentLevel: result.currentLevel,
+      requiredLevel: result.policy.minimumLevel,
+      practiceBattleCount: Math.min(0xffff, result.practiceBattleCount),
+      requiredPracticeBattleCount: result.policy.minimumPracticeBattles,
+      perimeterCoordinationCount: Math.min(0xffff, result.perimeterCoordinationCount),
+      requiredPerimeterCoordinationCount: result.policy.minimumPerimeterCoordination,
+      routeMasteryTechniqueUseCount: Math.min(0xffff, result.routeMasteryTechniqueUseCount),
+      requiredRouteMasteryTechniqueUseCount: result.policy.minimumRouteMasteryUses,
+      settlementCorridorExposureCount: Math.min(0xffff, result.settlementCorridorExposureCount),
+      requiredSettlementCorridorExposureCount: result.policy.minimumSettlementCorridorExposures,
+      bondMilli: Math.min(1_000, result.bondMilli),
+      requiredBondMilli: Math.round(result.policy.minimumBond * 1_000),
+      healthReady: result.healthReady,
+      inheritedTechniqueKey: result.inheritedTechniqueKey,
+      inheritedTechniqueDisplayName: inheritedTechnique.displayName,
     };
   },
 );
@@ -7634,8 +7960,10 @@ export const evolvePartner = spacetimedb.reducer(
       | typeof blinkseedPollenPolicy
       | typeof pollenCinderlynPolicy
       | typeof pollenMirebitPolicy
-      | ChampionEvolutionPolicy;
-    let championDecision: ChampionRouteEvaluationResult | null = null;
+      | ChampionEvolutionPolicy
+      | UltimateEvolutionPolicy;
+    let evolutionDecision: ChampionRouteEvaluationResult | UltimateRouteEvaluationResult | null =
+      null;
     if (currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
       if (routeKey !== blinkseedPollenPolicy.routeKey) {
         reducerError('evolution.route.unknown', 'The requested evolution route is not available');
@@ -7791,23 +8119,69 @@ export const evolvePartner = spacetimedb.reducer(
           'The requested route no longer matches the authoritative Champion selection',
         );
       }
-      championDecision = result.selected;
+      evolutionDecision = result.selected;
       policy = result.selected.policy;
+    } else if (bastioraRouteForSource(currentPet.speciesKey)) {
+      const requestedRoute = bastioraRouteForRoute(routeKey);
+      if (!requestedRoute || requestedRoute.policy.fromSpeciesKey !== currentPet.speciesKey) {
+        reducerError('evolution.route.unknown', 'The requested Ultimate route is not available');
+      }
+      reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+      const result = bastioraEvaluation(
+        ctx.db,
+        currentPlayer,
+        currentPet,
+        Number(ctx.timestamp.toMillis()),
+      );
+      if (!result.evaluation.ready) {
+        const blocker = result.evaluation.blockers[0];
+        if (!blocker) {
+          reducerError(
+            'evolution.route.resonance_incomplete',
+            'Bastiora resonance has not stabilized yet',
+          );
+        }
+        const messages: Record<string, string> = {
+          'evolution.route.not_mature': 'The Champion partner has not reached Ultimate maturity',
+          'evolution.route.partner_unavailable':
+            'The Champion partner must be raised and focused to evolve',
+          'evolution.route.level_incomplete':
+            'The Champion partner has not reached maximum foundation level',
+          'evolution.route.practice_incomplete':
+            'The Champion partner needs more completed Signal Calibration practices',
+          'evolution.route.training_incomplete':
+            'The Champion partner needs more Perimeter Coordination training',
+          'evolution.route.combat_mastery_incomplete':
+            'The Champion partner needs more proven use of its route-defining techniques',
+          'evolution.route.environment_incomplete':
+            'The Champion partner needs more settlement evacuation corridor experience',
+          'evolution.route.bond_incomplete':
+            'The Champion partner needs a stronger protective bond before this doctrine can stabilize',
+          'evolution.route.health_blocked':
+            'The Champion partner must return to a healthy persistent state before evolving',
+        };
+        reducerError(
+          blocker!.failureCode,
+          messages[blocker!.failureCode] ?? 'Ultimate evolution requirements failed',
+        );
+      }
+      evolutionDecision = result;
+      policy = result.policy;
     } else {
       reducerError('evolution.route.source_mismatch', 'The active partner cannot use this route');
     }
 
     const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
-    if (championDecision) {
+    if (evolutionDecision) {
       recordPartnerEvolutionDecision(
         ctx,
         currentPlayer,
         currentPet,
         command.key,
         commandId,
-        championDecision.evaluation,
-        championDecision.metrics,
-        championDecision.policy,
+        evolutionDecision.evaluation,
+        evolutionDecision.metrics,
+        evolutionDecision.policy,
       );
     }
     closeCurrentFormAndEnterEvolution(ctx, currentPlayer, currentPet, policy);

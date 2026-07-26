@@ -180,6 +180,7 @@ for view_name in (
     "my_partner_library_capacity",
     "my_partner_library",
     "my_champion_readiness",
+    "my_ultimate_readiness",
     "my_evolution_decisions",
 ):
     view = views.get(view_name)
@@ -196,7 +197,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required Mirebit current-Champion surface.")
+print("Published staging schema contains the required first convergent-Ultimate surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -220,7 +221,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.26.0-mirebit-current-champion' <<<"$RESULT"
-grep -Eq '[|[:space:]]26[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.27.0-first-convergent-ultimate' <<<"$RESULT"
+grep -Eq '[|[:space:]]27[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

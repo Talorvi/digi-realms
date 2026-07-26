@@ -78,6 +78,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 13 shared energy Champion roadmap](docs/agent-implementation-roadmap-phase-13.md)
 - [Phase 14 Cinderlyn momentum Champion roadmap](docs/agent-implementation-roadmap-phase-14.md)
 - [Phase 15 Mirebit current Champion roadmap](docs/agent-implementation-roadmap-phase-15.md)
+- [Phase 16 first convergent Ultimate roadmap](docs/agent-implementation-roadmap-phase-16.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -97,6 +98,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G14 first shared energy Champion](docs/gates/G14-first-shared-energy-champion.md)
 - [G15 first Cinderlyn momentum Champion](docs/gates/G15-first-cinderlyn-momentum-champion.md)
 - [G16 first Mirebit current Champion](docs/gates/G16-first-mirebit-current-champion.md)
+- [G17 first convergent Ultimate](docs/gates/G17-first-convergent-ultimate.md)
 
 ## Status
 
@@ -185,3 +187,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-26 Mirebit-to-Skyribbon flow verified locally
 - [x] Schema-26 Mirebit current Champion verified on isolated Maincloud desktop and mobile
 - [x] G16 first Mirebit current Champion verified
+- [x] Phase 16 first convergent Ultimate scope and G17 gate defined
+- [x] Schema-27 Rampartusk/Veilwing/Skyribbon-to-Bastiora flow verified locally
+- [x] Schema-27 convergent Ultimate verified on isolated Maincloud desktop and mobile
+- [x] G17 first convergent Ultimate verified

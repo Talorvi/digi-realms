@@ -669,6 +669,39 @@ export const MyTechniqueJournalRow = __t.object("MyTechniqueJournalRow", {
 });
 export type MyTechniqueJournalRow = __Infer<typeof MyTechniqueJournalRow>;
 
+export const MyUltimateReadiness = __t.object("MyUltimateReadiness", {});
+export type MyUltimateReadiness = __Infer<typeof MyUltimateReadiness>;
+
+export const MyUltimateReadinessRow = __t.object("MyUltimateReadinessRow", {
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  ready: __t.bool(),
+  resonanceReady: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+  observedHint: __t.string(),
+  currentLevel: __t.u16(),
+  requiredLevel: __t.u16(),
+  practiceBattleCount: __t.u16(),
+  requiredPracticeBattleCount: __t.u16(),
+  perimeterCoordinationCount: __t.u16(),
+  requiredPerimeterCoordinationCount: __t.u16(),
+  routeMasteryTechniqueUseCount: __t.u16(),
+  requiredRouteMasteryTechniqueUseCount: __t.u16(),
+  settlementCorridorExposureCount: __t.u16(),
+  requiredSettlementCorridorExposureCount: __t.u16(),
+  bondMilli: __t.u16(),
+  requiredBondMilli: __t.u16(),
+  healthReady: __t.bool(),
+  inheritedTechniqueKey: __t.string(),
+  inheritedTechniqueDisplayName: __t.string(),
+});
+export type MyUltimateReadinessRow = __Infer<typeof MyUltimateReadinessRow>;
+
 export const OwnedEgg = __t.object("OwnedEgg", {
   id: __t.uuid(),
   playerId: __t.uuid(),

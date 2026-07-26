@@ -98,7 +98,9 @@ replacements = {
     "const kilnkinRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const kilnkinRequiredSeconds = 1; // fast-test Kilnkin readiness clock",
     "const gravemawRequiredSeconds = Math.max(\n    0,\n    cinderlynGravemawPolicy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const gravemawRequiredSeconds = 1; // fast-test Gravemaw readiness clock",
     "const skyribbonRequiredSeconds = Math.max(\n    0,\n    mirebitSkyribbonPolicy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const skyribbonRequiredSeconds = 1; // fast-test Skyribbon readiness clock",
-    "return Object.freeze({\n    policy,\n    requirementSet,\n    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),": """const fastVeilwingRequirement = {
+    "    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),\n  } satisfies EvolutionMetricSnapshot);\n  return Object.freeze({\n    policy,\n    requirementSet,\n    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),": """    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+  } satisfies EvolutionMetricSnapshot);
+  const fastVeilwingRequirement = {
     ...requirementSet,
     hardGates: requirementSet.hardGates.map((gate) => {
       if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
@@ -199,6 +201,41 @@ replacements = {
     fastSkyribbonRequirement,
     metrics,
   );""",
+    "const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);": "const requiredSeconds = 1; // fast-test Ultimate maturity override",
+    "evaluation: evaluateEvolutionRequirements(requirementSet, metrics),\n    maturityReadyAt,\n    metrics,\n    currentLevel,\n    practiceBattleCount,\n    perimeterCoordinationCount,": """evaluation: evaluateEvolutionRequirements(
+      {
+        ...requirementSet,
+        hardGates: requirementSet.hardGates.map((gate) => {
+          if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 4 } };
+          if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'perimeter_coordination') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'route_mastery') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'settlement_corridor') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'protective_bond') return { ...gate, condition: { ...gate.condition, value: 0.3 } };
+          return gate;
+        }),
+        weightedSignals: requirementSet.weightedSignals.map((signal) => {
+          if (signal.id === 'perimeter_mastery') {
+            return { ...signal, condition: { ...signal.condition, value: 1 } };
+          }
+          if (signal.id === 'route_technique_mastery') {
+            return { ...signal, condition: { ...signal.condition, value: 1 } };
+          }
+          if (signal.id === 'settlement_route_familiarity') {
+            return { ...signal, condition: { ...signal.condition, value: 1 } };
+          }
+          return signal;
+        }),
+        resonanceThreshold: 30,
+      },
+      metrics,
+    ),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    perimeterCoordinationCount,""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

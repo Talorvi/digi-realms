@@ -56,6 +56,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.kilnkin') return 'Kilnkin';
   if (speciesKey === 'species.gravemaw') return 'Gravemaw';
   if (speciesKey === 'species.skyribbon') return 'Skyribbon';
+  if (speciesKey === 'species.bastiora') return 'Bastiora';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -80,6 +81,8 @@ const partnerDescription = computed(() => {
       return 'Its stored abundance has become rotational momentum, released through deliberate quarry impacts and precise stopping control.';
     case 'species.skyribbon':
       return 'Its environmental listening has become a living weather map, tracing safe pressure routes through open air without losing the path home.';
+    case 'species.bastiora':
+      return 'Its Champion doctrine has expanded into a mobile interception citadel that protects routes and settlements while preserving the history of how it learned to defend them.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -158,6 +161,10 @@ const pollenRookieRoutes = computed(() => {
 });
 const championReadiness = computed(() => {
   const current = session.championReadiness;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const ultimateReadiness = computed(() => {
+  const current = session.ultimateReadiness;
   return current?.petId === partner.value?.petId ? current : null;
 });
 const cinderlynMaturityRemainingSeconds = computed(() => {
@@ -655,6 +662,69 @@ async function dismissEvent(): Promise<void> {
           </div>
           <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
             {{ championReadiness.observedHint }}
+          </p>
+        </div>
+
+        <div
+          v-if="ultimateReadiness"
+          class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          data-testid="ultimate-readiness"
+        >
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-level-progress">
+              {{ ultimateReadiness.currentLevel }} / {{ ultimateReadiness.requiredLevel }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Champion practice</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-practice-progress">
+              {{ ultimateReadiness.practiceBattleCount }} /
+              {{ ultimateReadiness.requiredPracticeBattleCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Perimeter coordination</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-training-progress">
+              {{ ultimateReadiness.perimeterCoordinationCount }} /
+              {{ ultimateReadiness.requiredPerimeterCoordinationCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Route technique mastery</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-route-mastery-progress">
+              {{ ultimateReadiness.routeMasteryTechniqueUseCount }} /
+              {{ ultimateReadiness.requiredRouteMasteryTechniqueUseCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Settlement corridors</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-environment-progress">
+              {{ ultimateReadiness.settlementCorridorExposureCount }} /
+              {{ ultimateReadiness.requiredSettlementCorridorExposureCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Protective bond</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-bond-progress">
+              {{ Math.round(ultimateReadiness.bondMilli / 10) }}% /
+              {{ Math.round(ultimateReadiness.requiredBondMilli / 10) }}%
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Inherited Bastiora route</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-inheritance-technique">
+              {{ ultimateReadiness.inheritedTechniqueDisplayName }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-cyan-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Persistent health</p>
+            <p class="mt-1 font-semibold" data-testid="ultimate-health-progress">
+              {{ ultimateReadiness.healthReady ? 'Healthy' : 'Recovery required' }}
+            </p>
+          </div>
+          <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
+            {{ ultimateReadiness.observedHint }}
           </p>
         </div>
       </section>

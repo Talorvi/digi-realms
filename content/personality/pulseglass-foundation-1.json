@@ -226,6 +226,22 @@
         "playfulness": 40,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.perimeter_coordination",
+      "displayName": "Responsible perimeter coordination",
+      "sourceKind": "train",
+      "sourceActionKey": "training.perimeter_coordination",
+      "deltas": {
+        "courage": 40,
+        "discipline": 140,
+        "curiosity": 40,
+        "sociability": 120,
+        "patience": 100,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 }

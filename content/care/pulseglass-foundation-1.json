@@ -143,6 +143,15 @@
       "energyDelta": -13000,
       "hygieneDelta": -1500,
       "moodDelta": 3500
+    },
+    {
+      "key": "training.perimeter_coordination",
+      "displayName": "Perimeter Coordination",
+      "summary": "A settlement-scale protection drill that teaches a Champion to coordinate interception, safe corridors, and controlled access without enclosing allies.",
+      "satietyDelta": -7000,
+      "energyDelta": -17000,
+      "hygieneDelta": -3000,
+      "moodDelta": 3000
     }
   ],
   "cleaning": {

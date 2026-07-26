@@ -218,6 +218,54 @@
       "attackDelta": 0,
       "defenceDelta": -80,
       "speedDelta": -30
+    },
+    {
+      "key": "status.interception_lattice",
+      "displayName": "Interception Lattice",
+      "summary": "Bastiora projects a bounded defensive network that reinforces its barrier and recycles part of a prevented strike into usable energy.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 150,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.guardian_perimeter",
+      "displayName": "Guardian Perimeter",
+      "summary": "Rampartusk route history hardens Bastiora's lattice into a direct physical interception zone.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 20,
+      "defenceDelta": 120,
+      "speedDelta": -40
+    },
+    {
+      "key": "status.silent_perimeter",
+      "displayName": "Silent Perimeter",
+      "summary": "Veilwing route history lets Bastiora reposition its defence without broadcasting the protected route.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 90,
+      "speedDelta": 50
+    },
+    {
+      "key": "status.tailwind_corridor",
+      "displayName": "Tailwind Corridor",
+      "summary": "Skyribbon route history opens a fast protected corridor through Bastiora's field.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 40,
+      "speedDelta": 160
     }
   ],
   "techniques": [
@@ -510,6 +558,86 @@
       ]
     },
     {
+      "key": "technique.bastiora.interception_lattice",
+      "displayName": "Interception Lattice",
+      "summary": "Bastiora unfolds its shield-wings into a route-wide barrier and converts a bounded share of prevented pressure into energy.",
+      "category": "defence",
+      "tags": ["barrier", "interception", "field", "ultimate"],
+      "energyCost": 340,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "add_barrier", "target": "self", "amount": 620 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.interception_lattice" },
+        { "kind": "modify_energy", "target": "self", "amount": 70 }
+      ]
+    },
+    {
+      "key": "technique.bastiora.route_counterpulse",
+      "displayName": "Route Counterpulse",
+      "summary": "A listening spire marks the most dangerous approach and returns a counter pulse while preserving part of the lattice.",
+      "category": "control",
+      "tags": ["counter", "mark", "barrier", "ultimate"],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 520 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.route_mark" },
+        { "kind": "add_barrier", "target": "self", "amount": 240 }
+      ]
+    },
+    {
+      "key": "technique.bastiora.guardian_bulwark",
+      "displayName": "Guardian Bulwark",
+      "summary": "Rampartusk ancestry turns one shield-wing into a direct physical intercept that reinforces the entire perimeter.",
+      "category": "defence",
+      "tags": ["guard", "contact", "barrier", "route_inheritance"],
+      "energyCost": 320,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 420 },
+        { "kind": "add_barrier", "target": "self", "amount": 520 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.guardian_perimeter" }
+      ]
+    },
+    {
+      "key": "technique.bastiora.silent_perimeter",
+      "displayName": "Silent Perimeter",
+      "summary": "Veilwing ancestry conceals the lattice's reconfiguration, weakening the opponent's signal while Bastiora moves the protected boundary.",
+      "category": "control",
+      "tags": ["veil", "silence", "field", "route_inheritance"],
+      "energyCost": 310,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 400 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.hushed_signal" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.silent_perimeter" }
+      ]
+    },
+    {
+      "key": "technique.bastiora.tailwind_corridor",
+      "displayName": "Tailwind Corridor",
+      "summary": "Skyribbon ancestry maps a fast safe passage through the lattice, slowing pursuit while Bastiora gains initiative.",
+      "category": "control",
+      "tags": ["wind", "route", "speed", "route_inheritance"],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 45,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 380 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.crosswind_slow" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.tailwind_corridor" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -718,6 +846,44 @@
       ]
     },
     {
+      "key": "combatant.species.bastiora.foundation",
+      "speciesKey": "species.bastiora",
+      "displayName": "Bastiora",
+      "maximumHealth": 3500,
+      "attack": 940,
+      "defence": 570,
+      "speed": 280,
+      "initialTechniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse"
+      ],
+      "techniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse",
+        "technique.bastiora.guardian_bulwark",
+        "technique.bastiora.silent_perimeter",
+        "technique.bastiora.tailwind_corridor"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.bastiora.interception_lattice",
+        "technique.bastiora.route_counterpulse"
+      ],
+      "routeTechniqueInheritance": [
+        {
+          "routeKey": "route.rampartusk.bastiora",
+          "techniqueKeys": ["technique.bastiora.guardian_bulwark"]
+        },
+        {
+          "routeKey": "route.veilwing.bastiora",
+          "techniqueKeys": ["technique.bastiora.silent_perimeter"]
+        },
+        {
+          "routeKey": "route.skyribbon.bastiora",
+          "techniqueKeys": ["technique.bastiora.tailwind_corridor"]
+        }
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -754,9 +920,10 @@
         "species.veilwing",
         "species.kilnkin",
         "species.gravemaw",
-        "species.skyribbon"
+        "species.skyribbon",
+        "species.bastiora"
       ],
-      "eligibleStages": ["Rookie", "Champion"],
+      "eligibleStages": ["Rookie", "Champion", "Ultimate"],
       "rewardPolicy": "none"
     }
   ]

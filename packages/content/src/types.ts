@@ -567,6 +567,11 @@ export interface CombatTechniqueDefinition {
   readonly effects: readonly CombatEffectDefinition[];
 }
 
+export interface RouteTechniqueInheritanceDefinition {
+  readonly routeKey: string;
+  readonly techniqueKeys: readonly string[];
+}
+
 export interface CombatantProfileDefinition {
   readonly key: string;
   readonly speciesKey: string | null;
@@ -578,6 +583,7 @@ export interface CombatantProfileDefinition {
   readonly initialTechniqueKeys: readonly string[];
   readonly techniqueKeys: readonly string[];
   readonly strategyTechniqueKeys: readonly string[];
+  readonly routeTechniqueInheritance?: readonly RouteTechniqueInheritanceDefinition[];
 }
 
 export interface PracticeEncounterDefinition {
