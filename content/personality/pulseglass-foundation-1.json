@@ -210,6 +210,22 @@
         "playfulness": 20,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.crosswind_balance",
+      "displayName": "Curious current reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.crosswind_balance",
+      "deltas": {
+        "courage": 40,
+        "discipline": 100,
+        "curiosity": 140,
+        "sociability": 0,
+        "patience": 80,
+        "aggression": 0,
+        "playfulness": 40,
+        "resilience": 60
+      }
     }
   ]
 }

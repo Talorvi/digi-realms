@@ -51,6 +51,15 @@
       "energyDelta": 4000,
       "hygieneDelta": -3000,
       "moodDelta": 1000
+    },
+    {
+      "key": "food.light_explorer_meal",
+      "displayName": "Light Explorer Meal",
+      "summary": "A measured travel meal that supports activity without creating a heavy satiety spike.",
+      "satietyDelta": 15000,
+      "energyDelta": 3000,
+      "hygieneDelta": -500,
+      "moodDelta": 1500
     }
   ],
   "trainingActivities": [
@@ -125,6 +134,15 @@
       "energyDelta": -16000,
       "hygieneDelta": -4000,
       "moodDelta": 4000
+    },
+    {
+      "key": "training.crosswind_balance",
+      "displayName": "Crosswind Balance",
+      "summary": "A suspended-current drill that teaches Mirebit to read pressure changes, shift weight, and preserve a safe return route.",
+      "satietyDelta": -6000,
+      "energyDelta": -13000,
+      "hygieneDelta": -1500,
+      "moodDelta": 3500
     }
   ],
   "cleaning": {

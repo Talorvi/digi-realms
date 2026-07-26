@@ -52,6 +52,10 @@ const cinderlynGravemawRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/cinderlyn-gravemaw.json',
 );
+const mirebitSkyribbonRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/mirebit-skyribbon.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -105,6 +109,7 @@ const mirebitKilnkinRequirement = withoutSchema(await readJson(mirebitKilnkinReq
 const cinderlynGravemawRequirement = withoutSchema(
   await readJson(cinderlynGravemawRequirementPath),
 );
+const mirebitSkyribbonRequirement = withoutSchema(await readJson(mirebitSkyribbonRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -172,6 +177,9 @@ if (mirebitKilnkinRequirement.rulesetVersion !== starterCatalog.rulesetVersion) 
 }
 if (cinderlynGravemawRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Cinderlyn Gravemaw requirement and starter catalog use different ruleset versions');
+}
+if (mirebitSkyribbonRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Mirebit Skyribbon requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -777,6 +785,16 @@ function requireNumericGate(requirement, metric, label, routeLabel = 'Tidecoil')
   if (!gate) fail(`${routeLabel} requirements must define ${label}`);
   return gate.condition.value;
 }
+function requireNumericGateWithOperator(requirement, metric, operator, label, routeLabel) {
+  const gate = requirement.hardGates.find(
+    (candidate) =>
+      candidate.condition?.metric === metric &&
+      candidate.condition?.operator === operator &&
+      Number.isFinite(candidate.condition?.value),
+  );
+  if (!gate) fail(`${routeLabel} requirements must define ${label}`);
+  return gate.condition.value;
+}
 const mirebitTidecoilPolicy = {
   routeKey: tidecoilRoute.key,
   requirementSetKey: mirebitTidecoilRequirement.requirementSetKey,
@@ -1008,6 +1026,80 @@ function buildGravemawPolicy(requirement) {
 
 const cinderlynGravemawPolicy = buildGravemawPolicy(cinderlynGravemawRequirement);
 
+function buildSkyribbonPolicy(requirement) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail('Mirebit Skyribbon route is missing from the Pulseglass manifest');
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail('Mirebit Skyribbon route and requirement set use different keys');
+  }
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumLevel: requireNumericGate(
+      requirement,
+      'progression.level',
+      'a level gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumCrosswindBalance: requireNumericGate(
+      requirement,
+      'training.crosswind_balance_count',
+      'a Crosswind Balance gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumOpenAirCurrentExposure: requireNumericGate(
+      requirement,
+      'environment.open_air_current_exposure_count',
+      'an open-air current gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumLightExplorerMeals: requireNumericGate(
+      requirement,
+      'care.light_explorer_meal_count',
+      'a Light Explorer Meal gate',
+      'Mirebit Skyribbon',
+    ),
+    maximumSatiety: requireNumericGateWithOperator(
+      requirement,
+      'wellbeing.satiety',
+      'lte',
+      'a controlled-satiety gate',
+      'Mirebit Skyribbon',
+    ),
+    minimumCuriousCalmExpression: requireNumericGate(
+      requirement,
+      'personality.curious_calm_expression',
+      'a curious-calm identity gate',
+      'Mirebit Skyribbon',
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail('Mirebit Skyribbon route species metadata is missing from the manifest');
+  }
+  return policy;
+}
+
+const mirebitSkyribbonPolicy = buildSkyribbonPolicy(mirebitSkyribbonRequirement);
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1118,6 +1210,10 @@ export const mirebitKilnkinPolicy = deepFreeze(${JSON.stringify(mirebitKilnkinPo
 export const cinderlynGravemawRequirementSet = deepFreeze(${JSON.stringify(cinderlynGravemawRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const cinderlynGravemawPolicy = deepFreeze(${JSON.stringify(cinderlynGravemawPolicy, null, 2)} as const);
+
+export const mirebitSkyribbonRequirementSet = deepFreeze(${JSON.stringify(mirebitSkyribbonRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitSkyribbonPolicy = deepFreeze(${JSON.stringify(mirebitSkyribbonPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

@@ -252,6 +252,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": 4000,
       "hygieneDelta": -3000,
       "moodDelta": 1000
+    },
+    {
+      "key": "food.light_explorer_meal",
+      "displayName": "Light Explorer Meal",
+      "summary": "A measured travel meal that supports activity without creating a heavy satiety spike.",
+      "satietyDelta": 15000,
+      "energyDelta": 3000,
+      "hygieneDelta": -500,
+      "moodDelta": 1500
     }
   ],
   "trainingActivities": [
@@ -326,6 +335,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -16000,
       "hygieneDelta": -4000,
       "moodDelta": 4000
+    },
+    {
+      "key": "training.crosswind_balance",
+      "displayName": "Crosswind Balance",
+      "summary": "A suspended-current drill that teaches Mirebit to read pressure changes, shift weight, and preserve a safe return route.",
+      "satietyDelta": -6000,
+      "energyDelta": -13000,
+      "hygieneDelta": -1500,
+      "moodDelta": 3500
     }
   ],
   "cleaning": {
@@ -577,6 +595,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 20,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.crosswind_balance",
+      "displayName": "Curious current reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.crosswind_balance",
+      "deltas": {
+        "courage": 40,
+        "discipline": 100,
+        "curiosity": 140,
+        "sociability": 0,
+        "patience": 80,
+        "aggression": 0,
+        "playfulness": 40,
+        "resilience": 60
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -738,6 +772,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 80,
         "moisture": 0,
         "exploration": 100
+      }
+    },
+    {
+      "key": "environment.open_air_current",
+      "displayName": "Read an open-air current",
+      "summary": "Let Mirebit study a safe crosswind corridor, pressure shifts, and the route back to its Habitat perch.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 20,
+        "exploration": 180
       }
     }
   ]

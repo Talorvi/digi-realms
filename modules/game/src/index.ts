@@ -21,6 +21,8 @@ import {
   cinderlynRampartuskRequirementSet,
   mirebitPatchmirePolicy,
   mirebitPatchmireRequirementSet,
+  mirebitSkyribbonPolicy,
+  mirebitSkyribbonRequirementSet,
   mirebitTidecoilPolicy,
   mirebitTidecoilRequirementSet,
   mirebitKilnkinPolicy,
@@ -130,8 +132,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.25.0-cinderlyn-momentum-champion';
-const SCHEMA_VERSION = 25;
+const MODULE_VERSION = '0.26.0-mirebit-current-champion';
+const SCHEMA_VERSION = 26;
 
 const player = table(
   {},
@@ -1986,6 +1988,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === cinderlynGravemawPolicy.targetSpeciesKey) {
     return cinderlynGravemawPolicy.targetDisplayName;
+  }
+  if (speciesKey === mirebitSkyribbonPolicy.targetSpeciesKey) {
+    return mirebitSkyribbonPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4213,6 +4218,7 @@ type ChampionEvolutionPolicy =
   | typeof cinderlynRampartuskPolicy
   | typeof cinderlynPatchmirePolicy
   | typeof mirebitPatchmirePolicy
+  | typeof mirebitSkyribbonPolicy
   | typeof mirebitTidecoilPolicy
   | typeof mirebitKilnkinPolicy
   | typeof mirebitVeilwingPolicy;
@@ -4224,6 +4230,7 @@ type ChampionRequirementSet =
   | typeof cinderlynRampartuskRequirementSet
   | typeof cinderlynPatchmireRequirementSet
   | typeof mirebitPatchmireRequirementSet
+  | typeof mirebitSkyribbonRequirementSet
   | typeof mirebitTidecoilRequirementSet
   | typeof mirebitKilnkinRequirementSet
   | typeof mirebitVeilwingRequirementSet;
@@ -4804,6 +4811,130 @@ function mirebitTidecoilEvaluation(
   });
 }
 
+function mirebitSkyribbonEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): ChampionRouteEvaluationResult {
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? mirebitSkyribbonPolicy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const skyribbonRequiredSeconds = Math.max(
+    0,
+    mirebitSkyribbonPolicy.minimumStageElapsedSeconds - growthSecondsDelta,
+  );
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + skyribbonRequiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const crosswindBalanceCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.crosswind_balance',
+  ).length;
+  const lightExplorerMealCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'food.light_explorer_meal',
+  ).length;
+  const trainingCount = currentFormCareEvidence.filter((event) => event.kind === 'train').length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === mirebitSkyribbonPolicy.fromSpeciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const openAirCurrentExposureCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence && event.exposureKey === 'environment.open_air_current',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const personality = db.partnerPersonalityState.petId.find(currentPet.id);
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const axisScale = pulseglassPersonalityRuleset.axisScale;
+  const curiousCalmExpression = Math.min(
+    1,
+    (Math.max(0, personality?.curiosity ?? 0) +
+      Math.max(0, personality?.patience ?? 0) +
+      Math.max(0, personality?.discipline ?? 0)) /
+      3 /
+      axisScale,
+  );
+  const currentSatiety =
+    nowMilliseconds === null
+      ? currentPet.satietyMilli
+      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot
+          .satiety;
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'training.crosswind_balance_count': crosswindBalanceCount,
+    'training.current_form_count': trainingCount,
+    'environment.open_air_current_exposure_count': openAirCurrentExposureCount,
+    'care.light_explorer_meal_count': lightExplorerMealCount,
+    'wellbeing.satiety': currentSatiety / 100_000,
+    'personality.curious_calm_expression': curiousCalmExpression,
+    'health.is_healthy': healthReady,
+    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+  } satisfies EvolutionMetricSnapshot);
+  const skyribbonRequirementEvaluation = evaluateEvolutionRequirements(
+    mirebitSkyribbonRequirementSet,
+    metrics,
+  );
+  return Object.freeze({
+    policy: mirebitSkyribbonPolicy,
+    requirementSet: mirebitSkyribbonRequirementSet,
+    evaluation: skyribbonRequirementEvaluation,
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    guardianInterceptCount: 0,
+    healthReady,
+    fallbackRoute: false,
+    instabilitySignalCount: 0,
+    requiredInstabilitySignalCount: 0,
+    higherPriorityRouteReady: false,
+    recoverySignalReady: false,
+    specializedTrainingCount: crosswindBalanceCount,
+    requiredSpecializedTrainingCount: mirebitSkyribbonPolicy.minimumCrosswindBalance,
+    environmentAffinityMilli: openAirCurrentExposureCount,
+    requiredEnvironmentAffinityMilli: mirebitSkyribbonPolicy.minimumOpenAirCurrentExposure,
+    identitySignalMilli: Math.round(curiousCalmExpression * 1_000),
+    requiredIdentitySignalMilli: Math.round(
+      mirebitSkyribbonPolicy.minimumCuriousCalmExpression * 1_000,
+    ),
+    careActionCount: lightExplorerMealCount,
+    requiredCareActionCount: mirebitSkyribbonPolicy.minimumLightExplorerMeals,
+    careStateMilli: Math.round((currentSatiety / 100_000) * 1_000),
+    requiredCareStateMilli: Math.round(mirebitSkyribbonPolicy.maximumSatiety * 1_000),
+  });
+}
+
 function veilwingEvaluation(
   db: GameReducerContext['db'],
   currentPlayer: StoredPlayer,
@@ -5106,6 +5237,7 @@ function rookieChampionEvaluation(
   }
   if (currentPet.speciesKey === mirebitPatchmirePolicy.fromSpeciesKey) {
     const tidecoil = mirebitTidecoilEvaluation(db, currentPlayer, currentPet, nowMilliseconds);
+    const skyribbon = mirebitSkyribbonEvaluation(db, currentPlayer, currentPet, nowMilliseconds);
     const veilwing = veilwingEvaluation(
       db,
       currentPlayer,
@@ -5129,19 +5261,24 @@ function rookieChampionEvaluation(
       nowMilliseconds,
       mirebitPatchmirePolicy,
       mirebitPatchmireRequirementSet,
-      tidecoil.evaluation.ready || veilwing.evaluation.ready || kilnkin.evaluation.ready,
+      tidecoil.evaluation.ready ||
+        skyribbon.evaluation.ready ||
+        veilwing.evaluation.ready ||
+        kilnkin.evaluation.ready,
     );
     const selected = tidecoil.evaluation.ready
       ? tidecoil
-      : veilwing.evaluation.ready
-        ? veilwing
-        : kilnkin.evaluation.ready
-          ? kilnkin
-          : patchmire.evaluation.ready
-            ? patchmire
-            : null;
+      : skyribbon.evaluation.ready
+        ? skyribbon
+        : veilwing.evaluation.ready
+          ? veilwing
+          : kilnkin.evaluation.ready
+            ? kilnkin
+            : patchmire.evaluation.ready
+              ? patchmire
+              : null;
     return Object.freeze({
-      candidates: Object.freeze([tidecoil, veilwing, kilnkin, patchmire]),
+      candidates: Object.freeze([tidecoil, skyribbon, veilwing, kilnkin, patchmire]),
       selected,
       displayed: selected ?? tidecoil,
     });
@@ -5157,6 +5294,7 @@ function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | und
     cinderlynKilnkinPolicy,
     cinderlynPatchmirePolicy,
     mirebitTidecoilPolicy,
+    mirebitSkyribbonPolicy,
     mirebitVeilwingPolicy,
     mirebitKilnkinPolicy,
     mirebitPatchmirePolicy,
@@ -7591,31 +7729,41 @@ export const evolvePartner = spacetimedb.reducer(
           'evolution.route.training_incomplete':
             requested.policy.routeKey === mirebitTidecoilPolicy.routeKey
               ? 'Mirebit needs more Pressure Endurance training'
-              : requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
-                ? 'Cinderlyn needs more Controlled Impact training'
-                : requested.policy.routeKey === cinderlynVeilwingPolicy.routeKey ||
-                    requested.policy.routeKey === mirebitVeilwingPolicy.routeKey
-                  ? 'The partner needs more Threat Identification training'
-                  : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
-                      requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
-                    ? 'The partner needs more Rhythm Vent training'
-                    : 'The partner needs more Guardian Intercept training',
+              : requested.policy.routeKey === mirebitSkyribbonPolicy.routeKey
+                ? 'Mirebit needs more Crosswind Balance training'
+                : requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
+                  ? 'Cinderlyn needs more Controlled Impact training'
+                  : requested.policy.routeKey === cinderlynVeilwingPolicy.routeKey ||
+                      requested.policy.routeKey === mirebitVeilwingPolicy.routeKey
+                    ? 'The partner needs more Threat Identification training'
+                    : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
+                        requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
+                      ? 'The partner needs more Rhythm Vent training'
+                      : 'The partner needs more Guardian Intercept training',
           'evolution.route.identity_incomplete':
-            requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
-              ? 'Cinderlyn needs stronger power expression before this route can stabilize'
+            requested.policy.routeKey === mirebitSkyribbonPolicy.routeKey
+              ? 'Mirebit needs stronger calm curiosity before this route can stabilize'
+              : requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
+                ? 'Cinderlyn needs stronger power expression before this route can stabilize'
+                : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
+                    requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
+                  ? 'The partner needs stronger energetic expression before this route can stabilize'
+                  : 'The partner needs stronger protective restraint before this route can stabilize',
+          'evolution.route.care_incomplete':
+            requested.policy.routeKey === mirebitSkyribbonPolicy.routeKey
+              ? 'Mirebit needs more confirmed Light Explorer Meals before this route can stabilize'
+              : 'Cinderlyn needs more confirmed Dense Training Rations before this route can stabilize',
+          'evolution.route.care_state_incomplete':
+            requested.policy.routeKey === mirebitSkyribbonPolicy.routeKey
+              ? 'Mirebit needs a lighter controlled-satiety state before this route can stabilize'
+              : 'Cinderlyn needs a stronger stored-satiety state before this route can stabilize',
+          'evolution.route.environment_incomplete':
+            requested.policy.routeKey === mirebitSkyribbonPolicy.routeKey
+              ? 'Mirebit needs more open-air current exposure before this route can stabilize'
               : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
                   requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
-                ? 'The partner needs stronger energetic expression before this route can stabilize'
-                : 'The partner needs stronger protective restraint before this route can stabilize',
-          'evolution.route.care_incomplete':
-            'Cinderlyn needs more confirmed Dense Training Rations before this route can stabilize',
-          'evolution.route.care_state_incomplete':
-            'Cinderlyn needs a stronger stored-satiety state before this route can stabilize',
-          'evolution.route.environment_incomplete':
-            requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
-            requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
-              ? 'The partner needs stronger warmth affinity before this route can stabilize'
-              : 'Mirebit needs stronger aquatic affinity before this route can stabilize',
+                ? 'The partner needs stronger warmth affinity before this route can stabilize'
+                : 'Mirebit needs stronger aquatic affinity before this route can stabilize',
           'evolution.route.health_blocked':
             'The partner must return to a healthy persistent state before evolving',
           'evolution.route.higher_priority_ready':

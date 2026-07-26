@@ -97,6 +97,7 @@ replacements = {
     "const veilwingRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const veilwingRequiredSeconds = 1; // fast-test Veilwing readiness clock",
     "const kilnkinRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const kilnkinRequiredSeconds = 1; // fast-test Kilnkin readiness clock",
     "const gravemawRequiredSeconds = Math.max(\n    0,\n    cinderlynGravemawPolicy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const gravemawRequiredSeconds = 1; // fast-test Gravemaw readiness clock",
+    "const skyribbonRequiredSeconds = Math.max(\n    0,\n    mirebitSkyribbonPolicy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const skyribbonRequiredSeconds = 1; // fast-test Skyribbon readiness clock",
     "return Object.freeze({\n    policy,\n    requirementSet,\n    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),": """const fastVeilwingRequirement = {
     ...requirementSet,
     hardGates: requirementSet.hardGates.map((gate) => {
@@ -165,6 +166,37 @@ replacements = {
   };
   const gravemawRequirementEvaluation = evaluateEvolutionRequirements(
     fastGravemawRequirement,
+    metrics,
+  );""",
+    "const skyribbonRequirementEvaluation = evaluateEvolutionRequirements(\n    mirebitSkyribbonRequirementSet,\n    metrics,\n  );": """const fastSkyribbonRequirement = {
+    ...mirebitSkyribbonRequirementSet,
+    hardGates: mirebitSkyribbonRequirementSet.hardGates.map((gate) => {
+      if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 3 } };
+      if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'crosswind_training') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'open_current_exposure') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'light_meal_history') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'controlled_satiety') return { ...gate, condition: { ...gate.condition, value: 0.95 } };
+      if (gate.id === 'curious_calm_identity') return { ...gate, condition: { ...gate.condition, value: 0.1 } };
+      return gate;
+    }),
+    weightedSignals: mirebitSkyribbonRequirementSet.weightedSignals.map((signal) => {
+      if (signal.id === 'crosswind_mastery') {
+        return { ...signal, condition: { ...signal.condition, value: 1 } };
+      }
+      if (signal.id === 'open_current_mastery') {
+        return { ...signal, condition: { ...signal.condition, value: 1 } };
+      }
+      if (signal.id === 'light_feeding_history') {
+        return { ...signal, condition: { ...signal.condition, value: 1 } };
+      }
+      return signal;
+    }),
+    resonanceThreshold: 30,
+  };
+  const skyribbonRequirementEvaluation = evaluateEvolutionRequirements(
+    fastSkyribbonRequirement,
     metrics,
   );""",
 }

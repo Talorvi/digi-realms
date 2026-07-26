@@ -260,6 +260,15 @@ corepack pnpm smoke:migration:gravemaw-champion
 It preserves historical Cinderlyn and Mirebit state and verifies that schema 25 creates no
 retrospective Gravemaw partner, form, or evolution-decision row.
 
+Run the non-destructive schema-25-to-26 Skyribbon migration proof with:
+
+```bash
+corepack pnpm smoke:migration:skyribbon-champion
+```
+
+It preserves historical Cinderlyn and Mirebit state and verifies that schema 26 creates no
+retrospective Skyribbon partner, form, or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -389,6 +398,16 @@ It runs Gravemaw-over-Patchmire and Rampartusk-over-Gravemaw on Desktop Chrome a
 immutable feeding, satiety, force, and priority evidence, validates both Champion loadouts, and
 deletes the isolated Maincloud database automatically.
 
+The G16 alias verifies the second Mirebit specialist Champion and its priority boundary:
+
+```bash
+corepack pnpm smoke:shared-fast:g16
+```
+
+It runs Skyribbon-over-Patchmire and Tidecoil-over-Skyribbon on Desktop Chrome and Pixel 7, checks
+immutable wind, controlled-feeding, satiety, personality, and priority evidence, validates both
+Champion loadouts, and deletes the isolated Maincloud database automatically.
+
 ## Verified shared staging targets
 
 G1 was verified against:
@@ -397,8 +416,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.25.0-cinderlyn-momentum-champion`;
-- schema version: `25`.
+- module version: `0.26.0-mirebit-current-champion`;
+- schema version: `26`.
 
 Run the remote browser smoke test with:
 

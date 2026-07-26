@@ -65,6 +65,7 @@
     "smoke:migration:veilwing-champion": "bash tools/spacetime/smoke-veilwing-champion-migration.sh",
     "smoke:migration:kilnkin-champion": "bash tools/spacetime/smoke-kilnkin-champion-migration.sh",
     "smoke:migration:gravemaw-champion": "bash tools/spacetime/smoke-gravemaw-champion-migration.sh",
+    "smoke:migration:skyribbon-champion": "bash tools/spacetime/smoke-skyribbon-champion-migration.sh",
     "smoke:shared-fast:g3": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g4": "bash tools/spacetime/smoke-shared-fast-g3.sh",
     "smoke:shared-fast:g5": "bash tools/spacetime/smoke-shared-fast-g3.sh",
@@ -77,7 +78,8 @@
     "smoke:shared-fast:g12": "bash tools/spacetime/smoke-shared-fast-g12.sh",
     "smoke:shared-fast:g13": "bash tools/spacetime/smoke-shared-fast-g13.sh",
     "smoke:shared-fast:g14": "bash tools/spacetime/smoke-shared-fast-g14.sh",
-    "smoke:shared-fast:g15": "bash tools/spacetime/smoke-shared-fast-g15.sh"
+    "smoke:shared-fast:g15": "bash tools/spacetime/smoke-shared-fast-g15.sh",
+    "smoke:shared-fast:g16": "bash tools/spacetime/smoke-shared-fast-g16.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

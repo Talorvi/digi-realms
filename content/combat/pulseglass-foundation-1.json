@@ -182,6 +182,42 @@
       "attackDelta": 0,
       "defenceDelta": -60,
       "speedDelta": -160
+    },
+    {
+      "key": "status.tailwind_route",
+      "displayName": "Tailwind Route",
+      "summary": "A mapped current increases Skyribbon's initiative and route control for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 20,
+      "speedDelta": 140
+    },
+    {
+      "key": "status.crosswind_slow",
+      "displayName": "Crosswind Slow",
+      "summary": "A redirected pressure path reduces the target's movement speed for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -130
+    },
+    {
+      "key": "status.route_mark",
+      "displayName": "Route Mark",
+      "summary": "A weather glyph exposes the safest line through the target's defence for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -80,
+      "speedDelta": -30
     }
   ],
   "techniques": [
@@ -442,6 +478,38 @@
       ]
     },
     {
+      "key": "technique.skyribbon.crosswind_spiral",
+      "displayName": "Crosswind Spiral",
+      "summary": "Skyribbon loops through a mapped pressure path, slowing the opponent while accelerating along its own safe route.",
+      "category": "control",
+      "tags": ["wind", "route", "speed", "status"],
+      "energyCost": 270,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 420 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.crosswind_slow" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.tailwind_route" }
+      ]
+    },
+    {
+      "key": "technique.skyribbon.weather_glyph",
+      "displayName": "Weather Glyph",
+      "summary": "Skyribbon writes a temporary route symbol across the field, marking weak structure and preserving energy for the next turn.",
+      "category": "support",
+      "tags": ["wind", "weather", "mark", "route"],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 300 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.route_mark" },
+        { "kind": "modify_energy", "target": "self", "amount": 90 }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -629,6 +697,27 @@
       ]
     },
     {
+      "key": "combatant.species.skyribbon.foundation",
+      "speciesKey": "species.skyribbon",
+      "displayName": "Skyribbon",
+      "maximumHealth": 2300,
+      "attack": 760,
+      "defence": 300,
+      "speed": 450,
+      "initialTechniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ],
+      "techniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -664,7 +753,8 @@
         "species.tidecoil",
         "species.veilwing",
         "species.kilnkin",
-        "species.gravemaw"
+        "species.gravemaw",
+        "species.skyribbon"
       ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"

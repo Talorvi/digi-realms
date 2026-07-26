@@ -134,6 +134,19 @@
         "moisture": 0,
         "exploration": 100
       }
+    },
+    {
+      "key": "environment.open_air_current",
+      "displayName": "Read an open-air current",
+      "summary": "Let Mirebit study a safe crosswind corridor, pressure shifts, and the route back to its Habitat perch.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.mirebit"],
+      "eligibleStages": ["Rookie"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 20,
+        "exploration": 180
+      }
     }
   ]
 }

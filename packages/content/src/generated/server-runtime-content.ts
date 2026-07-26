@@ -3279,6 +3279,347 @@ export const cinderlynGravemawPolicy = deepFreeze({
   "minimumPowerExpression": 0.15
 } as const);
 
+export const mirebitSkyribbonRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.skyribbon",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.skyribbon",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "skyribbon.mirebit.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "skyribbon.mirebit.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "skyribbon.mirebit.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "skyribbon.mirebit.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "crosswind_training",
+      "condition": {
+        "metric": "training.crosswind_balance_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "skyribbon.mirebit.crosswind_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "open_current_exposure",
+      "condition": {
+        "metric": "environment.open_air_current_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "skyribbon.mirebit.open_current",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "light_meal_history",
+      "condition": {
+        "metric": "care.light_explorer_meal_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.care_incomplete",
+      "evidenceKey": "skyribbon.mirebit.light_meals",
+      "publicCategory": "care"
+    },
+    {
+      "id": "controlled_satiety",
+      "condition": {
+        "metric": "wellbeing.satiety",
+        "operator": "lte",
+        "value": 0.85
+      },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "skyribbon.mirebit.satiety",
+      "publicCategory": "care"
+    },
+    {
+      "id": "curious_calm_identity",
+      "condition": {
+        "metric": "personality.curious_calm_expression",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "skyribbon.mirebit.curious_calm_identity",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "skyribbon.mirebit.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "crosswind_mastery",
+      "condition": {
+        "metric": "training.crosswind_balance_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "skyribbon.mirebit.crosswind_mastery"
+    },
+    {
+      "id": "open_current_mastery",
+      "condition": {
+        "metric": "environment.open_air_current_exposure_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "skyribbon.mirebit.open_current_mastery"
+    },
+    {
+      "id": "light_feeding_history",
+      "condition": {
+        "metric": "care.light_explorer_meal_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "skyribbon.mirebit.light_feeding"
+    },
+    {
+      "id": "curious_calm_expression",
+      "condition": {
+        "metric": "personality.curious_calm_expression",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "personality",
+      "evidenceKey": "skyribbon.mirebit.curious_calm_expression"
+    },
+    {
+      "id": "moderate_training_band",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "between",
+        "value": 4,
+        "secondValue": 8
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "training",
+      "evidenceKey": "skyribbon.mirebit.moderate_training"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "skyribbon.mirebit.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": "route.mirebit.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its listening signal is beginning to write routes into moving air.",
+    "observed": "Crosswind balance, open-air currents, light feeding, controlled satiety, and calm curiosity strengthen this route.",
+    "researched": "Skyribbon requires mature Mirebit development, practical combat, repeated Crosswind Balance training, open-current exposure, light meal history, a healthy active partner, and a stable curious-calm identity.",
+    "mastered": "Reach level 5 after 3600 active seconds as Mirebit, complete at least five practices, three Crosswind Balance drills, three open-current exposures, and three Light Explorer Meals, keep satiety at or below 85%, maintain at least 15% curious-calm expression, remain healthy, and build 60 Skyribbon resonance through flight mastery, wind familiarity, light feeding, moderate training, personality, and bond."
+  },
+  "evidence": [
+    {
+      "key": "skyribbon.mirebit.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "skyribbon.mirebit.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "skyribbon.mirebit.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "skyribbon.mirebit.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "skyribbon.mirebit.crosswind_training",
+      "metric": "training.crosswind_balance_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.crosswind_training"
+    },
+    {
+      "key": "skyribbon.mirebit.open_current",
+      "metric": "environment.open_air_current_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.open_current"
+    },
+    {
+      "key": "skyribbon.mirebit.light_meals",
+      "metric": "care.light_explorer_meal_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.light_meals"
+    },
+    {
+      "key": "skyribbon.mirebit.satiety",
+      "metric": "wellbeing.satiety",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.satiety"
+    },
+    {
+      "key": "skyribbon.mirebit.curious_calm_identity",
+      "metric": "personality.curious_calm_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.curious_calm"
+    },
+    {
+      "key": "skyribbon.mirebit.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "skyribbon.mirebit.crosswind_mastery",
+      "metric": "training.crosswind_balance_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.crosswind_mastery"
+    },
+    {
+      "key": "skyribbon.mirebit.open_current_mastery",
+      "metric": "environment.open_air_current_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.open_current_mastery"
+    },
+    {
+      "key": "skyribbon.mirebit.light_feeding",
+      "metric": "care.light_explorer_meal_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.light_feeding"
+    },
+    {
+      "key": "skyribbon.mirebit.curious_calm_expression",
+      "metric": "personality.curious_calm_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.curious_calm"
+    },
+    {
+      "key": "skyribbon.mirebit.moderate_training",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "band",
+      "labelKey": "evolution.evidence.moderate_training"
+    },
+    {
+      "key": "skyribbon.mirebit.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitSkyribbonPolicy = deepFreeze({
+  "routeKey": "route.mirebit.skyribbon",
+  "requirementSetKey": "requirements.mirebit.skyribbon",
+  "fromSpeciesKey": "species.mirebit",
+  "fromDisplayName": "Mirebit",
+  "targetSpeciesKey": "species.skyribbon",
+  "targetDisplayName": "Skyribbon",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumCrosswindBalance": 3,
+  "minimumOpenAirCurrentExposure": 3,
+  "minimumLightExplorerMeals": 3,
+  "maximumSatiety": 0.85,
+  "minimumCuriousCalmExpression": 0.15
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -3548,6 +3889,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 20,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.crosswind_balance",
+      "displayName": "Curious current reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.crosswind_balance",
+      "deltas": {
+        "courage": 40,
+        "discipline": 100,
+        "curiosity": 140,
+        "sociability": 0,
+        "patience": 80,
+        "aggression": 0,
+        "playfulness": 40,
+        "resilience": 60
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -3726,6 +4083,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 80,
         "moisture": 0,
         "exploration": 100
+      }
+    },
+    {
+      "key": "environment.open_air_current",
+      "displayName": "Read an open-air current",
+      "summary": "Let Mirebit study a safe crosswind corridor, pressure shifts, and the route back to its Habitat perch.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 20,
+        "exploration": 180
       }
     }
   ]
@@ -3914,6 +4288,42 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": -60,
       "speedDelta": -160
+    },
+    {
+      "key": "status.tailwind_route",
+      "displayName": "Tailwind Route",
+      "summary": "A mapped current increases Skyribbon's initiative and route control for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 20,
+      "speedDelta": 140
+    },
+    {
+      "key": "status.crosswind_slow",
+      "displayName": "Crosswind Slow",
+      "summary": "A redirected pressure path reduces the target's movement speed for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -130
+    },
+    {
+      "key": "status.route_mark",
+      "displayName": "Route Mark",
+      "summary": "A weather glyph exposes the safest line through the target's defence for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -80,
+      "speedDelta": -30
     }
   ],
   "techniques": [
@@ -4425,6 +4835,72 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.skyribbon.crosswind_spiral",
+      "displayName": "Crosswind Spiral",
+      "summary": "Skyribbon loops through a mapped pressure path, slowing the opponent while accelerating along its own safe route.",
+      "category": "control",
+      "tags": [
+        "wind",
+        "route",
+        "speed",
+        "status"
+      ],
+      "energyCost": 270,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 420
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.crosswind_slow"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.tailwind_route"
+        }
+      ]
+    },
+    {
+      "key": "technique.skyribbon.weather_glyph",
+      "displayName": "Weather Glyph",
+      "summary": "Skyribbon writes a temporary route symbol across the field, marking weak structure and preserving energy for the next turn.",
+      "category": "support",
+      "tags": [
+        "wind",
+        "weather",
+        "mark",
+        "route"
+      ],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 300
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.route_mark"
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 90
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -4637,6 +5113,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.skyribbon.foundation",
+      "speciesKey": "species.skyribbon",
+      "displayName": "Skyribbon",
+      "maximumHealth": 2300,
+      "attack": 760,
+      "defence": 300,
+      "speed": 450,
+      "initialTechniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ],
+      "techniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.skyribbon.crosswind_spiral",
+        "technique.skyribbon.weather_glyph"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -4672,7 +5169,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.tidecoil",
         "species.veilwing",
         "species.kilnkin",
-        "species.gravemaw"
+        "species.gravemaw",
+        "species.skyribbon"
       ],
       "eligibleStages": [
         "Rookie",
