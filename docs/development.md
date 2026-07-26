@@ -279,6 +279,16 @@ It preserves historical Cinderlyn and Mirebit state, creates only the scoped
 `my_ultimate_readiness` public view, and verifies that schema 27 creates no retrospective Bastiora
 partner, form, or evolution-decision row.
 
+Run the non-destructive schema-27-to-28 Kernox migration proof with:
+
+```bash
+corepack pnpm smoke:migration:kernox-ultimate
+```
+
+It preserves historical Cinderlyn and Mirebit state, creates only the scoped
+`my_kernox_readiness` public view, and verifies that schema 28 creates no retrospective Kernox
+partner, form, or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -428,6 +438,17 @@ It runs Rampartusk, Veilwing, and Skyribbon into Bastiora on Desktop Chrome and 
 immutable Champion-source evidence, verifies the common Interception Lattice and Route Counterpulse
 loadout, confirms exactly one inherited Guardian Bulwark, Silent Perimeter, or Tailwind Corridor per
 route, completes Ultimate practice, and deletes the isolated Maincloud database automatically.
+
+The G18 alias verifies the second convergent Ultimate and compression-release packages:
+
+```bash
+corepack pnpm smoke:shared-fast:g18
+```
+
+It runs Gravemaw, Kilnkin, and Tidecoil into Kernox on Desktop Chrome and Pixel 7, verifies immutable
+dual-technique sequence evidence, checks Core Compression and Judgment Release, confirms exactly one
+Mass Vector Release, Furnace Cadence Release, or Depth Pressure Levy per route, completes Ultimate
+practice, and deletes the isolated Maincloud database automatically.
 
 ## Verified shared staging targets
 

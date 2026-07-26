@@ -353,6 +353,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -17000,
       "hygieneDelta": -3000,
       "moodDelta": 3000
+    },
+    {
+      "key": "training.precision_release",
+      "displayName": "Precision Release",
+      "summary": "A timed compression drill that teaches a Champion to store force, verify the target window, and release only the amount required.",
+      "satietyDelta": -7500,
+      "energyDelta": -18000,
+      "hygieneDelta": -3500,
+      "moodDelta": 3500
     }
   ],
   "cleaning": {
@@ -636,6 +645,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.precision_release",
+      "displayName": "Measured force judgment",
+      "sourceKind": "train",
+      "sourceActionKey": "training.precision_release",
+      "deltas": {
+        "courage": 60,
+        "discipline": 160,
+        "curiosity": 80,
+        "sociability": 20,
+        "patience": 140,
+        "aggression": -20,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -833,6 +858,25 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 20,
         "moisture": 0,
         "exploration": 180
+      }
+    },
+    {
+      "key": "environment.tri_core_calibration_platform",
+      "displayName": "Calibrate a three-core workshop platform",
+      "summary": "Let a force-oriented Champion balance mass, heat, and pressure loads around a quiet central platform before any stored force is released.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.gravemaw",
+        "species.kilnkin",
+        "species.tidecoil"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 60,
+        "moisture": 40,
+        "exploration": 140
       }
     }
   ]

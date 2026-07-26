@@ -68,6 +68,18 @@ const skyribbonBastioraRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/skyribbon-bastiora.json',
 );
+const gravemawKernoxRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/gravemaw-kernox.json',
+);
+const kilnkinKernoxRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/kilnkin-kernox.json',
+);
+const tidecoilKernoxRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/tidecoil-kernox.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -129,6 +141,9 @@ const veilwingBastioraRequirement = withoutSchema(await readJson(veilwingBastior
 const skyribbonBastioraRequirement = withoutSchema(
   await readJson(skyribbonBastioraRequirementPath),
 );
+const gravemawKernoxRequirement = withoutSchema(await readJson(gravemawKernoxRequirementPath));
+const kilnkinKernoxRequirement = withoutSchema(await readJson(kilnkinKernoxRequirementPath));
+const tidecoilKernoxRequirement = withoutSchema(await readJson(tidecoilKernoxRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -204,6 +219,15 @@ for (const [label, requirement] of [
   ['Rampartusk Bastiora', rampartuskBastioraRequirement],
   ['Veilwing Bastiora', veilwingBastioraRequirement],
   ['Skyribbon Bastiora', skyribbonBastioraRequirement],
+]) {
+  if (requirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+    fail(`${label} requirement and starter catalog use different ruleset versions`);
+  }
+}
+for (const [label, requirement] of [
+  ['Gravemaw Kernox', gravemawKernoxRequirement],
+  ['Kilnkin Kernox', kilnkinKernoxRequirement],
+  ['Tidecoil Kernox', tidecoilKernoxRequirement],
 ]) {
   if (requirement.rulesetVersion !== starterCatalog.rulesetVersion) {
     fail(`${label} requirement and starter catalog use different ruleset versions`);
@@ -1199,6 +1223,83 @@ if (
   fail('All Bastiora routes must converge on the same target species');
 }
 
+function buildKernoxPolicy(requirement, sourceLabel) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail(`${sourceLabel} Kernox route is missing from the Pulseglass manifest`);
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail(`${sourceLabel} Kernox route and requirement set use different keys`);
+  }
+  const routeLabel = `${sourceLabel} Kernox`;
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      routeLabel,
+    ),
+    minimumLevel: requireNumericGate(requirement, 'progression.level', 'a level gate', routeLabel),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      routeLabel,
+    ),
+    minimumPrecisionReleaseTraining: requireNumericGate(
+      requirement,
+      'training.precision_release_count',
+      'a Precision Release gate',
+      routeLabel,
+    ),
+    minimumDualTechniqueBattles: requireNumericGate(
+      requirement,
+      'combat.dual_technique_battle_count',
+      'a dual-technique sequence gate',
+      routeLabel,
+    ),
+    minimumRouteMasteryUses: requireNumericGate(
+      requirement,
+      'combat.route_mastery_technique_use_count',
+      'a route-mastery technique gate',
+      routeLabel,
+    ),
+    minimumTriCoreCalibrationExposures: requireNumericGate(
+      requirement,
+      'environment.tri_core_calibration_exposure_count',
+      'a three-core calibration gate',
+      routeLabel,
+    ),
+    minimumBond: requireNumericGate(
+      requirement,
+      'bond.experience_normalized',
+      'a bond gate',
+      routeLabel,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail(`${sourceLabel} Kernox route species metadata is missing from the manifest`);
+  }
+  return policy;
+}
+
+const gravemawKernoxPolicy = buildKernoxPolicy(gravemawKernoxRequirement, 'Gravemaw');
+const kilnkinKernoxPolicy = buildKernoxPolicy(kilnkinKernoxRequirement, 'Kilnkin');
+const tidecoilKernoxPolicy = buildKernoxPolicy(tidecoilKernoxRequirement, 'Tidecoil');
+if (
+  gravemawKernoxPolicy.targetSpeciesKey !== kilnkinKernoxPolicy.targetSpeciesKey ||
+  gravemawKernoxPolicy.targetSpeciesKey !== tidecoilKernoxPolicy.targetSpeciesKey
+) {
+  fail('All Kernox routes must converge on the same target species');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1325,6 +1426,18 @@ export const veilwingBastioraPolicy = deepFreeze(${JSON.stringify(veilwingBastio
 export const skyribbonBastioraRequirementSet = deepFreeze(${JSON.stringify(skyribbonBastioraRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const skyribbonBastioraPolicy = deepFreeze(${JSON.stringify(skyribbonBastioraPolicy, null, 2)} as const);
+
+export const gravemawKernoxRequirementSet = deepFreeze(${JSON.stringify(gravemawKernoxRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const gravemawKernoxPolicy = deepFreeze(${JSON.stringify(gravemawKernoxPolicy, null, 2)} as const);
+
+export const kilnkinKernoxRequirementSet = deepFreeze(${JSON.stringify(kilnkinKernoxRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const kilnkinKernoxPolicy = deepFreeze(${JSON.stringify(kilnkinKernoxPolicy, null, 2)} as const);
+
+export const tidecoilKernoxRequirementSet = deepFreeze(${JSON.stringify(tidecoilKernoxRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const tidecoilKernoxPolicy = deepFreeze(${JSON.stringify(tidecoilKernoxPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

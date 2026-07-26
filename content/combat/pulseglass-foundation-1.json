@@ -266,6 +266,30 @@
       "attackDelta": 0,
       "defenceDelta": 40,
       "speedDelta": 160
+    },
+    {
+      "key": "status.core_compression",
+      "displayName": "Core Compression",
+      "summary": "Kernox stores a measured reserve of force for its next release window, increasing impact while reducing immediate mobility.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 240,
+      "defenceDelta": 60,
+      "speedDelta": -40
+    },
+    {
+      "key": "status.release_recovery",
+      "displayName": "Release Recovery",
+      "summary": "A deliberate full discharge leaves Kernox briefly committed to its chosen vector.",
+      "classification": "harmful",
+      "durationRounds": 1,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -70,
+      "speedDelta": -120
     }
   ],
   "techniques": [
@@ -638,6 +662,84 @@
       ]
     },
     {
+      "key": "technique.kernox.core_compression",
+      "displayName": "Core Compression",
+      "summary": "Kernox aligns its mass, heat, and pressure cores, storing a bounded reserve that strengthens the next release window.",
+      "category": "support",
+      "tags": ["compression", "energy", "setup", "ultimate"],
+      "energyCost": 180,
+      "cooldownRounds": 1,
+      "priority": 50,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "apply_status", "target": "self", "statusKey": "status.core_compression" },
+        { "kind": "add_barrier", "target": "self", "amount": 180 },
+        { "kind": "modify_energy", "target": "self", "amount": 80 }
+      ]
+    },
+    {
+      "key": "technique.kernox.judgment_release",
+      "displayName": "Judgment Release",
+      "summary": "Kernox commits all three cores to one precisely measured strike and accepts a short recovery window afterward.",
+      "category": "attack",
+      "tags": ["compression", "release", "burst", "ultimate"],
+      "energyCost": 360,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 850 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.release_recovery" }
+      ]
+    },
+    {
+      "key": "technique.kernox.mass_vector_release",
+      "displayName": "Mass Vector Release",
+      "summary": "Gravemaw ancestry focuses the compressed reserve into a physical vector that fractures the opponent's guard.",
+      "category": "attack",
+      "tags": ["mass", "impact", "armor_break", "route_inheritance"],
+      "energyCost": 320,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 720 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.armor_break" }
+      ]
+    },
+    {
+      "key": "technique.kernox.furnace_cadence_release",
+      "displayName": "Furnace Cadence Release",
+      "summary": "Kilnkin ancestry vents the compressed reserve in a timed thermal sequence that preserves initiative after impact.",
+      "category": "attack",
+      "tags": ["heat", "rhythm", "initiative", "route_inheritance"],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 620 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.heat_scorch" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.furnace_cadence" }
+      ]
+    },
+    {
+      "key": "technique.kernox.depth_pressure_levy",
+      "displayName": "Depth Pressure Levy",
+      "summary": "Tidecoil ancestry converts the compressed reserve into a portable pressure field that taxes Energy and restricts movement.",
+      "category": "control",
+      "tags": ["pressure", "energy_tax", "root", "route_inheritance"],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 520 },
+        { "kind": "modify_energy", "target": "opponent", "amount": -160 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.pressure_lock" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -884,6 +986,44 @@
       ]
     },
     {
+      "key": "combatant.species.kernox.foundation",
+      "speciesKey": "species.kernox",
+      "displayName": "Kernox",
+      "maximumHealth": 3150,
+      "attack": 1240,
+      "defence": 360,
+      "speed": 300,
+      "initialTechniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release"
+      ],
+      "techniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release",
+        "technique.kernox.mass_vector_release",
+        "technique.kernox.furnace_cadence_release",
+        "technique.kernox.depth_pressure_levy"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release"
+      ],
+      "routeTechniqueInheritance": [
+        {
+          "routeKey": "route.gravemaw.kernox",
+          "techniqueKeys": ["technique.kernox.mass_vector_release"]
+        },
+        {
+          "routeKey": "route.kilnkin.kernox",
+          "techniqueKeys": ["technique.kernox.furnace_cadence_release"]
+        },
+        {
+          "routeKey": "route.tidecoil.kernox",
+          "techniqueKeys": ["technique.kernox.depth_pressure_levy"]
+        }
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -921,7 +1061,8 @@
         "species.kilnkin",
         "species.gravemaw",
         "species.skyribbon",
-        "species.bastiora"
+        "species.bastiora",
+        "species.kernox"
       ],
       "eligibleStages": ["Rookie", "Champion", "Ultimate"],
       "rewardPolicy": "none"

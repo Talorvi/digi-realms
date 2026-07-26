@@ -79,6 +79,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 14 Cinderlyn momentum Champion roadmap](docs/agent-implementation-roadmap-phase-14.md)
 - [Phase 15 Mirebit current Champion roadmap](docs/agent-implementation-roadmap-phase-15.md)
 - [Phase 16 first convergent Ultimate roadmap](docs/agent-implementation-roadmap-phase-16.md)
+- [Phase 17 compression Ultimate roadmap](docs/agent-implementation-roadmap-phase-17.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -99,6 +100,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G15 first Cinderlyn momentum Champion](docs/gates/G15-first-cinderlyn-momentum-champion.md)
 - [G16 first Mirebit current Champion](docs/gates/G16-first-mirebit-current-champion.md)
 - [G17 first convergent Ultimate](docs/gates/G17-first-convergent-ultimate.md)
+- [G18 second convergent Ultimate](docs/gates/G18-second-convergent-ultimate.md)
 
 ## Status
 
@@ -191,3 +193,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-27 Rampartusk/Veilwing/Skyribbon-to-Bastiora flow verified locally
 - [x] Schema-27 convergent Ultimate verified on isolated Maincloud desktop and mobile
 - [x] G17 first convergent Ultimate verified
+- [x] Phase 17 compression Ultimate scope and G18 gate defined
+- [x] Schema-28 Gravemaw/Kilnkin/Tidecoil-to-Kernox flow verified locally
+- [x] Schema-28 compression Ultimate verified on isolated Maincloud desktop and mobile
+- [x] G18 second convergent Ultimate verified

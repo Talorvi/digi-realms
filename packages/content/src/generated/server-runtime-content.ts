@@ -4529,6 +4529,969 @@ export const skyribbonBastioraPolicy = deepFreeze({
   "minimumBond": 0.4
 } as const);
 
+export const gravemawKernoxRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.gravemaw.kernox",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.gravemaw.kernox",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kernox.gravemaw.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kernox.gravemaw.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kernox.gravemaw.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kernox.gravemaw.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "precision_release",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kernox.gravemaw.precision_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "dual_technique_sequences",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.sequence_mastery_incomplete",
+      "evidenceKey": "kernox.gravemaw.sequence_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 4
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "kernox.gravemaw.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "tri_core_calibration",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kernox.gravemaw.calibration",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "judgment_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "kernox.gravemaw.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kernox.gravemaw.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "precision_mastery",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kernox.gravemaw.precision_mastery"
+    },
+    {
+      "id": "sequence_mastery",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "kernox.gravemaw.sequence_mastery_weighted"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "kernox.gravemaw.technique_mastery"
+    },
+    {
+      "id": "calibration_mastery",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "kernox.gravemaw.calibration_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "kernox.gravemaw.established_bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its uncontrolled mass is condensing into three measured stores of force.",
+    "observed": "Precision Release, balanced technique sequences, workshop calibration, and deliberate restraint strengthen this doctrine.",
+    "researched": "Kernox requires a mature, healthy Gravemaw with maximum foundation development, extensive Champion practice, varied use of both Gravemaw techniques, precision-release training, calibration fieldwork, and a stable bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete eight Champion practices, three Precision Release drills, three battles using both Gravemaw techniques, four route-technique uses, and two three-core calibrations, maintain at least 40% normalized bond and healthy state, then build 60 Kernox resonance."
+  },
+  "evidence": [
+    {
+      "key": "kernox.gravemaw.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kernox.gravemaw.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kernox.gravemaw.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kernox.gravemaw.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kernox.gravemaw.precision_training",
+      "metric": "training.precision_release_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_release"
+    },
+    {
+      "key": "kernox.gravemaw.sequence_mastery",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.calibration",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.tri_core_calibration"
+    },
+    {
+      "key": "kernox.gravemaw.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "kernox.gravemaw.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kernox.gravemaw.precision_mastery",
+      "metric": "training.precision_release_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.sequence_mastery_weighted",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.calibration_mastery",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.calibration_mastery"
+    },
+    {
+      "key": "kernox.gravemaw.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const gravemawKernoxPolicy = deepFreeze({
+  "routeKey": "route.gravemaw.kernox",
+  "requirementSetKey": "requirements.gravemaw.kernox",
+  "fromSpeciesKey": "species.gravemaw",
+  "fromDisplayName": "Gravemaw",
+  "targetSpeciesKey": "species.kernox",
+  "targetDisplayName": "Kernox",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPrecisionReleaseTraining": 3,
+  "minimumDualTechniqueBattles": 3,
+  "minimumRouteMasteryUses": 4,
+  "minimumTriCoreCalibrationExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
+export const kilnkinKernoxRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.kilnkin.kernox",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.kilnkin.kernox",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kernox.kilnkin.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kernox.kilnkin.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kernox.kilnkin.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kernox.kilnkin.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "precision_release",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kernox.kilnkin.precision_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "dual_technique_sequences",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.sequence_mastery_incomplete",
+      "evidenceKey": "kernox.kilnkin.sequence_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 4
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "kernox.kilnkin.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "tri_core_calibration",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kernox.kilnkin.calibration",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "judgment_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "kernox.kilnkin.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kernox.kilnkin.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "precision_mastery",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kernox.kilnkin.precision_mastery"
+    },
+    {
+      "id": "sequence_mastery",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "kernox.kilnkin.sequence_mastery_weighted"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "kernox.kilnkin.technique_mastery"
+    },
+    {
+      "id": "calibration_mastery",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "kernox.kilnkin.calibration_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "kernox.kilnkin.established_bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its furnace rhythm is condensing into three measured stores of force.",
+    "observed": "Precision Release, balanced technique sequences, workshop calibration, and deliberate restraint strengthen this doctrine.",
+    "researched": "Kernox requires a mature, healthy Kilnkin with maximum foundation development, extensive Champion practice, varied use of both Kilnkin techniques, precision-release training, calibration fieldwork, and a stable bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete eight Champion practices, three Precision Release drills, three battles using both Kilnkin techniques, four route-technique uses, and two three-core calibrations, maintain at least 40% normalized bond and healthy state, then build 60 Kernox resonance."
+  },
+  "evidence": [
+    {
+      "key": "kernox.kilnkin.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kernox.kilnkin.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kernox.kilnkin.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kernox.kilnkin.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kernox.kilnkin.precision_training",
+      "metric": "training.precision_release_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_release"
+    },
+    {
+      "key": "kernox.kilnkin.sequence_mastery",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.calibration",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.tri_core_calibration"
+    },
+    {
+      "key": "kernox.kilnkin.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "kernox.kilnkin.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kernox.kilnkin.precision_mastery",
+      "metric": "training.precision_release_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.sequence_mastery_weighted",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.calibration_mastery",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.calibration_mastery"
+    },
+    {
+      "key": "kernox.kilnkin.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const kilnkinKernoxPolicy = deepFreeze({
+  "routeKey": "route.kilnkin.kernox",
+  "requirementSetKey": "requirements.kilnkin.kernox",
+  "fromSpeciesKey": "species.kilnkin",
+  "fromDisplayName": "Kilnkin",
+  "targetSpeciesKey": "species.kernox",
+  "targetDisplayName": "Kernox",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPrecisionReleaseTraining": 3,
+  "minimumDualTechniqueBattles": 3,
+  "minimumRouteMasteryUses": 4,
+  "minimumTriCoreCalibrationExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
+export const tidecoilKernoxRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.tidecoil.kernox",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.tidecoil.kernox",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kernox.tidecoil.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kernox.tidecoil.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kernox.tidecoil.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kernox.tidecoil.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "precision_release",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kernox.tidecoil.precision_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "dual_technique_sequences",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.sequence_mastery_incomplete",
+      "evidenceKey": "kernox.tidecoil.sequence_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "route_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 4
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "kernox.tidecoil.route_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "tri_core_calibration",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kernox.tidecoil.calibration",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "judgment_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "kernox.tidecoil.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kernox.tidecoil.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "precision_mastery",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kernox.tidecoil.precision_mastery"
+    },
+    {
+      "id": "sequence_mastery",
+      "condition": {
+        "metric": "combat.dual_technique_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "kernox.tidecoil.sequence_mastery_weighted"
+    },
+    {
+      "id": "route_technique_mastery",
+      "condition": {
+        "metric": "combat.route_mastery_technique_use_count",
+        "operator": "gte",
+        "value": 8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "kernox.tidecoil.technique_mastery"
+    },
+    {
+      "id": "calibration_mastery",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "kernox.tidecoil.calibration_mastery"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "kernox.tidecoil.established_bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its environmental pressure is condensing into three measured stores of force.",
+    "observed": "Precision Release, balanced technique sequences, workshop calibration, and deliberate restraint strengthen this doctrine.",
+    "researched": "Kernox requires a mature, healthy Tidecoil with maximum foundation development, extensive Champion practice, varied use of both Tidecoil techniques, precision-release training, calibration fieldwork, and a stable bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete eight Champion practices, three Precision Release drills, three battles using both Tidecoil techniques, four route-technique uses, and two three-core calibrations, maintain at least 40% normalized bond and healthy state, then build 60 Kernox resonance."
+  },
+  "evidence": [
+    {
+      "key": "kernox.tidecoil.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kernox.tidecoil.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kernox.tidecoil.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kernox.tidecoil.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kernox.tidecoil.precision_training",
+      "metric": "training.precision_release_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_release"
+    },
+    {
+      "key": "kernox.tidecoil.sequence_mastery",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.route_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.route_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.calibration",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.tri_core_calibration"
+    },
+    {
+      "key": "kernox.tidecoil.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "kernox.tidecoil.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kernox.tidecoil.precision_mastery",
+      "metric": "training.precision_release_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.sequence_mastery_weighted",
+      "metric": "combat.dual_technique_battle_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.sequence_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.technique_mastery",
+      "metric": "combat.route_mastery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.technique_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.calibration_mastery",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.calibration_mastery"
+    },
+    {
+      "key": "kernox.tidecoil.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const tidecoilKernoxPolicy = deepFreeze({
+  "routeKey": "route.tidecoil.kernox",
+  "requirementSetKey": "requirements.tidecoil.kernox",
+  "fromSpeciesKey": "species.tidecoil",
+  "fromDisplayName": "Tidecoil",
+  "targetSpeciesKey": "species.kernox",
+  "targetDisplayName": "Kernox",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 8,
+  "minimumPrecisionReleaseTraining": 3,
+  "minimumDualTechniqueBattles": 3,
+  "minimumRouteMasteryUses": 4,
+  "minimumTriCoreCalibrationExposures": 2,
+  "minimumBond": 0.4
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -4830,6 +5793,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.precision_release",
+      "displayName": "Measured force judgment",
+      "sourceKind": "train",
+      "sourceActionKey": "training.precision_release",
+      "deltas": {
+        "courage": 60,
+        "discipline": 160,
+        "curiosity": 80,
+        "sociability": 20,
+        "patience": 140,
+        "aggression": -20,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -5044,6 +6023,25 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 20,
         "moisture": 0,
         "exploration": 180
+      }
+    },
+    {
+      "key": "environment.tri_core_calibration_platform",
+      "displayName": "Calibrate a three-core workshop platform",
+      "summary": "Let a force-oriented Champion balance mass, heat, and pressure loads around a quiet central platform before any stored force is released.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.gravemaw",
+        "species.kilnkin",
+        "species.tidecoil"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 60,
+        "moisture": 40,
+        "exploration": 140
       }
     }
   ]
@@ -5316,6 +6314,30 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": 40,
       "speedDelta": 160
+    },
+    {
+      "key": "status.core_compression",
+      "displayName": "Core Compression",
+      "summary": "Kernox stores a measured reserve of force for its next release window, increasing impact while reducing immediate mobility.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 240,
+      "defenceDelta": 60,
+      "speedDelta": -40
+    },
+    {
+      "key": "status.release_recovery",
+      "displayName": "Release Recovery",
+      "summary": "A deliberate full discharge leaves Kernox briefly committed to its chosen vector.",
+      "classification": "harmful",
+      "durationRounds": 1,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -70,
+      "speedDelta": -120
     }
   ],
   "techniques": [
@@ -6058,6 +7080,161 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.kernox.core_compression",
+      "displayName": "Core Compression",
+      "summary": "Kernox aligns its mass, heat, and pressure cores, storing a bounded reserve that strengthens the next release window.",
+      "category": "support",
+      "tags": [
+        "compression",
+        "energy",
+        "setup",
+        "ultimate"
+      ],
+      "energyCost": 180,
+      "cooldownRounds": 1,
+      "priority": 50,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.core_compression"
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 180
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 80
+        }
+      ]
+    },
+    {
+      "key": "technique.kernox.judgment_release",
+      "displayName": "Judgment Release",
+      "summary": "Kernox commits all three cores to one precisely measured strike and accepts a short recovery window afterward.",
+      "category": "attack",
+      "tags": [
+        "compression",
+        "release",
+        "burst",
+        "ultimate"
+      ],
+      "energyCost": 360,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 850
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.release_recovery"
+        }
+      ]
+    },
+    {
+      "key": "technique.kernox.mass_vector_release",
+      "displayName": "Mass Vector Release",
+      "summary": "Gravemaw ancestry focuses the compressed reserve into a physical vector that fractures the opponent's guard.",
+      "category": "attack",
+      "tags": [
+        "mass",
+        "impact",
+        "armor_break",
+        "route_inheritance"
+      ],
+      "energyCost": 320,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 720
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.armor_break"
+        }
+      ]
+    },
+    {
+      "key": "technique.kernox.furnace_cadence_release",
+      "displayName": "Furnace Cadence Release",
+      "summary": "Kilnkin ancestry vents the compressed reserve in a timed thermal sequence that preserves initiative after impact.",
+      "category": "attack",
+      "tags": [
+        "heat",
+        "rhythm",
+        "initiative",
+        "route_inheritance"
+      ],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 620
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.heat_scorch"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.furnace_cadence"
+        }
+      ]
+    },
+    {
+      "key": "technique.kernox.depth_pressure_levy",
+      "displayName": "Depth Pressure Levy",
+      "summary": "Tidecoil ancestry converts the compressed reserve into a portable pressure field that taxes Energy and restricts movement.",
+      "category": "control",
+      "tags": [
+        "pressure",
+        "energy_tax",
+        "root",
+        "route_inheritance"
+      ],
+      "energyCost": 300,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 520
+        },
+        {
+          "kind": "modify_energy",
+          "target": "opponent",
+          "amount": -160
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.pressure_lock"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -6335,6 +7512,50 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.kernox.foundation",
+      "speciesKey": "species.kernox",
+      "displayName": "Kernox",
+      "maximumHealth": 3150,
+      "attack": 1240,
+      "defence": 360,
+      "speed": 300,
+      "initialTechniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release"
+      ],
+      "techniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release",
+        "technique.kernox.mass_vector_release",
+        "technique.kernox.furnace_cadence_release",
+        "technique.kernox.depth_pressure_levy"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kernox.core_compression",
+        "technique.kernox.judgment_release"
+      ],
+      "routeTechniqueInheritance": [
+        {
+          "routeKey": "route.gravemaw.kernox",
+          "techniqueKeys": [
+            "technique.kernox.mass_vector_release"
+          ]
+        },
+        {
+          "routeKey": "route.kilnkin.kernox",
+          "techniqueKeys": [
+            "technique.kernox.furnace_cadence_release"
+          ]
+        },
+        {
+          "routeKey": "route.tidecoil.kernox",
+          "techniqueKeys": [
+            "technique.kernox.depth_pressure_levy"
+          ]
+        }
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -6372,7 +7593,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.kilnkin",
         "species.gravemaw",
         "species.skyribbon",
-        "species.bastiora"
+        "species.bastiora",
+        "species.kernox"
       ],
       "eligibleStages": [
         "Rookie",

@@ -24,6 +24,7 @@ import type {
   MyCombatLoadout,
   MyEvolutionDecision,
   MyKnownTechnique,
+  MyKernoxReadiness,
   MyHealthCall,
   MyHealthEvent,
   MyOwnedEgg,
@@ -114,6 +115,7 @@ export interface FoundationClientSnapshot {
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly championReadiness: MyChampionReadiness | null;
   readonly ultimateReadiness: MyUltimateReadiness | null;
+  readonly kernoxReadiness: MyKernoxReadiness | null;
   readonly evolutionDecisions: readonly MyEvolutionDecision[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly careCalls: readonly MyCareCall[];
@@ -254,6 +256,37 @@ interface MyUltimateReadinessRowLike {
   readonly requiredRouteMasteryTechniqueUseCount: number;
   readonly settlementCorridorExposureCount: number;
   readonly requiredSettlementCorridorExposureCount: number;
+  readonly bondMilli: number;
+  readonly requiredBondMilli: number;
+  readonly healthReady: boolean;
+  readonly inheritedTechniqueKey: string;
+  readonly inheritedTechniqueDisplayName: string;
+}
+
+interface MyKernoxReadinessRowLike {
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly precisionReleaseCount: number;
+  readonly requiredPrecisionReleaseCount: number;
+  readonly dualTechniqueBattleCount: number;
+  readonly requiredDualTechniqueBattleCount: number;
+  readonly routeMasteryTechniqueUseCount: number;
+  readonly requiredRouteMasteryTechniqueUseCount: number;
+  readonly triCoreCalibrationCount: number;
+  readonly requiredTriCoreCalibrationCount: number;
   readonly bondMilli: number;
   readonly requiredBondMilli: number;
   readonly healthReady: boolean;
@@ -693,6 +726,7 @@ export class FoundationSpacetimeClient {
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #championReadiness: MyChampionReadiness | null = null;
   #ultimateReadiness: MyUltimateReadiness | null = null;
+  #kernoxReadiness: MyKernoxReadiness | null = null;
   #evolutionDecisions: readonly MyEvolutionDecision[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
@@ -1086,6 +1120,14 @@ export class FoundationSpacetimeClient {
       this.#ultimateReadiness = null;
       this.#emitSnapshot();
     });
+    connection.db.myKernoxReadiness.onInsert((_context, row) => this.#acceptKernoxReadiness(row));
+    connection.db.myKernoxReadiness.onUpdate((_context, _oldRow, row) =>
+      this.#acceptKernoxReadiness(row),
+    );
+    connection.db.myKernoxReadiness.onDelete(() => {
+      this.#kernoxReadiness = null;
+      this.#emitSnapshot();
+    });
     connection.db.myEvolutionDecisions.onInsert((_context, row) =>
       this.#upsertEvolutionDecision(row),
     );
@@ -1358,6 +1400,8 @@ export class FoundationSpacetimeClient {
         this.#ultimateReadiness = ultimateReadiness
           ? this.#mapUltimateReadiness(ultimateReadiness)
           : null;
+        const kernoxReadiness = connection.db.myKernoxReadiness.iter().next().value;
+        this.#kernoxReadiness = kernoxReadiness ? this.#mapKernoxReadiness(kernoxReadiness) : null;
         this.#evolutionDecisions = Object.freeze(
           Array.from(connection.db.myEvolutionDecisions.iter())
             .map((decision) => this.#mapEvolutionDecision(decision))
@@ -1504,6 +1548,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_champion_readiness',
         'SELECT * FROM my_ultimate_readiness',
+        'SELECT * FROM my_kernox_readiness',
         'SELECT * FROM my_evolution_decisions',
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_care_calls',
@@ -2178,6 +2223,47 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapKernoxReadiness(row: MyKernoxReadinessRowLike): MyKernoxReadiness {
+    if (row.targetStage !== 'Ultimate') {
+      throw new Error(`Unsupported Kernox readiness target stage: ${row.targetStage}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: 'Ultimate',
+      ready: row.ready,
+      resonanceReady: row.resonanceReady,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+      observedHint: row.observedHint,
+      currentLevel: row.currentLevel,
+      requiredLevel: row.requiredLevel,
+      practiceBattleCount: row.practiceBattleCount,
+      requiredPracticeBattleCount: row.requiredPracticeBattleCount,
+      precisionReleaseCount: row.precisionReleaseCount,
+      requiredPrecisionReleaseCount: row.requiredPrecisionReleaseCount,
+      dualTechniqueBattleCount: row.dualTechniqueBattleCount,
+      requiredDualTechniqueBattleCount: row.requiredDualTechniqueBattleCount,
+      routeMasteryTechniqueUseCount: row.routeMasteryTechniqueUseCount,
+      requiredRouteMasteryTechniqueUseCount: row.requiredRouteMasteryTechniqueUseCount,
+      triCoreCalibrationCount: row.triCoreCalibrationCount,
+      requiredTriCoreCalibrationCount: row.requiredTriCoreCalibrationCount,
+      bondMilli: row.bondMilli,
+      requiredBondMilli: row.requiredBondMilli,
+      healthReady: row.healthReady,
+      inheritedTechniqueKey: row.inheritedTechniqueKey,
+      inheritedTechniqueDisplayName: row.inheritedTechniqueDisplayName,
+    });
+  }
+
+  #acceptKernoxReadiness(row: MyKernoxReadinessRowLike): void {
+    this.#kernoxReadiness = this.#mapKernoxReadiness(row);
+    this.#emitSnapshot();
+  }
+
   #mapEvolutionDecision(row: MyEvolutionDecisionRowLike): MyEvolutionDecision {
     return Object.freeze({
       id: row.id,
@@ -2642,6 +2728,7 @@ export class FoundationSpacetimeClient {
         partnerFormHistory: this.#partnerFormHistory,
         championReadiness: this.#championReadiness,
         ultimateReadiness: this.#ultimateReadiness,
+        kernoxReadiness: this.#kernoxReadiness,
         evolutionDecisions: this.#evolutionDecisions,
         careEvidenceSummary: this.#careEvidenceSummary,
         careCalls: this.#careCalls,

@@ -57,6 +57,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.gravemaw') return 'Gravemaw';
   if (speciesKey === 'species.skyribbon') return 'Skyribbon';
   if (speciesKey === 'species.bastiora') return 'Bastiora';
+  if (speciesKey === 'species.kernox') return 'Kernox';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -83,6 +84,8 @@ const partnerDescription = computed(() => {
       return 'Its environmental listening has become a living weather map, tracing safe pressure routes through open air without losing the path home.';
     case 'species.bastiora':
       return 'Its Champion doctrine has expanded into a mobile interception citadel that protects routes and settlements while preserving the history of how it learned to defend them.';
+    case 'species.kernox':
+      return 'Its former mass, heat, or pressure doctrine has condensed into three precise orbiting reserves, turning force into a decision rather than an impulse.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -165,6 +168,10 @@ const championReadiness = computed(() => {
 });
 const ultimateReadiness = computed(() => {
   const current = session.ultimateReadiness;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const kernoxReadiness = computed(() => {
+  const current = session.kernoxReadiness;
   return current?.petId === partner.value?.petId ? current : null;
 });
 const cinderlynMaturityRemainingSeconds = computed(() => {
@@ -725,6 +732,76 @@ async function dismissEvent(): Promise<void> {
           </div>
           <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
             {{ ultimateReadiness.observedHint }}
+          </p>
+        </div>
+
+        <div
+          v-if="kernoxReadiness"
+          class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          data-testid="kernox-readiness"
+        >
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-level-progress">
+              {{ kernoxReadiness.currentLevel }} / {{ kernoxReadiness.requiredLevel }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Champion practice</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-practice-progress">
+              {{ kernoxReadiness.practiceBattleCount }} /
+              {{ kernoxReadiness.requiredPracticeBattleCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Precision release</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-training-progress">
+              {{ kernoxReadiness.precisionReleaseCount }} /
+              {{ kernoxReadiness.requiredPrecisionReleaseCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Dual-technique battles</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-sequence-progress">
+              {{ kernoxReadiness.dualTechniqueBattleCount }} /
+              {{ kernoxReadiness.requiredDualTechniqueBattleCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Route technique mastery</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-route-mastery-progress">
+              {{ kernoxReadiness.routeMasteryTechniqueUseCount }} /
+              {{ kernoxReadiness.requiredRouteMasteryTechniqueUseCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Three-core calibration</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-environment-progress">
+              {{ kernoxReadiness.triCoreCalibrationCount }} /
+              {{ kernoxReadiness.requiredTriCoreCalibrationCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Judgment bond</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-bond-progress">
+              {{ Math.round(kernoxReadiness.bondMilli / 10) }}% /
+              {{ Math.round(kernoxReadiness.requiredBondMilli / 10) }}%
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Inherited Kernox release</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-inheritance-technique">
+              {{ kernoxReadiness.inheritedTechniqueDisplayName }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Persistent health</p>
+            <p class="mt-1 font-semibold" data-testid="kernox-health-progress">
+              {{ kernoxReadiness.healthReady ? 'Healthy' : 'Recovery required' }}
+            </p>
+          </div>
+          <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
+            {{ kernoxReadiness.observedHint }}
           </p>
         </div>
       </section>

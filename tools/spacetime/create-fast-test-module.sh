@@ -236,6 +236,41 @@ replacements = {
     currentLevel,
     practiceBattleCount,
     perimeterCoordinationCount,""",
+    "const kernoxRequiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);": "const kernoxRequiredSeconds = 1; // fast-test Kernox readiness clock",
+    "evaluation: evaluateEvolutionRequirements(requirementSet, metrics),\n    maturityReadyAt,\n    metrics,\n    currentLevel,\n    practiceBattleCount,\n    precisionReleaseCount,": """evaluation: evaluateEvolutionRequirements(
+      {
+        ...requirementSet,
+        hardGates: requirementSet.hardGates.map((gate) => {
+          if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 4 } };
+          if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'precision_release') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'dual_technique_sequences') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'route_mastery') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'tri_core_calibration') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'judgment_bond') return { ...gate, condition: { ...gate.condition, value: 0.3 } };
+          return gate;
+        }),
+        weightedSignals: requirementSet.weightedSignals.map((signal) => {
+          if (
+            signal.id === 'precision_mastery' ||
+            signal.id === 'sequence_mastery' ||
+            signal.id === 'route_technique_mastery' ||
+            signal.id === 'calibration_mastery'
+          ) {
+            return { ...signal, condition: { ...signal.condition, value: 1 } };
+          }
+          return signal;
+        }),
+        resonanceThreshold: 30,
+      },
+      metrics,
+    ),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    precisionReleaseCount,""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

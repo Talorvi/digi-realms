@@ -152,6 +152,15 @@
       "energyDelta": -17000,
       "hygieneDelta": -3000,
       "moodDelta": 3000
+    },
+    {
+      "key": "training.precision_release",
+      "displayName": "Precision Release",
+      "summary": "A timed compression drill that teaches a Champion to store force, verify the target window, and release only the amount required.",
+      "satietyDelta": -7500,
+      "energyDelta": -18000,
+      "hygieneDelta": -3500,
+      "moodDelta": 3500
     }
   ],
   "cleaning": {

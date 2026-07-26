@@ -242,6 +242,22 @@
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.precision_release",
+      "displayName": "Measured force judgment",
+      "sourceKind": "train",
+      "sourceActionKey": "training.precision_release",
+      "deltas": {
+        "courage": 60,
+        "discipline": 160,
+        "curiosity": 80,
+        "sociability": 20,
+        "patience": 140,
+        "aggression": -20,
+        "playfulness": 0,
+        "resilience": 100
+      }
     }
   ]
 }

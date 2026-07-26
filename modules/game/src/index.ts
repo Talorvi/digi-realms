@@ -19,6 +19,10 @@ import {
   cinderlynPatchmireRequirementSet,
   cinderlynRampartuskPolicy,
   cinderlynRampartuskRequirementSet,
+  gravemawKernoxPolicy,
+  gravemawKernoxRequirementSet,
+  kilnkinKernoxPolicy,
+  kilnkinKernoxRequirementSet,
   mirebitPatchmirePolicy,
   mirebitPatchmireRequirementSet,
   mirebitSkyribbonPolicy,
@@ -33,6 +37,8 @@ import {
   rampartuskBastioraRequirementSet,
   skyribbonBastioraPolicy,
   skyribbonBastioraRequirementSet,
+  tidecoilKernoxPolicy,
+  tidecoilKernoxRequirementSet,
   pollenCinderlynPolicy,
   pollenCinderlynRequirementSet,
   pollenMirebitPolicy,
@@ -138,8 +144,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.27.0-first-convergent-ultimate';
-const SCHEMA_VERSION = 27;
+const MODULE_VERSION = '0.28.0-compression-ultimate';
+const SCHEMA_VERSION = 28;
 
 const player = table(
   {},
@@ -1049,6 +1055,37 @@ const myUltimateReadinessRow = t.row('MyUltimateReadinessRow', {
   requiredRouteMasteryTechniqueUseCount: t.u16(),
   settlementCorridorExposureCount: t.u16(),
   requiredSettlementCorridorExposureCount: t.u16(),
+  bondMilli: t.u16(),
+  requiredBondMilli: t.u16(),
+  healthReady: t.bool(),
+  inheritedTechniqueKey: t.string(),
+  inheritedTechniqueDisplayName: t.string(),
+});
+
+const myKernoxReadinessRow = t.row('MyKernoxReadinessRow', {
+  petId: t.uuid().primaryKey(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  ready: t.bool(),
+  resonanceReady: t.bool(),
+  maturityReadyAt: t.timestamp(),
+  recognizedHint: t.string(),
+  observedHint: t.string(),
+  currentLevel: t.u16(),
+  requiredLevel: t.u16(),
+  practiceBattleCount: t.u16(),
+  requiredPracticeBattleCount: t.u16(),
+  precisionReleaseCount: t.u16(),
+  requiredPrecisionReleaseCount: t.u16(),
+  dualTechniqueBattleCount: t.u16(),
+  requiredDualTechniqueBattleCount: t.u16(),
+  routeMasteryTechniqueUseCount: t.u16(),
+  requiredRouteMasteryTechniqueUseCount: t.u16(),
+  triCoreCalibrationCount: t.u16(),
+  requiredTriCoreCalibrationCount: t.u16(),
   bondMilli: t.u16(),
   requiredBondMilli: t.u16(),
   healthReady: t.bool(),
@@ -2029,6 +2066,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === rampartuskBastioraPolicy.targetSpeciesKey) {
     return rampartuskBastioraPolicy.targetDisplayName;
+  }
+  if (speciesKey === gravemawKernoxPolicy.targetSpeciesKey) {
+    return gravemawKernoxPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4287,13 +4327,23 @@ type ChampionRequirementSet =
   | typeof mirebitKilnkinRequirementSet
   | typeof mirebitVeilwingRequirementSet;
 
-type UltimateEvolutionPolicy =
+type BastioraEvolutionPolicy =
   typeof rampartuskBastioraPolicy | typeof veilwingBastioraPolicy | typeof skyribbonBastioraPolicy;
 
-type UltimateRequirementSet =
+type KernoxEvolutionPolicy =
+  typeof gravemawKernoxPolicy | typeof kilnkinKernoxPolicy | typeof tidecoilKernoxPolicy;
+
+type UltimateEvolutionPolicy = BastioraEvolutionPolicy | KernoxEvolutionPolicy;
+
+type BastioraRequirementSet =
   | typeof rampartuskBastioraRequirementSet
   | typeof veilwingBastioraRequirementSet
   | typeof skyribbonBastioraRequirementSet;
+
+type KernoxRequirementSet =
+  | typeof gravemawKernoxRequirementSet
+  | typeof kilnkinKernoxRequirementSet
+  | typeof tidecoilKernoxRequirementSet;
 
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
@@ -4329,8 +4379,8 @@ interface RookieChampionEvaluationResult {
 }
 
 interface UltimateRouteEvaluationResult {
-  readonly policy: UltimateEvolutionPolicy;
-  readonly requirementSet: UltimateRequirementSet;
+  readonly policy: BastioraEvolutionPolicy;
+  readonly requirementSet: BastioraRequirementSet;
   readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
   readonly maturityReadyAt: Timestamp;
   readonly metrics: EvolutionMetricSnapshot;
@@ -4339,6 +4389,23 @@ interface UltimateRouteEvaluationResult {
   readonly perimeterCoordinationCount: number;
   readonly routeMasteryTechniqueUseCount: number;
   readonly settlementCorridorExposureCount: number;
+  readonly bondMilli: number;
+  readonly healthReady: boolean;
+  readonly inheritedTechniqueKey: string;
+}
+
+interface KernoxRouteEvaluationResult {
+  readonly policy: KernoxEvolutionPolicy;
+  readonly requirementSet: KernoxRequirementSet;
+  readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
+  readonly maturityReadyAt: Timestamp;
+  readonly metrics: EvolutionMetricSnapshot;
+  readonly currentLevel: number;
+  readonly practiceBattleCount: number;
+  readonly precisionReleaseCount: number;
+  readonly dualTechniqueBattleCount: number;
+  readonly routeMasteryTechniqueUseCount: number;
+  readonly triCoreCalibrationCount: number;
   readonly bondMilli: number;
   readonly healthReady: boolean;
   readonly inheritedTechniqueKey: string;
@@ -5378,8 +5445,8 @@ function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | und
 }
 
 interface BastioraRouteDefinition {
-  readonly policy: UltimateEvolutionPolicy;
-  readonly requirementSet: UltimateRequirementSet;
+  readonly policy: BastioraEvolutionPolicy;
+  readonly requirementSet: BastioraRequirementSet;
 }
 
 const bastioraRoutes = Object.freeze<BastioraRouteDefinition[]>([
@@ -5405,9 +5472,45 @@ function bastioraRouteForRoute(routeKey: string): BastioraRouteDefinition | unde
   return bastioraRoutes.find((route) => route.policy.routeKey === routeKey);
 }
 
-function bastioraInheritedTechniqueKey(routeKey: string): string {
+interface KernoxRouteDefinition {
+  readonly policy:
+    typeof gravemawKernoxPolicy | typeof kilnkinKernoxPolicy | typeof tidecoilKernoxPolicy;
+  readonly requirementSet:
+    | typeof gravemawKernoxRequirementSet
+    | typeof kilnkinKernoxRequirementSet
+    | typeof tidecoilKernoxRequirementSet;
+}
+
+const kernoxRoutes = Object.freeze<KernoxRouteDefinition[]>([
+  {
+    policy: gravemawKernoxPolicy,
+    requirementSet: gravemawKernoxRequirementSet,
+  },
+  {
+    policy: kilnkinKernoxPolicy,
+    requirementSet: kilnkinKernoxRequirementSet,
+  },
+  {
+    policy: tidecoilKernoxPolicy,
+    requirementSet: tidecoilKernoxRequirementSet,
+  },
+]);
+
+function kernoxRouteForSource(speciesKey: string): KernoxRouteDefinition | undefined {
+  return kernoxRoutes.find((route) => route.policy.fromSpeciesKey === speciesKey);
+}
+
+function kernoxRouteForRoute(routeKey: string): KernoxRouteDefinition | undefined {
+  return kernoxRoutes.find((route) => route.policy.routeKey === routeKey);
+}
+
+function routeInheritedTechniqueKey(
+  targetSpeciesKey: string,
+  routeKey: string,
+  routeFamily: string,
+): string {
   const profile = pulseglassCombatRuleset.combatantProfiles.find(
-    (candidate) => candidate.speciesKey === rampartuskBastioraPolicy.targetSpeciesKey,
+    (candidate) => candidate.speciesKey === targetSpeciesKey,
   );
   const routeTechniqueInheritance =
     profile && 'routeTechniqueInheritance' in profile
@@ -5417,9 +5520,21 @@ function bastioraInheritedTechniqueKey(routeKey: string): string {
     (inheritance) => inheritance.routeKey === routeKey,
   )?.techniqueKeys;
   if (!techniqueKeys || techniqueKeys.length !== 1) {
-    throw new Error(`bastiora.route_inheritance_missing: ${routeKey}`);
+    throw new Error(`${routeFamily}.route_inheritance_missing: ${routeKey}`);
   }
   return techniqueKeys[0]!;
+}
+
+function bastioraInheritedTechniqueKey(routeKey: string): string {
+  return routeInheritedTechniqueKey(
+    rampartuskBastioraPolicy.targetSpeciesKey,
+    routeKey,
+    'bastiora',
+  );
+}
+
+function kernoxInheritedTechniqueKey(routeKey: string): string {
+  return routeInheritedTechniqueKey(gravemawKernoxPolicy.targetSpeciesKey, routeKey, 'kernox');
 }
 
 function championRouteMasteryTechniqueUseCount(
@@ -5460,6 +5575,49 @@ function championRouteMasteryTechniqueUseCount(
     }
   }
   return useCount;
+}
+
+function championDualTechniqueBattleCount(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  enteredAt: Timestamp,
+): number {
+  const sourceProfile = pulseglassCombatRuleset.combatantProfiles.find(
+    (candidate) => candidate.speciesKey === currentPet.speciesKey,
+  );
+  if (!sourceProfile || sourceProfile.initialTechniqueKeys.length < 2) return 0;
+  const routeTechniqueKeys = new Set<string>(sourceProfile.initialTechniqueKeys);
+  const battleIds = new Set(
+    Array.from(db.practiceBattle.petId.filter(currentPet.id))
+      .filter(
+        (battle) =>
+          battle.playerSpeciesKey === currentPet.speciesKey &&
+          battle.createdAt.toMillis() >= enteredAt.toMillis(),
+      )
+      .map((battle) => battle.id),
+  );
+  const usedByBattle = new Map<string, Set<string>>();
+  for (const event of db.practiceBattleEvent.playerId.filter(currentPlayer.id)) {
+    if (!battleIds.has(event.battleId) || event.kind !== 'technique_used') continue;
+    try {
+      const parsed = JSON.parse(event.eventJson) as Partial<BattleEvent>;
+      if (
+        parsed.kind !== 'technique_used' ||
+        parsed.actorId !== `pet:${currentPet.id.toString()}` ||
+        typeof parsed.techniqueKey !== 'string' ||
+        !routeTechniqueKeys.has(parsed.techniqueKey)
+      ) {
+        continue;
+      }
+      const used = usedByBattle.get(event.battleId) ?? new Set<string>();
+      used.add(parsed.techniqueKey);
+      usedByBattle.set(event.battleId, used);
+    } catch {
+      continue;
+    }
+  }
+  return [...usedByBattle.values()].filter((techniques) => techniques.size >= 2).length;
 }
 
 function bastioraEvaluation(
@@ -5554,6 +5712,107 @@ function bastioraEvaluation(
     bondMilli: Math.round(normalizedBond * 1_000),
     healthReady,
     inheritedTechniqueKey: bastioraInheritedTechniqueKey(policy.routeKey),
+  });
+}
+
+function kernoxEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): KernoxRouteEvaluationResult {
+  const route = kernoxRouteForSource(currentPet.speciesKey);
+  if (!route) throw new Error(`kernox_route.source_unsupported: ${currentPet.speciesKey}`);
+  const { policy, requirementSet } = route;
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? policy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const kernoxRequiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + kernoxRequiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const precisionReleaseCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.precision_release',
+  ).length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === currentPet.speciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const routeMasteryTechniqueUseCount = championRouteMasteryTechniqueUseCount(
+    db,
+    currentPlayer,
+    currentPet,
+    enteredAt,
+  );
+  const dualTechniqueBattleCount = championDualTechniqueBattleCount(
+    db,
+    currentPlayer,
+    currentPet,
+    enteredAt,
+  );
+  const triCoreCalibrationCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence &&
+      event.exposureKey === 'environment.tri_core_calibration_platform',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'combat.dual_technique_battle_count': dualTechniqueBattleCount,
+    'combat.route_mastery_technique_use_count': routeMasteryTechniqueUseCount,
+    'training.precision_release_count': precisionReleaseCount,
+    'environment.tri_core_calibration_exposure_count': triCoreCalibrationCount,
+    'bond.experience_normalized': normalizedBond,
+    'health.is_healthy': healthReady,
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    policy,
+    requirementSet,
+    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    precisionReleaseCount,
+    dualTechniqueBattleCount,
+    routeMasteryTechniqueUseCount,
+    triCoreCalibrationCount,
+    bondMilli: Math.round(normalizedBond * 1_000),
+    healthReady,
+    inheritedTechniqueKey: kernoxInheritedTechniqueKey(policy.routeKey),
   });
 }
 
@@ -6145,7 +6404,14 @@ export const myActivePartner = spacetimedb.view(
           currentPet,
           null,
         )
-      : null;
+      : kernoxRouteForSource(currentPet.speciesKey)
+        ? kernoxEvaluation(
+            ctx.db as unknown as GameReducerContext['db'],
+            currentPlayer,
+            currentPet,
+            null,
+          )
+        : null;
 
     return {
       petId: currentPet.id,
@@ -6385,6 +6651,59 @@ export const myUltimateReadiness = spacetimedb.view(
       requiredRouteMasteryTechniqueUseCount: result.policy.minimumRouteMasteryUses,
       settlementCorridorExposureCount: Math.min(0xffff, result.settlementCorridorExposureCount),
       requiredSettlementCorridorExposureCount: result.policy.minimumSettlementCorridorExposures,
+      bondMilli: Math.min(1_000, result.bondMilli),
+      requiredBondMilli: Math.round(result.policy.minimumBond * 1_000),
+      healthReady: result.healthReady,
+      inheritedTechniqueKey: result.inheritedTechniqueKey,
+      inheritedTechniqueDisplayName: inheritedTechnique.displayName,
+    };
+  },
+);
+
+export const myKernoxReadiness = spacetimedb.view(
+  { name: 'my_kernox_readiness', public: true },
+  t.option(myKernoxReadinessRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet || !kernoxRouteForSource(currentPet.speciesKey)) return undefined;
+    const result = kernoxEvaluation(
+      ctx.db as unknown as GameReducerContext['db'],
+      currentPlayer,
+      currentPet,
+      null,
+    );
+    const inheritedTechnique = combatTechnique(result.inheritedTechniqueKey);
+    if (!inheritedTechnique) {
+      throw new Error(`kernox.inherited_technique_missing: ${result.inheritedTechniqueKey}`);
+    }
+    return {
+      petId: currentPet.id,
+      routeKey: result.policy.routeKey,
+      requirementSetKey: result.policy.requirementSetKey,
+      targetSpeciesKey: result.policy.targetSpeciesKey,
+      targetDisplayName: result.policy.targetDisplayName,
+      targetStage: result.policy.targetStage,
+      ready: result.evaluation.ready,
+      resonanceReady: result.evaluation.resonanceReady,
+      maturityReadyAt: result.maturityReadyAt,
+      recognizedHint: result.requirementSet.publicHints.recognized,
+      observedHint: result.requirementSet.publicHints.observed,
+      currentLevel: result.currentLevel,
+      requiredLevel: result.policy.minimumLevel,
+      practiceBattleCount: Math.min(0xffff, result.practiceBattleCount),
+      requiredPracticeBattleCount: result.policy.minimumPracticeBattles,
+      precisionReleaseCount: Math.min(0xffff, result.precisionReleaseCount),
+      requiredPrecisionReleaseCount: result.policy.minimumPrecisionReleaseTraining,
+      dualTechniqueBattleCount: Math.min(0xffff, result.dualTechniqueBattleCount),
+      requiredDualTechniqueBattleCount: result.policy.minimumDualTechniqueBattles,
+      routeMasteryTechniqueUseCount: Math.min(0xffff, result.routeMasteryTechniqueUseCount),
+      requiredRouteMasteryTechniqueUseCount: result.policy.minimumRouteMasteryUses,
+      triCoreCalibrationCount: Math.min(0xffff, result.triCoreCalibrationCount),
+      requiredTriCoreCalibrationCount: result.policy.minimumTriCoreCalibrationExposures,
       bondMilli: Math.min(1_000, result.bondMilli),
       requiredBondMilli: Math.round(result.policy.minimumBond * 1_000),
       healthReady: result.healthReady,
@@ -7962,8 +8281,11 @@ export const evolvePartner = spacetimedb.reducer(
       | typeof pollenMirebitPolicy
       | ChampionEvolutionPolicy
       | UltimateEvolutionPolicy;
-    let evolutionDecision: ChampionRouteEvaluationResult | UltimateRouteEvaluationResult | null =
-      null;
+    let evolutionDecision:
+      | ChampionRouteEvaluationResult
+      | UltimateRouteEvaluationResult
+      | KernoxRouteEvaluationResult
+      | null = null;
     if (currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
       if (routeKey !== blinkseedPollenPolicy.routeKey) {
         reducerError('evolution.route.unknown', 'The requested evolution route is not available');
@@ -8157,6 +8479,54 @@ export const evolvePartner = spacetimedb.reducer(
             'The Champion partner needs more settlement evacuation corridor experience',
           'evolution.route.bond_incomplete':
             'The Champion partner needs a stronger protective bond before this doctrine can stabilize',
+          'evolution.route.health_blocked':
+            'The Champion partner must return to a healthy persistent state before evolving',
+        };
+        reducerError(
+          blocker!.failureCode,
+          messages[blocker!.failureCode] ?? 'Ultimate evolution requirements failed',
+        );
+      }
+      evolutionDecision = result;
+      policy = result.policy;
+    } else if (kernoxRouteForSource(currentPet.speciesKey)) {
+      const requestedRoute = kernoxRouteForRoute(routeKey);
+      if (!requestedRoute || requestedRoute.policy.fromSpeciesKey !== currentPet.speciesKey) {
+        reducerError('evolution.route.unknown', 'The requested Ultimate route is not available');
+      }
+      reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+      const result = kernoxEvaluation(
+        ctx.db,
+        currentPlayer,
+        currentPet,
+        Number(ctx.timestamp.toMillis()),
+      );
+      if (!result.evaluation.ready) {
+        const blocker = result.evaluation.blockers[0];
+        if (!blocker) {
+          reducerError(
+            'evolution.route.resonance_incomplete',
+            'Kernox resonance has not stabilized yet',
+          );
+        }
+        const messages: Record<string, string> = {
+          'evolution.route.not_mature': 'The Champion partner has not reached Ultimate maturity',
+          'evolution.route.partner_unavailable':
+            'The Champion partner must be raised and focused to evolve',
+          'evolution.route.level_incomplete':
+            'The Champion partner has not reached maximum foundation level',
+          'evolution.route.practice_incomplete':
+            'The Champion partner needs more completed Signal Calibration practices',
+          'evolution.route.training_incomplete':
+            'The Champion partner needs more Precision Release training',
+          'evolution.route.sequence_mastery_incomplete':
+            'The Champion partner needs more battles using both route-defining techniques',
+          'evolution.route.combat_mastery_incomplete':
+            'The Champion partner needs more proven use of its route-defining techniques',
+          'evolution.route.environment_incomplete':
+            'The Champion partner needs more three-core workshop calibration experience',
+          'evolution.route.bond_incomplete':
+            'The Champion partner needs a stronger judgment bond before this doctrine can stabilize',
           'evolution.route.health_blocked':
             'The Champion partner must return to a healthy persistent state before evolving',
         };

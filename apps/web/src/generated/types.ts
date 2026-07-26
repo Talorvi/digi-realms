@@ -228,6 +228,41 @@ export type MyHealthEventRow = __Infer<typeof MyHealthEventRow>;
 export const MyHealthEvents = __t.object("MyHealthEvents", {});
 export type MyHealthEvents = __Infer<typeof MyHealthEvents>;
 
+export const MyKernoxReadiness = __t.object("MyKernoxReadiness", {});
+export type MyKernoxReadiness = __Infer<typeof MyKernoxReadiness>;
+
+export const MyKernoxReadinessRow = __t.object("MyKernoxReadinessRow", {
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  ready: __t.bool(),
+  resonanceReady: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+  observedHint: __t.string(),
+  currentLevel: __t.u16(),
+  requiredLevel: __t.u16(),
+  practiceBattleCount: __t.u16(),
+  requiredPracticeBattleCount: __t.u16(),
+  precisionReleaseCount: __t.u16(),
+  requiredPrecisionReleaseCount: __t.u16(),
+  dualTechniqueBattleCount: __t.u16(),
+  requiredDualTechniqueBattleCount: __t.u16(),
+  routeMasteryTechniqueUseCount: __t.u16(),
+  requiredRouteMasteryTechniqueUseCount: __t.u16(),
+  triCoreCalibrationCount: __t.u16(),
+  requiredTriCoreCalibrationCount: __t.u16(),
+  bondMilli: __t.u16(),
+  requiredBondMilli: __t.u16(),
+  healthReady: __t.bool(),
+  inheritedTechniqueKey: __t.string(),
+  inheritedTechniqueDisplayName: __t.string(),
+});
+export type MyKernoxReadinessRow = __Infer<typeof MyKernoxReadinessRow>;
+
 export const MyKnownTechniqueRow = __t.object("MyKnownTechniqueRow", {
   id: __t.string(),
   petId: __t.uuid(),

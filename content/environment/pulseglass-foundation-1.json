@@ -164,6 +164,23 @@
         "moisture": 0,
         "exploration": 180
       }
+    },
+    {
+      "key": "environment.tri_core_calibration_platform",
+      "displayName": "Calibrate a three-core workshop platform",
+      "summary": "Let a force-oriented Champion balance mass, heat, and pressure loads around a quiet central platform before any stored force is released.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.gravemaw",
+        "species.kilnkin",
+        "species.tidecoil"
+      ],
+      "eligibleStages": ["Champion"],
+      "deltas": {
+        "warmth": 60,
+        "moisture": 40,
+        "exploration": 140
+      }
     }
   ]
 }

@@ -1,0 +1,52 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.gravemaw.kernox",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.gravemaw.kernox",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    { "id": "stage_maturity", "condition": { "metric": "lifecycle.stage_elapsed_seconds", "operator": "gte", "value": 7200 }, "failureCode": "evolution.route.not_mature", "evidenceKey": "kernox.gravemaw.maturity", "publicCategory": "maturity" },
+    { "id": "partner_active", "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true }, "failureCode": "evolution.route.partner_unavailable", "evidenceKey": "kernox.gravemaw.active_state", "publicCategory": null },
+    { "id": "development_level", "condition": { "metric": "progression.level", "operator": "gte", "value": 5 }, "failureCode": "evolution.route.level_incomplete", "evidenceKey": "kernox.gravemaw.level", "publicCategory": "development" },
+    { "id": "practice_experience", "condition": { "metric": "combat.practice_battle_count", "operator": "gte", "value": 8 }, "failureCode": "evolution.route.practice_incomplete", "evidenceKey": "kernox.gravemaw.practice", "publicCategory": "combat" },
+    { "id": "precision_release", "condition": { "metric": "training.precision_release_count", "operator": "gte", "value": 3 }, "failureCode": "evolution.route.training_incomplete", "evidenceKey": "kernox.gravemaw.precision_training", "publicCategory": "training" },
+    { "id": "dual_technique_sequences", "condition": { "metric": "combat.dual_technique_battle_count", "operator": "gte", "value": 3 }, "failureCode": "evolution.route.sequence_mastery_incomplete", "evidenceKey": "kernox.gravemaw.sequence_mastery", "publicCategory": "combat" },
+    { "id": "route_mastery", "condition": { "metric": "combat.route_mastery_technique_use_count", "operator": "gte", "value": 4 }, "failureCode": "evolution.route.combat_mastery_incomplete", "evidenceKey": "kernox.gravemaw.route_mastery", "publicCategory": "combat" },
+    { "id": "tri_core_calibration", "condition": { "metric": "environment.tri_core_calibration_exposure_count", "operator": "gte", "value": 2 }, "failureCode": "evolution.route.environment_incomplete", "evidenceKey": "kernox.gravemaw.calibration", "publicCategory": "environment" },
+    { "id": "judgment_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.4 }, "failureCode": "evolution.route.bond_incomplete", "evidenceKey": "kernox.gravemaw.bond", "publicCategory": "bond" },
+    { "id": "persistent_health", "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true }, "failureCode": "evolution.route.health_blocked", "evidenceKey": "kernox.gravemaw.health", "publicCategory": "health" }
+  ],
+  "weightedSignals": [
+    { "id": "precision_mastery", "condition": { "metric": "training.precision_release_count", "operator": "gte", "value": 5 }, "weight": 25, "cap": 25, "group": "training", "evidenceKey": "kernox.gravemaw.precision_mastery" },
+    { "id": "sequence_mastery", "condition": { "metric": "combat.dual_technique_battle_count", "operator": "gte", "value": 5 }, "weight": 25, "cap": 25, "group": "combat", "evidenceKey": "kernox.gravemaw.sequence_mastery_weighted" },
+    { "id": "route_technique_mastery", "condition": { "metric": "combat.route_mastery_technique_use_count", "operator": "gte", "value": 8 }, "weight": 20, "cap": 20, "group": "combat", "evidenceKey": "kernox.gravemaw.technique_mastery" },
+    { "id": "calibration_mastery", "condition": { "metric": "environment.tri_core_calibration_exposure_count", "operator": "gte", "value": 3 }, "weight": 15, "cap": 15, "group": "environment", "evidenceKey": "kernox.gravemaw.calibration_mastery" },
+    { "id": "established_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.6 }, "weight": 15, "cap": 15, "group": "bond", "evidenceKey": "kernox.gravemaw.established_bond" }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": { "strategy": "route_priority", "priority": 100, "fallbackRouteKey": null },
+  "publicHints": {
+    "recognized": "Its uncontrolled mass is condensing into three measured stores of force.",
+    "observed": "Precision Release, balanced technique sequences, workshop calibration, and deliberate restraint strengthen this doctrine.",
+    "researched": "Kernox requires a mature, healthy Gravemaw with maximum foundation development, extensive Champion practice, varied use of both Gravemaw techniques, precision-release training, calibration fieldwork, and a stable bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete eight Champion practices, three Precision Release drills, three battles using both Gravemaw techniques, four route-technique uses, and two three-core calibrations, maintain at least 40% normalized bond and healthy state, then build 60 Kernox resonance."
+  },
+  "evidence": [
+    { "key": "kernox.gravemaw.maturity", "metric": "lifecycle.stage_elapsed_seconds", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.maturity" },
+    { "key": "kernox.gravemaw.active_state", "metric": "lifecycle.is_active", "visibility": "hidden", "aggregation": "boolean", "labelKey": null },
+    { "key": "kernox.gravemaw.level", "metric": "progression.level", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.level" },
+    { "key": "kernox.gravemaw.practice", "metric": "combat.practice_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.practice" },
+    { "key": "kernox.gravemaw.precision_training", "metric": "training.precision_release_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.precision_release" },
+    { "key": "kernox.gravemaw.sequence_mastery", "metric": "combat.dual_technique_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.sequence_mastery" },
+    { "key": "kernox.gravemaw.route_mastery", "metric": "combat.route_mastery_technique_use_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.route_mastery" },
+    { "key": "kernox.gravemaw.calibration", "metric": "environment.tri_core_calibration_exposure_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.tri_core_calibration" },
+    { "key": "kernox.gravemaw.bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.bond" },
+    { "key": "kernox.gravemaw.health", "metric": "health.is_healthy", "visibility": "category", "aggregation": "boolean", "labelKey": "evolution.evidence.health" },
+    { "key": "kernox.gravemaw.precision_mastery", "metric": "training.precision_release_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.precision_mastery" },
+    { "key": "kernox.gravemaw.sequence_mastery_weighted", "metric": "combat.dual_technique_battle_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.sequence_mastery" },
+    { "key": "kernox.gravemaw.technique_mastery", "metric": "combat.route_mastery_technique_use_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.technique_mastery" },
+    { "key": "kernox.gravemaw.calibration_mastery", "metric": "environment.tri_core_calibration_exposure_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.calibration_mastery" },
+    { "key": "kernox.gravemaw.established_bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.established_bond" }
+  ]
+}
