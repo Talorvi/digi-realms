@@ -251,6 +251,15 @@ corepack pnpm smoke:migration:kilnkin-champion
 It preserves the same historical Rookie state and verifies that schema 24 creates no retrospective
 Kilnkin partner, form, or evolution-decision row.
 
+Run the non-destructive schema-24-to-25 Gravemaw migration proof with:
+
+```bash
+corepack pnpm smoke:migration:gravemaw-champion
+```
+
+It preserves historical Cinderlyn and Mirebit state and verifies that schema 25 creates no
+retrospective Gravemaw partner, form, or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -369,6 +378,16 @@ corepack pnpm smoke:shared-fast:g14
 It runs Cinderlyn-to-Kilnkin and Mirebit-to-Kilnkin on Desktop Chrome and Pixel 7, checks ordered
 priority over Patchmire, immutable energy snapshots, Furnace Step and Core Flash, Champion practice,
 Journal persistence, and automatic isolated-database cleanup.
+
+The G15 alias verifies the second Cinderlyn specialist Champion and its priority boundary:
+
+```bash
+corepack pnpm smoke:shared-fast:g15
+```
+
+It runs Gravemaw-over-Patchmire and Rampartusk-over-Gravemaw on Desktop Chrome and Pixel 7, checks
+immutable feeding, satiety, force, and priority evidence, validates both Champion loadouts, and
+deletes the isolated Maincloud database automatically.
 
 ## Verified shared staging targets
 

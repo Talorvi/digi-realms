@@ -121,6 +121,19 @@
         "moisture": 0,
         "exploration": 20
       }
+    },
+    {
+      "key": "environment.quarry_impact_zone",
+      "displayName": "Use a quarry impact zone",
+      "summary": "Give Cinderlyn a reinforced target field where it can test floor strength, momentum, and safe stopping distance.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.cinderlyn"],
+      "eligibleStages": ["Rookie"],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 0,
+        "exploration": 100
+      }
     }
   ]
 }

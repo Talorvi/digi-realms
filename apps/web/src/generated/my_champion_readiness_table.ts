@@ -40,4 +40,8 @@ export default __t.row({
   requiredEnvironmentAffinityMilli: __t.u16().name("required_environment_affinity_milli"),
   identitySignalMilli: __t.u16().name("identity_signal_milli"),
   requiredIdentitySignalMilli: __t.u16().name("required_identity_signal_milli"),
+  careActionCount: __t.u16().name("care_action_count"),
+  requiredCareActionCount: __t.u16().name("required_care_action_count"),
+  careStateMilli: __t.u16().name("care_state_milli"),
+  requiredCareStateMilli: __t.u16().name("required_care_state_milli"),
 });

@@ -146,6 +146,42 @@
       "attackDelta": 0,
       "defenceDelta": -120,
       "speedDelta": -80
+    },
+    {
+      "key": "status.momentum_ready",
+      "displayName": "Momentum Ready",
+      "summary": "Gravemaw's rotating mass chamber stores a controlled impact pattern for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 140,
+      "defenceDelta": 20,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.armor_break",
+      "displayName": "Armor Break",
+      "summary": "A precisely directed impact exposes structural weak points for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -120,
+      "speedDelta": 0
+    },
+    {
+      "key": "status.impact_recovery",
+      "displayName": "Impact Recovery",
+      "summary": "Releasing stored momentum leaves Gravemaw briefly slow and structurally open.",
+      "classification": "harmful",
+      "durationRounds": 1,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -60,
+      "speedDelta": -160
     }
   ],
   "techniques": [
@@ -375,6 +411,37 @@
       ]
     },
     {
+      "key": "technique.gravemaw.quarry_windup",
+      "displayName": "Quarry Windup",
+      "summary": "Gravemaw tests the ground with a short impact, building a controlled momentum pattern before committing its mass.",
+      "category": "attack",
+      "tags": ["impact", "momentum", "contact", "setup"],
+      "energyCost": 250,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 430 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.momentum_ready" }
+      ]
+    },
+    {
+      "key": "technique.gravemaw.mass_driver",
+      "displayName": "Mass Driver",
+      "summary": "Gravemaw releases its rotating mass in one precise collision, breaking armor at the cost of a short recovery window.",
+      "category": "attack",
+      "tags": ["impact", "momentum", "finisher", "armor_break"],
+      "energyCost": 360,
+      "cooldownRounds": 2,
+      "priority": 15,
+      "accuracyBasisPoints": 9300,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 800 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.armor_break" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.impact_recovery" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -541,6 +608,27 @@
       ]
     },
     {
+      "key": "combatant.species.gravemaw.foundation",
+      "speciesKey": "species.gravemaw",
+      "displayName": "Gravemaw",
+      "maximumHealth": 2850,
+      "attack": 1140,
+      "defence": 310,
+      "speed": 160,
+      "initialTechniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ],
+      "techniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -575,7 +663,8 @@
         "species.patchmire",
         "species.tidecoil",
         "species.veilwing",
-        "species.kilnkin"
+        "species.kilnkin",
+        "species.gravemaw"
       ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"

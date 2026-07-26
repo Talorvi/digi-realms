@@ -196,7 +196,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required shared energy-Champion surface.")
+print("Published staging schema contains the required Cinderlyn momentum-Champion surface.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -220,7 +220,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.24.0-shared-energy-champion' <<<"$RESULT"
-grep -Eq '[|[:space:]]24[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.25.0-cinderlyn-momentum-champion' <<<"$RESULT"
+grep -Eq '[|[:space:]]25[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

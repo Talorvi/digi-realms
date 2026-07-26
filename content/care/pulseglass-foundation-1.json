@@ -42,6 +42,15 @@
       "energyDelta": 2000,
       "hygieneDelta": -2000,
       "moodDelta": 10000
+    },
+    {
+      "key": "food.dense_training_ration",
+      "displayName": "Dense Training Ration",
+      "summary": "A heavy recovery meal that restores substantial satiety but requires careful portion feedback.",
+      "satietyDelta": 30000,
+      "energyDelta": 4000,
+      "hygieneDelta": -3000,
+      "moodDelta": 1000
     }
   ],
   "trainingActivities": [
@@ -107,6 +116,15 @@
       "energyDelta": -14000,
       "hygieneDelta": -3000,
       "moodDelta": 5000
+    },
+    {
+      "key": "training.controlled_impact",
+      "displayName": "Controlled Impact",
+      "summary": "A measured force drill that teaches Cinderlyn to build momentum, strike a designated target, and stop on command.",
+      "satietyDelta": -7000,
+      "energyDelta": -16000,
+      "hygieneDelta": -4000,
+      "moodDelta": 4000
     }
   ],
   "cleaning": {

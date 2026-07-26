@@ -76,6 +76,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 11 Mirebit specialist Champion roadmap](docs/agent-implementation-roadmap-phase-11.md)
 - [Phase 12 shared restraint Champion roadmap](docs/agent-implementation-roadmap-phase-12.md)
 - [Phase 13 shared energy Champion roadmap](docs/agent-implementation-roadmap-phase-13.md)
+- [Phase 14 Cinderlyn momentum Champion roadmap](docs/agent-implementation-roadmap-phase-14.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -93,6 +94,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G12 first Mirebit specialist Champion](docs/gates/G12-first-mirebit-specialist-champion.md)
 - [G13 first shared positive Champion](docs/gates/G13-first-shared-positive-champion.md)
 - [G14 first shared energy Champion](docs/gates/G14-first-shared-energy-champion.md)
+- [G15 first Cinderlyn momentum Champion](docs/gates/G15-first-cinderlyn-momentum-champion.md)
 
 ## Status
 
@@ -173,3 +175,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-24 Cinderlyn/Mirebit-to-Kilnkin flow verified locally
 - [x] Schema-24 shared energy Champion verified on isolated Maincloud desktop and mobile
 - [x] G14 first shared energy Champion verified
+- [x] Phase 14 Cinderlyn momentum Champion scope and G15 gate defined
+- [x] Schema-25 Cinderlyn-to-Gravemaw flow verified locally
+- [x] Schema-25 Cinderlyn momentum Champion verified on isolated Maincloud desktop and mobile
+- [x] G15 first Cinderlyn momentum Champion verified

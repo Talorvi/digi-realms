@@ -75,6 +75,9 @@ describe('content registry', () => {
     const mirebitKilnkin = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/mirebit-kilnkin.json`,
     );
+    const cinderlynGravemaw = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/cinderlyn-gravemaw.json`,
+    );
     const registry = createContentRegistry({
       manifests: [manifest],
       requirementSets: [
@@ -90,6 +93,7 @@ describe('content registry', () => {
         mirebitVeilwing,
         cinderlynKilnkin,
         mirebitKilnkin,
+        cinderlynGravemaw,
       ],
     });
 
@@ -156,6 +160,11 @@ describe('content registry', () => {
       resonanceThreshold: 60,
       tieBreak: { priority: 80 },
     });
+    expect(registry.getRequirementSet('requirements.cinderlyn.gravemaw')).toMatchObject({
+      routeKey: 'route.cinderlyn.gravemaw',
+      resonanceThreshold: 60,
+      tieBreak: { priority: 95 },
+    });
     expect(Object.isFrozen(manifest)).toBe(true);
   });
 
@@ -195,13 +204,15 @@ describe('content registry', () => {
     expect(ruleset.foods.map((food) => food.key)).toEqual([
       'food.balanced_meal',
       'food.comfort_treat',
+      'food.dense_training_ration',
     ]);
-    expect(ruleset.trainingActivities).toHaveLength(7);
+    expect(ruleset.trainingActivities).toHaveLength(8);
     expect(ruleset.trainingActivities[2]?.key).toBe('training.overclock_sprint');
     expect(ruleset.trainingActivities[3]?.key).toBe('training.guardian_intercept');
     expect(ruleset.trainingActivities[4]?.key).toBe('training.pressure_endurance');
     expect(ruleset.trainingActivities[5]?.key).toBe('training.threat_identification');
     expect(ruleset.trainingActivities[6]?.key).toBe('training.rhythm_vent');
+    expect(ruleset.trainingActivities[7]?.key).toBe('training.controlled_impact');
     expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
@@ -298,6 +309,22 @@ describe('content registry', () => {
         defenceDelta: -120,
         speedDelta: -80,
       }),
+      expect.objectContaining({
+        key: 'status.momentum_ready',
+        classification: 'beneficial',
+        attackDelta: 140,
+      }),
+      expect.objectContaining({
+        key: 'status.armor_break',
+        classification: 'harmful',
+        defenceDelta: -120,
+      }),
+      expect.objectContaining({
+        key: 'status.impact_recovery',
+        classification: 'harmful',
+        durationRounds: 1,
+        speedDelta: -160,
+      }),
     ]);
     expect(ruleset.techniques.map((technique) => technique.key)).toEqual([
       'technique.cinderlyn.ember_packet',
@@ -315,6 +342,8 @@ describe('content registry', () => {
       'technique.veilwing.crescent_intercept',
       'technique.kilnkin.furnace_step',
       'technique.kilnkin.core_flash',
+      'technique.gravemaw.quarry_windup',
+      'technique.gravemaw.mass_driver',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
@@ -334,6 +363,7 @@ describe('content registry', () => {
       'species.tidecoil',
       'species.veilwing',
       'species.kilnkin',
+      'species.gravemaw',
       null,
     ]);
     expect(ruleset.practiceEncounters[0]).toMatchObject({
@@ -347,6 +377,7 @@ describe('content registry', () => {
         'species.tidecoil',
         'species.veilwing',
         'species.kilnkin',
+        'species.gravemaw',
       ],
       eligibleStages: ['Rookie', 'Champion'],
       rewardPolicy: 'none',
@@ -549,6 +580,13 @@ describe('content registry', () => {
       sourceActionKey: 'training.rhythm_vent',
       deltas: { courage: 120, aggression: 120, playfulness: 160 },
     });
+    expect(
+      ruleset.impulses.find((impulse) => impulse.key === 'personality.training.controlled_impact'),
+    ).toMatchObject({
+      sourceKind: 'train',
+      sourceActionKey: 'training.controlled_impact',
+      deltas: { courage: 140, aggression: 120, resilience: 80 },
+    });
     expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
   });
 
@@ -570,6 +608,7 @@ describe('content registry', () => {
       'environment.deep_water_column',
       'environment.low_light_listening_post',
       'environment.thermal_rhythm_floor',
+      'environment.quarry_impact_zone',
     ]);
     expect(ruleset.exposures[0]).toMatchObject({
       eligibleSpeciesKeys: ['species.pollen'],
@@ -598,6 +637,12 @@ describe('content registry', () => {
       eligibleSpeciesKeys: ['species.cinderlyn', 'species.mirebit'],
       eligibleStages: ['Rookie'],
       deltas: { warmth: 180, exploration: 20 },
+    });
+    expect(ruleset.exposures[7]).toMatchObject({
+      sourceKind: 'habitat_interaction',
+      eligibleSpeciesKeys: ['species.cinderlyn'],
+      eligibleStages: ['Rookie'],
+      deltas: { warmth: 80, exploration: 100 },
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
   });

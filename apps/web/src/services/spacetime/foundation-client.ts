@@ -224,6 +224,10 @@ interface MyChampionReadinessRowLike {
   readonly requiredEnvironmentAffinityMilli: number;
   readonly identitySignalMilli: number;
   readonly requiredIdentitySignalMilli: number;
+  readonly careActionCount: number;
+  readonly requiredCareActionCount: number;
+  readonly careStateMilli: number;
+  readonly requiredCareStateMilli: number;
 }
 
 interface MyEvolutionDecisionRowLike {
@@ -2076,6 +2080,10 @@ export class FoundationSpacetimeClient {
       requiredEnvironmentAffinityMilli: row.requiredEnvironmentAffinityMilli,
       identitySignalMilli: row.identitySignalMilli,
       requiredIdentitySignalMilli: row.requiredIdentitySignalMilli,
+      careActionCount: row.careActionCount,
+      requiredCareActionCount: row.requiredCareActionCount,
+      careStateMilli: row.careStateMilli,
+      requiredCareStateMilli: row.requiredCareStateMilli,
     });
   }
 

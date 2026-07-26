@@ -2976,6 +2976,309 @@ export const mirebitKilnkinPolicy = deepFreeze({
   "minimumEnergeticExpression": 0.12
 } as const);
 
+export const cinderlynGravemawRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.gravemaw",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.gravemaw",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "gravemaw.cinderlyn.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "gravemaw.cinderlyn.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "controlled_impact_training",
+      "condition": {
+        "metric": "training.controlled_impact_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.impact_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "dense_ration_history",
+      "condition": {
+        "metric": "care.dense_ration_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.care_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.dense_rations",
+      "publicCategory": "care"
+    },
+    {
+      "id": "stored_abundance",
+      "condition": {
+        "metric": "wellbeing.satiety",
+        "operator": "gte",
+        "value": 0.75
+      },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.satiety",
+      "publicCategory": "care"
+    },
+    {
+      "id": "power_identity",
+      "condition": {
+        "metric": "personality.power_expression",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "gravemaw.cinderlyn.power_identity",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "gravemaw.cinderlyn.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "controlled_impact_mastery",
+      "condition": {
+        "metric": "training.controlled_impact_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "gravemaw.cinderlyn.impact_mastery"
+    },
+    {
+      "id": "dense_feeding_history",
+      "condition": {
+        "metric": "care.dense_ration_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "care",
+      "evidenceKey": "gravemaw.cinderlyn.dense_feeding"
+    },
+    {
+      "id": "moderate_training_band",
+      "condition": {
+        "metric": "training.current_form_count",
+        "operator": "between",
+        "value": 4,
+        "secondValue": 8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "training",
+      "evidenceKey": "gravemaw.cinderlyn.moderate_training"
+    },
+    {
+      "id": "quarry_impact_familiarity",
+      "condition": {
+        "metric": "environment.quarry_impact_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "gravemaw.cinderlyn.quarry_familiarity"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "gravemaw.cinderlyn.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 95,
+    "fallbackRouteKey": "route.cinderlyn.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its stored abundance is beginning to rotate into deliberate momentum.",
+    "observed": "Dense feeding history, high satiety, controlled impact, moderate training, and confident force expression strengthen this route.",
+    "researched": "Gravemaw requires mature Cinderlyn development, practical combat, repeated Controlled Impact training, dense ration history, a healthy active partner, and a stable power identity.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices, three Controlled Impact drills, and three Dense Training Rations, maintain at least 75% satiety and 15% power expression, remain healthy, and build 60 Gravemaw resonance through impact mastery, dense feeding, moderate training, quarry familiarity, and bond."
+  },
+  "evidence": [
+    {
+      "key": "gravemaw.cinderlyn.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "gravemaw.cinderlyn.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "gravemaw.cinderlyn.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "gravemaw.cinderlyn.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "gravemaw.cinderlyn.impact_training",
+      "metric": "training.controlled_impact_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.controlled_impact"
+    },
+    {
+      "key": "gravemaw.cinderlyn.dense_rations",
+      "metric": "care.dense_ration_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.dense_rations"
+    },
+    {
+      "key": "gravemaw.cinderlyn.satiety",
+      "metric": "wellbeing.satiety",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.satiety"
+    },
+    {
+      "key": "gravemaw.cinderlyn.power_identity",
+      "metric": "personality.power_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.power_expression"
+    },
+    {
+      "key": "gravemaw.cinderlyn.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "gravemaw.cinderlyn.impact_mastery",
+      "metric": "training.controlled_impact_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.impact_mastery"
+    },
+    {
+      "key": "gravemaw.cinderlyn.dense_feeding",
+      "metric": "care.dense_ration_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.dense_feeding"
+    },
+    {
+      "key": "gravemaw.cinderlyn.moderate_training",
+      "metric": "training.current_form_count",
+      "visibility": "approximate",
+      "aggregation": "band",
+      "labelKey": "evolution.evidence.moderate_training"
+    },
+    {
+      "key": "gravemaw.cinderlyn.quarry_familiarity",
+      "metric": "environment.quarry_impact_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.quarry_familiarity"
+    },
+    {
+      "key": "gravemaw.cinderlyn.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynGravemawPolicy = deepFreeze({
+  "routeKey": "route.cinderlyn.gravemaw",
+  "requirementSetKey": "requirements.cinderlyn.gravemaw",
+  "fromSpeciesKey": "species.cinderlyn",
+  "fromDisplayName": "Cinderlyn",
+  "targetSpeciesKey": "species.gravemaw",
+  "targetDisplayName": "Gravemaw",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumControlledImpact": 3,
+  "minimumDenseRations": 3,
+  "minimumSatiety": 0.75,
+  "minimumPowerExpression": 0.15
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -3229,6 +3532,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 160,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.controlled_impact",
+      "displayName": "Confident controlled force",
+      "sourceKind": "train",
+      "sourceActionKey": "training.controlled_impact",
+      "deltas": {
+        "courage": 140,
+        "discipline": 60,
+        "curiosity": 0,
+        "sociability": 0,
+        "patience": 0,
+        "aggression": 120,
+        "playfulness": 20,
+        "resilience": 80
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -3391,6 +3710,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "moisture": 0,
         "exploration": 20
       }
+    },
+    {
+      "key": "environment.quarry_impact_zone",
+      "displayName": "Use a quarry impact zone",
+      "summary": "Give Cinderlyn a reinforced target field where it can test floor strength, momentum, and safe stopping distance.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 0,
+        "exploration": 100
+      }
     }
   ]
 } as const) satisfies EnvironmentRuleset;
@@ -3542,6 +3878,42 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": -120,
       "speedDelta": -80
+    },
+    {
+      "key": "status.momentum_ready",
+      "displayName": "Momentum Ready",
+      "summary": "Gravemaw's rotating mass chamber stores a controlled impact pattern for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 140,
+      "defenceDelta": 20,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.armor_break",
+      "displayName": "Armor Break",
+      "summary": "A precisely directed impact exposes structural weak points for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -120,
+      "speedDelta": 0
+    },
+    {
+      "key": "status.impact_recovery",
+      "displayName": "Impact Recovery",
+      "summary": "Releasing stored momentum leaves Gravemaw briefly slow and structurally open.",
+      "classification": "harmful",
+      "durationRounds": 1,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -60,
+      "speedDelta": -160
     }
   ],
   "techniques": [
@@ -3992,6 +4364,67 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.gravemaw.quarry_windup",
+      "displayName": "Quarry Windup",
+      "summary": "Gravemaw tests the ground with a short impact, building a controlled momentum pattern before committing its mass.",
+      "category": "attack",
+      "tags": [
+        "impact",
+        "momentum",
+        "contact",
+        "setup"
+      ],
+      "energyCost": 250,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 430
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.momentum_ready"
+        }
+      ]
+    },
+    {
+      "key": "technique.gravemaw.mass_driver",
+      "displayName": "Mass Driver",
+      "summary": "Gravemaw releases its rotating mass in one precise collision, breaking armor at the cost of a short recovery window.",
+      "category": "attack",
+      "tags": [
+        "impact",
+        "momentum",
+        "finisher",
+        "armor_break"
+      ],
+      "energyCost": 360,
+      "cooldownRounds": 2,
+      "priority": 15,
+      "accuracyBasisPoints": 9300,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 800
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.armor_break"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.impact_recovery"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -4183,6 +4616,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.gravemaw.foundation",
+      "speciesKey": "species.gravemaw",
+      "displayName": "Gravemaw",
+      "maximumHealth": 2850,
+      "attack": 1140,
+      "defence": 310,
+      "speed": 160,
+      "initialTechniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ],
+      "techniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.gravemaw.quarry_windup",
+        "technique.gravemaw.mass_driver"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -4217,7 +4671,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.patchmire",
         "species.tidecoil",
         "species.veilwing",
-        "species.kilnkin"
+        "species.kilnkin",
+        "species.gravemaw"
       ],
       "eligibleStages": [
         "Rookie",

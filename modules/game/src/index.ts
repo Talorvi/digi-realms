@@ -9,6 +9,8 @@ import {
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
 import {
+  cinderlynGravemawPolicy,
+  cinderlynGravemawRequirementSet,
   cinderlynKilnkinPolicy,
   cinderlynKilnkinRequirementSet,
   cinderlynVeilwingPolicy,
@@ -128,8 +130,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.24.0-shared-energy-champion';
-const SCHEMA_VERSION = 24;
+const MODULE_VERSION = '0.25.0-cinderlyn-momentum-champion';
+const SCHEMA_VERSION = 25;
 
 const player = table(
   {},
@@ -1011,6 +1013,10 @@ const myChampionReadinessRow = t.row('MyChampionReadinessRow', {
   requiredEnvironmentAffinityMilli: t.u16(),
   identitySignalMilli: t.u16(),
   requiredIdentitySignalMilli: t.u16(),
+  careActionCount: t.u16(),
+  requiredCareActionCount: t.u16(),
+  careStateMilli: t.u16(),
+  requiredCareStateMilli: t.u16(),
 });
 
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
@@ -1977,6 +1983,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === cinderlynKilnkinPolicy.targetSpeciesKey) {
     return cinderlynKilnkinPolicy.targetDisplayName;
+  }
+  if (speciesKey === cinderlynGravemawPolicy.targetSpeciesKey) {
+    return cinderlynGravemawPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4198,6 +4207,7 @@ interface PollenRookieEvaluationResult {
 }
 
 type ChampionEvolutionPolicy =
+  | typeof cinderlynGravemawPolicy
   | typeof cinderlynKilnkinPolicy
   | typeof cinderlynVeilwingPolicy
   | typeof cinderlynRampartuskPolicy
@@ -4208,6 +4218,7 @@ type ChampionEvolutionPolicy =
   | typeof mirebitVeilwingPolicy;
 
 type ChampionRequirementSet =
+  | typeof cinderlynGravemawRequirementSet
   | typeof cinderlynKilnkinRequirementSet
   | typeof cinderlynVeilwingRequirementSet
   | typeof cinderlynRampartuskRequirementSet
@@ -4238,6 +4249,10 @@ interface ChampionRouteEvaluationResult {
   readonly requiredEnvironmentAffinityMilli: number;
   readonly identitySignalMilli: number;
   readonly requiredIdentitySignalMilli: number;
+  readonly careActionCount?: number;
+  readonly requiredCareActionCount?: number;
+  readonly careStateMilli?: number;
+  readonly requiredCareStateMilli?: number;
 }
 
 interface RookieChampionEvaluationResult {
@@ -4456,6 +4471,128 @@ function cinderlynRampartuskEvaluation(
     requiredEnvironmentAffinityMilli: 0,
     identitySignalMilli: 0,
     requiredIdentitySignalMilli: 0,
+  });
+}
+
+function cinderlynGravemawEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): ChampionRouteEvaluationResult {
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? cinderlynGravemawPolicy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const gravemawRequiredSeconds = Math.max(
+    0,
+    cinderlynGravemawPolicy.minimumStageElapsedSeconds - growthSecondsDelta,
+  );
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + gravemawRequiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const controlledImpactCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.controlled_impact',
+  ).length;
+  const denseRationCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'food.dense_training_ration',
+  ).length;
+  const trainingCount = currentFormCareEvidence.filter((event) => event.kind === 'train').length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === cinderlynGravemawPolicy.fromSpeciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const quarryImpactExposureCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence && event.exposureKey === 'environment.quarry_impact_zone',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const personality = db.partnerPersonalityState.petId.find(currentPet.id);
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const axisScale = pulseglassPersonalityRuleset.axisScale;
+  const powerExpression = Math.min(
+    1,
+    (Math.max(0, personality?.courage ?? 0) +
+      Math.max(0, personality?.aggression ?? 0) +
+      Math.max(0, personality?.resilience ?? 0)) /
+      3 /
+      axisScale,
+  );
+  const currentSatiety =
+    nowMilliseconds === null
+      ? currentPet.satietyMilli
+      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot
+          .satiety;
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'training.controlled_impact_count': controlledImpactCount,
+    'training.current_form_count': trainingCount,
+    'care.dense_ration_count': denseRationCount,
+    'wellbeing.satiety': currentSatiety / 100_000,
+    'personality.power_expression': powerExpression,
+    'environment.quarry_impact_exposure_count': quarryImpactExposureCount,
+    'health.is_healthy': healthReady,
+    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+  } satisfies EvolutionMetricSnapshot);
+  const gravemawRequirementEvaluation = evaluateEvolutionRequirements(
+    cinderlynGravemawRequirementSet,
+    metrics,
+  );
+  return Object.freeze({
+    policy: cinderlynGravemawPolicy,
+    requirementSet: cinderlynGravemawRequirementSet,
+    evaluation: gravemawRequirementEvaluation,
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    guardianInterceptCount: 0,
+    healthReady,
+    fallbackRoute: false,
+    instabilitySignalCount: 0,
+    requiredInstabilitySignalCount: 0,
+    higherPriorityRouteReady: false,
+    recoverySignalReady: false,
+    specializedTrainingCount: controlledImpactCount,
+    requiredSpecializedTrainingCount: cinderlynGravemawPolicy.minimumControlledImpact,
+    environmentAffinityMilli: 0,
+    requiredEnvironmentAffinityMilli: 0,
+    identitySignalMilli: Math.round(powerExpression * 1_000),
+    requiredIdentitySignalMilli: Math.round(cinderlynGravemawPolicy.minimumPowerExpression * 1_000),
+    careActionCount: denseRationCount,
+    requiredCareActionCount: cinderlynGravemawPolicy.minimumDenseRations,
+    careStateMilli: Math.round((currentSatiety / 100_000) * 1_000),
+    requiredCareStateMilli: Math.round(cinderlynGravemawPolicy.minimumSatiety * 1_000),
   });
 }
 
@@ -4921,6 +5058,7 @@ function rookieChampionEvaluation(
       currentPet,
       nowMilliseconds,
     );
+    const gravemaw = cinderlynGravemawEvaluation(db, currentPlayer, currentPet, nowMilliseconds);
     const veilwing = veilwingEvaluation(
       db,
       currentPlayer,
@@ -4944,19 +5082,24 @@ function rookieChampionEvaluation(
       nowMilliseconds,
       cinderlynPatchmirePolicy,
       cinderlynPatchmireRequirementSet,
-      rampartusk.evaluation.ready || veilwing.evaluation.ready || kilnkin.evaluation.ready,
+      rampartusk.evaluation.ready ||
+        gravemaw.evaluation.ready ||
+        veilwing.evaluation.ready ||
+        kilnkin.evaluation.ready,
     );
     const selected = rampartusk.evaluation.ready
       ? rampartusk
-      : veilwing.evaluation.ready
-        ? veilwing
-        : kilnkin.evaluation.ready
-          ? kilnkin
-          : patchmire.evaluation.ready
-            ? patchmire
-            : null;
+      : gravemaw.evaluation.ready
+        ? gravemaw
+        : veilwing.evaluation.ready
+          ? veilwing
+          : kilnkin.evaluation.ready
+            ? kilnkin
+            : patchmire.evaluation.ready
+              ? patchmire
+              : null;
     return Object.freeze({
-      candidates: Object.freeze([rampartusk, veilwing, kilnkin, patchmire]),
+      candidates: Object.freeze([rampartusk, gravemaw, veilwing, kilnkin, patchmire]),
       selected,
       displayed: selected ?? rampartusk,
     });
@@ -5009,6 +5152,7 @@ function rookieChampionEvaluation(
 function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | undefined {
   return [
     cinderlynRampartuskPolicy,
+    cinderlynGravemawPolicy,
     cinderlynVeilwingPolicy,
     cinderlynKilnkinPolicy,
     cinderlynPatchmirePolicy,
@@ -5778,6 +5922,10 @@ export const myChampionReadiness = spacetimedb.view(
       requiredEnvironmentAffinityMilli: Math.min(1_000, displayed.requiredEnvironmentAffinityMilli),
       identitySignalMilli: Math.min(1_000, displayed.identitySignalMilli),
       requiredIdentitySignalMilli: Math.min(1_000, displayed.requiredIdentitySignalMilli),
+      careActionCount: Math.min(0xffff, displayed.careActionCount ?? 0),
+      requiredCareActionCount: Math.min(0xffff, displayed.requiredCareActionCount ?? 0),
+      careStateMilli: Math.min(1_000, displayed.careStateMilli ?? 0),
+      requiredCareStateMilli: Math.min(1_000, displayed.requiredCareStateMilli ?? 0),
     };
   },
 );
@@ -7443,18 +7591,26 @@ export const evolvePartner = spacetimedb.reducer(
           'evolution.route.training_incomplete':
             requested.policy.routeKey === mirebitTidecoilPolicy.routeKey
               ? 'Mirebit needs more Pressure Endurance training'
-              : requested.policy.routeKey === cinderlynVeilwingPolicy.routeKey ||
-                  requested.policy.routeKey === mirebitVeilwingPolicy.routeKey
-                ? 'The partner needs more Threat Identification training'
-                : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
-                    requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
-                  ? 'The partner needs more Rhythm Vent training'
-                  : 'The partner needs more Guardian Intercept training',
+              : requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
+                ? 'Cinderlyn needs more Controlled Impact training'
+                : requested.policy.routeKey === cinderlynVeilwingPolicy.routeKey ||
+                    requested.policy.routeKey === mirebitVeilwingPolicy.routeKey
+                  ? 'The partner needs more Threat Identification training'
+                  : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
+                      requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
+                    ? 'The partner needs more Rhythm Vent training'
+                    : 'The partner needs more Guardian Intercept training',
           'evolution.route.identity_incomplete':
-            requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
-            requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
-              ? 'The partner needs stronger energetic expression before this route can stabilize'
-              : 'The partner needs stronger protective restraint before this route can stabilize',
+            requested.policy.routeKey === cinderlynGravemawPolicy.routeKey
+              ? 'Cinderlyn needs stronger power expression before this route can stabilize'
+              : requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
+                  requested.policy.routeKey === mirebitKilnkinPolicy.routeKey
+                ? 'The partner needs stronger energetic expression before this route can stabilize'
+                : 'The partner needs stronger protective restraint before this route can stabilize',
+          'evolution.route.care_incomplete':
+            'Cinderlyn needs more confirmed Dense Training Rations before this route can stabilize',
+          'evolution.route.care_state_incomplete':
+            'Cinderlyn needs a stronger stored-satiety state before this route can stabilize',
           'evolution.route.environment_incomplete':
             requested.policy.routeKey === cinderlynKilnkinPolicy.routeKey ||
             requested.policy.routeKey === mirebitKilnkinPolicy.routeKey

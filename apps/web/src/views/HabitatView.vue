@@ -54,6 +54,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.tidecoil') return 'Tidecoil';
   if (speciesKey === 'species.veilwing') return 'Veilwing';
   if (speciesKey === 'species.kilnkin') return 'Kilnkin';
+  if (speciesKey === 'species.gravemaw') return 'Gravemaw';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -74,6 +75,8 @@ const partnerDescription = computed(() => {
       return 'Its signal protects through concealment, prediction, and restraint, folding light and sound before a threat can arrive.';
     case 'species.kilnkin':
       return 'Its stored energy has become a controlled furnace rhythm, turning movement into heat without surrendering to burnout.';
+    case 'species.gravemaw':
+      return 'Its stored abundance has become rotational momentum, released through deliberate quarry impacts and precise stopping control.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -529,11 +532,13 @@ async function dismissEvent(): Promise<void> {
                 {{
                   championReadiness.targetSpeciesKey === 'species.tidecoil'
                     ? 'Pressure endurance'
-                    : championReadiness.targetSpeciesKey === 'species.veilwing'
-                      ? 'Threat identification'
-                      : championReadiness.targetSpeciesKey === 'species.kilnkin'
-                        ? 'Rhythm vent'
-                        : 'Guardian drills'
+                    : championReadiness.targetSpeciesKey === 'species.gravemaw'
+                      ? 'Controlled impact'
+                      : championReadiness.targetSpeciesKey === 'species.veilwing'
+                        ? 'Threat identification'
+                        : championReadiness.targetSpeciesKey === 'species.kilnkin'
+                          ? 'Rhythm vent'
+                          : 'Guardian drills'
                 }}
               </p>
               <p class="mt-1 font-semibold" data-testid="champion-training-progress">
@@ -544,7 +549,8 @@ async function dismissEvent(): Promise<void> {
             <div
               v-if="
                 championReadiness.targetSpeciesKey === 'species.veilwing' ||
-                championReadiness.targetSpeciesKey === 'species.kilnkin'
+                championReadiness.targetSpeciesKey === 'species.kilnkin' ||
+                championReadiness.targetSpeciesKey === 'species.gravemaw'
               "
               class="rounded-xl border border-cyan-200 bg-white p-3"
             >
@@ -552,12 +558,34 @@ async function dismissEvent(): Promise<void> {
                 {{
                   championReadiness.targetSpeciesKey === 'species.kilnkin'
                     ? 'Energetic expression'
-                    : 'Protective restraint'
+                    : championReadiness.targetSpeciesKey === 'species.gravemaw'
+                      ? 'Power expression'
+                      : 'Protective restraint'
                 }}
               </p>
               <p class="mt-1 font-semibold" data-testid="champion-identity-progress">
                 {{ Math.round(championReadiness.identitySignalMilli / 10) }}% /
                 {{ Math.round(championReadiness.requiredIdentitySignalMilli / 10) }}%
+              </p>
+            </div>
+            <div
+              v-if="championReadiness.targetSpeciesKey === 'species.gravemaw'"
+              class="rounded-xl border border-cyan-200 bg-white p-3"
+            >
+              <p class="text-xs uppercase tracking-wider text-stone-500">Dense rations</p>
+              <p class="mt-1 font-semibold" data-testid="champion-care-action-progress">
+                {{ championReadiness.careActionCount }} /
+                {{ championReadiness.requiredCareActionCount }}
+              </p>
+            </div>
+            <div
+              v-if="championReadiness.targetSpeciesKey === 'species.gravemaw'"
+              class="rounded-xl border border-cyan-200 bg-white p-3"
+            >
+              <p class="text-xs uppercase tracking-wider text-stone-500">Stored satiety</p>
+              <p class="mt-1 font-semibold" data-testid="champion-care-state-progress">
+                {{ Math.round(championReadiness.careStateMilli / 10) }}% /
+                {{ Math.round(championReadiness.requiredCareStateMilli / 10) }}%
               </p>
             </div>
             <div

@@ -48,6 +48,10 @@ const cinderlynKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/cinderlyn-kilnkin.json',
 );
+const cinderlynGravemawRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/cinderlyn-gravemaw.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -98,6 +102,9 @@ const cinderlynVeilwingRequirement = withoutSchema(
 const mirebitVeilwingRequirement = withoutSchema(await readJson(mirebitVeilwingRequirementPath));
 const cinderlynKilnkinRequirement = withoutSchema(await readJson(cinderlynKilnkinRequirementPath));
 const mirebitKilnkinRequirement = withoutSchema(await readJson(mirebitKilnkinRequirementPath));
+const cinderlynGravemawRequirement = withoutSchema(
+  await readJson(cinderlynGravemawRequirementPath),
+);
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -162,6 +169,9 @@ if (cinderlynKilnkinRequirement.rulesetVersion !== starterCatalog.rulesetVersion
 }
 if (mirebitKilnkinRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Mirebit Kilnkin requirement and starter catalog use different ruleset versions');
+}
+if (cinderlynGravemawRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Cinderlyn Gravemaw requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -931,6 +941,73 @@ if (cinderlynKilnkinPolicy.targetSpeciesKey !== mirebitKilnkinPolicy.targetSpeci
   fail('Both Kilnkin routes must converge on the same target species');
 }
 
+function buildGravemawPolicy(requirement) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail('Cinderlyn Gravemaw route is missing from the Pulseglass manifest');
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail('Cinderlyn Gravemaw route and requirement set use different keys');
+  }
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumLevel: requireNumericGate(
+      requirement,
+      'progression.level',
+      'a level gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumControlledImpact: requireNumericGate(
+      requirement,
+      'training.controlled_impact_count',
+      'a Controlled Impact gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumDenseRations: requireNumericGate(
+      requirement,
+      'care.dense_ration_count',
+      'a Dense Training Ration gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumSatiety: requireNumericGate(
+      requirement,
+      'wellbeing.satiety',
+      'a satiety gate',
+      'Cinderlyn Gravemaw',
+    ),
+    minimumPowerExpression: requireNumericGate(
+      requirement,
+      'personality.power_expression',
+      'a power-expression gate',
+      'Cinderlyn Gravemaw',
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail('Cinderlyn Gravemaw route species metadata is missing from the manifest');
+  }
+  return policy;
+}
+
+const cinderlynGravemawPolicy = buildGravemawPolicy(cinderlynGravemawRequirement);
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1037,6 +1114,10 @@ export const cinderlynKilnkinPolicy = deepFreeze(${JSON.stringify(cinderlynKilnk
 export const mirebitKilnkinRequirementSet = deepFreeze(${JSON.stringify(mirebitKilnkinRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const mirebitKilnkinPolicy = deepFreeze(${JSON.stringify(mirebitKilnkinPolicy, null, 2)} as const);
+
+export const cinderlynGravemawRequirementSet = deepFreeze(${JSON.stringify(cinderlynGravemawRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynGravemawPolicy = deepFreeze(${JSON.stringify(cinderlynGravemawPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

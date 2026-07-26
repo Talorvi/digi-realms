@@ -194,6 +194,22 @@
         "playfulness": 160,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.controlled_impact",
+      "displayName": "Confident controlled force",
+      "sourceKind": "train",
+      "sourceActionKey": "training.controlled_impact",
+      "deltas": {
+        "courage": 140,
+        "discipline": 60,
+        "curiosity": 0,
+        "sociability": 0,
+        "patience": 0,
+        "aggression": 120,
+        "playfulness": 20,
+        "resilience": 80
+      }
     }
   ]
 }

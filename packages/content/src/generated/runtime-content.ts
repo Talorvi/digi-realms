@@ -243,6 +243,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": 2000,
       "hygieneDelta": -2000,
       "moodDelta": 10000
+    },
+    {
+      "key": "food.dense_training_ration",
+      "displayName": "Dense Training Ration",
+      "summary": "A heavy recovery meal that restores substantial satiety but requires careful portion feedback.",
+      "satietyDelta": 30000,
+      "energyDelta": 4000,
+      "hygieneDelta": -3000,
+      "moodDelta": 1000
     }
   ],
   "trainingActivities": [
@@ -308,6 +317,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -14000,
       "hygieneDelta": -3000,
       "moodDelta": 5000
+    },
+    {
+      "key": "training.controlled_impact",
+      "displayName": "Controlled Impact",
+      "summary": "A measured force drill that teaches Cinderlyn to build momentum, strike a designated target, and stop on command.",
+      "satietyDelta": -7000,
+      "energyDelta": -16000,
+      "hygieneDelta": -4000,
+      "moodDelta": 4000
     }
   ],
   "cleaning": {
@@ -543,6 +561,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 160,
         "resilience": 60
       }
+    },
+    {
+      "key": "personality.training.controlled_impact",
+      "displayName": "Confident controlled force",
+      "sourceKind": "train",
+      "sourceActionKey": "training.controlled_impact",
+      "deltas": {
+        "courage": 140,
+        "discipline": 60,
+        "curiosity": 0,
+        "sociability": 0,
+        "patience": 0,
+        "aggression": 120,
+        "playfulness": 20,
+        "resilience": 80
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -687,6 +721,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 180,
         "moisture": 0,
         "exploration": 20
+      }
+    },
+    {
+      "key": "environment.quarry_impact_zone",
+      "displayName": "Use a quarry impact zone",
+      "summary": "Give Cinderlyn a reinforced target field where it can test floor strength, momentum, and safe stopping distance.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 0,
+        "exploration": 100
       }
     }
   ]
