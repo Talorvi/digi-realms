@@ -59,7 +59,9 @@ DR-1200 Phase 11 contracts, ADR, and G12 gate
 - DR-1230: completed locally — Habitat exposes pressure and aquatic progress, while Battle and Journal
   recognize Tidecoil through authoritative content.
 - DR-1240: completed — schema-21-to-22 migration, full repository verification, baseline E2E, local
-  cross-stack, and isolated-Maincloud Desktop Chrome and Pixel 7 flows all pass.
+  cross-stack, isolated-Maincloud Desktop Chrome and Pixel 7 flows, and the permanent Vercel/Maincloud
+  staging deployment all pass without historical-state drift.
 - DR-1241: completed — G12 closes with two canonical Tidecoil forms, two immutable Mirebit-source
   decisions, zero Patchmire decisions in the specialist fixture, complete combat state, and verified
-  temporary-database cleanup.
+  temporary-database cleanup. Permanent staging runs module `0.22.0-mirebit-specialist-champion`,
+  schema 22, with zero retrospective Tidecoil rows.

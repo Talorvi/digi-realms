@@ -81,9 +81,26 @@ Completed external verification:
 - four practice battles prove one Rookie and one Champion snapshot for each desktop/mobile flow;
 - deleting the isolated database is followed by the expected 404/`No such database` response.
 
+Production staging deployment evidence:
+
+- the Vercel deployment from commit `5930b2b` activated a client bundle that expects schema 22 before
+  backend publication;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.22.0-mirebit-specialist-champion`, schema `22`, and the generated remote
+  bindings match the committed client;
+- Vercel → Maincloud diagnostic passed in 3.1 seconds and persisted an explicit schema-22 diagnostic
+  ping;
+- production counts remained identical before and after migration: 15 Eggs, 14 partners, 24 form
+  records, 14 active-partner rows, one progression state, zero learned-technique rows, zero battles,
+  zero loadouts, one health state, and zero library grants, rewards, clocks, or evolution decisions;
+- production contained zero Tidecoil partners, Tidecoil form-history rows, and Tidecoil decisions
+  immediately after publication, proving that schema 22 created no retrospective specialist
+  evolution.
+
 ## Gate decision
 
 G12 passes. Schema 22 establishes Tidecoil as Mirebit's first specialist Champion, proves strict
 specialist-over-recovery selection, preserves immutable source-specific evolution evidence, and keeps
 historical schema-21 Mirebits unchanged. Desktop, mobile, migration, combat, Journal, progression, and
-cleanup checks all pass.
+cleanup checks all pass. Vercel and Maincloud now run matching schema-22 contracts without changing
+historical production state.
