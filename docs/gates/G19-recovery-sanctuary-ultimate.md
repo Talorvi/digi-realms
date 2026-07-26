@@ -2,7 +2,7 @@
 
 ## Status
 
-`IN PROGRESS`
+PASSED
 
 ## Purpose
 
@@ -42,4 +42,17 @@ harmful condition into healing and shelter.
 - Isolated Maincloud: Desktop Chrome and Pixel 7 passed with two Hearthloom partners, two immutable
   Ultimate decisions, 12 knowledge rows, six practice battles, and restorative replay evidence.
 - Temporary Maincloud database deletion was verified.
-- Full repository verification and permanent deployment evidence are pending.
+- Full repository verification passes with 174 modules, 302 dependencies, zero architecture
+  violations, and 127/127 tests.
+- Baseline application E2E passes 18/18.
+- Permanent Vercel serves the schema-29 client, subscribes to `my_hearthloom_readiness`, and exposes
+  the Hearthloom and Restorative Weaving Habitat surface.
+- Permanent `digital-realms-staging-talorvi` runs module
+  `0.29.0-recovery-sanctuary-ultimate`, schema `29`.
+- Permanent migration preserved 15 Eggs, 14 partners, 24 form rows, 14 active partners, one
+  progression row, one health row, and all zero-valued battle, replay-event, loadout, knowledge,
+  health-event, and evolution-decision counters.
+- Permanent migration created zero retrospective Hearthloom partners, forms, or decisions and
+  preserved the zero Kernox and Bastiora partner counters.
+- Remote Vercel-to-Maincloud diagnostic passed in 2.0 seconds and recorded reducer ping
+  `web-diagnostic-39f4a372-8d66-4203-bc61-a2ea875d0bc5`.

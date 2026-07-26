@@ -46,4 +46,6 @@ Phase 18 closes through [G19 — Recovery sanctuary Ultimate](gates/G19-recovery
 - DR-1941: completed — isolated Maincloud passes Desktop Chrome and Pixel 7 with two open
   Hearthloom forms, two immutable decisions, restorative combat replay evidence, and verified
   temporary-database cleanup.
-- DR-1942: pending — permanent Vercel/Maincloud deployment and remote diagnostic.
+- DR-1942: completed — permanent Vercel serves the schema-29 Hearthloom client, permanent Maincloud
+  runs `0.29.0-recovery-sanctuary-ultimate`, historical counters are unchanged, and the remote
+  generated-binding diagnostic passes.

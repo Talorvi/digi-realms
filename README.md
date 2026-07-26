@@ -201,3 +201,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 18 recovery sanctuary Ultimate scope and G19 gate defined
 - [x] Schema-29 Patchmire-to-Hearthloom flow verified locally
 - [x] Schema-29 recovery sanctuary Ultimate verified on isolated Maincloud desktop and mobile
+- [x] G19 recovery sanctuary Ultimate verified and deployed
