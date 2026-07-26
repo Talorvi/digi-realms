@@ -53,8 +53,23 @@ corepack pnpm smoke:shared-fast:g13
 - module `0.23.0-shared-restraint-champion`, schema `23`, is verified;
 - deletion of the isolated database is followed by the expected `404`/`No such database` response.
 
+Permanent staging deployment evidence:
+
+- Vercel automatically activated the schema-23 client bundle from commit `f082490` before backend
+  publication;
+- Maincloud migrated `digital-realms-staging-talorvi` with `--delete-data=never`;
+- published module is `0.23.0-shared-restraint-champion`, schema `23`, and remote bindings match the
+  committed client;
+- Vercel → Maincloud diagnostic passed in 2.2 seconds and persisted an explicit schema-23 ping;
+- production counts remained identical before and after migration: 15 Eggs, 14 partners, 24 forms,
+  14 active-partner rows, one progression state, zero technique-knowledge rows, zero battles, zero
+  loadouts, one health state, and zero evolution decisions;
+- permanent staging contained zero Veilwing partners, form-history rows, and decisions immediately
+  after publication, proving that schema 23 created no retrospective shared evolution.
+
 ## Result
 
 G13 passes. Veilwing is the first positive shared Champion, both Rookie sources retain distinct
 requirements and immutable provenance, source specialists remain higher priority, Patchmire remains
 strictly lower priority, and schema 23 preserves historical partners without retrospective evolution.
+Vercel and Maincloud now run matching schema-23 contracts.

@@ -59,3 +59,5 @@ DR-1300 Phase 12 contracts, ADR, and G13 gate
   schema-22-to-23 migration, and isolated-Maincloud Desktop Chrome and Pixel 7 flows pass.
 - DR-1341: completed — G13 closes with four canonical Veilwing forms, four source-specific immutable
   decisions, zero competing Champion decisions, complete combat state, and verified database cleanup.
+  Permanent Vercel/Maincloud staging runs module `0.23.0-shared-restraint-champion`, schema 23, with no
+  historical-state drift and zero retrospective Veilwing rows.
