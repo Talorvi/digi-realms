@@ -54,4 +54,13 @@ corepack pnpm smoke:shared-fast:g17
 - 48 technique-knowledge rows and 18 practice battles are verified;
 - zero competing Ultimate decisions occur in the fixture;
 - the temporary Maincloud database is deleted and its absence is confirmed;
-- permanent deployment evidence is pending.
+- permanent Vercel staging serves the schema-27 client, subscribes to `my_ultimate_readiness`, and
+  contains the Bastiora, Perimeter Coordination, and inherited-route Habitat surface;
+- permanent `digital-realms-staging-talorvi` runs module
+  `0.27.0-first-convergent-ultimate`, schema `27`;
+- permanent migration preserved 15 Eggs, 14 partners, 24 form rows, 14 active partners, one
+  progression row, one health row, and all zero-valued battle, loadout, knowledge, and decision
+  counters;
+- permanent migration created zero retrospective Bastiora partners, forms, or decisions;
+- remote Vercel-to-Maincloud diagnostic passed in 2.3 seconds and recorded reducer ping
+  `web-diagnostic-1072f8de-8d4e-4c7d-b87f-13f449cc4a1d`.

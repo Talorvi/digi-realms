@@ -437,8 +437,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.26.0-mirebit-current-champion`;
-- schema version: `26`.
+- module version: `0.27.0-first-convergent-ultimate`;
+- schema version: `27`.
 
 Run the remote browser smoke test with:
 

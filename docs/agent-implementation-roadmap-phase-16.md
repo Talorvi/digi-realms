@@ -43,4 +43,7 @@ Phase 16 closes through [G17 — First convergent Ultimate](gates/G17-first-conv
 - DR-1741: completed — isolated Maincloud passes all three Bastiora routes on Desktop Chrome and
   Pixel 7 with six open Ultimate forms, six immutable Ultimate decisions, complete route-history
   loadouts, Ultimate practice, and verified temporary-database cleanup.
-- DR-1742: pending — permanent Vercel/Maincloud deployment and remote diagnostic.
+- DR-1742: completed — permanent Vercel staging serves the schema-27 client, Ultimate readiness,
+  Bastiora Habitat surface, and inherited-route presentation; permanent Maincloud runs
+  `0.27.0-first-convergent-ultimate`, schema 27, with unchanged historical counters, zero
+  retrospective Bastiora rows, and a passing remote diagnostic.
