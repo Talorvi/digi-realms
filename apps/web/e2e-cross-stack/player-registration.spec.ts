@@ -323,7 +323,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('champion-instability-progress')).toBeHidden();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
     timeout: 10_000,

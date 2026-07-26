@@ -37,7 +37,7 @@ replacements = {
               ? 100
               : 0
             : maxExclusive - 1, // fast-test deterministic event roll""",
-    "const rollPermille = ctx.random.integerInRange(0, 999);": "const rollPermille = 299; // fast-test basic-only training risk",
+    "const rollPermille = ctx.random.integerInRange(0, 999);": "const rollPermille = drillKey === 'training.overclock_sprint' ? 0 : 999; // fast-test route-safe training risk",
     "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;": "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;": "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",

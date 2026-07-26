@@ -82,7 +82,7 @@ async function establishSkyribbonReadiness(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Skyribbon stabilization' })).toBeVisible();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('champion-environment-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-action-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-state-progress')).toContainText('max 85%');
@@ -111,7 +111,7 @@ test('selects Skyribbon over a ready Patchmire recovery fallback', async ({ page
   await expect(page.getByTestId('combat-loadout-revision')).toContainText(
     `Revision ${rookieLoadoutRevision + 1}`,
   );
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Crosswind Spiral');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Weather Glyph');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
@@ -130,7 +130,7 @@ test('selects Skyribbon over a ready Patchmire recovery fallback', async ({ page
     'Skyribbon',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(7);
   await expect(
     page.getByTestId('technique-journal-entry-technique.skyribbon.crosswind_spiral'),
   ).toContainText('Equipped');
@@ -151,7 +151,7 @@ test('keeps Tidecoil above an otherwise ready Skyribbon', async ({ page }) => {
   await establishTerrariumExposure(page, 'environment.deep_water_column');
   await establishTerrariumExposure(page, 'environment.deep_water_column');
   await expect(page.getByRole('heading', { name: 'Tidecoil stabilization' })).toBeVisible();
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Tidecoil');
   await page.getByTestId('evolve-partner').click();
 

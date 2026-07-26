@@ -59,6 +59,7 @@
     "smoke:migration:technique-unlocks": "bash tools/spacetime/smoke-technique-unlock-migration.sh",
     "smoke:migration:shared-techniques": "bash tools/spacetime/smoke-shared-technique-migration.sh",
     "smoke:shared-techniques": "bash tools/spacetime/smoke-shared-technique-foundation.sh",
+    "smoke:shared-techniques:g19-matrix": "bash tools/spacetime/smoke-shared-technique-g19-matrix.sh",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",
     "smoke:migration:partner-library": "bash tools/spacetime/smoke-partner-library-migration.sh",
     "smoke:migration:champion": "bash tools/spacetime/smoke-champion-migration.sh",

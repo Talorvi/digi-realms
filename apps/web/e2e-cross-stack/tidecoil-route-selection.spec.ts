@@ -108,7 +108,7 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
     'Tidecoil',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(6);
   await expect(
     page.getByTestId('technique-journal-entry-technique.tidecoil.pressure_lock'),
   ).toContainText('Equipped');

@@ -120,7 +120,7 @@ test('selects Gravemaw over a ready Patchmire recovery fallback', async ({ page 
   await expect(page.getByTestId('combat-loadout-revision')).toContainText(
     `Revision ${rookieLoadoutRevision + 1}`,
   );
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Quarry Windup');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Mass Driver');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
@@ -139,7 +139,7 @@ test('selects Gravemaw over a ready Patchmire recovery fallback', async ({ page 
     'Gravemaw',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(7);
   await expect(
     page.getByTestId('technique-journal-entry-technique.gravemaw.quarry_windup'),
   ).toContainText('Equipped');

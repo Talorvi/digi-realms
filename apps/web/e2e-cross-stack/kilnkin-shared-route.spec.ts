@@ -125,7 +125,7 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
     await expect(page.getByTestId('champion-readiness')).toBeVisible();
     await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
     await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-    await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+    await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
     await expect(page.getByTestId('champion-identity-progress')).toContainText(
       source === 'cinderlyn' ? '/ 15%' : '/ 12%',
     );
@@ -146,7 +146,7 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
     await expect(page.getByTestId('combat-loadout-revision')).toContainText(
       `Revision ${rookieLoadoutRevision + 1}`,
     );
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Furnace Step');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Core Flash');
     await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
@@ -165,7 +165,7 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
       'Kilnkin',
     );
     await page.getByTestId('journal-tab-techniques').click();
-    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(6);
     await expect(
       page.getByTestId('technique-journal-entry-technique.kilnkin.furnace_step'),
     ).toContainText('Equipped');

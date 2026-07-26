@@ -205,8 +205,7 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
         </button>
         <p v-if="!partnerEligible" class="mt-3 text-xs leading-5 text-stone-500">
           Signal Calibration currently supports eligible active Rookie, Champion, and Ultimate
-          Pulseglass
-          partners.
+          Pulseglass partners.
         </p>
         <div
           v-if="loadoutRepairRequired"

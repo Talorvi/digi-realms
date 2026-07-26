@@ -167,7 +167,7 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
       'Veilwing',
     );
     await page.getByTestId('journal-tab-techniques').click();
-    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(7);
     await expect(
       page.getByTestId('technique-journal-entry-technique.veilwing.quiet_eclipse'),
     ).toContainText('Equipped');

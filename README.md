@@ -64,7 +64,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [UI, UX and navigation plan](docs/ui-ux-navigation-plan.md)
 - [Architecture and implementation plan](docs/architecture-plan.md)
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
-- [Shared technique library decision](docs/decisions/0030-shared-technique-library-and-multi-targeting.md)
+- [Shared technique library decision](docs/decisions/0033-shared-technique-library-and-multi-targeting.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
 - [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
 - [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
