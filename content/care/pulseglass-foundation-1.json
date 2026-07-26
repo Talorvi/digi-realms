@@ -161,6 +161,15 @@
       "energyDelta": -18000,
       "hygieneDelta": -3500,
       "moodDelta": 3500
+    },
+    {
+      "key": "training.restorative_weaving",
+      "displayName": "Restorative Weaving",
+      "summary": "A calm support drill that asks Patchmire to sort safe fragments, repair one deliberate pattern, and leave space for its own recovery rather than fixing everything at once.",
+      "satietyDelta": -4500,
+      "energyDelta": -11000,
+      "hygieneDelta": -1500,
+      "moodDelta": 5500
     }
   ],
   "cleaning": {

@@ -181,6 +181,19 @@
         "moisture": 40,
         "exploration": 140
       }
+    },
+    {
+      "key": "environment.community_repair_project",
+      "displayName": "Join a community repair project",
+      "summary": "Let Patchmire restore a shared Habitat object, preserve its old marks, and create a safe resting detail for another creature without erasing the original history.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.patchmire"],
+      "eligibleStages": ["Champion"],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 40,
+        "exploration": 120
+      }
     }
   ]
 }

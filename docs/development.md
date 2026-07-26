@@ -450,6 +450,17 @@ dual-technique sequence evidence, checks Core Compression and Judgment Release, 
 Mass Vector Release, Furnace Cadence Release, or Depth Pressure Levy per route, completes Ultimate
 practice, and deletes the isolated Maincloud database automatically.
 
+The G19 alias verifies the recovery sanctuary Ultimate:
+
+```bash
+corepack pnpm smoke:shared-fast:g19
+```
+
+It runs recovered Patchmire into Hearthloom on Desktop Chrome and Pixel 7, verifies immutable
+recovery-memory and balanced-care evidence, checks Sanctuary Weave healing and harmful-status
+conversion, completes Recovery Conversion practice, and deletes the isolated Maincloud database
+automatically.
+
 ## Verified shared staging targets
 
 G1 was verified against:

@@ -258,6 +258,22 @@
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.restorative_weaving",
+      "displayName": "Patient restorative care",
+      "sourceKind": "train",
+      "sourceActionKey": "training.restorative_weaving",
+      "deltas": {
+        "courage": 20,
+        "discipline": 100,
+        "curiosity": 60,
+        "sociability": 140,
+        "patience": 160,
+        "aggression": -40,
+        "playfulness": 20,
+        "resilience": 140
+      }
     }
   ]
 }

@@ -30,7 +30,14 @@ function parseEffect(value: unknown, path: string, context: ParseContext): Comba
   const source = record(value, path, context);
   const kind = enumValue(
     source.kind,
-    ['deal_damage', 'add_barrier', 'modify_energy', 'apply_status'] as const,
+    [
+      'deal_damage',
+      'add_barrier',
+      'modify_energy',
+      'restore_health',
+      'cleanse_to_barrier',
+      'apply_status',
+    ] as const,
     `${path}.kind`,
     context,
   );
@@ -56,6 +63,20 @@ function parseEffect(value: unknown, path: string, context: ParseContext): Comba
       kind,
       target,
       statusKey: stringValue(source.statusKey, `${path}.statusKey`, context),
+    });
+  }
+  if (kind === 'cleanse_to_barrier') {
+    return freezeRecord({
+      kind,
+      target,
+      classification: enumValue(
+        source.classification,
+        ['beneficial', 'harmful', 'neutral'] as const,
+        `${path}.classification`,
+        context,
+      ),
+      maximumStatuses: integerValue(source.maximumStatuses, `${path}.maximumStatuses`, context),
+      barrierPerStatus: integerValue(source.barrierPerStatus, `${path}.barrierPerStatus`, context),
     });
   }
   return freezeRecord({

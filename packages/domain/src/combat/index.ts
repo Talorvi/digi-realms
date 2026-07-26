@@ -35,6 +35,18 @@ export type CombatEffectDefinition =
       readonly amount: number;
     }
   | {
+      readonly kind: 'restore_health';
+      readonly target: CombatEffectTarget;
+      readonly amount: number;
+    }
+  | {
+      readonly kind: 'cleanse_to_barrier';
+      readonly target: CombatEffectTarget;
+      readonly classification: CombatStatusClassification;
+      readonly maximumStatuses: number;
+      readonly barrierPerStatus: number;
+    }
+  | {
       readonly kind: 'apply_status';
       readonly target: CombatEffectTarget;
       readonly statusKey: string;
@@ -167,13 +179,23 @@ export type BattleEvent =
     }
   | {
       readonly sequence: number;
+      readonly kind: 'health_changed';
+      readonly round: number;
+      readonly combatantId: string;
+      readonly sourceCombatantId: string;
+      readonly techniqueKey: string;
+      readonly before: number;
+      readonly after: number;
+    }
+  | {
+      readonly sequence: number;
       readonly kind: 'status_changed';
       readonly round: number;
       readonly combatantId: string;
       readonly sourceCombatantId: string | null;
       readonly techniqueKey: string | null;
       readonly statusKey: string;
-      readonly change: 'applied' | 'refreshed' | 'expired';
+      readonly change: 'applied' | 'refreshed' | 'removed' | 'expired';
       readonly remainingRounds: number;
       readonly stacks: number;
     }
@@ -369,6 +391,25 @@ function validateTechnique(
             `${technique.key}.amount must be a non-zero integer`,
           );
         }
+        break;
+      case 'restore_health':
+        assertPositiveInteger(
+          effect.amount,
+          'combat.effect.invalid_health_amount',
+          `${technique.key}.amount`,
+        );
+        break;
+      case 'cleanse_to_barrier':
+        assertPositiveInteger(
+          effect.maximumStatuses,
+          'combat.effect.invalid_cleanse_limit',
+          `${technique.key}.maximumStatuses`,
+        );
+        assertPositiveInteger(
+          effect.barrierPerStatus,
+          'combat.effect.invalid_cleanse_barrier',
+          `${technique.key}.barrierPerStatus`,
+        );
         break;
       case 'apply_status':
         if (!statuses.has(effect.statusKey)) {
@@ -695,6 +736,58 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
               before,
               after: recipient.energy,
             });
+          }
+        } else if (effect.kind === 'restore_health') {
+          const recipient = targetFor(effect.target, actor, target);
+          const before = recipient.health;
+          recipient.health = Math.min(recipient.snapshot.maximumHealth, before + effect.amount);
+          if (recipient.health !== before) {
+            emit({
+              kind: 'health_changed',
+              round,
+              combatantId: recipient.snapshot.combatantId,
+              sourceCombatantId: actor.snapshot.combatantId,
+              techniqueKey: technique.key,
+              before,
+              after: recipient.health,
+            });
+          }
+        } else if (effect.kind === 'cleanse_to_barrier') {
+          const recipient = targetFor(effect.target, actor, target);
+          const removed = [...recipient.statuses.entries()]
+            .filter(([, active]) => active.definition.classification === effect.classification)
+            .sort(([left], [right]) => left.localeCompare(right))
+            .slice(0, effect.maximumStatuses);
+          for (const [statusKey, active] of removed) {
+            recipient.statuses.delete(statusKey);
+            emit({
+              kind: 'status_changed',
+              round,
+              combatantId: recipient.snapshot.combatantId,
+              sourceCombatantId: actor.snapshot.combatantId,
+              techniqueKey: technique.key,
+              statusKey,
+              change: 'removed',
+              remainingRounds: 0,
+              stacks: active.stacks,
+            });
+          }
+          if (removed.length > 0) {
+            const before = recipient.barrier;
+            recipient.barrier = Math.min(
+              input.ruleset.maximumBarrier,
+              before + removed.length * effect.barrierPerStatus,
+            );
+            if (recipient.barrier !== before) {
+              emit({
+                kind: 'barrier_changed',
+                round,
+                combatantId: recipient.snapshot.combatantId,
+                techniqueKey: technique.key,
+                before,
+                after: recipient.barrier,
+              });
+            }
           }
         } else {
           const recipient = targetFor(effect.target, actor, target);

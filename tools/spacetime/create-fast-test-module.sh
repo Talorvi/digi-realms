@@ -271,6 +271,44 @@ replacements = {
     currentLevel,
     practiceBattleCount,
     precisionReleaseCount,""",
+    "const hearthloomRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const hearthloomRequiredSeconds = 1; // fast-test Hearthloom readiness clock",
+    "evaluation: evaluateEvolutionRequirements(requirementSet, metrics),\n    maturityReadyAt,\n    metrics,\n    currentLevel,\n    practiceBattleCount,\n    restorativeWeavingCount,": """evaluation: evaluateEvolutionRequirements(
+      {
+        ...requirementSet,
+        hardGates: requirementSet.hardGates.map((gate) => {
+          if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 4 } };
+          if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'restorative_weaving') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'recovery_technique_mastery') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'community_repair') return { ...gate, condition: { ...gate.condition, value: 1 } };
+          if (gate.id === 'support_bond') return { ...gate, condition: { ...gate.condition, value: 0.3 } };
+          if (gate.id === 'internal_stability') return { ...gate, condition: { ...gate.condition, value: 0.3 } };
+          return gate;
+        }),
+        weightedSignals: requirementSet.weightedSignals.map((signal) => {
+          if (
+            signal.id === 'restorative_mastery' ||
+            signal.id === 'support_mastery' ||
+            signal.id === 'community_service' ||
+            signal.id === 'recovery_history'
+          ) {
+            return { ...signal, condition: { ...signal.condition, value: 1 } };
+          }
+          if (signal.id === 'established_bond' || signal.id === 'stable_care') {
+            return { ...signal, condition: { ...signal.condition, value: 0.3 } };
+          }
+          return signal;
+        }),
+        resonanceThreshold: 30,
+      },
+      metrics,
+    ),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    restorativeWeavingCount,""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

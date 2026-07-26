@@ -101,6 +101,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G16 first Mirebit current Champion](docs/gates/G16-first-mirebit-current-champion.md)
 - [G17 first convergent Ultimate](docs/gates/G17-first-convergent-ultimate.md)
 - [G18 second convergent Ultimate](docs/gates/G18-second-convergent-ultimate.md)
+- [G19 recovery sanctuary Ultimate](docs/gates/G19-recovery-sanctuary-ultimate.md)
 
 ## Status
 
@@ -197,3 +198,6 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-28 Gravemaw/Kilnkin/Tidecoil-to-Kernox flow verified locally
 - [x] Schema-28 compression Ultimate verified on isolated Maincloud desktop and mobile
 - [x] G18 second convergent Ultimate verified
+- [x] Phase 18 recovery sanctuary Ultimate scope and G19 gate defined
+- [x] Schema-29 Patchmire-to-Hearthloom flow verified locally
+- [x] Schema-29 recovery sanctuary Ultimate verified on isolated Maincloud desktop and mobile

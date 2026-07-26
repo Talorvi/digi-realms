@@ -9,6 +9,7 @@ import type {
   MyChampionReadiness,
   MyCombatLoadout,
   MyEvolutionDecision,
+  MyHearthloomReadiness,
   MyHealthCall,
   MyHealthEvent,
   MyKnownTechnique,
@@ -68,6 +69,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const championReadiness = ref<MyChampionReadiness | null>(null);
   const ultimateReadiness = ref<MyUltimateReadiness | null>(null);
   const kernoxReadiness = ref<MyKernoxReadiness | null>(null);
+  const hearthloomReadiness = ref<MyHearthloomReadiness | null>(null);
   const evolutionDecisions = ref<readonly MyEvolutionDecision[]>(Object.freeze([]));
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
@@ -122,6 +124,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     championReadiness.value = snapshot.championReadiness;
     ultimateReadiness.value = snapshot.ultimateReadiness;
     kernoxReadiness.value = snapshot.kernoxReadiness;
+    hearthloomReadiness.value = snapshot.hearthloomReadiness;
     evolutionDecisions.value = snapshot.evolutionDecisions;
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     careCalls.value = snapshot.careCalls;
@@ -533,6 +536,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     championReadiness,
     ultimateReadiness,
     kernoxReadiness,
+    hearthloomReadiness,
     evolutionDecisions,
     careEvidenceSummary,
     careCalls,

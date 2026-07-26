@@ -97,6 +97,37 @@
         "amount": { "type": "integer", "minimum": -100000, "maximum": 100000 }
       }
     },
+    "restoreHealthEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "target", "amount"],
+      "properties": {
+        "kind": { "const": "restore_health" },
+        "target": { "$ref": "#/$defs/effectTarget" },
+        "amount": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    },
+    "cleanseToBarrierEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "target",
+        "classification",
+        "maximumStatuses",
+        "barrierPerStatus"
+      ],
+      "properties": {
+        "kind": { "const": "cleanse_to_barrier" },
+        "target": { "$ref": "#/$defs/effectTarget" },
+        "classification": {
+          "type": "string",
+          "enum": ["beneficial", "harmful", "neutral"]
+        },
+        "maximumStatuses": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "barrierPerStatus": { "type": "integer", "minimum": 1, "maximum": 100000 }
+      }
+    },
     "applyStatusEffect": {
       "type": "object",
       "additionalProperties": false,
@@ -180,6 +211,8 @@
               { "$ref": "#/$defs/dealDamageEffect" },
               { "$ref": "#/$defs/addBarrierEffect" },
               { "$ref": "#/$defs/modifyEnergyEffect" },
+              { "$ref": "#/$defs/restoreHealthEffect" },
+              { "$ref": "#/$defs/cleanseToBarrierEffect" },
               { "$ref": "#/$defs/applyStatusEffect" }
             ]
           }

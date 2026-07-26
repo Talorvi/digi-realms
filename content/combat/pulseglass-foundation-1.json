@@ -290,6 +290,30 @@
       "attackDelta": 0,
       "defenceDelta": -70,
       "speedDelta": -120
+    },
+    {
+      "key": "status.sanctuary_patch",
+      "displayName": "Sanctuary Patch",
+      "summary": "A reclaimed harmful condition becomes a deliberate protective layer rather than discarded damage.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 150,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.comfort",
+      "displayName": "Comfort",
+      "summary": "A stable sanctuary rhythm improves defensive composure and makes recovery actions easier to sustain.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 80,
+      "speedDelta": 40
     }
   ],
   "techniques": [
@@ -740,6 +764,59 @@
       ]
     },
     {
+      "key": "technique.hearthloom.sanctuary_weave",
+      "displayName": "Sanctuary Weave",
+      "summary": "Hearthloom restores its damaged structure, removes one harmful condition, and converts that condition into a bounded protective patch.",
+      "category": "support",
+      "tags": ["recovery", "cleanse", "barrier", "ultimate"],
+      "energyCost": 280,
+      "cooldownRounds": 1,
+      "priority": 50,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "restore_health", "target": "self", "amount": 480 },
+        {
+          "kind": "cleanse_to_barrier",
+          "target": "self",
+          "classification": "harmful",
+          "maximumStatuses": 1,
+          "barrierPerStatus": 320
+        },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.comfort" }
+      ]
+    },
+    {
+      "key": "technique.hearthloom.memory_alcove",
+      "displayName": "Memory Alcove",
+      "summary": "Hearthloom opens a quiet interior shelter, reinforces its structure, and preserves enough energy for the next recovery cycle.",
+      "category": "defence",
+      "tags": ["recovery", "shelter", "barrier", "memory"],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "add_barrier", "target": "self", "amount": 420 },
+        { "kind": "modify_energy", "target": "self", "amount": 100 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.sanctuary_patch" }
+      ]
+    },
+    {
+      "key": "technique.training_droid.fracture_pulse",
+      "displayName": "Fracture Pulse",
+      "summary": "A controlled training pulse applies a removable fracture so restorative conversion can be tested safely.",
+      "category": "control",
+      "tags": ["training", "status", "recovery_test"],
+      "energyCost": 170,
+      "cooldownRounds": 0,
+      "priority": 30,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 330 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.exposed" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -1024,6 +1101,39 @@
       ]
     },
     {
+      "key": "combatant.species.hearthloom.foundation",
+      "speciesKey": "species.hearthloom",
+      "displayName": "Hearthloom",
+      "maximumHealth": 3900,
+      "attack": 620,
+      "defence": 540,
+      "speed": 150,
+      "initialTechniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ],
+      "techniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ]
+    },
+    {
+      "key": "combatant.practice.recovery_droid",
+      "speciesKey": null,
+      "displayName": "Recovery Training Droid",
+      "maximumHealth": 2700,
+      "attack": 760,
+      "defence": 230,
+      "speed": 310,
+      "initialTechniqueKeys": ["technique.training_droid.fracture_pulse"],
+      "techniqueKeys": ["technique.training_droid.fracture_pulse"],
+      "strategyTechniqueKeys": ["technique.training_droid.fracture_pulse"]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -1047,6 +1157,15 @@
   ],
   "practiceEncounters": [
     {
+      "key": "encounter.practice.recovery_conversion",
+      "displayName": "Recovery Conversion",
+      "summary": "A safe deterministic drill that applies removable fracture signals so Hearthloom can demonstrate healing, cleansing, and protective conversion.",
+      "opponentProfileKey": "combatant.practice.recovery_droid",
+      "eligibleSpeciesKeys": ["species.hearthloom"],
+      "eligibleStages": ["Ultimate"],
+      "rewardPolicy": "none"
+    },
+    {
       "key": "encounter.practice.signal_droid",
       "displayName": "Signal Calibration",
       "summary": "A safe deterministic duel against a predictable training droid. It grants partner experience but no combat loot.",
@@ -1062,7 +1181,8 @@
         "species.gravemaw",
         "species.skyribbon",
         "species.bastiora",
-        "species.kernox"
+        "species.kernox",
+        "species.hearthloom"
       ],
       "eligibleStages": ["Rookie", "Champion", "Ultimate"],
       "rewardPolicy": "none"

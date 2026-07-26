@@ -33,6 +33,8 @@ import {
   mirebitKilnkinRequirementSet,
   mirebitVeilwingPolicy,
   mirebitVeilwingRequirementSet,
+  patchmireHearthloomPolicy,
+  patchmireHearthloomRequirementSet,
   rampartuskBastioraPolicy,
   rampartuskBastioraRequirementSet,
   skyribbonBastioraPolicy,
@@ -144,8 +146,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.28.0-compression-ultimate';
-const SCHEMA_VERSION = 28;
+const MODULE_VERSION = '0.29.0-recovery-sanctuary-ultimate';
+const SCHEMA_VERSION = 29;
 
 const player = table(
   {},
@@ -1091,6 +1093,37 @@ const myKernoxReadinessRow = t.row('MyKernoxReadinessRow', {
   healthReady: t.bool(),
   inheritedTechniqueKey: t.string(),
   inheritedTechniqueDisplayName: t.string(),
+});
+
+const myHearthloomReadinessRow = t.row('MyHearthloomReadinessRow', {
+  petId: t.uuid().primaryKey(),
+  routeKey: t.string(),
+  requirementSetKey: t.string(),
+  targetSpeciesKey: t.string(),
+  targetDisplayName: t.string(),
+  targetStage: t.string(),
+  ready: t.bool(),
+  resonanceReady: t.bool(),
+  maturityReadyAt: t.timestamp(),
+  recognizedHint: t.string(),
+  observedHint: t.string(),
+  currentLevel: t.u16(),
+  requiredLevel: t.u16(),
+  practiceBattleCount: t.u16(),
+  requiredPracticeBattleCount: t.u16(),
+  restorativeWeavingCount: t.u16(),
+  requiredRestorativeWeavingCount: t.u16(),
+  recoveryTechniqueUseCount: t.u16(),
+  requiredRecoveryTechniqueUseCount: t.u16(),
+  communityRepairProjectCount: t.u16(),
+  requiredCommunityRepairProjectCount: t.u16(),
+  recoveredMemoryCount: t.u16(),
+  requiredRecoveredMemoryCount: t.u16(),
+  bondMilli: t.u16(),
+  requiredBondMilli: t.u16(),
+  careStabilityMilli: t.u16(),
+  requiredCareStabilityMilli: t.u16(),
+  healthReady: t.bool(),
 });
 
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
@@ -2069,6 +2102,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === gravemawKernoxPolicy.targetSpeciesKey) {
     return gravemawKernoxPolicy.targetDisplayName;
+  }
+  if (speciesKey === patchmireHearthloomPolicy.targetSpeciesKey) {
+    return patchmireHearthloomPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4333,7 +4369,10 @@ type BastioraEvolutionPolicy =
 type KernoxEvolutionPolicy =
   typeof gravemawKernoxPolicy | typeof kilnkinKernoxPolicy | typeof tidecoilKernoxPolicy;
 
-type UltimateEvolutionPolicy = BastioraEvolutionPolicy | KernoxEvolutionPolicy;
+type HearthloomEvolutionPolicy = typeof patchmireHearthloomPolicy;
+
+type UltimateEvolutionPolicy =
+  BastioraEvolutionPolicy | KernoxEvolutionPolicy | HearthloomEvolutionPolicy;
 
 type BastioraRequirementSet =
   | typeof rampartuskBastioraRequirementSet
@@ -4344,6 +4383,8 @@ type KernoxRequirementSet =
   | typeof gravemawKernoxRequirementSet
   | typeof kilnkinKernoxRequirementSet
   | typeof tidecoilKernoxRequirementSet;
+
+type HearthloomRequirementSet = typeof patchmireHearthloomRequirementSet;
 
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
@@ -4409,6 +4450,23 @@ interface KernoxRouteEvaluationResult {
   readonly bondMilli: number;
   readonly healthReady: boolean;
   readonly inheritedTechniqueKey: string;
+}
+
+interface HearthloomRouteEvaluationResult {
+  readonly policy: HearthloomEvolutionPolicy;
+  readonly requirementSet: HearthloomRequirementSet;
+  readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
+  readonly maturityReadyAt: Timestamp;
+  readonly metrics: EvolutionMetricSnapshot;
+  readonly currentLevel: number;
+  readonly practiceBattleCount: number;
+  readonly restorativeWeavingCount: number;
+  readonly recoveryTechniqueUseCount: number;
+  readonly communityRepairProjectCount: number;
+  readonly recoveredMemoryCount: number;
+  readonly bondMilli: number;
+  readonly careStabilityMilli: number;
+  readonly healthReady: boolean;
 }
 
 function pollenRookieEvaluation(
@@ -5504,6 +5562,16 @@ function kernoxRouteForRoute(routeKey: string): KernoxRouteDefinition | undefine
   return kernoxRoutes.find((route) => route.policy.routeKey === routeKey);
 }
 
+function hearthloomRouteForSource(speciesKey: string): HearthloomEvolutionPolicy | undefined {
+  return patchmireHearthloomPolicy.fromSpeciesKey === speciesKey
+    ? patchmireHearthloomPolicy
+    : undefined;
+}
+
+function hearthloomRouteForRoute(routeKey: string): HearthloomEvolutionPolicy | undefined {
+  return patchmireHearthloomPolicy.routeKey === routeKey ? patchmireHearthloomPolicy : undefined;
+}
+
 function routeInheritedTechniqueKey(
   targetSpeciesKey: string,
   routeKey: string,
@@ -5618,6 +5686,54 @@ function championDualTechniqueBattleCount(
     }
   }
   return [...usedByBattle.values()].filter((techniques) => techniques.size >= 2).length;
+}
+
+function currentFormTechniqueUseCountByTag(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  enteredAt: Timestamp,
+  tag: string,
+): number {
+  const sourceProfile = pulseglassCombatRuleset.combatantProfiles.find(
+    (candidate) => candidate.speciesKey === currentPet.speciesKey,
+  );
+  if (!sourceProfile) return 0;
+  const taggedTechniqueKeys = new Set<string>(
+    (sourceProfile.techniqueKeys as readonly string[]).filter((techniqueKey) =>
+      pulseglassCombatRuleset.techniques
+        .find((technique) => technique.key === techniqueKey)
+        ?.tags.some((techniqueTag) => techniqueTag === tag),
+    ),
+  );
+  if (taggedTechniqueKeys.size === 0) return 0;
+  const battleIds = new Set(
+    Array.from(db.practiceBattle.petId.filter(currentPet.id))
+      .filter(
+        (battle) =>
+          battle.playerSpeciesKey === currentPet.speciesKey &&
+          battle.createdAt.toMillis() >= enteredAt.toMillis(),
+      )
+      .map((battle) => battle.id),
+  );
+  let useCount = 0;
+  for (const event of db.practiceBattleEvent.playerId.filter(currentPlayer.id)) {
+    if (!battleIds.has(event.battleId) || event.kind !== 'technique_used') continue;
+    try {
+      const parsed = JSON.parse(event.eventJson) as Partial<BattleEvent>;
+      if (
+        parsed.kind === 'technique_used' &&
+        parsed.actorId === `pet:${currentPet.id.toString()}` &&
+        typeof parsed.techniqueKey === 'string' &&
+        taggedTechniqueKeys.has(parsed.techniqueKey)
+      ) {
+        useCount += 1;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return useCount;
 }
 
 function bastioraEvaluation(
@@ -5813,6 +5929,121 @@ function kernoxEvaluation(
     bondMilli: Math.round(normalizedBond * 1_000),
     healthReady,
     inheritedTechniqueKey: kernoxInheritedTechniqueKey(policy.routeKey),
+  });
+}
+
+function hearthloomEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): HearthloomRouteEvaluationResult {
+  const policy = hearthloomRouteForSource(currentPet.speciesKey);
+  if (!policy) throw new Error(`hearthloom_route.source_unsupported: ${currentPet.speciesKey}`);
+  const requirementSet = patchmireHearthloomRequirementSet;
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? policy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const hearthloomRequiredSeconds = Math.max(
+    0,
+    policy.minimumStageElapsedSeconds - growthSecondsDelta,
+  );
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + hearthloomRequiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const restorativeWeavingCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.restorative_weaving',
+  ).length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === currentPet.speciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const recoveryTechniqueUseCount = currentFormTechniqueUseCountByTag(
+    db,
+    currentPlayer,
+    currentPet,
+    enteredAt,
+    'recovery',
+  );
+  const communityRepairProjectCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence &&
+      event.exposureKey === 'environment.community_repair_project',
+  ).length;
+  const recoveredMemoryCount = Array.from(db.partnerHealthEvent.petId.filter(currentPet.id)).filter(
+    (event) => event.eventType === 'recovered',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
+  const careSnapshot =
+    nowMilliseconds === null
+      ? {
+          satiety: currentPet.satietyMilli,
+          energy: currentPet.energyMilli,
+          hygiene: currentPet.hygieneMilli,
+          mood: currentPet.moodMilli,
+        }
+      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot;
+  const careStability =
+    Math.min(careSnapshot.satiety, careSnapshot.energy, careSnapshot.hygiene, careSnapshot.mood) /
+    100_000;
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'combat.recovery_technique_use_count': recoveryTechniqueUseCount,
+    'training.restorative_weaving_count': restorativeWeavingCount,
+    'environment.community_repair_project_count': communityRepairProjectCount,
+    'health.recovered_memory_count': recoveredMemoryCount,
+    'bond.experience_normalized': normalizedBond,
+    'wellbeing.care_stability': careStability,
+    'health.is_healthy': healthReady,
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    policy,
+    requirementSet,
+    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    restorativeWeavingCount,
+    recoveryTechniqueUseCount,
+    communityRepairProjectCount,
+    recoveredMemoryCount,
+    bondMilli: Math.round(normalizedBond * 1_000),
+    careStabilityMilli: Math.round(careStability * 1_000),
+    healthReady,
   });
 }
 
@@ -6411,7 +6642,14 @@ export const myActivePartner = spacetimedb.view(
             currentPet,
             null,
           )
-        : null;
+        : hearthloomRouteForSource(currentPet.speciesKey)
+          ? hearthloomEvaluation(
+              ctx.db as unknown as GameReducerContext['db'],
+              currentPlayer,
+              currentPet,
+              null,
+            )
+          : null;
 
     return {
       petId: currentPet.id,
@@ -6709,6 +6947,55 @@ export const myKernoxReadiness = spacetimedb.view(
       healthReady: result.healthReady,
       inheritedTechniqueKey: result.inheritedTechniqueKey,
       inheritedTechniqueDisplayName: inheritedTechnique.displayName,
+    };
+  },
+);
+
+export const myHearthloomReadiness = spacetimedb.view(
+  { name: 'my_hearthloom_readiness', public: true },
+  t.option(myHearthloomReadinessRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet || !hearthloomRouteForSource(currentPet.speciesKey)) return undefined;
+    const result = hearthloomEvaluation(
+      ctx.db as unknown as GameReducerContext['db'],
+      currentPlayer,
+      currentPet,
+      null,
+    );
+    return {
+      petId: currentPet.id,
+      routeKey: result.policy.routeKey,
+      requirementSetKey: result.policy.requirementSetKey,
+      targetSpeciesKey: result.policy.targetSpeciesKey,
+      targetDisplayName: result.policy.targetDisplayName,
+      targetStage: result.policy.targetStage,
+      ready: result.evaluation.ready,
+      resonanceReady: result.evaluation.resonanceReady,
+      maturityReadyAt: result.maturityReadyAt,
+      recognizedHint: result.requirementSet.publicHints.recognized,
+      observedHint: result.requirementSet.publicHints.observed,
+      currentLevel: result.currentLevel,
+      requiredLevel: result.policy.minimumLevel,
+      practiceBattleCount: Math.min(0xffff, result.practiceBattleCount),
+      requiredPracticeBattleCount: result.policy.minimumPracticeBattles,
+      restorativeWeavingCount: Math.min(0xffff, result.restorativeWeavingCount),
+      requiredRestorativeWeavingCount: result.policy.minimumRestorativeWeaving,
+      recoveryTechniqueUseCount: Math.min(0xffff, result.recoveryTechniqueUseCount),
+      requiredRecoveryTechniqueUseCount: result.policy.minimumRecoveryTechniqueUses,
+      communityRepairProjectCount: Math.min(0xffff, result.communityRepairProjectCount),
+      requiredCommunityRepairProjectCount: result.policy.minimumCommunityRepairProjects,
+      recoveredMemoryCount: Math.min(0xffff, result.recoveredMemoryCount),
+      requiredRecoveredMemoryCount: result.policy.minimumRecoveryMemories,
+      bondMilli: Math.min(1_000, result.bondMilli),
+      requiredBondMilli: Math.round(result.policy.minimumBond * 1_000),
+      careStabilityMilli: Math.min(1_000, result.careStabilityMilli),
+      requiredCareStabilityMilli: Math.round(result.policy.minimumCareStability * 1_000),
+      healthReady: result.healthReady,
     };
   },
 );
@@ -8285,6 +8572,7 @@ export const evolvePartner = spacetimedb.reducer(
       | ChampionRouteEvaluationResult
       | UltimateRouteEvaluationResult
       | KernoxRouteEvaluationResult
+      | HearthloomRouteEvaluationResult
       | null = null;
     if (currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
       if (routeKey !== blinkseedPollenPolicy.routeKey) {
@@ -8533,6 +8821,56 @@ export const evolvePartner = spacetimedb.reducer(
         reducerError(
           blocker!.failureCode,
           messages[blocker!.failureCode] ?? 'Ultimate evolution requirements failed',
+        );
+      }
+      evolutionDecision = result;
+      policy = result.policy;
+    } else if (hearthloomRouteForSource(currentPet.speciesKey)) {
+      const requestedPolicy = hearthloomRouteForRoute(routeKey);
+      if (!requestedPolicy || requestedPolicy.fromSpeciesKey !== currentPet.speciesKey) {
+        reducerError('evolution.route.unknown', 'The requested Ultimate route is not available');
+      }
+      reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+      const result = hearthloomEvaluation(
+        ctx.db,
+        currentPlayer,
+        currentPet,
+        Number(ctx.timestamp.toMillis()),
+      );
+      if (!result.evaluation.ready) {
+        const blocker = result.evaluation.blockers[0];
+        if (!blocker) {
+          reducerError(
+            'evolution.route.resonance_incomplete',
+            'Hearthloom resonance has not stabilized yet',
+          );
+        }
+        const messages: Record<string, string> = {
+          'evolution.route.not_mature': 'Patchmire has not reached Ultimate maturity',
+          'evolution.route.partner_unavailable':
+            'Patchmire must remain active and focused to become a sanctuary',
+          'evolution.route.level_incomplete':
+            'Patchmire has not reached maximum foundation development',
+          'evolution.route.practice_incomplete':
+            'Patchmire needs more completed support practice battles',
+          'evolution.route.training_incomplete':
+            'Patchmire needs more Restorative Weaving training',
+          'evolution.route.support_mastery_incomplete':
+            'Patchmire needs more proven use of recovery-oriented techniques',
+          'evolution.route.environment_incomplete':
+            'Patchmire needs more community repair project experience',
+          'evolution.route.recovery_memory_incomplete':
+            'Patchmire needs a genuine remembered recovery before it can shelter others',
+          'evolution.route.bond_incomplete':
+            'Patchmire needs a closer support bond before this doctrine can stabilize',
+          'evolution.route.care_state_incomplete':
+            'Patchmire needs balanced internal care instead of repairing only its surroundings',
+          'evolution.route.health_blocked':
+            'Patchmire must return to a healthy persistent state before evolving',
+        };
+        reducerError(
+          blocker!.failureCode,
+          messages[blocker!.failureCode] ?? 'Hearthloom evolution requirements failed',
         );
       }
       evolutionDecision = result;

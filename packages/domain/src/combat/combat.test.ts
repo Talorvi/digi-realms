@@ -77,6 +77,38 @@ const techniques: readonly CombatTechniqueDefinition[] = [
     accuracyBasisPoints: 10000,
     effects: [{ kind: 'apply_status', target: 'opponent', statusKey: 'status.test.exposed' }],
   },
+  {
+    key: 'technique.test.fracture',
+    displayName: 'Fracture',
+    category: 'control',
+    energyCost: 0,
+    cooldownRounds: 0,
+    priority: 40,
+    accuracyBasisPoints: 10000,
+    effects: [
+      { kind: 'deal_damage', target: 'opponent', power: 350 },
+      { kind: 'apply_status', target: 'opponent', statusKey: 'status.test.exposed' },
+    ],
+  },
+  {
+    key: 'technique.test.sanctuary',
+    displayName: 'Sanctuary',
+    category: 'support',
+    energyCost: 0,
+    cooldownRounds: 0,
+    priority: 50,
+    accuracyBasisPoints: 10000,
+    effects: [
+      { kind: 'restore_health', target: 'self', amount: 300 },
+      {
+        kind: 'cleanse_to_barrier',
+        target: 'self',
+        classification: 'harmful',
+        maximumStatuses: 1,
+        barrierPerStatus: 240,
+      },
+    ],
+  },
 ];
 
 function combatant(
@@ -298,5 +330,54 @@ describe('deterministic battle engine', () => {
         event.round === 2,
     );
     expect(followUp).toMatchObject({ rawDamage: 630, mitigatedDamage: 630 });
+  });
+
+  it('restores health and converts a harmful status into bounded barrier', () => {
+    const result = resolveDeterministicBattle({
+      battleId: 'battle.test.sanctuary',
+      seed: 13,
+      ruleset: { ...ruleset, maximumRounds: 1 },
+      techniques,
+      statuses,
+      player: combatant('player', {
+        speed: 100,
+        maximumHealth: 1600,
+        techniqueKeys: ['technique.test.sanctuary'],
+        strategyTechniqueKeys: ['technique.test.sanctuary'],
+      }),
+      opponent: combatant('opponent', {
+        speed: 300,
+        techniqueKeys: ['technique.test.fracture'],
+        strategyTechniqueKeys: ['technique.test.fracture'],
+      }),
+    });
+
+    expect(result.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'health_changed',
+          combatantId: 'player-1',
+          before: 1385,
+          after: 1600,
+        }),
+        expect.objectContaining({
+          kind: 'status_changed',
+          combatantId: 'player-1',
+          statusKey: 'status.test.exposed',
+          change: 'removed',
+        }),
+        expect.objectContaining({
+          kind: 'barrier_changed',
+          combatantId: 'player-1',
+          before: 0,
+          after: 240,
+        }),
+      ]),
+    );
+    expect(result.combatants.find((combatant) => combatant.side === 'player')).toMatchObject({
+      health: 1600,
+      barrier: 240,
+      statuses: [],
+    });
   });
 });

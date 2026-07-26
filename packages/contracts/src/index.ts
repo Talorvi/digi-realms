@@ -195,6 +195,37 @@ export interface MyKernoxReadiness {
   readonly inheritedTechniqueDisplayName: string;
 }
 
+export interface MyHearthloomReadiness {
+  readonly petId: PetId;
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: 'Ultimate';
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: string;
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly restorativeWeavingCount: number;
+  readonly requiredRestorativeWeavingCount: number;
+  readonly recoveryTechniqueUseCount: number;
+  readonly requiredRecoveryTechniqueUseCount: number;
+  readonly communityRepairProjectCount: number;
+  readonly requiredCommunityRepairProjectCount: number;
+  readonly recoveredMemoryCount: number;
+  readonly requiredRecoveredMemoryCount: number;
+  readonly bondMilli: number;
+  readonly requiredBondMilli: number;
+  readonly careStabilityMilli: number;
+  readonly requiredCareStabilityMilli: number;
+  readonly healthReady: boolean;
+}
+
 export interface MyEvolutionDecision {
   readonly id: string;
   readonly petId: PetId;
@@ -412,6 +443,7 @@ export type PracticeBattleEventKind =
   | 'combatant_waited'
   | 'damage_applied'
   | 'barrier_changed'
+  | 'health_changed'
   | 'status_changed'
   | 'battle_finished';
 

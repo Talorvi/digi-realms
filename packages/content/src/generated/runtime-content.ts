@@ -362,6 +362,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -18000,
       "hygieneDelta": -3500,
       "moodDelta": 3500
+    },
+    {
+      "key": "training.restorative_weaving",
+      "displayName": "Restorative Weaving",
+      "summary": "A calm support drill that asks Patchmire to sort safe fragments, repair one deliberate pattern, and leave space for its own recovery rather than fixing everything at once.",
+      "satietyDelta": -4500,
+      "energyDelta": -11000,
+      "hygieneDelta": -1500,
+      "moodDelta": 5500
     }
   ],
   "cleaning": {
@@ -661,6 +670,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.restorative_weaving",
+      "displayName": "Patient restorative care",
+      "sourceKind": "train",
+      "sourceActionKey": "training.restorative_weaving",
+      "deltas": {
+        "courage": 20,
+        "discipline": 100,
+        "curiosity": 60,
+        "sociability": 140,
+        "patience": 160,
+        "aggression": -40,
+        "playfulness": 20,
+        "resilience": 140
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -877,6 +902,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 60,
         "moisture": 40,
         "exploration": 140
+      }
+    },
+    {
+      "key": "environment.community_repair_project",
+      "displayName": "Join a community repair project",
+      "summary": "Let Patchmire restore a shared Habitat object, preserve its old marks, and create a safe resting detail for another creature without erasing the original history.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.patchmire"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 40,
+        "exploration": 120
       }
     }
   ]

@@ -536,6 +536,18 @@ export type CombatEffectDefinition =
       readonly amount: number;
     }
   | {
+      readonly kind: 'restore_health';
+      readonly target: CombatEffectTarget;
+      readonly amount: number;
+    }
+  | {
+      readonly kind: 'cleanse_to_barrier';
+      readonly target: CombatEffectTarget;
+      readonly classification: 'beneficial' | 'harmful' | 'neutral';
+      readonly maximumStatuses: number;
+      readonly barrierPerStatus: number;
+    }
+  | {
       readonly kind: 'apply_status';
       readonly target: CombatEffectTarget;
       readonly statusKey: string;

@@ -1,0 +1,56 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.patchmire.hearthloom",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.patchmire.hearthloom",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    { "id": "stage_maturity", "condition": { "metric": "lifecycle.stage_elapsed_seconds", "operator": "gte", "value": 7200 }, "failureCode": "evolution.route.not_mature", "evidenceKey": "hearthloom.maturity", "publicCategory": "maturity" },
+    { "id": "partner_active", "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true }, "failureCode": "evolution.route.partner_unavailable", "evidenceKey": "hearthloom.active_state", "publicCategory": null },
+    { "id": "development_level", "condition": { "metric": "progression.level", "operator": "gte", "value": 5 }, "failureCode": "evolution.route.level_incomplete", "evidenceKey": "hearthloom.level", "publicCategory": "development" },
+    { "id": "practice_experience", "condition": { "metric": "combat.practice_battle_count", "operator": "gte", "value": 6 }, "failureCode": "evolution.route.practice_incomplete", "evidenceKey": "hearthloom.practice", "publicCategory": "combat" },
+    { "id": "restorative_weaving", "condition": { "metric": "training.restorative_weaving_count", "operator": "gte", "value": 3 }, "failureCode": "evolution.route.training_incomplete", "evidenceKey": "hearthloom.restorative_weaving", "publicCategory": "training" },
+    { "id": "recovery_technique_mastery", "condition": { "metric": "combat.recovery_technique_use_count", "operator": "gte", "value": 6 }, "failureCode": "evolution.route.support_mastery_incomplete", "evidenceKey": "hearthloom.recovery_technique", "publicCategory": "combat" },
+    { "id": "community_repair", "condition": { "metric": "environment.community_repair_project_count", "operator": "gte", "value": 2 }, "failureCode": "evolution.route.environment_incomplete", "evidenceKey": "hearthloom.community_repair", "publicCategory": "environment" },
+    { "id": "recovery_memory", "condition": { "metric": "health.recovered_memory_count", "operator": "gte", "value": 1 }, "failureCode": "evolution.route.recovery_memory_incomplete", "evidenceKey": "hearthloom.recovery_memory", "publicCategory": "recovery" },
+    { "id": "support_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.5 }, "failureCode": "evolution.route.bond_incomplete", "evidenceKey": "hearthloom.bond", "publicCategory": "bond" },
+    { "id": "internal_stability", "condition": { "metric": "wellbeing.care_stability", "operator": "gte", "value": 0.45 }, "failureCode": "evolution.route.care_state_incomplete", "evidenceKey": "hearthloom.internal_stability", "publicCategory": "care" },
+    { "id": "persistent_health", "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true }, "failureCode": "evolution.route.health_blocked", "evidenceKey": "hearthloom.health", "publicCategory": "health" }
+  ],
+  "weightedSignals": [
+    { "id": "restorative_mastery", "condition": { "metric": "training.restorative_weaving_count", "operator": "gte", "value": 5 }, "weight": 25, "cap": 25, "group": "training", "evidenceKey": "hearthloom.restorative_mastery" },
+    { "id": "support_mastery", "condition": { "metric": "combat.recovery_technique_use_count", "operator": "gte", "value": 10 }, "weight": 20, "cap": 20, "group": "combat", "evidenceKey": "hearthloom.support_mastery" },
+    { "id": "community_service", "condition": { "metric": "environment.community_repair_project_count", "operator": "gte", "value": 3 }, "weight": 20, "cap": 20, "group": "environment", "evidenceKey": "hearthloom.community_service" },
+    { "id": "recovery_history", "condition": { "metric": "health.recovered_memory_count", "operator": "gte", "value": 2 }, "weight": 15, "cap": 15, "group": "recovery", "evidenceKey": "hearthloom.recovery_history" },
+    { "id": "established_bond", "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.7 }, "weight": 10, "cap": 10, "group": "bond", "evidenceKey": "hearthloom.established_bond" },
+    { "id": "stable_care", "condition": { "metric": "wellbeing.care_stability", "operator": "gte", "value": 0.65 }, "weight": 10, "cap": 10, "group": "care", "evidenceKey": "hearthloom.stable_care" }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": { "strategy": "route_priority", "priority": 100, "fallbackRouteKey": null },
+  "publicHints": {
+    "recognized": "Its reclaimed fragments are beginning to form a doorway rather than another temporary repair.",
+    "observed": "Restorative Weaving, community repair, recovery memories, stable care, and repeated use of Scrap Bloom strengthen this doctrine.",
+    "researched": "Hearthloom requires a mature, healthy Patchmire with maximum foundation development, practical support experience, deliberate restoration work, a remembered recovery, stable care, and a close bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete six Patchmire practices, three Restorative Weaving drills, six recovery-technique uses, and two community repair projects, preserve at least one recovered-health memory, maintain at least 50% normalized bond, 45% care stability, and healthy state, then build 60 Hearthloom resonance."
+  },
+  "evidence": [
+    { "key": "hearthloom.maturity", "metric": "lifecycle.stage_elapsed_seconds", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.maturity" },
+    { "key": "hearthloom.active_state", "metric": "lifecycle.is_active", "visibility": "hidden", "aggregation": "boolean", "labelKey": null },
+    { "key": "hearthloom.level", "metric": "progression.level", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.level" },
+    { "key": "hearthloom.practice", "metric": "combat.practice_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.practice" },
+    { "key": "hearthloom.restorative_weaving", "metric": "training.restorative_weaving_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.restorative_weaving" },
+    { "key": "hearthloom.recovery_technique", "metric": "combat.recovery_technique_use_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.support_mastery" },
+    { "key": "hearthloom.community_repair", "metric": "environment.community_repair_project_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.community_repair" },
+    { "key": "hearthloom.recovery_memory", "metric": "health.recovered_memory_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.recovery_memory" },
+    { "key": "hearthloom.bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.bond" },
+    { "key": "hearthloom.internal_stability", "metric": "wellbeing.care_stability", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.care_stability" },
+    { "key": "hearthloom.health", "metric": "health.is_healthy", "visibility": "category", "aggregation": "boolean", "labelKey": "evolution.evidence.health" },
+    { "key": "hearthloom.restorative_mastery", "metric": "training.restorative_weaving_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.restorative_mastery" },
+    { "key": "hearthloom.support_mastery", "metric": "combat.recovery_technique_use_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.support_mastery" },
+    { "key": "hearthloom.community_service", "metric": "environment.community_repair_project_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.community_service" },
+    { "key": "hearthloom.recovery_history", "metric": "health.recovered_memory_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.recovery_history" },
+    { "key": "hearthloom.established_bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.established_bond" },
+    { "key": "hearthloom.stable_care", "metric": "wellbeing.care_stability", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.stable_care" }
+  ]
+}

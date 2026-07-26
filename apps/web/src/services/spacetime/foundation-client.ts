@@ -23,6 +23,7 @@ import type {
   MyChampionReadiness,
   MyCombatLoadout,
   MyEvolutionDecision,
+  MyHearthloomReadiness,
   MyKnownTechnique,
   MyKernoxReadiness,
   MyHealthCall,
@@ -116,6 +117,7 @@ export interface FoundationClientSnapshot {
   readonly championReadiness: MyChampionReadiness | null;
   readonly ultimateReadiness: MyUltimateReadiness | null;
   readonly kernoxReadiness: MyKernoxReadiness | null;
+  readonly hearthloomReadiness: MyHearthloomReadiness | null;
   readonly evolutionDecisions: readonly MyEvolutionDecision[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly careCalls: readonly MyCareCall[];
@@ -292,6 +294,37 @@ interface MyKernoxReadinessRowLike {
   readonly healthReady: boolean;
   readonly inheritedTechniqueKey: string;
   readonly inheritedTechniqueDisplayName: string;
+}
+
+interface MyHearthloomReadinessRowLike {
+  readonly petId: { toString(): string };
+  readonly routeKey: string;
+  readonly requirementSetKey: string;
+  readonly targetSpeciesKey: string;
+  readonly targetDisplayName: string;
+  readonly targetStage: string;
+  readonly ready: boolean;
+  readonly resonanceReady: boolean;
+  readonly maturityReadyAt: { toISOString(): string };
+  readonly recognizedHint: string;
+  readonly observedHint: string;
+  readonly currentLevel: number;
+  readonly requiredLevel: number;
+  readonly practiceBattleCount: number;
+  readonly requiredPracticeBattleCount: number;
+  readonly restorativeWeavingCount: number;
+  readonly requiredRestorativeWeavingCount: number;
+  readonly recoveryTechniqueUseCount: number;
+  readonly requiredRecoveryTechniqueUseCount: number;
+  readonly communityRepairProjectCount: number;
+  readonly requiredCommunityRepairProjectCount: number;
+  readonly recoveredMemoryCount: number;
+  readonly requiredRecoveredMemoryCount: number;
+  readonly bondMilli: number;
+  readonly requiredBondMilli: number;
+  readonly careStabilityMilli: number;
+  readonly requiredCareStabilityMilli: number;
+  readonly healthReady: boolean;
 }
 
 interface MyEvolutionDecisionRowLike {
@@ -727,6 +760,7 @@ export class FoundationSpacetimeClient {
   #championReadiness: MyChampionReadiness | null = null;
   #ultimateReadiness: MyUltimateReadiness | null = null;
   #kernoxReadiness: MyKernoxReadiness | null = null;
+  #hearthloomReadiness: MyHearthloomReadiness | null = null;
   #evolutionDecisions: readonly MyEvolutionDecision[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
@@ -1128,6 +1162,16 @@ export class FoundationSpacetimeClient {
       this.#kernoxReadiness = null;
       this.#emitSnapshot();
     });
+    connection.db.myHearthloomReadiness.onInsert((_context, row) =>
+      this.#acceptHearthloomReadiness(row),
+    );
+    connection.db.myHearthloomReadiness.onUpdate((_context, _oldRow, row) =>
+      this.#acceptHearthloomReadiness(row),
+    );
+    connection.db.myHearthloomReadiness.onDelete(() => {
+      this.#hearthloomReadiness = null;
+      this.#emitSnapshot();
+    });
     connection.db.myEvolutionDecisions.onInsert((_context, row) =>
       this.#upsertEvolutionDecision(row),
     );
@@ -1402,6 +1446,10 @@ export class FoundationSpacetimeClient {
           : null;
         const kernoxReadiness = connection.db.myKernoxReadiness.iter().next().value;
         this.#kernoxReadiness = kernoxReadiness ? this.#mapKernoxReadiness(kernoxReadiness) : null;
+        const hearthloomReadiness = connection.db.myHearthloomReadiness.iter().next().value;
+        this.#hearthloomReadiness = hearthloomReadiness
+          ? this.#mapHearthloomReadiness(hearthloomReadiness)
+          : null;
         this.#evolutionDecisions = Object.freeze(
           Array.from(connection.db.myEvolutionDecisions.iter())
             .map((decision) => this.#mapEvolutionDecision(decision))
@@ -1549,6 +1597,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_champion_readiness',
         'SELECT * FROM my_ultimate_readiness',
         'SELECT * FROM my_kernox_readiness',
+        'SELECT * FROM my_hearthloom_readiness',
         'SELECT * FROM my_evolution_decisions',
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_care_calls',
@@ -2048,6 +2097,7 @@ export class FoundationSpacetimeClient {
       'combatant_waited',
       'damage_applied',
       'barrier_changed',
+      'health_changed',
       'status_changed',
       'battle_finished',
     ];
@@ -2261,6 +2311,47 @@ export class FoundationSpacetimeClient {
 
   #acceptKernoxReadiness(row: MyKernoxReadinessRowLike): void {
     this.#kernoxReadiness = this.#mapKernoxReadiness(row);
+    this.#emitSnapshot();
+  }
+
+  #mapHearthloomReadiness(row: MyHearthloomReadinessRowLike): MyHearthloomReadiness {
+    if (row.targetStage !== 'Ultimate') {
+      throw new Error(`Unsupported Hearthloom readiness target stage: ${row.targetStage}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      routeKey: row.routeKey,
+      requirementSetKey: row.requirementSetKey,
+      targetSpeciesKey: row.targetSpeciesKey,
+      targetDisplayName: row.targetDisplayName,
+      targetStage: 'Ultimate',
+      ready: row.ready,
+      resonanceReady: row.resonanceReady,
+      maturityReadyAt: row.maturityReadyAt.toISOString(),
+      recognizedHint: row.recognizedHint,
+      observedHint: row.observedHint,
+      currentLevel: row.currentLevel,
+      requiredLevel: row.requiredLevel,
+      practiceBattleCount: row.practiceBattleCount,
+      requiredPracticeBattleCount: row.requiredPracticeBattleCount,
+      restorativeWeavingCount: row.restorativeWeavingCount,
+      requiredRestorativeWeavingCount: row.requiredRestorativeWeavingCount,
+      recoveryTechniqueUseCount: row.recoveryTechniqueUseCount,
+      requiredRecoveryTechniqueUseCount: row.requiredRecoveryTechniqueUseCount,
+      communityRepairProjectCount: row.communityRepairProjectCount,
+      requiredCommunityRepairProjectCount: row.requiredCommunityRepairProjectCount,
+      recoveredMemoryCount: row.recoveredMemoryCount,
+      requiredRecoveredMemoryCount: row.requiredRecoveredMemoryCount,
+      bondMilli: row.bondMilli,
+      requiredBondMilli: row.requiredBondMilli,
+      careStabilityMilli: row.careStabilityMilli,
+      requiredCareStabilityMilli: row.requiredCareStabilityMilli,
+      healthReady: row.healthReady,
+    });
+  }
+
+  #acceptHearthloomReadiness(row: MyHearthloomReadinessRowLike): void {
+    this.#hearthloomReadiness = this.#mapHearthloomReadiness(row);
     this.#emitSnapshot();
   }
 
@@ -2729,6 +2820,7 @@ export class FoundationSpacetimeClient {
         championReadiness: this.#championReadiness,
         ultimateReadiness: this.#ultimateReadiness,
         kernoxReadiness: this.#kernoxReadiness,
+        hearthloomReadiness: this.#hearthloomReadiness,
         evolutionDecisions: this.#evolutionDecisions,
         careEvidenceSummary: this.#careEvidenceSummary,
         careCalls: this.#careCalls,

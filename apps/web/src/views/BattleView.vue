@@ -66,6 +66,8 @@ function eventText(eventJson: string): string {
       return `${String(event.mitigatedDamage)} damage resolved; ${String(event.barrierAbsorbed)} absorbed by barrier.`;
     case 'barrier_changed':
       return `Barrier changed from ${String(event.before)} to ${String(event.after)}.`;
+    case 'health_changed':
+      return `Health changed from ${String(event.before)} to ${String(event.after)}.`;
     case 'energy_changed':
       return `Energy changed from ${String(event.before)} to ${String(event.after)}.`;
     case 'status_changed':
@@ -174,7 +176,8 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
           }}
         </button>
         <p v-if="!partnerEligible" class="mt-3 text-xs leading-5 text-stone-500">
-          Signal Calibration currently supports active Rookie and Champion Pulseglass partners.
+          Practice currently supports eligible active Rookie, Champion, and Ultimate Pulseglass
+          partners.
         </p>
       </article>
 

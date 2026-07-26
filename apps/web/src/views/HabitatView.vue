@@ -58,6 +58,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.skyribbon') return 'Skyribbon';
   if (speciesKey === 'species.bastiora') return 'Bastiora';
   if (speciesKey === 'species.kernox') return 'Kernox';
+  if (speciesKey === 'species.hearthloom') return 'Hearthloom';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -86,6 +87,8 @@ const partnerDescription = computed(() => {
       return 'Its Champion doctrine has expanded into a mobile interception citadel that protects routes and settlements while preserving the history of how it learned to defend them.';
     case 'species.kernox':
       return 'Its former mass, heat, or pressure doctrine has condensed into three precise orbiting reserves, turning force into a decision rather than an impulse.';
+    case 'species.hearthloom':
+      return 'Its repaired history has become a walking sanctuary that heals, preserves old marks, and turns harmful conditions into shelter without erasing what happened.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -172,6 +175,10 @@ const ultimateReadiness = computed(() => {
 });
 const kernoxReadiness = computed(() => {
   const current = session.kernoxReadiness;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const hearthloomReadiness = computed(() => {
+  const current = session.hearthloomReadiness;
   return current?.petId === partner.value?.petId ? current : null;
 });
 const cinderlynMaturityRemainingSeconds = computed(() => {
@@ -802,6 +809,79 @@ async function dismissEvent(): Promise<void> {
           </div>
           <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
             {{ kernoxReadiness.observedHint }}
+          </p>
+        </div>
+
+        <div
+          v-if="hearthloomReadiness"
+          class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          data-testid="hearthloom-readiness"
+        >
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Level</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-level-progress">
+              {{ hearthloomReadiness.currentLevel }} / {{ hearthloomReadiness.requiredLevel }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Patchmire practice</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-practice-progress">
+              {{ hearthloomReadiness.practiceBattleCount }} /
+              {{ hearthloomReadiness.requiredPracticeBattleCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Restorative weaving</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-training-progress">
+              {{ hearthloomReadiness.restorativeWeavingCount }} /
+              {{ hearthloomReadiness.requiredRestorativeWeavingCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">
+              Recovery technique mastery
+            </p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-technique-progress">
+              {{ hearthloomReadiness.recoveryTechniqueUseCount }} /
+              {{ hearthloomReadiness.requiredRecoveryTechniqueUseCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Community repairs</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-environment-progress">
+              {{ hearthloomReadiness.communityRepairProjectCount }} /
+              {{ hearthloomReadiness.requiredCommunityRepairProjectCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Recovered memories</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-recovery-progress">
+              {{ hearthloomReadiness.recoveredMemoryCount }} /
+              {{ hearthloomReadiness.requiredRecoveredMemoryCount }}
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Support bond</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-bond-progress">
+              {{ Math.round(hearthloomReadiness.bondMilli / 10) }}% /
+              {{ Math.round(hearthloomReadiness.requiredBondMilli / 10) }}%
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Internal care stability</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-care-progress">
+              {{ Math.round(hearthloomReadiness.careStabilityMilli / 10) }}% /
+              {{ Math.round(hearthloomReadiness.requiredCareStabilityMilli / 10) }}%
+            </p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-white p-3">
+            <p class="text-xs uppercase tracking-wider text-stone-500">Persistent health</p>
+            <p class="mt-1 font-semibold" data-testid="hearthloom-health-progress">
+              {{ hearthloomReadiness.healthReady ? 'Healthy' : 'Recovery required' }}
+            </p>
+          </div>
+          <p class="sm:col-span-2 xl:col-span-4 text-sm leading-6 text-stone-700">
+            {{ hearthloomReadiness.observedHint }}
           </p>
         </div>
       </section>

@@ -99,6 +99,9 @@ describe('content registry', () => {
     const tidecoilKernox = await loadEvolutionRequirementSetFile(
       `${pulseglass}/requirements/tidecoil-kernox.json`,
     );
+    const patchmireHearthloom = await loadEvolutionRequirementSetFile(
+      `${pulseglass}/requirements/patchmire-hearthloom.json`,
+    );
     const registry = createContentRegistry({
       manifests: [manifest],
       requirementSets: [
@@ -122,6 +125,7 @@ describe('content registry', () => {
         gravemawKernox,
         kilnkinKernox,
         tidecoilKernox,
+        patchmireHearthloom,
       ],
     });
 
@@ -209,6 +213,11 @@ describe('content registry', () => {
         tieBreak: { priority: 100, fallbackRouteKey: null },
       });
     }
+    expect(registry.getRequirementSet('requirements.patchmire.hearthloom')).toMatchObject({
+      routeKey: 'route.patchmire.hearthloom',
+      resonanceThreshold: 60,
+      tieBreak: { priority: 100, fallbackRouteKey: null },
+    });
     for (const [requirementSetKey, routeKey] of [
       ['requirements.gravemaw.kernox', 'route.gravemaw.kernox'],
       ['requirements.kilnkin.kernox', 'route.kilnkin.kernox'],
@@ -262,7 +271,7 @@ describe('content registry', () => {
       'food.dense_training_ration',
       'food.light_explorer_meal',
     ]);
-    expect(ruleset.trainingActivities).toHaveLength(11);
+    expect(ruleset.trainingActivities).toHaveLength(12);
     expect(ruleset.trainingActivities[2]?.key).toBe('training.overclock_sprint');
     expect(ruleset.trainingActivities[3]?.key).toBe('training.guardian_intercept');
     expect(ruleset.trainingActivities[4]?.key).toBe('training.pressure_endurance');
@@ -272,6 +281,7 @@ describe('content registry', () => {
     expect(ruleset.trainingActivities[8]?.key).toBe('training.crosswind_balance');
     expect(ruleset.trainingActivities[9]?.key).toBe('training.perimeter_coordination');
     expect(ruleset.trainingActivities[10]?.key).toBe('training.precision_release');
+    expect(ruleset.trainingActivities[11]?.key).toBe('training.restorative_weaving');
     expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
@@ -431,6 +441,16 @@ describe('content registry', () => {
         durationRounds: 1,
         speedDelta: -120,
       }),
+      expect.objectContaining({
+        key: 'status.sanctuary_patch',
+        classification: 'beneficial',
+        defenceDelta: 150,
+      }),
+      expect.objectContaining({
+        key: 'status.comfort',
+        classification: 'beneficial',
+        speedDelta: 40,
+      }),
     ]);
     expect(ruleset.techniques.map((technique) => technique.key)).toEqual([
       'technique.cinderlyn.ember_packet',
@@ -462,6 +482,9 @@ describe('content registry', () => {
       'technique.kernox.mass_vector_release',
       'technique.kernox.furnace_cadence_release',
       'technique.kernox.depth_pressure_levy',
+      'technique.hearthloom.sanctuary_weave',
+      'technique.hearthloom.memory_alcove',
+      'technique.training_droid.fracture_pulse',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
@@ -485,6 +508,8 @@ describe('content registry', () => {
       'species.skyribbon',
       'species.bastiora',
       'species.kernox',
+      'species.hearthloom',
+      null,
       null,
     ]);
     const bastioraProfile = ruleset.combatantProfiles.find(
@@ -533,7 +558,22 @@ describe('content registry', () => {
         },
       ],
     });
+    expect(
+      ruleset.combatantProfiles.find((profile) => profile.speciesKey === 'species.hearthloom'),
+    ).toMatchObject({
+      initialTechniqueKeys: [
+        'technique.hearthloom.sanctuary_weave',
+        'technique.hearthloom.memory_alcove',
+      ],
+    });
     expect(ruleset.practiceEncounters[0]).toMatchObject({
+      key: 'encounter.practice.recovery_conversion',
+      opponentProfileKey: 'combatant.practice.recovery_droid',
+      eligibleSpeciesKeys: ['species.hearthloom'],
+      eligibleStages: ['Ultimate'],
+      rewardPolicy: 'none',
+    });
+    expect(ruleset.practiceEncounters[1]).toMatchObject({
       key: 'encounter.practice.signal_droid',
       opponentProfileKey: 'combatant.practice.signal_droid',
       eligibleSpeciesKeys: [
@@ -548,6 +588,7 @@ describe('content registry', () => {
         'species.skyribbon',
         'species.bastiora',
         'species.kernox',
+        'species.hearthloom',
       ],
       eligibleStages: ['Rookie', 'Champion', 'Ultimate'],
       rewardPolicy: 'none',
@@ -780,6 +821,15 @@ describe('content registry', () => {
       sourceActionKey: 'training.precision_release',
       deltas: { discipline: 160, curiosity: 80, patience: 140, aggression: -20 },
     });
+    expect(
+      ruleset.impulses.find(
+        (impulse) => impulse.key === 'personality.training.restorative_weaving',
+      ),
+    ).toMatchObject({
+      sourceKind: 'train',
+      sourceActionKey: 'training.restorative_weaving',
+      deltas: { sociability: 140, patience: 160, resilience: 140, aggression: -40 },
+    });
     expect(Object.isFrozen(ruleset.impulses[0]?.deltas)).toBe(true);
   });
 
@@ -805,6 +855,7 @@ describe('content registry', () => {
       'environment.open_air_current',
       'environment.settlement_evacuation_corridor',
       'environment.tri_core_calibration_platform',
+      'environment.community_repair_project',
     ]);
     expect(ruleset.exposures[0]).toMatchObject({
       eligibleSpeciesKeys: ['species.pollen'],
@@ -857,6 +908,12 @@ describe('content registry', () => {
       eligibleSpeciesKeys: ['species.gravemaw', 'species.kilnkin', 'species.tidecoil'],
       eligibleStages: ['Champion'],
       deltas: { warmth: 60, moisture: 40, exploration: 140 },
+    });
+    expect(ruleset.exposures[11]).toMatchObject({
+      sourceKind: 'habitat_interaction',
+      eligibleSpeciesKeys: ['species.patchmire'],
+      eligibleStages: ['Champion'],
+      deltas: { warmth: 80, moisture: 40, exploration: 120 },
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
   });

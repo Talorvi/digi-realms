@@ -5492,6 +5492,365 @@ export const tidecoilKernoxPolicy = deepFreeze({
   "minimumBond": 0.4
 } as const);
 
+export const patchmireHearthloomRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.patchmire.hearthloom",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.patchmire.hearthloom",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 7200
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "hearthloom.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "hearthloom.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "hearthloom.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "hearthloom.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "restorative_weaving",
+      "condition": {
+        "metric": "training.restorative_weaving_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "hearthloom.restorative_weaving",
+      "publicCategory": "training"
+    },
+    {
+      "id": "recovery_technique_mastery",
+      "condition": {
+        "metric": "combat.recovery_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "failureCode": "evolution.route.support_mastery_incomplete",
+      "evidenceKey": "hearthloom.recovery_technique",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "community_repair",
+      "condition": {
+        "metric": "environment.community_repair_project_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "hearthloom.community_repair",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "recovery_memory",
+      "condition": {
+        "metric": "health.recovered_memory_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "failureCode": "evolution.route.recovery_memory_incomplete",
+      "evidenceKey": "hearthloom.recovery_memory",
+      "publicCategory": "recovery"
+    },
+    {
+      "id": "support_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.5
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "hearthloom.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "internal_stability",
+      "condition": {
+        "metric": "wellbeing.care_stability",
+        "operator": "gte",
+        "value": 0.45
+      },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "hearthloom.internal_stability",
+      "publicCategory": "care"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "hearthloom.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "restorative_mastery",
+      "condition": {
+        "metric": "training.restorative_weaving_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "hearthloom.restorative_mastery"
+    },
+    {
+      "id": "support_mastery",
+      "condition": {
+        "metric": "combat.recovery_technique_use_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "hearthloom.support_mastery"
+    },
+    {
+      "id": "community_service",
+      "condition": {
+        "metric": "environment.community_repair_project_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "hearthloom.community_service"
+    },
+    {
+      "id": "recovery_history",
+      "condition": {
+        "metric": "health.recovered_memory_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "recovery",
+      "evidenceKey": "hearthloom.recovery_history"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.7
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "hearthloom.established_bond"
+    },
+    {
+      "id": "stable_care",
+      "condition": {
+        "metric": "wellbeing.care_stability",
+        "operator": "gte",
+        "value": 0.65
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "hearthloom.stable_care"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Its reclaimed fragments are beginning to form a doorway rather than another temporary repair.",
+    "observed": "Restorative Weaving, community repair, recovery memories, stable care, and repeated use of Scrap Bloom strengthen this doctrine.",
+    "researched": "Hearthloom requires a mature, healthy Patchmire with maximum foundation development, practical support experience, deliberate restoration work, a remembered recovery, stable care, and a close bond.",
+    "mastered": "Reach level 5 after 7200 active Champion seconds, complete six Patchmire practices, three Restorative Weaving drills, six recovery-technique uses, and two community repair projects, preserve at least one recovered-health memory, maintain at least 50% normalized bond, 45% care stability, and healthy state, then build 60 Hearthloom resonance."
+  },
+  "evidence": [
+    {
+      "key": "hearthloom.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "hearthloom.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "hearthloom.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "hearthloom.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "hearthloom.restorative_weaving",
+      "metric": "training.restorative_weaving_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.restorative_weaving"
+    },
+    {
+      "key": "hearthloom.recovery_technique",
+      "metric": "combat.recovery_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.support_mastery"
+    },
+    {
+      "key": "hearthloom.community_repair",
+      "metric": "environment.community_repair_project_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.community_repair"
+    },
+    {
+      "key": "hearthloom.recovery_memory",
+      "metric": "health.recovered_memory_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.recovery_memory"
+    },
+    {
+      "key": "hearthloom.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "hearthloom.internal_stability",
+      "metric": "wellbeing.care_stability",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.care_stability"
+    },
+    {
+      "key": "hearthloom.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "hearthloom.restorative_mastery",
+      "metric": "training.restorative_weaving_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.restorative_mastery"
+    },
+    {
+      "key": "hearthloom.support_mastery",
+      "metric": "combat.recovery_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.support_mastery"
+    },
+    {
+      "key": "hearthloom.community_service",
+      "metric": "environment.community_repair_project_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.community_service"
+    },
+    {
+      "key": "hearthloom.recovery_history",
+      "metric": "health.recovered_memory_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.recovery_history"
+    },
+    {
+      "key": "hearthloom.established_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.established_bond"
+    },
+    {
+      "key": "hearthloom.stable_care",
+      "metric": "wellbeing.care_stability",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.stable_care"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const patchmireHearthloomPolicy = deepFreeze({
+  "routeKey": "route.patchmire.hearthloom",
+  "requirementSetKey": "requirements.patchmire.hearthloom",
+  "fromSpeciesKey": "species.patchmire",
+  "fromDisplayName": "Patchmire",
+  "targetSpeciesKey": "species.hearthloom",
+  "targetDisplayName": "Hearthloom",
+  "targetStage": "Ultimate",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 7200,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 6,
+  "minimumRestorativeWeaving": 3,
+  "minimumRecoveryTechniqueUses": 6,
+  "minimumCommunityRepairProjects": 2,
+  "minimumRecoveryMemories": 1,
+  "minimumBond": 0.5,
+  "minimumCareStability": 0.45
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -5809,6 +6168,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 100
       }
+    },
+    {
+      "key": "personality.training.restorative_weaving",
+      "displayName": "Patient restorative care",
+      "sourceKind": "train",
+      "sourceActionKey": "training.restorative_weaving",
+      "deltas": {
+        "courage": 20,
+        "discipline": 100,
+        "curiosity": 60,
+        "sociability": 140,
+        "patience": 160,
+        "aggression": -40,
+        "playfulness": 20,
+        "resilience": 140
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -6042,6 +6417,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 60,
         "moisture": 40,
         "exploration": 140
+      }
+    },
+    {
+      "key": "environment.community_repair_project",
+      "displayName": "Join a community repair project",
+      "summary": "Let Patchmire restore a shared Habitat object, preserve its old marks, and create a safe resting detail for another creature without erasing the original history.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.patchmire"
+      ],
+      "eligibleStages": [
+        "Champion"
+      ],
+      "deltas": {
+        "warmth": 80,
+        "moisture": 40,
+        "exploration": 120
       }
     }
   ]
@@ -6338,6 +6730,30 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": -70,
       "speedDelta": -120
+    },
+    {
+      "key": "status.sanctuary_patch",
+      "displayName": "Sanctuary Patch",
+      "summary": "A reclaimed harmful condition becomes a deliberate protective layer rather than discarded damage.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 150,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.comfort",
+      "displayName": "Comfort",
+      "summary": "A stable sanctuary rhythm improves defensive composure and makes recovery actions easier to sustain.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 80,
+      "speedDelta": 40
     }
   ],
   "techniques": [
@@ -7235,6 +7651,101 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.hearthloom.sanctuary_weave",
+      "displayName": "Sanctuary Weave",
+      "summary": "Hearthloom restores its damaged structure, removes one harmful condition, and converts that condition into a bounded protective patch.",
+      "category": "support",
+      "tags": [
+        "recovery",
+        "cleanse",
+        "barrier",
+        "ultimate"
+      ],
+      "energyCost": 280,
+      "cooldownRounds": 1,
+      "priority": 50,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "restore_health",
+          "target": "self",
+          "amount": 480
+        },
+        {
+          "kind": "cleanse_to_barrier",
+          "target": "self",
+          "classification": "harmful",
+          "maximumStatuses": 1,
+          "barrierPerStatus": 320
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.comfort"
+        }
+      ]
+    },
+    {
+      "key": "technique.hearthloom.memory_alcove",
+      "displayName": "Memory Alcove",
+      "summary": "Hearthloom opens a quiet interior shelter, reinforces its structure, and preserves enough energy for the next recovery cycle.",
+      "category": "defence",
+      "tags": [
+        "recovery",
+        "shelter",
+        "barrier",
+        "memory"
+      ],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 420
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 100
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.sanctuary_patch"
+        }
+      ]
+    },
+    {
+      "key": "technique.training_droid.fracture_pulse",
+      "displayName": "Fracture Pulse",
+      "summary": "A controlled training pulse applies a removable fracture so restorative conversion can be tested safely.",
+      "category": "control",
+      "tags": [
+        "training",
+        "status",
+        "recovery_test"
+      ],
+      "energyCost": 170,
+      "cooldownRounds": 0,
+      "priority": 30,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 330
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.exposed"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -7556,6 +8067,45 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.hearthloom.foundation",
+      "speciesKey": "species.hearthloom",
+      "displayName": "Hearthloom",
+      "maximumHealth": 3900,
+      "attack": 620,
+      "defence": 540,
+      "speed": 150,
+      "initialTechniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ],
+      "techniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.hearthloom.sanctuary_weave",
+        "technique.hearthloom.memory_alcove"
+      ]
+    },
+    {
+      "key": "combatant.practice.recovery_droid",
+      "speciesKey": null,
+      "displayName": "Recovery Training Droid",
+      "maximumHealth": 2700,
+      "attack": 760,
+      "defence": 230,
+      "speed": 310,
+      "initialTechniqueKeys": [
+        "technique.training_droid.fracture_pulse"
+      ],
+      "techniqueKeys": [
+        "technique.training_droid.fracture_pulse"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.training_droid.fracture_pulse"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -7579,6 +8129,19 @@ export const pulseglassCombatRuleset = deepFreeze({
   ],
   "practiceEncounters": [
     {
+      "key": "encounter.practice.recovery_conversion",
+      "displayName": "Recovery Conversion",
+      "summary": "A safe deterministic drill that applies removable fracture signals so Hearthloom can demonstrate healing, cleansing, and protective conversion.",
+      "opponentProfileKey": "combatant.practice.recovery_droid",
+      "eligibleSpeciesKeys": [
+        "species.hearthloom"
+      ],
+      "eligibleStages": [
+        "Ultimate"
+      ],
+      "rewardPolicy": "none"
+    },
+    {
       "key": "encounter.practice.signal_droid",
       "displayName": "Signal Calibration",
       "summary": "A safe deterministic duel against a predictable training droid. It grants partner experience but no combat loot.",
@@ -7594,7 +8157,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.gravemaw",
         "species.skyribbon",
         "species.bastiora",
-        "species.kernox"
+        "species.kernox",
+        "species.hearthloom"
       ],
       "eligibleStages": [
         "Rookie",

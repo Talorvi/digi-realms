@@ -69,6 +69,7 @@ import MyEggsRow from "./my_eggs_table";
 import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
 import MyHealthCallsRow from "./my_health_calls_table";
 import MyHealthEventsRow from "./my_health_events_table";
+import MyHearthloomReadinessRow from "./my_hearthloom_readiness_table";
 import MyKernoxReadinessRow from "./my_kernox_readiness_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyPartnerArchiveRow from "./my_partner_archive_table";
@@ -172,6 +173,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyHealthEventsRow),
+  myHearthloomReadiness: __table({
+    name: 'my_hearthloom_readiness',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyHearthloomReadinessRow),
   myKernoxReadiness: __table({
     name: 'my_kernox_readiness',
     indexes: [

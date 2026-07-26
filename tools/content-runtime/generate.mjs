@@ -80,6 +80,10 @@ const tidecoilKernoxRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/tidecoil-kernox.json',
 );
+const patchmireHearthloomRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/patchmire-hearthloom.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -144,6 +148,9 @@ const skyribbonBastioraRequirement = withoutSchema(
 const gravemawKernoxRequirement = withoutSchema(await readJson(gravemawKernoxRequirementPath));
 const kilnkinKernoxRequirement = withoutSchema(await readJson(kilnkinKernoxRequirementPath));
 const tidecoilKernoxRequirement = withoutSchema(await readJson(tidecoilKernoxRequirementPath));
+const patchmireHearthloomRequirement = withoutSchema(
+  await readJson(patchmireHearthloomRequirementPath),
+);
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -223,6 +230,9 @@ for (const [label, requirement] of [
   if (requirement.rulesetVersion !== starterCatalog.rulesetVersion) {
     fail(`${label} requirement and starter catalog use different ruleset versions`);
   }
+}
+if (patchmireHearthloomRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Patchmire Hearthloom requirement and starter catalog use different ruleset versions');
 }
 for (const [label, requirement] of [
   ['Gravemaw Kernox', gravemawKernoxRequirement],
@@ -1300,6 +1310,81 @@ if (
   fail('All Kernox routes must converge on the same target species');
 }
 
+function buildHearthloomPolicy(requirement) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail('Patchmire Hearthloom route is missing from the Pulseglass manifest');
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail('Patchmire Hearthloom route and requirement set use different keys');
+  }
+  const routeLabel = 'Patchmire Hearthloom';
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      routeLabel,
+    ),
+    minimumLevel: requireNumericGate(requirement, 'progression.level', 'a level gate', routeLabel),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      routeLabel,
+    ),
+    minimumRestorativeWeaving: requireNumericGate(
+      requirement,
+      'training.restorative_weaving_count',
+      'a Restorative Weaving gate',
+      routeLabel,
+    ),
+    minimumRecoveryTechniqueUses: requireNumericGate(
+      requirement,
+      'combat.recovery_technique_use_count',
+      'a recovery-technique mastery gate',
+      routeLabel,
+    ),
+    minimumCommunityRepairProjects: requireNumericGate(
+      requirement,
+      'environment.community_repair_project_count',
+      'a community-repair gate',
+      routeLabel,
+    ),
+    minimumRecoveryMemories: requireNumericGate(
+      requirement,
+      'health.recovered_memory_count',
+      'a recovered-health memory gate',
+      routeLabel,
+    ),
+    minimumBond: requireNumericGate(
+      requirement,
+      'bond.experience_normalized',
+      'a bond gate',
+      routeLabel,
+    ),
+    minimumCareStability: requireNumericGate(
+      requirement,
+      'wellbeing.care_stability',
+      'an internal care-stability gate',
+      routeLabel,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail('Patchmire Hearthloom route species metadata is missing from the manifest');
+  }
+  return policy;
+}
+
+const patchmireHearthloomPolicy = buildHearthloomPolicy(patchmireHearthloomRequirement);
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1438,6 +1523,10 @@ export const kilnkinKernoxPolicy = deepFreeze(${JSON.stringify(kilnkinKernoxPoli
 export const tidecoilKernoxRequirementSet = deepFreeze(${JSON.stringify(tidecoilKernoxRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const tidecoilKernoxPolicy = deepFreeze(${JSON.stringify(tidecoilKernoxPolicy, null, 2)} as const);
+
+export const patchmireHearthloomRequirementSet = deepFreeze(${JSON.stringify(patchmireHearthloomRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const patchmireHearthloomPolicy = deepFreeze(${JSON.stringify(patchmireHearthloomPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

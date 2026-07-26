@@ -57,4 +57,43 @@ describe('Pulseglass combat foundation scenario', () => {
       expect(pulseglassCombatRuleset.practiceEncounters[0]?.rewardPolicy).toBe('none');
     });
   }
+
+  it('resolves Hearthloom recovery conversion with healing, cleanse, and barrier evidence', () => {
+    const result = resolveDeterministicBattle({
+      battleId: 'battle.practice.hearthloom-recovery',
+      seed: 20260726,
+      ruleset: pulseglassCombatRuleset,
+      techniques: pulseglassCombatRuleset.techniques,
+      statuses: pulseglassCombatRuleset.statuses,
+      player: profileSnapshot(
+        'combatant.species.hearthloom.foundation',
+        'player:species.hearthloom',
+        'player',
+      ),
+      opponent: profileSnapshot(
+        'combatant.practice.recovery_droid',
+        'opponent:recovery-droid',
+        'opponent',
+      ),
+    });
+
+    expect(result.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'health_changed',
+          combatantId: 'player:species.hearthloom',
+        }),
+        expect.objectContaining({
+          kind: 'status_changed',
+          combatantId: 'player:species.hearthloom',
+          statusKey: 'status.exposed',
+          change: 'removed',
+        }),
+        expect.objectContaining({
+          kind: 'barrier_changed',
+          combatantId: 'player:species.hearthloom',
+        }),
+      ]),
+    );
+  });
 });

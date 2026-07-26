@@ -228,6 +228,41 @@ export type MyHealthEventRow = __Infer<typeof MyHealthEventRow>;
 export const MyHealthEvents = __t.object("MyHealthEvents", {});
 export type MyHealthEvents = __Infer<typeof MyHealthEvents>;
 
+export const MyHearthloomReadiness = __t.object("MyHearthloomReadiness", {});
+export type MyHearthloomReadiness = __Infer<typeof MyHearthloomReadiness>;
+
+export const MyHearthloomReadinessRow = __t.object("MyHearthloomReadinessRow", {
+  petId: __t.uuid(),
+  routeKey: __t.string(),
+  requirementSetKey: __t.string(),
+  targetSpeciesKey: __t.string(),
+  targetDisplayName: __t.string(),
+  targetStage: __t.string(),
+  ready: __t.bool(),
+  resonanceReady: __t.bool(),
+  maturityReadyAt: __t.timestamp(),
+  recognizedHint: __t.string(),
+  observedHint: __t.string(),
+  currentLevel: __t.u16(),
+  requiredLevel: __t.u16(),
+  practiceBattleCount: __t.u16(),
+  requiredPracticeBattleCount: __t.u16(),
+  restorativeWeavingCount: __t.u16(),
+  requiredRestorativeWeavingCount: __t.u16(),
+  recoveryTechniqueUseCount: __t.u16(),
+  requiredRecoveryTechniqueUseCount: __t.u16(),
+  communityRepairProjectCount: __t.u16(),
+  requiredCommunityRepairProjectCount: __t.u16(),
+  recoveredMemoryCount: __t.u16(),
+  requiredRecoveredMemoryCount: __t.u16(),
+  bondMilli: __t.u16(),
+  requiredBondMilli: __t.u16(),
+  careStabilityMilli: __t.u16(),
+  requiredCareStabilityMilli: __t.u16(),
+  healthReady: __t.bool(),
+});
+export type MyHearthloomReadinessRow = __Infer<typeof MyHearthloomReadinessRow>;
+
 export const MyKernoxReadiness = __t.object("MyKernoxReadiness", {});
 export type MyKernoxReadiness = __Infer<typeof MyKernoxReadiness>;
 
