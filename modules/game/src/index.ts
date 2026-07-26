@@ -9,6 +9,8 @@ import {
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
 import {
+  cinderlynVeilwingPolicy,
+  cinderlynVeilwingRequirementSet,
   cinderlynPatchmirePolicy,
   cinderlynPatchmireRequirementSet,
   cinderlynRampartuskPolicy,
@@ -17,6 +19,8 @@ import {
   mirebitPatchmireRequirementSet,
   mirebitTidecoilPolicy,
   mirebitTidecoilRequirementSet,
+  mirebitVeilwingPolicy,
+  mirebitVeilwingRequirementSet,
   pollenCinderlynPolicy,
   pollenCinderlynRequirementSet,
   pollenMirebitPolicy,
@@ -120,8 +124,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.22.0-mirebit-specialist-champion';
-const SCHEMA_VERSION = 22;
+const MODULE_VERSION = '0.23.0-shared-restraint-champion';
+const SCHEMA_VERSION = 23;
 
 const player = table(
   {},
@@ -1001,6 +1005,8 @@ const myChampionReadinessRow = t.row('MyChampionReadinessRow', {
   requiredSpecializedTrainingCount: t.u16(),
   environmentAffinityMilli: t.u16(),
   requiredEnvironmentAffinityMilli: t.u16(),
+  identitySignalMilli: t.u16(),
+  requiredIdentitySignalMilli: t.u16(),
 });
 
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
@@ -1961,6 +1967,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === mirebitTidecoilPolicy.targetSpeciesKey) {
     return mirebitTidecoilPolicy.targetDisplayName;
+  }
+  if (speciesKey === cinderlynVeilwingPolicy.targetSpeciesKey) {
+    return cinderlynVeilwingPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4182,16 +4191,20 @@ interface PollenRookieEvaluationResult {
 }
 
 type ChampionEvolutionPolicy =
+  | typeof cinderlynVeilwingPolicy
   | typeof cinderlynRampartuskPolicy
   | typeof cinderlynPatchmirePolicy
   | typeof mirebitPatchmirePolicy
-  | typeof mirebitTidecoilPolicy;
+  | typeof mirebitTidecoilPolicy
+  | typeof mirebitVeilwingPolicy;
 
 type ChampionRequirementSet =
+  | typeof cinderlynVeilwingRequirementSet
   | typeof cinderlynRampartuskRequirementSet
   | typeof cinderlynPatchmireRequirementSet
   | typeof mirebitPatchmireRequirementSet
-  | typeof mirebitTidecoilRequirementSet;
+  | typeof mirebitTidecoilRequirementSet
+  | typeof mirebitVeilwingRequirementSet;
 
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
@@ -4212,6 +4225,8 @@ interface ChampionRouteEvaluationResult {
   readonly requiredSpecializedTrainingCount: number;
   readonly environmentAffinityMilli: number;
   readonly requiredEnvironmentAffinityMilli: number;
+  readonly identitySignalMilli: number;
+  readonly requiredIdentitySignalMilli: number;
 }
 
 interface RookieChampionEvaluationResult {
@@ -4428,6 +4443,8 @@ function cinderlynRampartuskEvaluation(
     requiredSpecializedTrainingCount: cinderlynRampartuskPolicy.minimumGuardianIntercepts,
     environmentAffinityMilli: 0,
     requiredEnvironmentAffinityMilli: 0,
+    identitySignalMilli: 0,
+    requiredIdentitySignalMilli: 0,
   });
 }
 
@@ -4459,7 +4476,10 @@ function patchmireEvaluation(
       : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
           growthSecondsDelta,
   );
-  const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const requiredSeconds = Math.max(
+    0,
+    policy.minimumStageElapsedSeconds - (growthSecondsDelta ?? 0),
+  );
   const maturityReadyAt = Timestamp.fromDate(
     new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
   );
@@ -4526,6 +4546,8 @@ function patchmireEvaluation(
     requiredSpecializedTrainingCount: 0,
     environmentAffinityMilli: 0,
     requiredEnvironmentAffinityMilli: 0,
+    identitySignalMilli: 0,
+    requiredIdentitySignalMilli: 0,
   });
 }
 
@@ -4629,6 +4651,125 @@ function mirebitTidecoilEvaluation(
     requiredEnvironmentAffinityMilli: Math.round(
       mirebitTidecoilPolicy.minimumMoistureAffinity * 1_000,
     ),
+    identitySignalMilli: 0,
+    requiredIdentitySignalMilli: 0,
+  });
+}
+
+function veilwingEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+  policy: typeof cinderlynVeilwingPolicy | typeof mirebitVeilwingPolicy,
+  requirementSet: typeof cinderlynVeilwingRequirementSet | typeof mirebitVeilwingRequirementSet,
+): ChampionRouteEvaluationResult {
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? policy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const threatIdentificationCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.threat_identification',
+  ).length;
+  const pulseFocusCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.pulse_focus',
+  ).length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === policy.fromSpeciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const lowLightExposureCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence &&
+      event.exposureKey === 'environment.low_light_listening_post',
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const personality = db.partnerPersonalityState.petId.find(currentPet.id);
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const axisScale = pulseglassPersonalityRuleset.axisScale;
+  const discipline = Math.min(1, Math.max(0, personality?.discipline ?? 0) / axisScale);
+  const protectiveRestraint = Math.min(
+    1,
+    (Math.max(0, personality?.discipline ?? 0) +
+      Math.max(0, personality?.patience ?? 0) +
+      Math.max(0, personality?.resilience ?? 0)) /
+      3 /
+      axisScale,
+  );
+  const patientAdaptation = Math.min(
+    1,
+    (Math.max(0, personality?.patience ?? 0) +
+      Math.max(0, personality?.resilience ?? 0) +
+      Math.max(0, personality?.curiosity ?? 0)) /
+      3 /
+      axisScale,
+  );
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'training.threat_identification_count': threatIdentificationCount,
+    'personality.protective_restraint': protectiveRestraint,
+    'personality.discipline': discipline,
+    'personality.patient_adaptation': patientAdaptation,
+    'environment.low_light_exposure_count': lowLightExposureCount,
+    'health.is_healthy': healthReady,
+    'care.pulse_focus_count': pulseFocusCount,
+    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    policy,
+    requirementSet,
+    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    guardianInterceptCount: 0,
+    healthReady,
+    fallbackRoute: false,
+    instabilitySignalCount: 0,
+    requiredInstabilitySignalCount: 0,
+    higherPriorityRouteReady: false,
+    recoverySignalReady: false,
+    specializedTrainingCount: threatIdentificationCount,
+    requiredSpecializedTrainingCount: policy.minimumThreatIdentification,
+    environmentAffinityMilli: 0,
+    requiredEnvironmentAffinityMilli: 0,
+    identitySignalMilli: Math.round(protectiveRestraint * 1_000),
+    requiredIdentitySignalMilli: Math.round(policy.minimumProtectiveRestraint * 1_000),
   });
 }
 
@@ -4645,6 +4786,14 @@ function rookieChampionEvaluation(
       currentPet,
       nowMilliseconds,
     );
+    const veilwing = veilwingEvaluation(
+      db,
+      currentPlayer,
+      currentPet,
+      nowMilliseconds,
+      cinderlynVeilwingPolicy,
+      cinderlynVeilwingRequirementSet,
+    );
     const patchmire = patchmireEvaluation(
       db,
       currentPlayer,
@@ -4652,21 +4801,31 @@ function rookieChampionEvaluation(
       nowMilliseconds,
       cinderlynPatchmirePolicy,
       cinderlynPatchmireRequirementSet,
-      rampartusk.evaluation.ready,
+      rampartusk.evaluation.ready || veilwing.evaluation.ready,
     );
     const selected = rampartusk.evaluation.ready
       ? rampartusk
-      : patchmire.evaluation.ready
-        ? patchmire
-        : null;
+      : veilwing.evaluation.ready
+        ? veilwing
+        : patchmire.evaluation.ready
+          ? patchmire
+          : null;
     return Object.freeze({
-      candidates: Object.freeze([rampartusk, patchmire]),
+      candidates: Object.freeze([rampartusk, veilwing, patchmire]),
       selected,
       displayed: selected ?? rampartusk,
     });
   }
   if (currentPet.speciesKey === mirebitPatchmirePolicy.fromSpeciesKey) {
     const tidecoil = mirebitTidecoilEvaluation(db, currentPlayer, currentPet, nowMilliseconds);
+    const veilwing = veilwingEvaluation(
+      db,
+      currentPlayer,
+      currentPet,
+      nowMilliseconds,
+      mirebitVeilwingPolicy,
+      mirebitVeilwingRequirementSet,
+    );
     const patchmire = patchmireEvaluation(
       db,
       currentPlayer,
@@ -4674,15 +4833,17 @@ function rookieChampionEvaluation(
       nowMilliseconds,
       mirebitPatchmirePolicy,
       mirebitPatchmireRequirementSet,
-      tidecoil.evaluation.ready,
+      tidecoil.evaluation.ready || veilwing.evaluation.ready,
     );
     const selected = tidecoil.evaluation.ready
       ? tidecoil
-      : patchmire.evaluation.ready
-        ? patchmire
-        : null;
+      : veilwing.evaluation.ready
+        ? veilwing
+        : patchmire.evaluation.ready
+          ? patchmire
+          : null;
     return Object.freeze({
-      candidates: Object.freeze([tidecoil, patchmire]),
+      candidates: Object.freeze([tidecoil, veilwing, patchmire]),
       selected,
       displayed: selected ?? tidecoil,
     });
@@ -4693,8 +4854,10 @@ function rookieChampionEvaluation(
 function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | undefined {
   return [
     cinderlynRampartuskPolicy,
+    cinderlynVeilwingPolicy,
     cinderlynPatchmirePolicy,
     mirebitTidecoilPolicy,
+    mirebitVeilwingPolicy,
     mirebitPatchmirePolicy,
   ].find((policy) => policy.routeKey === routeKey);
 }
@@ -5440,7 +5603,9 @@ export const myChampionReadiness = spacetimedb.view(
       guardianInterceptCount: Math.min(0xffff, displayed.guardianInterceptCount),
       requiredGuardianInterceptCount: displayed.fallbackRoute
         ? 0
-        : cinderlynRampartuskPolicy.minimumGuardianIntercepts,
+        : displayed.policy.routeKey === cinderlynRampartuskPolicy.routeKey
+          ? cinderlynRampartuskPolicy.minimumGuardianIntercepts
+          : 0,
       healthReady: displayed.healthReady,
       fallbackRoute: displayed.fallbackRoute,
       instabilitySignalCount: Math.min(0xffff, displayed.instabilitySignalCount),
@@ -5454,6 +5619,8 @@ export const myChampionReadiness = spacetimedb.view(
       ),
       environmentAffinityMilli: Math.min(1_000, displayed.environmentAffinityMilli),
       requiredEnvironmentAffinityMilli: Math.min(1_000, displayed.requiredEnvironmentAffinityMilli),
+      identitySignalMilli: Math.min(1_000, displayed.identitySignalMilli),
+      requiredIdentitySignalMilli: Math.min(1_000, displayed.requiredIdentitySignalMilli),
     };
   },
 );
@@ -7119,7 +7286,12 @@ export const evolvePartner = spacetimedb.reducer(
           'evolution.route.training_incomplete':
             requested.policy.routeKey === mirebitTidecoilPolicy.routeKey
               ? 'Mirebit needs more Pressure Endurance training'
-              : 'The partner needs more Guardian Intercept training',
+              : requested.policy.routeKey === cinderlynVeilwingPolicy.routeKey ||
+                  requested.policy.routeKey === mirebitVeilwingPolicy.routeKey
+                ? 'The partner needs more Threat Identification training'
+                : 'The partner needs more Guardian Intercept training',
+          'evolution.route.identity_incomplete':
+            'The partner needs stronger protective restraint before this route can stabilize',
           'evolution.route.environment_incomplete':
             'Mirebit needs stronger aquatic affinity before this route can stabilize',
           'evolution.route.health_blocked':

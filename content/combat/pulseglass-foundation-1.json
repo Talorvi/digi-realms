@@ -86,6 +86,30 @@
       "attackDelta": 0,
       "defenceDelta": 120,
       "speedDelta": -20
+    },
+    {
+      "key": "status.hushed_signal",
+      "displayName": "Hushed Signal",
+      "summary": "A folded sound pattern reduces offensive output and slows the target's response window.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": -100,
+      "defenceDelta": 0,
+      "speedDelta": -80
+    },
+    {
+      "key": "status.veiled_guard",
+      "displayName": "Veiled Guard",
+      "summary": "A restrained distortion field reinforces Veilwing while preserving enough speed to intercept.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 100,
+      "speedDelta": 60
     }
   ],
   "techniques": [
@@ -251,6 +275,38 @@
       ]
     },
     {
+      "key": "technique.veilwing.quiet_eclipse",
+      "displayName": "Quiet Eclipse",
+      "summary": "Veilwing folds light and sound around the field, weakening the opponent while shielding its own signal.",
+      "category": "control",
+      "tags": ["veil", "silence", "barrier", "ranged"],
+      "energyCost": 290,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 360 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.hushed_signal" },
+        { "kind": "add_barrier", "target": "self", "amount": 260 }
+      ]
+    },
+    {
+      "key": "technique.veilwing.crescent_intercept",
+      "displayName": "Crescent Intercept",
+      "summary": "A fast crescent dive converts prediction into a guarded counter before the threat reaches its target.",
+      "category": "defence",
+      "tags": ["veil", "interception", "contact", "priority"],
+      "energyCost": 250,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 430 },
+        { "kind": "add_barrier", "target": "self", "amount": 340 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.veiled_guard" }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -375,6 +431,27 @@
       ]
     },
     {
+      "key": "combatant.species.veilwing.foundation",
+      "speciesKey": "species.veilwing",
+      "displayName": "Veilwing",
+      "maximumHealth": 2350,
+      "attack": 780,
+      "defence": 340,
+      "speed": 320,
+      "initialTechniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ],
+      "techniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -407,7 +484,8 @@
         "species.mirebit",
         "species.rampartusk",
         "species.patchmire",
-        "species.tidecoil"
+        "species.tidecoil",
+        "species.veilwing"
       ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"

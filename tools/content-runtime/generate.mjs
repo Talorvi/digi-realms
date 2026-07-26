@@ -36,6 +36,14 @@ const mirebitTidecoilRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-tidecoil.json',
 );
+const cinderlynVeilwingRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/cinderlyn-veilwing.json',
+);
+const mirebitVeilwingRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/mirebit-veilwing.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
@@ -76,6 +84,10 @@ const cinderlynPatchmireRequirement = withoutSchema(
 );
 const mirebitPatchmireRequirement = withoutSchema(await readJson(mirebitPatchmireRequirementPath));
 const mirebitTidecoilRequirement = withoutSchema(await readJson(mirebitTidecoilRequirementPath));
+const cinderlynVeilwingRequirement = withoutSchema(
+  await readJson(cinderlynVeilwingRequirementPath),
+);
+const mirebitVeilwingRequirement = withoutSchema(await readJson(mirebitVeilwingRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -128,6 +140,12 @@ if (mirebitPatchmireRequirement.rulesetVersion !== starterCatalog.rulesetVersion
 }
 if (mirebitTidecoilRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Mirebit Tidecoil requirement and starter catalog use different ruleset versions');
+}
+if (cinderlynVeilwingRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Cinderlyn Veilwing requirement and starter catalog use different ruleset versions');
+}
+if (mirebitVeilwingRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Mirebit Veilwing requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -723,14 +741,14 @@ if (!tidecoilRoute) fail('Mirebit Tidecoil route is missing from the Pulseglass 
 if (tidecoilRoute.requirementSetKey !== mirebitTidecoilRequirement.requirementSetKey) {
   fail('Mirebit Tidecoil route and requirement set use different keys');
 }
-function requireNumericGate(requirement, metric, label) {
+function requireNumericGate(requirement, metric, label, routeLabel = 'Tidecoil') {
   const gate = requirement.hardGates.find(
     (candidate) =>
       candidate.condition?.metric === metric &&
       candidate.condition?.operator === 'gte' &&
       Number.isFinite(candidate.condition?.value),
   );
-  if (!gate) fail(`Tidecoil requirements must define ${label}`);
+  if (!gate) fail(`${routeLabel} requirements must define ${label}`);
   return gate.condition.value;
 }
 const mirebitTidecoilPolicy = {
@@ -771,6 +789,65 @@ if (
   !mirebitTidecoilPolicy.targetStage
 ) {
   fail('Tidecoil route species metadata is missing from the manifest');
+}
+
+function buildVeilwingPolicy(requirement, sourceLabel) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail(`${sourceLabel} Veilwing route is missing from the Pulseglass manifest`);
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail(`${sourceLabel} Veilwing route and requirement set use different keys`);
+  }
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      `${sourceLabel} Veilwing`,
+    ),
+    minimumLevel: requireNumericGate(
+      requirement,
+      'progression.level',
+      'a level gate',
+      `${sourceLabel} Veilwing`,
+    ),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      `${sourceLabel} Veilwing`,
+    ),
+    minimumThreatIdentification: requireNumericGate(
+      requirement,
+      'training.threat_identification_count',
+      'a Threat Identification gate',
+      `${sourceLabel} Veilwing`,
+    ),
+    minimumProtectiveRestraint: requireNumericGate(
+      requirement,
+      'personality.protective_restraint',
+      'a protective-restraint gate',
+      `${sourceLabel} Veilwing`,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || !policy.targetStage) {
+    fail(`${sourceLabel} Veilwing route species metadata is missing from the manifest`);
+  }
+  return policy;
+}
+
+const cinderlynVeilwingPolicy = buildVeilwingPolicy(cinderlynVeilwingRequirement, 'Cinderlyn');
+const mirebitVeilwingPolicy = buildVeilwingPolicy(mirebitVeilwingRequirement, 'Mirebit');
+if (cinderlynVeilwingPolicy.targetSpeciesKey !== mirebitVeilwingPolicy.targetSpeciesKey) {
+  fail('Both Veilwing routes must converge on the same target species');
 }
 
 const publicBondRuleset = {
@@ -863,6 +940,14 @@ export const mirebitPatchmirePolicy = deepFreeze(${JSON.stringify(mirebitPatchmi
 export const mirebitTidecoilRequirementSet = deepFreeze(${JSON.stringify(mirebitTidecoilRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const mirebitTidecoilPolicy = deepFreeze(${JSON.stringify(mirebitTidecoilPolicy, null, 2)} as const);
+
+export const cinderlynVeilwingRequirementSet = deepFreeze(${JSON.stringify(cinderlynVeilwingRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynVeilwingPolicy = deepFreeze(${JSON.stringify(cinderlynVeilwingPolicy, null, 2)} as const);
+
+export const mirebitVeilwingRequirementSet = deepFreeze(${JSON.stringify(mirebitVeilwingRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitVeilwingPolicy = deepFreeze(${JSON.stringify(mirebitVeilwingPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

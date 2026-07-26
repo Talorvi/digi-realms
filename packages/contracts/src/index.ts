@@ -127,6 +127,8 @@ export interface MyChampionReadiness {
   readonly requiredSpecializedTrainingCount: number;
   readonly environmentAffinityMilli: number;
   readonly requiredEnvironmentAffinityMilli: number;
+  readonly identitySignalMilli: number;
+  readonly requiredIdentitySignalMilli: number;
 }
 
 export interface MyEvolutionDecision {

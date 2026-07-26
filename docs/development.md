@@ -232,6 +232,16 @@ It preserves historical Mirebit form, progression, health, combat loadout, focus
 then verifies that schema 22 creates no retrospective Tidecoil partner, form, or evolution-decision
 row.
 
+Run the non-destructive schema-22-to-23 shared Veilwing migration proof with:
+
+```bash
+corepack pnpm smoke:migration:veilwing-champion
+```
+
+It preserves historical Cinderlyn and Mirebit forms, progression, health, combat loadouts, focus, and
+library clocks, then verifies that schema 23 creates no retrospective Veilwing partner, form, or
+evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -329,6 +339,17 @@ It runs Mirebit-to-Tidecoil on Desktop Chrome and Pixel 7, proves Tidecoil selec
 ready Patchmire recovery history, checks immutable source-specific decisions and both Tidecoil combat
 techniques, verifies Champion practice and Journal persistence, and deletes the isolated Maincloud
 database automatically.
+
+The G13 alias verifies the first positive Champion shared by both Rookie sources:
+
+```bash
+corepack pnpm smoke:shared-fast:g13
+```
+
+It runs Cinderlyn-to-Veilwing and Mirebit-to-Veilwing on Desktop Chrome and Pixel 7, proves
+source-specialist-over-shared and shared-over-recovery priority, checks source-specific immutable
+decisions and both Veilwing combat techniques, verifies Champion practice and Journal persistence,
+and deletes the isolated Maincloud database automatically.
 
 ## Verified shared staging targets
 

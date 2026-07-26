@@ -1844,6 +1844,534 @@ export const mirebitTidecoilPolicy = deepFreeze({
   "minimumMoistureAffinity": 0.5
 } as const);
 
+export const cinderlynVeilwingRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.veilwing",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.veilwing",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "veilwing.cinderlyn.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "veilwing.cinderlyn.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "threat_identification_training",
+      "condition": {
+        "metric": "training.threat_identification_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.threat_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "protective_restraint",
+      "condition": {
+        "metric": "personality.protective_restraint",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.restraint",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "veilwing.cinderlyn.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "threat_identification_mastery",
+      "condition": {
+        "metric": "training.threat_identification_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "veilwing.cinderlyn.threat_mastery"
+    },
+    {
+      "id": "restrained_protection",
+      "condition": {
+        "metric": "personality.protective_restraint",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "veilwing.cinderlyn.restraint_mastery"
+    },
+    {
+      "id": "disciplined_expression",
+      "condition": {
+        "metric": "personality.discipline",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "veilwing.cinderlyn.discipline"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "veilwing.cinderlyn.bond"
+    },
+    {
+      "id": "quiet_focus_routine",
+      "condition": {
+        "metric": "care.pulse_focus_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "veilwing.cinderlyn.focus"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 90,
+    "fallbackRouteKey": "route.cinderlyn.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its warmth is beginning to guard a signal without announcing its position.",
+    "observed": "Threat-identification drills, calm restraint, quiet focus, stable health, and practical combat strengthen this route.",
+    "researched": "Veilwing requires mature Cinderlyn development, repeated sensory threat training, protective restraint, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Threat Identification drills, establish at least 20% protective restraint, remain healthy, and build 60 Veilwing resonance through threat mastery, restraint, discipline, bond, and quiet focus."
+  },
+  "evidence": [
+    {
+      "key": "veilwing.cinderlyn.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "veilwing.cinderlyn.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "veilwing.cinderlyn.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "veilwing.cinderlyn.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "veilwing.cinderlyn.threat_training",
+      "metric": "training.threat_identification_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.threat_training"
+    },
+    {
+      "key": "veilwing.cinderlyn.restraint",
+      "metric": "personality.protective_restraint",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.protective_restraint"
+    },
+    {
+      "key": "veilwing.cinderlyn.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "veilwing.cinderlyn.threat_mastery",
+      "metric": "training.threat_identification_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.threat_mastery"
+    },
+    {
+      "key": "veilwing.cinderlyn.restraint_mastery",
+      "metric": "personality.protective_restraint",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.restraint_mastery"
+    },
+    {
+      "key": "veilwing.cinderlyn.discipline",
+      "metric": "personality.discipline",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.discipline"
+    },
+    {
+      "key": "veilwing.cinderlyn.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "veilwing.cinderlyn.focus",
+      "metric": "care.pulse_focus_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.focus"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynVeilwingPolicy = deepFreeze({
+  "routeKey": "route.cinderlyn.veilwing",
+  "requirementSetKey": "requirements.cinderlyn.veilwing",
+  "fromSpeciesKey": "species.cinderlyn",
+  "fromDisplayName": "Cinderlyn",
+  "targetSpeciesKey": "species.veilwing",
+  "targetDisplayName": "Veilwing",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumThreatIdentification": 3,
+  "minimumProtectiveRestraint": 0.2
+} as const);
+
+export const mirebitVeilwingRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.veilwing",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.veilwing",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "veilwing.mirebit.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "veilwing.mirebit.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "veilwing.mirebit.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "veilwing.mirebit.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "threat_identification_training",
+      "condition": {
+        "metric": "training.threat_identification_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "veilwing.mirebit.threat_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "protective_restraint",
+      "condition": {
+        "metric": "personality.protective_restraint",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "veilwing.mirebit.restraint",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "veilwing.mirebit.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "threat_identification_mastery",
+      "condition": {
+        "metric": "training.threat_identification_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "veilwing.mirebit.threat_mastery"
+    },
+    {
+      "id": "restrained_protection",
+      "condition": {
+        "metric": "personality.protective_restraint",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "veilwing.mirebit.restraint_mastery"
+    },
+    {
+      "id": "patient_listening",
+      "condition": {
+        "metric": "personality.patient_adaptation",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "veilwing.mirebit.patient_listening"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "veilwing.mirebit.bond"
+    },
+    {
+      "id": "low_light_observation",
+      "condition": {
+        "metric": "environment.low_light_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "environment",
+      "evidenceKey": "veilwing.mirebit.low_light"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 90,
+    "fallbackRouteKey": "route.mirebit.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its listening pattern is beginning to hide the signal it protects.",
+    "observed": "Threat-identification drills, calm restraint, low-light observation, stable health, and practical combat strengthen this route.",
+    "researched": "Veilwing requires mature Mirebit development, repeated sensory threat training, protective restraint, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Mirebit, complete at least five practices and three Threat Identification drills, establish at least 20% protective restraint, remain healthy, and build 60 Veilwing resonance through threat mastery, restraint, patient listening, bond, and low-light observation."
+  },
+  "evidence": [
+    {
+      "key": "veilwing.mirebit.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "veilwing.mirebit.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "veilwing.mirebit.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "veilwing.mirebit.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "veilwing.mirebit.threat_training",
+      "metric": "training.threat_identification_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.threat_training"
+    },
+    {
+      "key": "veilwing.mirebit.restraint",
+      "metric": "personality.protective_restraint",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.protective_restraint"
+    },
+    {
+      "key": "veilwing.mirebit.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "veilwing.mirebit.threat_mastery",
+      "metric": "training.threat_identification_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.threat_mastery"
+    },
+    {
+      "key": "veilwing.mirebit.restraint_mastery",
+      "metric": "personality.protective_restraint",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.restraint_mastery"
+    },
+    {
+      "key": "veilwing.mirebit.patient_listening",
+      "metric": "personality.patient_adaptation",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.patient_listening"
+    },
+    {
+      "key": "veilwing.mirebit.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "veilwing.mirebit.low_light",
+      "metric": "environment.low_light_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.low_light"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitVeilwingPolicy = deepFreeze({
+  "routeKey": "route.mirebit.veilwing",
+  "requirementSetKey": "requirements.mirebit.veilwing",
+  "fromSpeciesKey": "species.mirebit",
+  "fromDisplayName": "Mirebit",
+  "targetSpeciesKey": "species.veilwing",
+  "targetDisplayName": "Veilwing",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumThreatIdentification": 3,
+  "minimumProtectiveRestraint": 0.2
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -2065,6 +2593,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 120
       }
+    },
+    {
+      "key": "personality.training.threat_identification",
+      "displayName": "Restrained threat reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.threat_identification",
+      "deltas": {
+        "courage": 0,
+        "discipline": 100,
+        "curiosity": 100,
+        "sociability": 40,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -2191,6 +2735,24 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "moisture": 160,
         "exploration": 40
       }
+    },
+    {
+      "key": "environment.low_light_listening_post",
+      "displayName": "Observe a low-light listening post",
+      "summary": "Let the Rookie distinguish distant movement, harmless echoes, and genuine threats without revealing its own signal.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn",
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 0,
+        "exploration": 140
+      }
     }
   ]
 } as const) satisfies EnvironmentRuleset;
@@ -2282,6 +2844,30 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": 120,
       "speedDelta": -20
+    },
+    {
+      "key": "status.hushed_signal",
+      "displayName": "Hushed Signal",
+      "summary": "A folded sound pattern reduces offensive output and slows the target's response window.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": -100,
+      "defenceDelta": 0,
+      "speedDelta": -80
+    },
+    {
+      "key": "status.veiled_guard",
+      "displayName": "Veiled Guard",
+      "summary": "A restrained distortion field reinforces Veilwing while preserving enough speed to intercept.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 100,
+      "speedDelta": 60
     }
   ],
   "techniques": [
@@ -2600,6 +3186,72 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.veilwing.quiet_eclipse",
+      "displayName": "Quiet Eclipse",
+      "summary": "Veilwing folds light and sound around the field, weakening the opponent while shielding its own signal.",
+      "category": "control",
+      "tags": [
+        "veil",
+        "silence",
+        "barrier",
+        "ranged"
+      ],
+      "energyCost": 290,
+      "cooldownRounds": 1,
+      "priority": 25,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 360
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.hushed_signal"
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 260
+        }
+      ]
+    },
+    {
+      "key": "technique.veilwing.crescent_intercept",
+      "displayName": "Crescent Intercept",
+      "summary": "A fast crescent dive converts prediction into a guarded counter before the threat reaches its target.",
+      "category": "defence",
+      "tags": [
+        "veil",
+        "interception",
+        "contact",
+        "priority"
+      ],
+      "energyCost": 250,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 430
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 340
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.veiled_guard"
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -2749,6 +3401,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.veilwing.foundation",
+      "speciesKey": "species.veilwing",
+      "displayName": "Veilwing",
+      "maximumHealth": 2350,
+      "attack": 780,
+      "defence": 340,
+      "speed": 320,
+      "initialTechniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ],
+      "techniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.veilwing.quiet_eclipse",
+        "technique.veilwing.crescent_intercept"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -2781,7 +3454,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.mirebit",
         "species.rampartusk",
         "species.patchmire",
-        "species.tidecoil"
+        "species.tidecoil",
+        "species.veilwing"
       ],
       "eligibleStages": [
         "Rookie",

@@ -89,6 +89,15 @@
       "energyDelta": -12000,
       "hygieneDelta": -2000,
       "moodDelta": 2500
+    },
+    {
+      "key": "training.threat_identification",
+      "displayName": "Threat Identification",
+      "summary": "A quiet sensory drill that rewards distinguishing genuine danger from harmless noise before acting.",
+      "satietyDelta": -3000,
+      "energyDelta": -11000,
+      "hygieneDelta": -1000,
+      "moodDelta": 2000
     }
   ],
   "cleaning": {

@@ -95,6 +95,19 @@
         "moisture": 160,
         "exploration": 40
       }
+    },
+    {
+      "key": "environment.low_light_listening_post",
+      "displayName": "Observe a low-light listening post",
+      "summary": "Let the Rookie distinguish distant movement, harmless echoes, and genuine threats without revealing its own signal.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.cinderlyn", "species.mirebit"],
+      "eligibleStages": ["Rookie"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 0,
+        "exploration": 140
+      }
     }
   ]
 }

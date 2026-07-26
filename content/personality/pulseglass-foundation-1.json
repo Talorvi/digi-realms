@@ -162,6 +162,22 @@
         "playfulness": 0,
         "resilience": 120
       }
+    },
+    {
+      "key": "personality.training.threat_identification",
+      "displayName": "Restrained threat reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.threat_identification",
+      "deltas": {
+        "courage": 0,
+        "discipline": 100,
+        "curiosity": 100,
+        "sociability": 40,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
+      }
     }
   ]
 }

@@ -94,6 +94,28 @@ replacements = {
   return Object.freeze({
     policy: mirebitTidecoilPolicy,""",
     "evaluation: evaluateEvolutionRequirements(mirebitTidecoilRequirementSet, metrics),": "evaluation: evaluateEvolutionRequirements(fastTidecoilRequirement, metrics),",
+    "policy.minimumStageElapsedSeconds - (growthSecondsDelta ?? 0),": "1, // fast-test Veilwing maturity override",
+    "return Object.freeze({\n    policy,\n    requirementSet,\n    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),": """const fastVeilwingRequirement = {
+    ...requirementSet,
+    hardGates: requirementSet.hardGates.map((gate) => {
+      if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 3 } };
+      if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'threat_identification_training') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'protective_restraint') return { ...gate, condition: { ...gate.condition, value: 0.1 } };
+      return gate;
+    }),
+    weightedSignals: requirementSet.weightedSignals.map((signal) =>
+      signal.id === 'threat_identification_mastery'
+        ? { ...signal, condition: { ...signal.condition, value: 1 } }
+        : signal,
+    ),
+    resonanceThreshold: 30,
+  };
+  return Object.freeze({
+    policy,
+    requirementSet,
+    evaluation: evaluateEvolutionRequirements(fastVeilwingRequirement, metrics),""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

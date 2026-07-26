@@ -290,6 +290,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -12000,
       "hygieneDelta": -2000,
       "moodDelta": 2500
+    },
+    {
+      "key": "training.threat_identification",
+      "displayName": "Threat Identification",
+      "summary": "A quiet sensory drill that rewards distinguishing genuine danger from harmless noise before acting.",
+      "satietyDelta": -3000,
+      "energyDelta": -11000,
+      "hygieneDelta": -1000,
+      "moodDelta": 2000
     }
   ],
   "cleaning": {
@@ -493,6 +502,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 120
       }
+    },
+    {
+      "key": "personality.training.threat_identification",
+      "displayName": "Restrained threat reading",
+      "sourceKind": "train",
+      "sourceActionKey": "training.threat_identification",
+      "deltas": {
+        "courage": 0,
+        "discipline": 100,
+        "curiosity": 100,
+        "sociability": 40,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 80
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -601,6 +626,24 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 0,
         "moisture": 160,
         "exploration": 40
+      }
+    },
+    {
+      "key": "environment.low_light_listening_post",
+      "displayName": "Observe a low-light listening post",
+      "summary": "Let the Rookie distinguish distant movement, harmless echoes, and genuine threats without revealing its own signal.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn",
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 0,
+        "exploration": 140
       }
     }
   ]

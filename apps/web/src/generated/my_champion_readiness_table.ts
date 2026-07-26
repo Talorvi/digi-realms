@@ -38,4 +38,6 @@ export default __t.row({
   requiredSpecializedTrainingCount: __t.u16().name("required_specialized_training_count"),
   environmentAffinityMilli: __t.u16().name("environment_affinity_milli"),
   requiredEnvironmentAffinityMilli: __t.u16().name("required_environment_affinity_milli"),
+  identitySignalMilli: __t.u16().name("identity_signal_milli"),
+  requiredIdentitySignalMilli: __t.u16().name("required_identity_signal_milli"),
 });

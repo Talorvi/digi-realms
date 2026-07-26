@@ -142,6 +142,8 @@ export const MyChampionReadinessRow = __t.object("MyChampionReadinessRow", {
   requiredSpecializedTrainingCount: __t.u16(),
   environmentAffinityMilli: __t.u16(),
   requiredEnvironmentAffinityMilli: __t.u16(),
+  identitySignalMilli: __t.u16(),
+  requiredIdentitySignalMilli: __t.u16(),
 });
 export type MyChampionReadinessRow = __Infer<typeof MyChampionReadinessRow>;
 

@@ -52,6 +52,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.rampartusk') return 'Rampartusk';
   if (speciesKey === 'species.patchmire') return 'Patchmire';
   if (speciesKey === 'species.tidecoil') return 'Tidecoil';
+  if (speciesKey === 'species.veilwing') return 'Veilwing';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -68,6 +69,8 @@ const partnerDescription = computed(() => {
       return 'It rebuilds an uneven signal into a resourceful recovery pattern, reclaiming fragments without treating survival as failure.';
     case 'species.tidecoil':
       return 'Its patient listening has become stored deep-water pressure, held inside flexible rings and released as locking currents.';
+    case 'species.veilwing':
+      return 'Its signal protects through concealment, prediction, and restraint, folding light and sound before a threat can arrive.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -523,12 +526,24 @@ async function dismissEvent(): Promise<void> {
                 {{
                   championReadiness.targetSpeciesKey === 'species.tidecoil'
                     ? 'Pressure endurance'
-                    : 'Guardian drills'
+                    : championReadiness.targetSpeciesKey === 'species.veilwing'
+                      ? 'Threat identification'
+                      : 'Guardian drills'
                 }}
               </p>
               <p class="mt-1 font-semibold" data-testid="champion-training-progress">
                 {{ championReadiness.specializedTrainingCount }} /
                 {{ championReadiness.requiredSpecializedTrainingCount }}
+              </p>
+            </div>
+            <div
+              v-if="championReadiness.targetSpeciesKey === 'species.veilwing'"
+              class="rounded-xl border border-cyan-200 bg-white p-3"
+            >
+              <p class="text-xs uppercase tracking-wider text-stone-500">Protective restraint</p>
+              <p class="mt-1 font-semibold" data-testid="champion-identity-progress">
+                {{ Math.round(championReadiness.identitySignalMilli / 10) }}% /
+                {{ Math.round(championReadiness.requiredIdentitySignalMilli / 10) }}%
               </p>
             </div>
             <div

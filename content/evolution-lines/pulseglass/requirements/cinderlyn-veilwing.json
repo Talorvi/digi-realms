@@ -1,0 +1,127 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.veilwing",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.veilwing",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": { "metric": "lifecycle.stage_elapsed_seconds", "operator": "gte", "value": 3600 },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "veilwing.cinderlyn.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "veilwing.cinderlyn.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": { "metric": "progression.level", "operator": "gte", "value": 5 },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": { "metric": "combat.practice_battle_count", "operator": "gte", "value": 5 },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "threat_identification_training",
+      "condition": { "metric": "training.threat_identification_count", "operator": "gte", "value": 3 },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.threat_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "protective_restraint",
+      "condition": { "metric": "personality.protective_restraint", "operator": "gte", "value": 0.2 },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "veilwing.cinderlyn.restraint",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "veilwing.cinderlyn.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "threat_identification_mastery",
+      "condition": { "metric": "training.threat_identification_count", "operator": "gte", "value": 5 },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "veilwing.cinderlyn.threat_mastery"
+    },
+    {
+      "id": "restrained_protection",
+      "condition": { "metric": "personality.protective_restraint", "operator": "gte", "value": 0.3 },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "veilwing.cinderlyn.restraint_mastery"
+    },
+    {
+      "id": "disciplined_expression",
+      "condition": { "metric": "personality.discipline", "operator": "gte", "value": 0.25 },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "veilwing.cinderlyn.discipline"
+    },
+    {
+      "id": "established_bond",
+      "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.3 },
+      "weight": 15,
+      "cap": 15,
+      "group": "bond",
+      "evidenceKey": "veilwing.cinderlyn.bond"
+    },
+    {
+      "id": "quiet_focus_routine",
+      "condition": { "metric": "care.pulse_focus_count", "operator": "gte", "value": 2 },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "veilwing.cinderlyn.focus"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 90,
+    "fallbackRouteKey": "route.cinderlyn.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its warmth is beginning to guard a signal without announcing its position.",
+    "observed": "Threat-identification drills, calm restraint, quiet focus, stable health, and practical combat strengthen this route.",
+    "researched": "Veilwing requires mature Cinderlyn development, repeated sensory threat training, protective restraint, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Threat Identification drills, establish at least 20% protective restraint, remain healthy, and build 60 Veilwing resonance through threat mastery, restraint, discipline, bond, and quiet focus."
+  },
+  "evidence": [
+    { "key": "veilwing.cinderlyn.maturity", "metric": "lifecycle.stage_elapsed_seconds", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.maturity" },
+    { "key": "veilwing.cinderlyn.active_state", "metric": "lifecycle.is_active", "visibility": "hidden", "aggregation": "boolean", "labelKey": null },
+    { "key": "veilwing.cinderlyn.level", "metric": "progression.level", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.level" },
+    { "key": "veilwing.cinderlyn.practice", "metric": "combat.practice_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.practice" },
+    { "key": "veilwing.cinderlyn.threat_training", "metric": "training.threat_identification_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.threat_training" },
+    { "key": "veilwing.cinderlyn.restraint", "metric": "personality.protective_restraint", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.protective_restraint" },
+    { "key": "veilwing.cinderlyn.health", "metric": "health.is_healthy", "visibility": "category", "aggregation": "boolean", "labelKey": "evolution.evidence.health" },
+    { "key": "veilwing.cinderlyn.threat_mastery", "metric": "training.threat_identification_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.threat_mastery" },
+    { "key": "veilwing.cinderlyn.restraint_mastery", "metric": "personality.protective_restraint", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.restraint_mastery" },
+    { "key": "veilwing.cinderlyn.discipline", "metric": "personality.discipline", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.discipline" },
+    { "key": "veilwing.cinderlyn.bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.bond" },
+    { "key": "veilwing.cinderlyn.focus", "metric": "care.pulse_focus_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.focus" }
+  ]
+}
