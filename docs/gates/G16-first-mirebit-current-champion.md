@@ -2,7 +2,7 @@
 
 ## Status
 
-IN VERIFICATION
+PASSED
 
 ## Purpose
 
@@ -51,4 +51,8 @@ corepack pnpm smoke:shared-fast:g16
 - all four Champion loadouts contain their canonical techniques;
 - 20 technique-knowledge rows and six practice battles were verified;
 - the temporary Maincloud database was deleted and its absence confirmed;
-- full verification on the actual main checkout and permanent deployment evidence remain pending.
+- full verification on the actual main checkout passed with no dependency violations, 125/125 unit
+  tests, reproducible generated content and bindings, both production builds, and private-content
+  bundle isolation;
+- baseline Playwright on the actual main checkout passed 18/18;
+- permanent deployment evidence remains pending.

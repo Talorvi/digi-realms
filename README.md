@@ -184,4 +184,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 15 Mirebit current Champion scope and G16 gate defined
 - [x] Schema-26 Mirebit-to-Skyribbon flow verified locally
 - [x] Schema-26 Mirebit current Champion verified on isolated Maincloud desktop and mobile
-- [ ] G16 first Mirebit current Champion verified
+- [x] G16 first Mirebit current Champion verified
