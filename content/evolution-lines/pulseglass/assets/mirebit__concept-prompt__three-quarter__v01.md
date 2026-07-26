@@ -1,4 +1,4 @@
-# Mirebit — Concept Art Generation Prompt
+# Mirebit — Organic Concept Art Generation Prompt
 
 ## Purpose
 
@@ -6,29 +6,31 @@ Text-to-image prompt for generating Mirebit entirely from scratch as a brand-new
 
 Do not use, modify, transform, imitate or reference any previously generated image. No reference image is required or provided. Create a completely new illustration using only the written description below.
 
-Create an original **Rookie-stage digital creature** for the game **Digital Realms**, named **Mirebit**.
+Create an original **Rookie-stage fantasy creature** for the game **Digital Realms**, named **Mirebit**.
 
-Mirebit evolves from Pollen and represents the patient, environment-oriented interpretation of the Pulseglass family’s internal signal. It believes the First Pulse is meant to be used for listening, adaptation, survival, environmental memory and finding value in overlooked or discarded data.
+Mirebit evolves from Pollen and represents the patient, environment-oriented branch of its family. It survives by listening, adapting, remembering environmental patterns and finding value in overlooked natural materials.
 
 Mirebit should feel like a memorable everyday partner rather than a failed, corrupted or undesirable evolution. It must look unusual, resourceful, calm and endearing, with enough physical strength and intelligence to explore, swim, solve simple problems and fight independently.
 
 Its default expression should be observant, gentle and quietly curious rather than sad, grotesque, aggressive or unintelligent.
 
-## Core concept
+Treat Mirebit’s unusual origin as background lore only. Its visible design must be driven primarily by amphibian anatomy, sensory biology, moisture adaptation, natural mineralization and ecological behaviour. Do not add a technological feature merely to make it belong in Digital Realms.
 
-Mirebit is a compact amphibious signal scavenger that studies its environment through vibration, moisture, sound and residual data.
+## Biological concept
+
+Mirebit is a compact amphibious forager that studies its environment through vibration, moisture, sound, scent and subtle changes in water or soil.
 
 Its design combines:
 
 - the broad body of a salamander;
 - the grounded posture of a frog;
 - the alert environmental awareness of a mudskipper;
-- flexible mineral-like protective plates;
+- flexible mineralized protective plates grown by the skin;
 - fan-shaped sensory membranes;
-- a warm internal pulse core;
-- an incomplete cyan receiver ring growing from its upper back.
+- a cluster of soft dorsal sensory lobes;
+- natural warm pigmentation around the throat and chest.
 
-Mirebit stores and filters signal energy rather than releasing it immediately. Its internal core is therefore softly luminous and partially protected.
+Mirebit retains environmental impressions through scent, muscle memory, skin sensitivity and learned behaviour. These adaptations should be communicated through anatomy and pose rather than glowing anatomy or attached devices.
 
 ## Anatomy and silhouette
 
@@ -40,13 +42,13 @@ Create a broad, low, stable quadrupedal body with:
 - broad fan-shaped cheek fins;
 - a thick tapering tail;
 - several broad mudstone plates on the shoulders, spine, forearms and upper tail;
-- one incomplete receiver ring growing organically from the upper back.
+- three low, flexible sensory lobes forming an asymmetrical crest on the upper back.
 
 The main silhouette must be recognizable through the combination of:
 
 - broad head;
 - open cheek fins;
-- dorsal receiver ring;
+- asymmetrical dorsal crest;
 - heavy tail.
 
 The body should look grounded and physically capable without appearing obese, clumsy, monstrous or primitive.
@@ -59,7 +61,7 @@ Use stylized Rookie-stage proportions:
 - compact muscular hind limbs;
 - thick tail approximately eighty percent of the torso length;
 - cheek fins extending clearly beyond the sides of the head;
-- dorsal receiver ring smaller than the head.
+- dorsal sensory lobes remaining lower than the top of the head.
 
 ## Face
 
@@ -89,10 +91,10 @@ Each cheek fin should:
 - appear flexible and softly organic;
 - have a muted moss-olive exterior;
 - have a warm amber, muted orange or beige interior;
-- contain one restrained cyan signal vein;
+- contain fine warm-ochre or muted teal capillary patterns;
 - have slightly translucent edges.
 
-They are sensory organs used to detect sound pressure, vibration and data currents. They are not wings, flower petals, feathers or decorative ears.
+They are sensory organs used to detect sound pressure, vibration, moisture, air movement and faint electrical activity produced by living organisms. They are not wings, flower petals, feathers or decorative ears.
 
 ## Skin
 
@@ -101,20 +103,20 @@ Use smooth, stylized amphibious skin with:
 - muted moss-olive coloration;
 - warm beige underside;
 - a few broad irregular patches;
-- sparse cyan data freckles near sensory areas;
+- sparse muted turquoise pigment freckles near sensory areas;
 - soft moisture highlights.
 
 The skin should look resilient and slightly moist, but not slimy, dripping, diseased or photorealistic.
 
 ## Mudstone plates
 
-Add a limited number of broad, flexible mineral-data plates to:
+Add a limited number of broad, flexible mineralized dermal plates to:
 
 - shoulders;
 - upper spine;
 - outer forearms;
 - upper tail;
-- areas surrounding the pulse core.
+- the sides of the chest and ribcage.
 
 The plates should be:
 
@@ -128,36 +130,35 @@ The plates should be:
 
 They should not resemble medieval armor, robotic components, volcanic rock, a turtle shell or rigid stone boulders.
 
-## Dorsal receiver ring
+## Dorsal sensory crest
 
-Create one incomplete receiver ring growing naturally from Mirebit’s upper back.
+Create an asymmetrical cluster of three soft sensory lobes growing naturally from Mirebit’s upper back.
 
-The ring should:
+The crest should:
 
-- be supported by a short flexible dorsal stem;
-- tilt toward detected signals;
-- combine dark mineral material with translucent cyan inner segments;
-- form approximately seventy-five percent of a circle;
-- have one large clearly visible gap;
-- remain smaller than Mirebit’s head;
-- look like a biological signal organ rather than technology attached to the body.
+- be supported by flexible cartilage and muscle;
+- raise, lower and fan apart in response to vibration or air pressure;
+- combine moss-olive outer tissue with warm beige or muted amber inner surfaces;
+- use three unequal rounded leaf-like shapes rather than a geometric arc;
+- contain fine natural ridges and sensory pores;
+- remain visually subordinate to the head and cheek membranes;
+- look fully integrated with Mirebit’s amphibious anatomy.
 
-Do not make it a complete halo, satellite dish, mechanical antenna, steering wheel or floating accessory.
+The crest must not form a circle, halo, antenna, dish, wheel or floating accessory.
 
-## Pulse core
+## Chest and throat anatomy
 
-Place a warm amber-gold pulse core in Mirebit’s upper belly or lower chest.
+Keep Mirebit’s upper belly, chest and throat fully biological and covered by continuous skin.
 
-The core should:
+Use:
 
-- be embedded beneath the body surface;
-- remain partially covered by mudstone plates;
-- glow through one irregular opening;
-- emit a short-short-long pulse rhythm;
-- send faint signal lines toward the cheek fins, dorsal ring and tail;
-- feel stored, filtered and controlled rather than explosive.
+- a warm beige underside;
+- an irregular ochre or muted amber throat patch;
+- subtle folds that move naturally while breathing;
+- slightly denser protective plates along the sides of the chest;
+- soft color transitions rather than light-emitting seams.
 
-A small incomplete cyan arc may surround part of the core.
+The chest must not contain a visible orb, gem, window, cavity or concentrated light source.
 
 ## Limbs and tail
 
@@ -181,7 +182,7 @@ The tail should:
 - have a warm beige underside;
 - contain one small sensory fin near the tip.
 
-The tail is used for balance, swimming, energy storage and reading vibrations from wet soil or shallow water.
+The tail is used for balance, swimming, storing natural body reserves and reading vibrations from wet soil or shallow water.
 
 ## Personality and pose
 
@@ -191,9 +192,9 @@ Show Mirebit in a calm, observant three-quarter full-body pose:
 - front torso raised slightly;
 - one front hand touching or hovering above the ground;
 - cheek fins partially or fully opened;
-- dorsal ring tilted toward an unseen signal;
+- dorsal sensory lobes raised toward a faint vibration or change in airflow;
 - tail curved to one side;
-- pulse core clearly visible;
+- warm throat and chest coloration clearly visible;
 - head turned slightly toward the viewer;
 - gentle, thoughtful and curious expression.
 
@@ -206,11 +207,11 @@ Use approximately:
 - 40–45% muted moss olive;
 - 20–25% warm beige;
 - 20% dark gray-brown mudstone;
-- 5% muted amber-orange cheek membranes;
-- 5% amber-gold eyes and pulse core;
-- 5% cyan signal accents.
+- 5–8% muted amber-orange cheek membranes and throat pigmentation;
+- 3–5% amber-gold eyes;
+- no more than 2–3% muted teal or turquoise natural pigment accents.
 
-Keep the palette subdued, natural and warm. Cyan should remain a restrained secondary accent.
+Keep the palette subdued, earthy and warm. Any teal or turquoise should read as natural pigmentation, never neon light.
 
 ## Visual style
 
@@ -229,8 +230,8 @@ Use:
 - restrained internal lines;
 - two or three broad shading values;
 - subtle moisture highlights;
-- soft amber illumination from the pulse core;
-- restrained cyan reflections near sensing organs.
+- soft subsurface warmth around thin membranes;
+- understated organic textures on skin and plates.
 
 The design should have the clarity, personality and collectible appeal of a polished monster-collecting game while remaining entirely original and not resembling any existing Pokémon, Digimon or other franchise creature.
 
@@ -244,9 +245,9 @@ Use:
 - three-quarter view;
 - neutral warm ivory, pale gray or light beige studio background;
 - soft circular ground shadow;
-- faint abstract broken-ring or waveform pattern behind the creature;
+- faint abstract water-ripple, sediment or pressed-leaf pattern behind the creature;
 - no detailed environment;
-- enough empty space around the cheek fins, dorsal ring and tail.
+- enough empty space around the cheek fins, dorsal crest and tail.
 
 Mirebit should occupy approximately sixty-five to seventy percent of the image height.
 
@@ -283,6 +284,12 @@ Do not include:
 - mechanical limbs;
 - metal joints;
 - cables;
+- visible energy cores or glowing chest orbs;
+- receiver rings, halos or satellite-like organs;
+- circuit lines or luminous signal veins;
+- screens, interface symbols or holograms;
+- pixels, glitches or floating data fragments;
+- mechanical antennae or attached technology;
 - clothing;
 - weapons;
 - multiple floating rings;
