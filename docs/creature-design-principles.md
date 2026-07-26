@@ -16,7 +16,9 @@ The design language is inspired by the freedom and conceptual evolution found in
 - evolution combinations;
 - visual assets.
 
-The goal is not to reproduce an existing franchise. The goal is to create a coherent original bestiary in which creatures are mutable digital lifeforms whose bodies express data, memories, environments, emotions, occupations, and accumulated experience.
+The goal is not to reproduce an existing franchise. The goal is to create a coherent original bestiary in which mutable lifeforms may express ecology, natural history, biological strategies, mythology, folklore, environments, emotions, occupations, materials, memories, and accumulated experience.
+
+Their digital origin belongs to the setting and evolution logic. It is not a mandatory surface treatment. A creature does not need circuitry, pixels, screens, cables, glitches, holograms, antennae, visible data cores, or mechanical parts in order to belong in Digital Realms.
 
 This document is the canonical design reference for:
 
@@ -33,7 +35,7 @@ This document is the canonical design reference for:
 
 ## 2. Foundational fiction rule
 
-A creature in Digital Realms is not a biological animal in the conventional sense.
+A creature in Digital Realms is not limited to one conventional biological species, even when its current body looks fully animal, botanical, fungal, microbial, or otherwise organic.
 
 It is a persistent digital identity expressed through a temporary configuration of:
 
@@ -53,6 +55,87 @@ Evolution is therefore not ordinary growth from one animal species into a larger
 Evolution is a controlled or uncontrolled reconstruction of the creature's data into a new functional form.
 
 This allows one creature to have several valid future forms and allows unrelated lines to converge on the same form when their data and experiences become sufficiently similar.
+
+The reconstruction may be invisible in the final body. It can be communicated through evolution causality, inherited behaviour, techniques, animation, audio, journal lore, or a small accent rather than through obvious digital decoration.
+
+### 2.1 No mandatory digital surface language
+
+Visible digital or technological motifs are one optional inspiration domain among many.
+
+Do not add a compulsory “digital tax” to otherwise complete designs. In particular, do not automatically add:
+
+- circuit lines;
+- pixel fragments;
+- glitch damage;
+- screens or interface icons;
+- cables and plugs;
+- antenna halos;
+- chrome armor;
+- floating holograms;
+- exposed data cores;
+- synthetic seams or panel lines.
+
+Use such features only when they strengthen the creature's actual concept, ecology, role, mythology, or evolutionary story. A fully natural-looking beetle, orchid, fungus, river spirit, bacterial colony, feathered predator, or stone guardian can be a native Digital Realms creature without visible technology.
+
+Digital identity can instead appear through subtle non-anatomical signals such as:
+
+- a distinctive evolution transition;
+- an inherited rhythm or call;
+- impossible but restrained movement;
+- technique VFX;
+- unusual memory behaviour;
+- Digipedia presentation;
+- rare markings visible only during exertion;
+- the way the creature changes in response to care and experience.
+
+### 2.2 Inspiration domains
+
+Creature and evolution-line concepts may draw from, among other sources:
+
+- living and extinct animals, including anatomy, behaviour, locomotion, senses, social structure, camouflage, migration, predation, and habitat adaptation;
+- plants, fungi, algae, lichens, spores, seeds, roots, flowers, fruits, carnivorous plants, parasitic plants, and symbiotic growth;
+- bacteria, archaea, protists, microscopic colonies, biofilms, cellular structures, and viruses, used as visual or ecological inspiration rather than as medical claims;
+- mythology, folklore, legends, epics, spirits, monsters, guardians, cosmologies, and symbolic creatures from Greek, Roman, Indian, Chinese, Japanese, Scandinavian, Slavic, Aztec, and other traditions;
+- geology, weather, oceans, rivers, deserts, forests, caves, celestial phenomena, seasons, and ecosystem relationships;
+- tools, crafts, architecture, clothing, occupations, rituals, music, food, toys, machines, and other human-made concepts;
+- abstract emotions, relationships, memories, moral conflicts, and philosophies;
+- digital systems and technology when they are genuinely central to the line.
+
+For most concepts, choose:
+
+1. one dominant inspiration foundation;
+2. one supporting inspiration foundation;
+3. at most one additional accent domain.
+
+The setting's digital fiction does not count as a required additional motif.
+
+### 2.3 Biological and mythological transformation rules
+
+Real organisms should be transformed into original fantasy creatures rather than copied as literal zoological or botanical illustrations. Preserve selected functional traits, then change proportions, movement, ecology, role, personality, materials, or evolutionary interpretation.
+
+Microbial and viral inspiration should focus on structures, replication metaphors, colony behaviour, symbiosis, adaptation, host relationships, or environmental function. Do not present fictional creature lore as real medical information.
+
+Mythological and folkloric inspiration requires cultural care:
+
+- record the tradition and source concepts used;
+- distinguish a loose archetypal influence from a direct adaptation of a named figure;
+- avoid casually combining sacred figures, symbols, and rituals from unrelated cultures into decorative collage;
+- research cultural context before using living religious or ceremonial material closely;
+- transform source material into an original creature rather than reproducing a famous modern-media depiction;
+- preserve respectful pronunciation and naming review where relevant.
+
+### 2.4 Bestiary diversity rule
+
+Each planned content batch should include materially different inspiration domains. Overt digital and technological motifs must not become the default connective tissue between unrelated families.
+
+Every evolution line must declare an overt digital-motif budget:
+
+- `none` — no visible digital or technological motif is required;
+- `subtle` — limited to restrained accents, effects, animation, audio, or lore;
+- `moderate` — one clearly visible digital or technological system supports the concept;
+- `central` — digital or technological imagery is the primary family thesis.
+
+Most lines should use `none` or `subtle`. `Central` is reserved for families whose concept would materially weaken without overt digital or technological imagery.
 
 ## 3. Canonical development stages
 
@@ -124,8 +207,11 @@ Possible anchors include:
 - element;
 - emotion;
 - habitat;
+- organism group or anatomical strategy;
+- life cycle or ecological relationship;
 - occupation;
 - mythology;
+- folklore or cultural tradition;
 - technology family;
 - data source;
 - sound or communication motif;
@@ -252,7 +338,14 @@ Visual principles:
 
 Possible motifs:
 
-- circuit cracks;
+- shell growth rings;
+- seed coats;
+- cocoon seams;
+- spore pores;
+- mineral veins;
+- feather or scale bands;
+- knotwork or carved ward marks;
+- circuit cracks when the family is explicitly technological;
 - fabric seams;
 - seed patterns;
 - liquid windows;
@@ -330,11 +423,16 @@ A Rookie should be memorable when shown as:
 - a three-second animation;
 - a single written description.
 
-Rookies should not all be small animals.
+Rookies should not all be small mascot animals, but animal foundations remain fully valid and should not be avoided merely to appear more digital or abstract.
 
 Valid Rookie foundations include:
 
+- mammals, birds, reptiles, amphibians, fish, invertebrates, and blended animal anatomies;
+- extinct animals and speculative evolutionary forms;
 - plant creatures;
+- fungi, lichens, algae, and mobile colonies;
+- microbial, cellular, or viral-inspired organisms at a readable fantasy scale;
+- mythical beasts, spirits, guardians, and folkloric beings;
 - toys;
 - machines;
 - ghosts;
@@ -544,12 +642,14 @@ A design described as "a dragon-wolf-knight-angel-cannon with plant armor" proba
 
 ## 13. Material language
 
-Materials help explain where a creature's data came from.
+Materials help explain a creature's body, ecology, origin, cultural associations, role, and transformation history. They do not need to advertise that the creature is made from data.
 
 Possible material families:
 
 - organic flesh;
+- fur, feathers, scales, chitin, shell, cartilage, and membrane;
 - bark and roots;
+- leaves, petals, fruit skin, mycelium, spores, lichen, and biofilm;
 - bone;
 - fabric and thread;
 - ceramic;
@@ -570,7 +670,7 @@ Each form should have:
 
 - one dominant material;
 - one secondary material;
-- optional energy or data accent.
+- optional effect accent, which may be biological luminescence, elemental energy, magic, spirit light, or a digital signal.
 
 Late-stage designs may fuse several materials, but the hierarchy must remain readable.
 
@@ -582,7 +682,7 @@ Recommended structure:
 
 - one family color that may persist through several forms;
 - one branch color that communicates the current route;
-- one high-value accent used for eyes, core data, symbols, or attacks;
+- one high-value accent used for eyes, organs, symbols, markings, magic, or attacks;
 - neutrals supporting material readability.
 
 A branch may intentionally replace the family color when:
@@ -768,7 +868,7 @@ Every creature concept should define:
 - one possible inherited technique;
 - one status effect it naturally applies, resists, or exploits.
 
-Signature techniques should emerge from the creature's body, story, or data source.
+Signature techniques should emerge from the creature's body, behaviour, ecology, mythology, story, role, or other declared inspiration source.
 
 Avoid disconnected attacks added only because the combat roster needs a damage type.
 
@@ -952,9 +1052,12 @@ A name should communicate one or more of:
 
 - sound;
 - behaviour;
+- organism or anatomy;
+- ecology;
 - material;
 - role;
 - myth;
+- folklore;
 - region;
 - data concept;
 - personality.
@@ -1290,7 +1393,7 @@ Every creature proposal should include the following.
 - Working name:
 - Final display name:
 - Stage:
-- Data family/attribute:
+- Alignment/attribute:
 - Primary region:
 - Rarity or encounter tier:
 
@@ -1298,6 +1401,10 @@ Every creature proposal should include the following.
 - One-sentence pitch:
 - Primary concept:
 - Secondary concept:
+- Dominant inspiration domain:
+- Supporting inspiration domain:
+- Real-world organism, myth, folklore, or cultural references:
+- Overt digital-motif budget: none | subtle | moderate | central
 - Emotional theme:
 - Occupation or ecological function:
 - Primary battle role:
@@ -1354,6 +1461,9 @@ Every creature proposal should include the following.
 - Required VFX:
 - Required audio palette:
 - Complexity risks:
+- Biological-reference risks:
+- Cultural-research or sensitivity risks:
+- Unnecessary digital-decoration risks:
 - Originality review notes:
 ```
 
@@ -1365,6 +1475,10 @@ Every creature proposal should include the following.
 ## Line thesis
 - Primary concept:
 - Secondary concept:
+- Dominant inspiration domain:
+- Supporting inspiration domain:
+- Overt digital-motif budget: none | subtle | moderate | central
+- Source-research notes:
 - Emotional arc:
 - Recurring motif:
 - Shared audio motif:
@@ -1384,7 +1498,7 @@ Egg → Fresh → In-Training → Rookie → Champion → Ultimate → Mega
 
 ## Continuity review
 For each transition explain:
-- what data changed;
+- what identity, body, ecology, role, or behaviour changed;
 - what caused the change;
 - which motifs remain;
 - which motifs were intentionally abandoned;
@@ -1408,6 +1522,10 @@ A creature is ready for production review only when the team can answer yes to t
 - Is the visual hook original?
 - Does the name sound distinct?
 - Does the creature have a world function beyond combat?
+- Is the dominant inspiration source identifiable without reading the word “digital”?
+- Has the source organism, myth, folklore, or cultural material been transformed rather than copied?
+- Is every visible digital or technological feature conceptually necessary?
+- Would the design remain coherent after removing decorative circuitry, glitches, screens, cables, or holograms?
 
 ### Stage
 
@@ -1442,6 +1560,8 @@ A creature is ready for production review only when the team can answer yes to t
 - Can it be animated within budget?
 - Does it remain readable on mobile?
 - Are the required asset variants defined?
+- Have biological references and cultural sources been documented where relevant?
+- Does the line respect its declared digital-motif budget?
 - Has originality review passed?
 
 ## 39. Common design failures
@@ -1457,10 +1577,10 @@ This may work occasionally, but repeated use makes the world predictable.
 Improve it by introducing conceptual escalation:
 
 ```text
-curious signal-wolf
-→ territorial relay beast
-→ humanoid communications ranger
-→ orbital guardian preserving lost voices
+curious burrowing wolf
+→ territorial dune runner that reads buried water
+→ masked caravan guardian guiding migrations
+→ desert constellation spirit preserving lost routes
 ```
 
 ### 39.2 Random transformation without causality
@@ -1505,9 +1625,29 @@ Changing the color and weapon of a recognizable famous creature does not create 
 
 Return to the primary concept and rebuild the silhouette from first principles.
 
+### 39.9 The digital tax
+
+Adding cyan circuits, a glowing core, pixel fragments, an antenna, and a glitch effect to every creature does not create a coherent original setting. It makes unrelated species feel manufactured from the same visual kit.
+
+Remove the digital decoration and identify the creature's real foundation: anatomy, ecology, mythology, behaviour, role, material, or emotional thesis. Reintroduce only the technological elements that the concept genuinely needs.
+
+### 39.10 Literal source copy
+
+A real animal with altered colors, a named mythical figure with minor costume changes, or a bacterium enlarged without reinterpretation is reference reproduction rather than creature design.
+
+Transform the source through function, proportion, ecology, personality, evolution causality, and world role.
+
+### 39.11 Cultural collage
+
+Combining unrelated sacred symbols, deities, masks, weapons, and ritual clothing because they look exotic weakens both originality and respect.
+
+Choose a clear source tradition, research its context, document what is being adapted, and build a new creature around a focused idea rather than a decorative mixture.
+
 ## 40. Original example lines for Digital Realms
 
 These examples demonstrate the principles and are working concepts, not automatically approved production content.
+
+They intentionally cover different inspiration domains. The lost-signal family is a valid technology-centered exception, not the default appearance expected from every Digital Realms line.
 
 ### 40.1 Lost-signal line
 
@@ -1638,5 +1778,8 @@ The creature system succeeds when:
 - undesirable branches remain dignified and useful;
 - the same species can support varied personalities and builds;
 - creatures belong naturally to habitats, expeditions, and settlements;
+- animals, plants, fungi, microorganisms, natural phenomena, myths, folklore, objects, and technology all have room in the bestiary;
+- overt digital motifs appear because a concept needs them, not because every creature must visibly prove it is digital;
+- content batches remain diverse in biological, ecological, mythological, cultural, material, and technological inspiration;
 - new lines can be authored primarily through content definitions;
 - the overall bestiary is recognizably Digital Realms and not a derivative copy of another property.

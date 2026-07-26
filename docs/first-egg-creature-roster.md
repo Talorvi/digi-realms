@@ -14,6 +14,12 @@ This roster is intended to become:
 - the reference content set used to validate the data-driven evolution engine;
 - the first production benchmark for creature illustrations, portraits, animation, VFX, sound, and journal presentation.
 
+It is a production and systems benchmark, not the mandatory aesthetic template for the complete bestiary.
+
+Pulseglass deliberately uses a signal, receiver, mineral-data, and memory theme. Later families should not inherit its rings, cores, cyan accents, antennae, circuitry-adjacent language, or data-material vocabulary by default. The wider bestiary should draw freely from animals, extinct organisms, plants, fungi, microorganisms, viruses, natural phenomena, and carefully researched mythological and folkloric traditions, with overt digital motifs used only when central to a specific family.
+
+The current bestiary-wide policy is defined in [Creature Design Principles](creature-design-principles.md). Where this historical planning document sounds more digitally prescriptive than that policy, interpret the language as Pulseglass-specific rather than as a rule for all Digital Realms creatures.
+
 All public names in this document are working names. They require a final linguistic, search-collision, trademark, and originality review before production approval.
 
 ## 2. What is preserved from the legacy tree
@@ -100,6 +106,8 @@ The new rules must not copy the legacy implementation literally where it was bri
 
 The mappings above preserve **function and route position**, not anatomy.
 
+They also do not establish a global requirement that every translated or newly authored creature must expose visible data, signal, receiver, or technological anatomy.
+
 ## 4. Evolution tree
 
 ```mermaid
@@ -171,7 +179,7 @@ Potential
 → world-level responsibility
 ```
 
-The family should teach the player that no evolution is merely a larger animal. Every form is an answer to the question:
+The family should teach the player that evolution is not limited to becoming a larger version of the same organism. This does not make animal, plant, fungal, microbial, or mythic forms less valid. Every form is an answer to the question:
 
 > What did this partner learn its inner signal was for?
 

@@ -25,6 +25,12 @@ Describe the creature's identity in one memorable sentence.
 
 - Primary concept:
 - Secondary concept:
+- Dominant inspiration domain:
+- Supporting inspiration domain:
+- Real-world organism references:
+- Mythological, folkloric, or cultural references:
+- Source transformation notes:
+- Overt digital-motif budget: none | subtle | moderate | central
 - Emotional theme:
 - Ecological or settlement function:
 - Reason this form exists in the evolution family:
@@ -141,6 +147,10 @@ Describe memories, techniques, visual accents, personality, or role traits that 
 ## Originality review
 
 - Similarity risks:
+- Literal animal, plant, microbial, or myth-source copy risks:
+- Cultural-research or sensitivity risks:
+- Unnecessary circuitry, glitch, screen, cable, antenna, hologram, or data-core risks:
+- Digital-motif budget compliance:
 - Differentiating decisions:
 - Name review:
 - Final approval status:

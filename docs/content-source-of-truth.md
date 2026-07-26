@@ -75,6 +75,37 @@ The creature record is authoritative for that form's:
 
 The creature record must agree with the manifest for stable keys, stage, roles, previous forms, and next forms. If it does not, the manifest remains authoritative for graph data and the creature record must be corrected.
 
+### 2A. Exceptional-awakening Markdown record
+
+Example:
+
+```text
+content/evolution-lines/underbloom-covenant/awakenings/grand-mycelium.md
+```
+
+An exceptional-awakening record is authoritative for a temporary transformation, covenant, mode, fusion state, or regional event that is not an ordinary permanent species node.
+
+It controls that awakening's:
+
+- stable awakening key;
+- classification and relationship to ordinary stages;
+- eligible participant identities;
+- identity-preservation rules;
+- activation and deactivation interpretation;
+- consent, refusal, and withdrawal rules;
+- temporary visual and material language;
+- shared and participant-specific behaviour;
+- care, aftercare, and failure states;
+- event-scale combat or gameplay identity;
+- public research-hint wording before Digipedia adaptation;
+- production and implementation boundaries;
+- originality review;
+- accepted and rejected presentation directions.
+
+An awakening record must not silently add a species node, graph edge, stage, route, or runtime requirement to `manifest.json`. If implementation later requires machine-readable routes, eligibility, or event-state persistence, those changes require an explicit manifest/schema change or accepted ADR.
+
+Permanent participant creatures remain authoritative for their own anatomy, personality, care, techniques, residents, and limitations while participating in the awakening.
+
 ### 3. Family design notes
 
 Example:
@@ -126,6 +157,7 @@ Planning documents are authoritative for:
 
 - product intent;
 - design principles;
+- bestiary-wide inspiration diversity and overt digital-motif policy;
 - historical rationale;
 - delivery sequence;
 - review checklists;
@@ -134,6 +166,8 @@ Planning documents are authoritative for:
 They are not the final source for a specific creature's current appearance, graph edge, display name, or release status after a canonical content record has been established.
 
 When a planning document and a current content record differ, preserve the planning document as decision history unless it claims to be current production data. Add a note or link rather than rewriting historical rationale without cause.
+
+`docs/creature-design-principles.md` defines the global rule that digital origin does not require visible digital decoration. A family may deliberately use a `central` digital or technological thesis in its own design notes, but that family-specific choice must not be copied into unrelated lines as a default.
 
 ### 6. Prompts, mockups, concept art, and production assets
 
@@ -174,6 +208,7 @@ Rules:
 - a stable key change requires an explicit migration decision and must not be treated as ordinary copy editing;
 - prompts and asset metadata reference the stable key, not only the display name;
 - routes reference stable keys only.
+- exceptional-awakening records use `awakening.<name>` keys and must not reuse a `species.*` key unless the awakening is deliberately promoted to a permanent species through an explicit migration decision.
 
 Example:
 
@@ -227,6 +262,19 @@ When a creature Markdown record changes:
 - mark conflicting derived materials for revision or deprecation.
 
 A prompt must be reviewed again after any canonical change affecting silhouette, anatomy, palette, material, expression, signature motif, or composition requirements.
+
+### Exceptional-awakening brief change
+
+When an awakening Markdown record changes:
+
+- review every eligible participant's canonical creature brief;
+- verify that participant identity, care, and withdrawal remain intact;
+- update family notes and art direction when the change is family-wide;
+- update Digipedia visibility and spoiler rules;
+- review event prompts, multi-creature compositions, VFX, audio, UI, and camera requirements;
+- verify that no ordinary manifest node or route was implied accidentally;
+- document implementation boundaries when numerical requirements or persistence are not yet canonical;
+- mark conflicting derived assets or prompts for revision or deprecation.
 
 ### Requirement-definition change
 
@@ -293,6 +341,7 @@ Before approving a content change, verify:
 - [ ] manifest and frontmatter agree;
 - [ ] graph edges remain valid;
 - [ ] the canonical creature brief has no internal contradictions;
+- [ ] every exceptional-awakening brief preserves participant identity and has explicit activation, withdrawal, deactivation, and implementation boundaries;
 - [ ] family continuity rules are preserved or an exception is documented;
 - [ ] Digipedia copy exposes only allowed information;
 - [ ] prompts reference the current brief;
@@ -308,6 +357,7 @@ Use this order when resolving a conflict:
 ```text
 Graph, keys, stage, availability     → manifest.json
 Specific creature design             → creatures/<creature>.md
+Temporary exceptional awakening      → awakenings/<awakening>.md
 Shared family design                  → design-notes.md
 Approved player-facing research copy  → digipedia.md
 Product intent and historical reasons → docs/*.md

@@ -14,6 +14,12 @@
 
 - Primary concept:
 - Secondary concept:
+- Dominant inspiration domain:
+- Supporting inspiration domain:
+- Real-world organism references:
+- Mythological, folkloric, or cultural references:
+- Source-research notes:
+- Overt digital-motif budget: none | subtle | moderate | central
 - Emotional arc:
 - Recurring visual motif:
 - Recurring audio motif:
@@ -72,5 +78,10 @@ Describe what the player initially sees, how the line is encountered, and which 
 - Similarity risks:
 - Naming risks:
 - Silhouette risks:
+- Literal source-copy risks:
+- Cultural-research or sensitivity risks:
+- Unnecessary digital-decoration risks:
+- Bestiary-domain overlap risks:
+- Digital-motif budget compliance:
 - Full-line comparison risks:
 - Required external review:

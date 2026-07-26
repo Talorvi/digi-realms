@@ -1,5 +1,13 @@
 # Pulseglass Family — Design Notes
 
+## Scope within the wider bestiary
+
+Pulseglass is intentionally a signal-centered family with a `central` overt digital-motif budget. This is a family-specific exception, not the default art direction for Digital Realms.
+
+Later evolution families should not automatically reuse Pulseglass's incomplete rings, cyan identity accents, visible cores, receiver anatomy, signal terminology, mineral-data materials, or interface fragments. The wider bestiary may instead be grounded primarily in animals, plants, fungi, microorganisms, viruses, natural phenomena, myths, folklore, spirits, crafts, objects, or other inspiration domains without visible digital decoration.
+
+Even inside Pulseglass, digital imagery should be controlled. Signal concepts should preferably be expressed through behaviour, rhythm, technique function, sensory anatomy, animation, audio, and evolution causality rather than dense circuitry, screens, cables, chrome, or glitch effects.
+
 ## Core design statement
 
 The Pulseglass line must never read as a biological animal family. It is one persistent identity signal repeatedly rebuilding itself in response to care, emotion, combat role, environment, and damage.
@@ -183,7 +191,7 @@ Specific risks to avoid:
 - giant armored dragon Megas;
 - martial-artist costume tropes.
 
-Return to function, emotion, materials, and digital ecology whenever a form begins resembling its legacy source too closely.
+Return to function, emotion, ecology, materials, and the family-specific signal thesis whenever a form begins resembling its legacy source too closely. Do not treat generic digital decoration as an originality shortcut.
 
 ## Canonical supporting document
 

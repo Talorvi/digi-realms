@@ -12,6 +12,8 @@ This document records the canonical visual decisions for the first-session Pulse
 
 The individual records in `creatures/` remain the source of truth for each form. This document records the shared decisions and rejected alternatives used to keep those records consistent.
 
+This art direction applies only to Pulseglass. Its signal-heavy identity and `central` overt digital-motif budget must not be generalized into a requirement for later Digital Realms families. Future lines may be fully animal, botanical, fungal, microbial, mineral, elemental, mythological, folkloric, spiritual, or object-based without visible technological anatomy.
+
 ## Shared visual thesis
 
 The Pulseglass family is a persistent identity signal repeatedly reconstructed through living mineral-data matter. The forms should feel like related interpretations of one signal rather than members of one biological animal family.
@@ -80,6 +82,8 @@ Use a small family vocabulary:
 - restrained cyan signal segments.
 
 Avoid generic chrome, exposed machinery, rigid medieval armor, conventional biological scales, permanent flames, toxic slime, or dense circuitry.
+
+Within this family, prefer signal behaviour, sensory function, pulse rhythm, animation, audio, and restrained accents over additional surface-level digital markers. Do not add screens, interface icons, pixel fragments, cables, plugs, panel seams, or glitch damage unless a specific canonical creature concept requires them.
 
 ## Canonical color logic
 

@@ -2,6 +2,14 @@
 
 The Pulseglass family is the first complete evolution line planned for Digital Realms and the first Egg received by a new player.
 
+## Inspiration profile
+
+- Dominant inspiration domain: signal, memory, communication, and adaptive material.
+- Supporting inspiration domains: animal movement, environmental sensing, mineral growth, ceramics, textiles, pressure, and shelter architecture.
+- Overt digital-motif budget: `central`.
+
+This profile is specific to Pulseglass. The family validates the starter systems and content pipeline, but it is not the default visual template for the wider bestiary. Later lines may use `none` or `subtle` digital motifs and be grounded primarily in animals, plants, fungi, microorganisms, natural phenomena, mythology, folklore, spirits, crafts, or objects.
+
 ## Family thesis
 
 A living identity signal changes according to how it is received, shaped, protected, overloaded, isolated, or repaired.
