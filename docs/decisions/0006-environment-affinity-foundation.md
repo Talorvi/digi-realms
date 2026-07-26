@@ -4,6 +4,11 @@
 
 Accepted for DR-0333.
 
+The original temporary player-facing exposure buttons were replaced by personal functional
+terrariums in ADR 0031. The affinity state, diminishing-return operation, and immutable exposure
+evidence remain the authoritative evolution inputs; compatible terrarium objects now emit that
+evidence instead of asking the player to repeat abstract actions.
+
 ## Context
 
 Pollen's canonical care profile names warmth, moisture, and exploration affinity as inputs to the
@@ -51,3 +56,10 @@ confirmed exposure.
 - Repeatedly clicking one option cannot dominate a route indefinitely.
 - Current values are foundation balance and can change only through a new ruleset version.
 - `scavenging`, pressure, wind, depth, and other later affinities are not guessed in this slice.
+
+## Follow-up
+
+ADR 0031 adds the habitat-placement system anticipated here. `interact_with_environment` remains a
+compatibility and scenario-testing command, but it is no longer the normal Habitat UI. New gameplay
+should prefer typed sources such as functional terrarium objects, expeditions, regions, and random
+events.

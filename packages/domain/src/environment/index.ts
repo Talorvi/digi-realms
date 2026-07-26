@@ -1,9 +1,37 @@
 import { DomainInvariantError } from '../common/errors.js';
 
 export const environmentAffinityKeys = ['warmth', 'moisture', 'exploration'] as const;
+export const terrariumConditionKeys = ['temperature', 'humidity', 'light', 'water'] as const;
+export const terrariumSlotKeys = ['climate', 'humidity', 'lighting', 'terrain'] as const;
 
 export type EnvironmentAffinityKey = (typeof environmentAffinityKeys)[number];
 export type EnvironmentAffinityValues = Readonly<Record<EnvironmentAffinityKey, number>>;
+export type TerrariumConditionKey = (typeof terrariumConditionKeys)[number];
+export type TerrariumConditionValues = Readonly<Record<TerrariumConditionKey, number>>;
+export type TerrariumSlotKey = (typeof terrariumSlotKeys)[number];
+export type TerrariumComfortState = 'thriving' | 'comfortable' | 'unsettled' | 'distressed';
+
+export interface TerrariumPreferredRange {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+export type TerrariumPreferredRanges = Readonly<
+  Record<TerrariumConditionKey, TerrariumPreferredRange>
+>;
+
+export interface TerrariumDecorationEffect {
+  readonly key: string;
+  readonly slot: TerrariumSlotKey;
+  readonly effects: TerrariumConditionValues;
+}
+
+export interface TerrariumComfortSummary {
+  readonly state: TerrariumComfortState;
+  readonly comfortMilli: number;
+  readonly biologicalAgeRateMilli: number;
+  readonly conditionDistances: TerrariumConditionValues;
+}
 
 export interface EnvironmentExposureApplication {
   readonly repetitionIndex: number;
@@ -29,6 +57,175 @@ export interface EnvironmentAffinitySummary {
   readonly developmentState: 'forming' | 'emerging' | 'stable';
   readonly primary: DerivedEnvironmentAffinity | null;
   readonly secondary: DerivedEnvironmentAffinity | null;
+}
+
+function validateTerrariumConditions(values: TerrariumConditionValues, scale: number): void {
+  if (!Number.isSafeInteger(scale) || scale <= 0) {
+    throw new DomainInvariantError('terrarium.invalid_scale', 'Terrarium scale must be positive');
+  }
+  for (const key of terrariumConditionKeys) {
+    const value = values[key];
+    if (!Number.isSafeInteger(value) || value < 0 || value > scale) {
+      throw new DomainInvariantError(
+        'terrarium.invalid_condition',
+        `Terrarium condition ${key} must be an integer between 0 and ${scale}`,
+      );
+    }
+  }
+}
+
+function validateTerrariumEffects(values: TerrariumConditionValues, scale: number): void {
+  for (const key of terrariumConditionKeys) {
+    const value = values[key];
+    if (!Number.isSafeInteger(value) || value < -scale || value > scale) {
+      throw new DomainInvariantError(
+        'terrarium.invalid_effect',
+        `Terrarium effect ${key} must be an integer between ${-scale} and ${scale}`,
+      );
+    }
+  }
+}
+
+function validateTerrariumRanges(ranges: TerrariumPreferredRanges, scale: number): void {
+  for (const key of terrariumConditionKeys) {
+    const range = ranges[key];
+    if (
+      !Number.isSafeInteger(range.minimum) ||
+      !Number.isSafeInteger(range.maximum) ||
+      range.minimum < 0 ||
+      range.maximum > scale ||
+      range.minimum > range.maximum
+    ) {
+      throw new DomainInvariantError(
+        'terrarium.invalid_preference',
+        `Terrarium preference ${key} must satisfy 0 <= minimum <= maximum <= ${scale}`,
+      );
+    }
+  }
+}
+
+export function deriveTerrariumConditions(input: {
+  readonly baseConditions: TerrariumConditionValues;
+  readonly installedDecorations: readonly TerrariumDecorationEffect[];
+  readonly conditionScale: number;
+}): TerrariumConditionValues {
+  validateTerrariumConditions(input.baseConditions, input.conditionScale);
+  const occupiedSlots = new Set<TerrariumSlotKey>();
+  for (const decoration of input.installedDecorations) {
+    if (!terrariumSlotKeys.includes(decoration.slot)) {
+      throw new DomainInvariantError(
+        'terrarium.invalid_slot',
+        `Terrarium decoration ${decoration.key} uses an unknown slot`,
+      );
+    }
+    if (occupiedSlots.has(decoration.slot)) {
+      throw new DomainInvariantError(
+        'terrarium.slot_conflict',
+        `Terrarium slot ${decoration.slot} may contain only one functional decoration`,
+      );
+    }
+    occupiedSlots.add(decoration.slot);
+    validateTerrariumEffects(decoration.effects, input.conditionScale);
+  }
+
+  return Object.freeze(
+    Object.fromEntries(
+      terrariumConditionKeys.map((key) => {
+        const delta = input.installedDecorations.reduce(
+          (total, decoration) => total + decoration.effects[key],
+          0,
+        );
+        return [
+          key,
+          Math.min(input.conditionScale, Math.max(0, input.baseConditions[key] + delta)),
+        ];
+      }),
+    ) as Record<TerrariumConditionKey, number>,
+  );
+}
+
+export function deriveTerrariumComfort(input: {
+  readonly conditions: TerrariumConditionValues;
+  readonly preferredRanges: TerrariumPreferredRanges;
+  readonly conditionScale: number;
+  readonly thresholds: {
+    readonly thriving: number;
+    readonly comfortable: number;
+    readonly unsettled: number;
+  };
+  readonly biologicalAgeRates: Readonly<Record<TerrariumComfortState, number>>;
+}): TerrariumComfortSummary {
+  validateTerrariumConditions(input.conditions, input.conditionScale);
+  validateTerrariumRanges(input.preferredRanges, input.conditionScale);
+  const { thriving, comfortable, unsettled } = input.thresholds;
+  if (
+    !Number.isSafeInteger(thriving) ||
+    !Number.isSafeInteger(comfortable) ||
+    !Number.isSafeInteger(unsettled) ||
+    thriving > input.conditionScale ||
+    thriving <= comfortable ||
+    comfortable <= unsettled ||
+    unsettled < 0
+  ) {
+    throw new DomainInvariantError(
+      'terrarium.invalid_thresholds',
+      'Terrarium comfort thresholds must be strictly descending within the condition scale',
+    );
+  }
+
+  const conditionDistances = Object.freeze(
+    Object.fromEntries(
+      terrariumConditionKeys.map((key) => {
+        const value = input.conditions[key];
+        const range = input.preferredRanges[key];
+        const distance =
+          value < range.minimum ? range.minimum - value : Math.max(0, value - range.maximum);
+        return [key, distance];
+      }),
+    ) as Record<TerrariumConditionKey, number>,
+  );
+  const averageDistance = Math.trunc(
+    terrariumConditionKeys.reduce((total, key) => total + conditionDistances[key], 0) /
+      terrariumConditionKeys.length,
+  );
+  const comfortMilli = Math.max(
+    0,
+    input.conditionScale - Math.min(input.conditionScale, averageDistance * 2),
+  );
+  const state: TerrariumComfortState =
+    comfortMilli >= thriving
+      ? 'thriving'
+      : comfortMilli >= comfortable
+        ? 'comfortable'
+        : comfortMilli >= unsettled
+          ? 'unsettled'
+          : 'distressed';
+  const biologicalAgeRateMilli = input.biologicalAgeRates[state];
+  if (!Number.isSafeInteger(biologicalAgeRateMilli) || biologicalAgeRateMilli <= 0) {
+    throw new DomainInvariantError(
+      'terrarium.invalid_age_rate',
+      `Terrarium biological age rate for ${state} must be a positive integer`,
+    );
+  }
+  return Object.freeze({ state, comfortMilli, biologicalAgeRateMilli, conditionDistances });
+}
+
+export function deriveTerrariumMoodDelta(input: {
+  readonly comfortBefore: number;
+  readonly comfortAfter: number;
+  readonly moodDeltaPerComfortPoint: number;
+  readonly maximumMoodDelta: number;
+}): number {
+  for (const [key, value] of Object.entries(input)) {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new DomainInvariantError(
+        'terrarium.invalid_mood_delta_input',
+        `${key} must be a non-negative safe integer`,
+      );
+    }
+  }
+  const raw = (input.comfortAfter - input.comfortBefore) * input.moodDeltaPerComfortPoint;
+  return Math.max(-input.maximumMoodDelta, Math.min(input.maximumMoodDelta, raw));
 }
 
 function validateAffinityValues(values: EnvironmentAffinityValues, scale: number): void {

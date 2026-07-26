@@ -15,6 +15,9 @@ const raisingPartners = computed(() =>
 const restingPartners = computed(() =>
   session.partnerLibrary.filter((partner) => partner.status === 'resting'),
 );
+const terrariumByPetId = computed(
+  () => new Map(session.partnerTerrariums.map((terrarium) => [terrarium.petId, terrarium])),
+);
 
 function errorText(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'The library command failed.';
@@ -167,6 +170,17 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
             </div>
           </dl>
           <p class="mt-3 text-sm text-stone-600">Health: {{ partner.healthStatus }}</p>
+          <p
+            class="mt-1 text-sm text-stone-600"
+            :data-testid="`partner-terrarium-${partner.petId}`"
+          >
+            Terrarium:
+            <span class="font-semibold text-stone-800">
+              {{ terrariumByPetId.get(partner.petId)?.comfortState ?? 'unknown' }}
+            </span>
+            · {{ terrariumByPetId.get(partner.petId)?.installedDecorationCount ?? 0 }}/4 functional
+            objects
+          </p>
           <div class="mt-4 flex flex-wrap gap-2">
             <button
               v-if="!partner.selected"
@@ -219,6 +233,13 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
           <p class="mt-3 text-sm text-stone-600">{{ frozenLabel(partner) }}</p>
           <p class="mt-1 text-xs text-stone-500">
             Previously frozen for {{ partner.accumulatedFrozenSeconds }} seconds
+          </p>
+          <p
+            class="mt-2 text-sm text-indigo-800"
+            :data-testid="`partner-terrarium-${partner.petId}`"
+          >
+            Personal terrarium preserved · effects paused ·
+            {{ terrariumByPetId.get(partner.petId)?.installedDecorationCount ?? 0 }}/4 objects
           </p>
           <button
             class="mt-4 rounded-xl bg-indigo-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"

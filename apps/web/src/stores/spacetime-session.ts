@@ -8,6 +8,7 @@ import type {
   MyCareEvidenceSummary,
   MyChampionReadiness,
   MyCombatLoadout,
+  MyCombatLoadoutStatus,
   MyEvolutionDecision,
   MyHearthloomReadiness,
   MyHealthCall,
@@ -16,10 +17,12 @@ import type {
   MyKernoxReadiness,
   MyPartnerBond,
   MyPartnerEnvironment,
+  MyPartnerTerrarium,
   MyPartnerHealth,
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
   MyPartnerProgression,
+  MyPartnerTechniqueAvailability,
   MyPartnerArchiveEntry,
   MyPartnerPersonality,
   MyPracticeBattle,
@@ -28,6 +31,8 @@ import type {
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
+  MyTechniqueLibraryEntry,
+  MyTrainingSession,
   MyUltimateReadiness,
   MyRandomEvent,
   MyRandomEventChoice,
@@ -38,6 +43,7 @@ import type {
   MyPollenCinderlynReadiness,
   MyPollenRookieRoute,
   RegisterPlayerInput,
+  TerrariumSlotKey,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
 import { computed, ref, shallowRef } from 'vue';
@@ -72,12 +78,14 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const hearthloomReadiness = ref<MyHearthloomReadiness | null>(null);
   const evolutionDecisions = ref<readonly MyEvolutionDecision[]>(Object.freeze([]));
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
+  const trainingSessions = ref<readonly MyTrainingSession[]>(Object.freeze([]));
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
   const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
   const pollenRookieRoutes = ref<readonly MyPollenRookieRoute[]>(Object.freeze([]));
   const partnerBond = ref<MyPartnerBond | null>(null);
   const partnerPersonality = ref<MyPartnerPersonality | null>(null);
   const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
+  const partnerTerrariums = ref<readonly MyPartnerTerrarium[]>(Object.freeze([]));
   const randomEvent = ref<MyRandomEvent | null>(null);
   const randomEventChoices = ref<readonly MyRandomEventChoice[]>(Object.freeze([]));
   const randomEventOutcomes = ref<readonly MyRandomEventOutcome[]>(Object.freeze([]));
@@ -85,7 +93,12 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const practiceBattleEvents = ref<readonly MyPracticeBattleEvent[]>(Object.freeze([]));
   const practiceEncounters = ref<readonly MyPracticeEncounter[]>(Object.freeze([]));
   const knownTechniques = ref<readonly MyKnownTechnique[]>(Object.freeze([]));
+  const techniqueLibrary = ref<readonly MyTechniqueLibraryEntry[]>(Object.freeze([]));
+  const partnerTechniqueAvailability = ref<readonly MyPartnerTechniqueAvailability[]>(
+    Object.freeze([]),
+  );
   const combatLoadout = ref<MyCombatLoadout | null>(null);
+  const combatLoadoutStatus = ref<MyCombatLoadoutStatus | null>(null);
   const partnerHealth = ref<MyPartnerHealth | null>(null);
   const healthEvents = ref<readonly MyHealthEvent[]>(Object.freeze([]));
   const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
@@ -127,12 +140,14 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     hearthloomReadiness.value = snapshot.hearthloomReadiness;
     evolutionDecisions.value = snapshot.evolutionDecisions;
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
+    trainingSessions.value = snapshot.trainingSessions;
     careCalls.value = snapshot.careCalls;
     pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
     pollenRookieRoutes.value = snapshot.pollenRookieRoutes;
     partnerBond.value = snapshot.partnerBond;
     partnerPersonality.value = snapshot.partnerPersonality;
     partnerEnvironment.value = snapshot.partnerEnvironment;
+    partnerTerrariums.value = snapshot.partnerTerrariums;
     randomEvent.value = snapshot.randomEvent;
     randomEventChoices.value = snapshot.randomEventChoices;
     randomEventOutcomes.value = snapshot.randomEventOutcomes;
@@ -140,7 +155,10 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceBattleEvents.value = snapshot.practiceBattleEvents;
     practiceEncounters.value = snapshot.practiceEncounters;
     knownTechniques.value = snapshot.knownTechniques;
+    techniqueLibrary.value = snapshot.techniqueLibrary;
+    partnerTechniqueAvailability.value = snapshot.partnerTechniqueAvailability;
     combatLoadout.value = snapshot.combatLoadout;
+    combatLoadoutStatus.value = snapshot.combatLoadoutStatus;
     partnerHealth.value = snapshot.partnerHealth;
     healthEvents.value = snapshot.healthEvents;
     healthCalls.value = snapshot.healthCalls;
@@ -330,6 +348,24 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     );
   }
 
+  async function startTraining(programKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !partner || !programKey) return;
+    await runCareCommand((commandId) =>
+      client.value!.startTraining({ commandId, petId: partner.petId, programKey }),
+    );
+  }
+
+  async function completeTraining(
+    trainingSessionId: MyTrainingSession['id'],
+    stopElapsedMilliseconds: number,
+  ): Promise<void> {
+    if (!client.value || !trainingSessionId) return;
+    await runCareCommand((commandId) =>
+      client.value!.completeTraining({ commandId, trainingSessionId, stopElapsedMilliseconds }),
+    );
+  }
+
   async function cleanPartner(): Promise<void> {
     const partner = activePartner.value;
     if (!client.value || !partner) return;
@@ -388,6 +424,50 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
         commandId: crypto.randomUUID() as CommandId,
         petId: partner.petId,
         exposureKey,
+      });
+    } finally {
+      environmentCommandPending.value = false;
+    }
+  }
+
+  async function placeTerrariumDecoration(
+    slotKey: TerrariumSlotKey,
+    decorationKey: string,
+  ): Promise<void> {
+    const partner = activePartner.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      environmentCommandPending.value ||
+      !decorationKey
+    ) {
+      return;
+    }
+    environmentCommandPending.value = true;
+    try {
+      await client.value.placeTerrariumDecoration({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        slotKey,
+        decorationKey,
+      });
+    } finally {
+      environmentCommandPending.value = false;
+    }
+  }
+
+  async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !isReady.value || !partner || environmentCommandPending.value) {
+      return;
+    }
+    environmentCommandPending.value = true;
+    try {
+      await client.value.removeTerrariumDecoration({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        slotKey,
       });
     } finally {
       environmentCommandPending.value = false;
@@ -539,12 +619,14 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     hearthloomReadiness,
     evolutionDecisions,
     careEvidenceSummary,
+    trainingSessions,
     careCalls,
     pollenCinderlynReadiness,
     pollenRookieRoutes,
     partnerBond,
     partnerPersonality,
     partnerEnvironment,
+    partnerTerrariums,
     randomEvent,
     randomEventChoices,
     randomEventOutcomes,
@@ -552,7 +634,10 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceBattleEvents,
     practiceEncounters,
     knownTechniques,
+    techniqueLibrary,
+    partnerTechniqueAvailability,
     combatLoadout,
+    combatLoadoutStatus,
     partnerHealth,
     healthEvents,
     healthCalls,
@@ -588,11 +673,15 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     setPartnerLibraryState,
     feedPartner,
     trainPartner,
+    startTraining,
+    completeTraining,
     cleanPartner,
     putPartnerToSleep,
     wakePartner,
     evolvePartner,
     interactWithEnvironment,
+    placeTerrariumDecoration,
+    removeTerrariumDecoration,
     resolveRandomEvent,
     dismissRandomEvent,
     startPracticeBattle,

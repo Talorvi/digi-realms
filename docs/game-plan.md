@@ -448,6 +448,23 @@ A technique definition includes:
 
 Techniques must be assembled from reusable effects instead of custom code per technique.
 
+The long-term catalog separates reusable and signature techniques:
+
+- `technique.shared.*` entries are unlocked in an account-wide library and may be equipped by any
+  compatible partner;
+- `technique.<species>.*` entries preserve individual species identity and may have narrower unlock or
+  inheritance rules;
+- account unlock, species compatibility, partner knowledge, and active loadout are distinct states;
+- learning a shared technique never bypasses anatomy or stage compatibility;
+- unlocking a technique never equips it automatically.
+
+The first shared design catalog contains forty techniques across eight schools and is documented in
+[`technique-library-and-multi-battle.md`](technique-library-and-multi-battle.md).
+
+Initial target patterns are self, one enemy, one ally, all enemies, all allies, all combatants, all
+other combatants, and battlefield. Team combat begins without positional rows or a grid. Position-based
+selectors can be added later as target-DSL extensions.
+
 ### 5.4 Battle resources
 
 The first battle model uses:

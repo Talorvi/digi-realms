@@ -23,7 +23,7 @@ describe('foundation SpaceTimeDB contract', () => {
   it('reports a schema mismatch explicitly', () => {
     expect(checkFoundationContract({ ...compatible, schemaVersion: 999 })).toEqual({
       compatible: false,
-      message: 'Expected schema version 29, received 999',
+      message: `Expected schema version ${FOUNDATION_SCHEMA_VERSION}, received 999`,
     });
   });
 

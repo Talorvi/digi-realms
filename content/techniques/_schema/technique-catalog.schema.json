@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/technique-catalog.schema.json",
+  "title": "Digital Realms shared technique catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "catalogKey",
+    "catalogVersion",
+    "contentRelease",
+    "rulesetVersion",
+    "status",
+    "statScale",
+    "accuracyScale",
+    "statusKeys",
+    "techniques"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "catalogKey": { "type": "string", "pattern": "^technique_catalog\\.[a-z0-9_.-]+$" },
+    "catalogVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "statScale": { "type": "integer", "const": 1000 },
+    "accuracyScale": { "type": "integer", "const": 10000 },
+    "statusKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" }
+    },
+    "techniques": {
+      "type": "array",
+      "minItems": 40,
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/technique" }
+    }
+  },
+  "$defs": {
+    "stringTags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9_.-]+$" }
+    },
+    "targetPattern": {
+      "type": "string",
+      "enum": [
+        "self",
+        "single_enemy",
+        "single_ally",
+        "all_enemies",
+        "all_allies",
+        "all_combatants",
+        "all_other_combatants",
+        "battlefield"
+      ]
+    },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiredAll", "requiredAny", "forbidden"],
+      "properties": {
+        "requiredAll": { "$ref": "#/$defs/stringTags" },
+        "requiredAny": { "$ref": "#/$defs/stringTags" },
+        "forbidden": { "$ref": "#/$defs/stringTags" }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "targetPattern"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deal_damage",
+            "add_barrier",
+            "modify_energy",
+            "apply_status",
+            "heal",
+            "remove_status",
+            "modify_stat",
+            "set_field"
+          ]
+        },
+        "targetPattern": { "$ref": "#/$defs/targetPattern" },
+        "power": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "amount": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "statusKey": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
+        "chanceBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "statKey": { "type": "string", "pattern": "^[a-z0-9_.-]+$" },
+        "fieldKey": { "type": "string", "pattern": "^field\\.[a-z0-9_.-]+$" }
+      }
+    },
+    "technique": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "school",
+        "category",
+        "minimumStage",
+        "targetPattern",
+        "power",
+        "accuracyBasisPoints",
+        "energyCost",
+        "cooldownRounds",
+        "priority",
+        "tags",
+        "compatibility",
+        "activationState",
+        "effects"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^technique\\.shared\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "school": {
+          "type": "string",
+          "enum": ["body", "ember", "current", "gale", "stone", "bloom", "venom", "resonance"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["attack", "defence", "support", "control"]
+        },
+        "minimumStage": {
+          "type": "string",
+          "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+        },
+        "targetPattern": { "$ref": "#/$defs/targetPattern" },
+        "power": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "accuracyBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "energyCost": { "type": "integer", "minimum": 0, "maximum": 100000 },
+        "cooldownRounds": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "priority": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "tags": { "$ref": "#/$defs/stringTags" },
+        "compatibility": { "$ref": "#/$defs/compatibility" },
+        "activationState": {
+          "type": "string",
+          "enum": ["planned", "approved", "pilot"]
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/effect" }
+        }
+      }
+    }
+  }
+}

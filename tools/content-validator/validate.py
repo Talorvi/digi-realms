@@ -992,6 +992,200 @@ def validate_combat_rulesets(
         report.error(f"duplicate combat ruleset key {duplicate!r}")
 
 
+def validate_shared_technique_catalogs(
+    project_root: Path,
+    node_map: dict[str, dict[str, Any]],
+    report: ValidationReport,
+) -> None:
+    technique_root = project_root / "content/techniques"
+    catalog_schema_path = technique_root / "_schema/technique-catalog.schema.json"
+    capability_schema_path = (
+        technique_root / "_schema/species-technique-capabilities.schema.json"
+    )
+    if not technique_root.exists():
+        report.error(f"{technique_root}: shared technique directory is missing")
+        return
+    catalog_schema = load_json(catalog_schema_path, report)
+    capability_schema = load_json(capability_schema_path, report)
+    if not isinstance(catalog_schema, dict) or not isinstance(capability_schema, dict):
+        return
+
+    catalog_path = technique_root / "shared-foundation-1.json"
+    capability_path = technique_root / "pulseglass-capabilities-1.json"
+    catalog = load_json(catalog_path, report)
+    capabilities = load_json(capability_path, report)
+    if not isinstance(catalog, dict) or not isinstance(capabilities, dict):
+        return
+    validate_against_schema(catalog, catalog_schema, str(catalog_path), report)
+    validate_against_schema(capabilities, capability_schema, str(capability_path), report)
+
+    if catalog.get("contentRelease") != capabilities.get("contentRelease"):
+        report.error(f"{technique_root}: technique and capability content releases differ")
+    if catalog.get("rulesetVersion") != capabilities.get("rulesetVersion"):
+        report.error(f"{technique_root}: technique and capability ruleset versions differ")
+
+    techniques = [item for item in catalog.get("techniques", []) if isinstance(item, dict)]
+    technique_keys = [
+        item["key"] for item in techniques if isinstance(item.get("key"), str)
+    ]
+    known_techniques = set(technique_keys)
+    known_statuses = {
+        value for value in catalog.get("statusKeys", []) if isinstance(value, str)
+    }
+    for duplicate in sorted(find_duplicate(technique_keys)):
+        report.error(f"{catalog_path}: duplicate shared technique key {duplicate!r}")
+    if len(technique_keys) != 40:
+        report.error(f"{catalog_path}: expected exactly 40 shared techniques")
+
+    pilot_keys: set[str] = set()
+    for technique in techniques:
+        technique_key = technique.get("key")
+        target_pattern = technique.get("targetPattern")
+        if technique.get("activationState") == "pilot" and isinstance(technique_key, str):
+            pilot_keys.add(technique_key)
+            if target_pattern not in {"self", "single_enemy"}:
+                report.error(
+                    f"{catalog_path}: pilot technique {technique_key!r} uses unsupported Phase 18 target {target_pattern!r}"
+                )
+        effects = [item for item in technique.get("effects", []) if isinstance(item, dict)]
+        for effect in effects:
+            effect_target = effect.get("targetPattern")
+            if effect_target not in {target_pattern, "self"}:
+                report.error(
+                    f"{catalog_path}: technique {technique_key!r} effect target {effect_target!r} does not match {target_pattern!r}"
+                )
+            if effect.get("kind") == "apply_status":
+                status_key = effect.get("statusKey")
+                if status_key not in known_statuses:
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} references unknown catalog status {status_key!r}"
+                    )
+    if len(pilot_keys) != 6:
+        report.error(f"{catalog_path}: expected exactly six Phase 18 pilot techniques")
+
+    stage_order = {
+        "Egg": 0,
+        "Fresh": 1,
+        "In-Training": 2,
+        "Rookie": 3,
+        "Champion": 4,
+        "Ultimate": 5,
+        "Mega": 6,
+    }
+
+    def compatible(technique: dict[str, Any], profile: dict[str, Any]) -> bool:
+        technique_stage = stage_order.get(technique.get("minimumStage"), 999)
+        profile_stage = stage_order.get(profile.get("stage"), -1)
+        if profile_stage < technique_stage:
+            return False
+        capability_tags = {
+            value
+            for field in ("affinities", "anatomy")
+            for value in profile.get(field, [])
+            if isinstance(value, str)
+        }
+        compatibility = technique.get("compatibility")
+        if not isinstance(compatibility, dict):
+            return False
+        required_all = {
+            value for value in compatibility.get("requiredAll", []) if isinstance(value, str)
+        }
+        required_any = {
+            value for value in compatibility.get("requiredAny", []) if isinstance(value, str)
+        }
+        forbidden = {
+            value for value in compatibility.get("forbidden", []) if isinstance(value, str)
+        }
+        if not required_all.issubset(capability_tags):
+            return False
+        if required_any and capability_tags.isdisjoint(required_any):
+            return False
+        if not capability_tags.isdisjoint(forbidden):
+            return False
+        profile_forbidden = {
+            value for value in profile.get("forbidden", []) if isinstance(value, str)
+        }
+        technique_tags = {
+            value for value in technique.get("tags", []) if isinstance(value, str)
+        }
+        return profile_forbidden.isdisjoint(technique_tags)
+
+    profiles = [item for item in capabilities.get("profiles", []) if isinstance(item, dict)]
+    species_keys = [
+        item["speciesKey"] for item in profiles if isinstance(item.get("speciesKey"), str)
+    ]
+    for duplicate in sorted(find_duplicate(species_keys)):
+        report.error(f"{capability_path}: duplicate species capability profile {duplicate!r}")
+    if len(species_keys) != 11:
+        report.error(f"{capability_path}: expected 11 implemented combat species profiles")
+
+    for profile in profiles:
+        species_key = profile.get("speciesKey")
+        node = node_map.get(species_key) if isinstance(species_key, str) else None
+        if node is None:
+            report.error(f"{capability_path}: unknown capability species {species_key!r}")
+            continue
+        if node.get("stage") != profile.get("stage"):
+            report.error(
+                f"{capability_path}: capability stage for {species_key!r} does not match manifest"
+            )
+        affinity_tags = {
+            value for value in profile.get("affinities", []) if isinstance(value, str)
+        }
+        anatomy_tags = {
+            value for value in profile.get("anatomy", []) if isinstance(value, str)
+        }
+        if not affinity_tags.isdisjoint(anatomy_tags):
+            report.error(
+                f"{capability_path}: affinity and anatomy tags overlap for {species_key!r}"
+            )
+        forbidden_tags = {
+            value for value in profile.get("forbidden", []) if isinstance(value, str)
+        }
+        if not forbidden_tags.isdisjoint(affinity_tags | anatomy_tags):
+            report.error(
+                f"{capability_path}: forbidden tags conflict with capabilities for {species_key!r}"
+            )
+        actual = sorted(
+            technique["key"]
+            for technique in techniques
+            if isinstance(technique.get("key"), str) and compatible(technique, profile)
+        )
+        expected = sorted(
+            value
+            for value in profile.get("expectedTechniqueKeys", [])
+            if isinstance(value, str)
+        )
+        if actual != expected:
+            report.error(
+                f"{capability_path}: resolved compatibility drift for {species_key!r}; expected {expected!r}, got {actual!r}"
+            )
+        for technique_key in expected:
+            if technique_key not in known_techniques:
+                report.error(
+                    f"{capability_path}: {species_key!r} expects unknown technique {technique_key!r}"
+                )
+        pilot_key = profile.get("pilotGrantTechniqueKey")
+        if pilot_key not in actual:
+            report.error(
+                f"{capability_path}: pilot grant {pilot_key!r} is incompatible with {species_key!r}"
+            )
+        if pilot_key not in pilot_keys:
+            report.error(
+                f"{capability_path}: pilot grant {pilot_key!r} is not an active Phase 18 pilot"
+            )
+
+    for school in ("bloom", "venom"):
+        prefix = f"technique.shared.{school}."
+        if any(
+            any(key.startswith(prefix) for key in profile.get("expectedTechniqueKeys", []))
+            for profile in profiles
+        ):
+            report.error(
+                f"{capability_path}: current Pulseglass profiles must not claim {school} techniques"
+            )
+
+
 def validate_health_rulesets(project_root: Path, report: ValidationReport) -> None:
     health_root = project_root / "content/health"
     schema_path = health_root / "_schema/health-ruleset.schema.json"
@@ -1673,6 +1867,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_personality_rulesets(project_root, report)
     validate_environment_rulesets(project_root, report)
     validate_combat_rulesets(project_root, node_map, report)
+    validate_shared_technique_catalogs(project_root, node_map, report)
     validate_health_rulesets(project_root, report)
     validate_progression_rulesets(project_root, report)
     validate_library_rulesets(project_root, report)

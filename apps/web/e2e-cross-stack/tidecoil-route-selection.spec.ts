@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page }) => {
   test.setTimeout(90_000);
   const username = `tide_${Date.now().toString(36)}`;
@@ -30,14 +33,14 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
     timeout: 5_000,
   });
   await page.getByTestId('dismiss-random-event').click();
-  await page.getByTestId('environment-exposure-environment.shallow_water').click();
+  await establishTerrariumExposure(page, 'environment.shallow_water');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.supervised_exploration').click();
-  await page.getByTestId('environment-exposure-environment.shallow_water').click();
-  await page.getByTestId('train-training.pulse_focus').click();
+  await establishTerrariumExposure(page, 'environment.supervised_exploration');
+  await establishTerrariumExposure(page, 'environment.shallow_water');
+  await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Mirebit');
   await page.getByTestId('evolve-partner').click();
@@ -55,9 +58,7 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
 
   await page.goto('/habitat');
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await overclockSprint.click();
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
@@ -68,13 +69,13 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
     timeout: 20_000,
   });
 
-  await page.getByTestId('train-training.pressure_endurance').click();
-  await page.getByTestId('environment-exposure-environment.deep_water_column').click();
+  await performTraining(page, 'training.pressure_endurance');
+  await establishTerrariumExposure(page, 'environment.deep_water_column');
 
   await expect(page.getByTestId('champion-readiness')).toBeVisible();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('champion-environment-progress')).toContainText('/ 50%');
   await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
@@ -88,7 +89,7 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Pressure Lock');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Deep Current Guard');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(

@@ -16,6 +16,12 @@ const equippedTechniqueKeys = computed(
 const strategyTechniqueKeys = computed(
   () => session.combatLoadout?.strategyTechniqueKeys ?? Object.freeze([]),
 );
+const loadoutRepairRequired = computed(
+  () => session.combatLoadoutStatus?.state === 'repair_required',
+);
+const incompatibleTechniqueKeys = computed(
+  () => session.combatLoadoutStatus?.incompatibleTechniqueKeys ?? Object.freeze([]),
+);
 const latestEvents = computed(() => {
   const battle = latestBattle.value;
   if (!battle) return [];
@@ -93,8 +99,28 @@ function resultLabel(): string {
 
 function knownTechnique(techniqueKey: string) {
   return (
-    session.knownTechniques.find((technique) => technique.techniqueKey === techniqueKey) ?? null
+    session.partnerTechniqueAvailability.find(
+      (technique) => technique.techniqueKey === techniqueKey,
+    ) ??
+    session.knownTechniques.find((technique) => technique.techniqueKey === techniqueKey) ??
+    null
   );
+}
+
+function techniqueCanBeEquipped(techniqueKey: string): boolean {
+  const technique = session.partnerTechniqueAvailability.find(
+    (candidate) => candidate.techniqueKey === techniqueKey,
+  );
+  return (
+    technique?.known === true &&
+    technique.compatible &&
+    technique.availabilityState !== 'dormant' &&
+    technique.availabilityState !== 'format_restricted'
+  );
+}
+
+function availabilityLabel(state: string): string {
+  return state.replaceAll('_', ' ');
 }
 
 async function toggleTechnique(techniqueKey: string): Promise<void> {
@@ -107,6 +133,7 @@ async function toggleTechnique(techniqueKey: string): Promise<void> {
     const strategyIndex = strategy.indexOf(techniqueKey);
     if (strategyIndex >= 0) strategy.splice(strategyIndex, 1);
   } else {
+    if (!techniqueCanBeEquipped(techniqueKey)) return;
     if (equipped.length >= 4) return;
     equipped.push(techniqueKey);
     strategy.push(techniqueKey);
@@ -166,6 +193,7 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             !session.isReady ||
             !partnerEligible ||
             !practiceEncounter ||
+            loadoutRepairRequired ||
             session.practiceBattleCommandPending
           "
           data-testid="start-practice-battle"
@@ -176,9 +204,22 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
           }}
         </button>
         <p v-if="!partnerEligible" class="mt-3 text-xs leading-5 text-stone-500">
-          Practice currently supports eligible active Rookie, Champion, and Ultimate Pulseglass
+          Signal Calibration currently supports eligible active Rookie, Champion, and Ultimate
+          Pulseglass
           partners.
         </p>
+        <div
+          v-if="loadoutRepairRequired"
+          class="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+          data-testid="combat-loadout-repair-warning"
+        >
+          <p class="font-semibold">Loadout repair required</p>
+          <p class="mt-1 leading-6">
+            This form cannot currently use
+            {{ incompatibleTechniqueKeys.map(techniqueName).join(', ') }}. Unequip the dormant
+            techniques before starting another battle.
+          </p>
+        </div>
       </article>
 
       <article class="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -279,6 +320,61 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
     </div>
 
     <section
+      v-if="session.techniqueLibrary.length > 0"
+      class="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+      data-testid="technique-library"
+      aria-labelledby="technique-library-heading"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+            Account collection
+          </p>
+          <h2 id="technique-library-heading" class="mt-2 text-xl font-semibold">
+            Shared Technique Library
+          </h2>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600">
+            Shared techniques are unlocked once for the account. Compatible partners materialize
+            their own knowledge record, while incompatible forms keep the technique safely stored in
+            the library.
+          </p>
+        </div>
+        <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">
+          {{ session.techniqueLibrary.length }} unlocked
+        </span>
+      </div>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <article
+          v-for="technique in session.techniqueLibrary"
+          :key="technique.id"
+          class="rounded-2xl border border-stone-200 p-4"
+          :data-testid="`library-technique-${technique.techniqueKey}`"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ technique.displayName }}</p>
+              <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+                {{ technique.school }} · {{ technique.category }}
+              </p>
+            </div>
+            <span
+              class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600"
+            >
+              {{ technique.minimumStage }}+
+            </span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-stone-600">{{ technique.summary }}</p>
+          <p class="mt-3 text-xs text-stone-500">
+            {{ technique.energyCost }} Energy · {{ technique.accuracyBasisPoints / 100 }}% accuracy
+            · {{ technique.cooldownRounds }} round cooldown · compatible with
+            {{ technique.compatibleSpeciesCount }} implemented species
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section
       v-if="session.combatLoadout"
       class="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
       data-testid="combat-loadout"
@@ -328,23 +424,33 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
 
       <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <article
-          v-for="technique in session.knownTechniques"
+          v-for="technique in session.partnerTechniqueAvailability"
           :key="technique.id"
           class="rounded-2xl border border-stone-200 p-4"
+          :class="technique.availabilityState === 'dormant' ? 'bg-stone-50 opacity-75' : ''"
           :data-testid="`known-technique-${technique.techniqueKey}`"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="font-semibold">{{ technique.displayName }}</p>
               <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-cyan-700">
-                {{ technique.category }}
+                {{ technique.techniqueKind }}
+                <template v-if="technique.school"> · {{ technique.school }}</template>
+                · {{ technique.category }}
               </p>
             </div>
+            <span
+              class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold capitalize text-stone-600"
+            >
+              {{ availabilityLabel(technique.availabilityState) }}
+            </span>
             <button
               type="button"
               class="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
               :disabled="
                 session.combatLoadoutCommandPending ||
+                (!equippedTechniqueKeys.includes(technique.techniqueKey) &&
+                  !techniqueCanBeEquipped(technique.techniqueKey)) ||
                 (equippedTechniqueKeys.includes(technique.techniqueKey) &&
                   equippedTechniqueKeys.length === 1) ||
                 (!equippedTechniqueKeys.includes(technique.techniqueKey) &&
@@ -357,8 +463,16 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             </button>
           </div>
           <p class="mt-3 text-sm leading-6 text-stone-600">{{ technique.summary }}</p>
-          <p v-if="technique.unlockLevel !== null" class="mt-2 text-xs font-semibold text-cyan-700">
-            Learned at level {{ technique.unlockLevel }}
+          <p class="mt-2 text-xs text-stone-500">
+            {{ technique.energyCost }} Energy · {{ technique.accuracyBasisPoints / 100 }}% accuracy
+            · {{ technique.cooldownRounds }} round cooldown ·
+            {{ technique.targetPattern.replaceAll('_', ' ') }}
+          </p>
+          <p
+            v-if="technique.availabilityState === 'dormant'"
+            class="mt-2 text-xs font-semibold text-amber-700"
+          >
+            Known by this individual, but incompatible with its current form.
           </p>
         </article>
       </div>

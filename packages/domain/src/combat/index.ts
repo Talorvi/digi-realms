@@ -1,6 +1,8 @@
 import { DomainInvariantError } from '../common/errors.js';
 import { createSeededRandomSource } from '../common/random.js';
 
+export * from './shared-techniques.js';
+
 export type CombatSide = 'player' | 'opponent';
 export type CombatTechniqueCategory = 'attack' | 'defence' | 'support' | 'control';
 export type CombatEffectTarget = 'self' | 'opponent';

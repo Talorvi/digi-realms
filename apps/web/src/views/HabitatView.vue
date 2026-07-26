@@ -4,8 +4,10 @@ import {
   pulseglassCareRuleset,
   pulseglassEnvironmentRuleset,
 } from '@digital-realms/content/generated';
+import type { TerrariumSlotKey } from '@digital-realms/contracts';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
+import { evaluateTrainingMotionPlan } from '../features/training/training-motion';
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const session = useSpacetimeSessionStore();
@@ -16,7 +18,13 @@ const environmentError = ref<string | null>(null);
 const randomEventError = ref<string | null>(null);
 const healthError = ref<string | null>(null);
 const expiryRequestInstanceId = ref<string | null>(null);
+const trainingClock = ref(0);
+const trainingSessionAnchor = ref<{
+  readonly sessionId: string;
+  readonly highResolutionStartedAt: number;
+} | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
+let trainingAnimationFrame: number | undefined;
 
 const egg = computed(
   () => session.eggs.find((candidate) => candidate.status !== 'hatched') ?? null,
@@ -115,6 +123,81 @@ const careEvidence = computed(() => {
   const current = session.careEvidenceSummary;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const currentTrainingSessions = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.trainingSessions.filter((training) => training.petId === petId) : [];
+});
+const activeTrainingSession = computed(
+  () =>
+    currentTrainingSessions.value.find(
+      (training) => training.status === 'active' && Date.parse(training.expiresAt) > now.value,
+    ) ?? null,
+);
+const latestTrainingResult = computed(
+  () => currentTrainingSessions.value.find((training) => training.status === 'completed') ?? null,
+);
+const trainingElapsedMilliseconds = computed(() => {
+  const training = activeTrainingSession.value;
+  const anchor = trainingSessionAnchor.value;
+  if (!training || !anchor || anchor.sessionId !== training.id) return 0;
+  return Math.max(0, Math.floor(trainingClock.value - anchor.highResolutionStartedAt));
+});
+const trainingMotionFrame = computed(() => {
+  const training = activeTrainingSession.value;
+  if (!training) return null;
+  return evaluateTrainingMotionPlan(training.motionPlan, trainingElapsedMilliseconds.value);
+});
+const trainingCursorPositionMilli = computed(
+  () => trainingMotionFrame.value?.markerPositionMilli ?? 0,
+);
+const trainingCursorPercent = computed(() => trainingCursorPositionMilli.value / 10);
+function trainingZoneStyle(
+  centerPositionMilli: number,
+  radiusMilli: number,
+): {
+  readonly left: string;
+  readonly width: string;
+} {
+  const start = Math.max(0, centerPositionMilli - radiusMilli);
+  const end = Math.min(1000, centerPositionMilli + radiusMilli);
+  return { left: `${start / 10}%`, width: `${(end - start) / 10}%` };
+}
+const trainingGoodZoneStyle = computed(() => {
+  const frame = trainingMotionFrame.value;
+  return frame
+    ? trainingZoneStyle(frame.goodCenterPositionMilli, frame.goodRadiusMilli)
+    : { left: '0%', width: '0%' };
+});
+const trainingExcellentZoneStyle = computed(() => {
+  const frame = trainingMotionFrame.value;
+  return frame
+    ? trainingZoneStyle(frame.excellentCenterPositionMilli, frame.excellentRadiusMilli)
+    : { left: '0%', width: '0%' };
+});
+const trainingCanStop = computed(
+  () => activeTrainingSession.value !== null && trainingElapsedMilliseconds.value >= 250,
+);
+const trainingResultDisplay = computed(() => {
+  switch (latestTrainingResult.value?.grade) {
+    case 'excellent':
+      return 'Excellent';
+    case 'good':
+      return 'Good';
+    case 'basic':
+      return 'Basic';
+    default:
+      return null;
+  }
+});
+function trainingRiskDisplay(
+  program: (typeof pulseglassCareRuleset.trainingPrograms)[number],
+): string {
+  if (program.intensity !== 'extreme') return 'No added injury or illness risk';
+  const chances = program.outcomes.map((outcome) => outcome.conditionChancePermille);
+  const minimumPercent = Math.min(...chances) / 10;
+  const maximumPercent = Math.max(...chances) / 10;
+  return `Signal Strain risk: ${minimumPercent}–${maximumPercent}%, depending on result`;
+}
 const careCalls = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.careCalls.filter((call) => call.petId === petId) : [];
@@ -222,6 +305,12 @@ const partnerEnvironment = computed(() => {
   const current = session.partnerEnvironment;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const partnerTerrarium = computed(() => {
+  const petId = partner.value?.petId;
+  return petId
+    ? (session.partnerTerrariums.find((terrarium) => terrarium.petId === petId) ?? null)
+    : null;
+});
 const randomEvent = computed(() => {
   const current = session.randomEvent;
   return current?.petId === partner.value?.petId ? current : null;
@@ -242,14 +331,71 @@ const randomEventRemainingSeconds = computed(() => {
   const deadline = randomEvent.value?.responseDeadline;
   return deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - now.value) / 1000)) : null;
 });
-const availableEnvironmentExposures = computed(() => {
-  const current = partner.value;
-  if (!current) return [];
-  return pulseglassEnvironmentRuleset.exposures.filter(
-    (exposure) =>
-      exposure.eligibleSpeciesKeys.some((speciesKey) => speciesKey === current.speciesKey) &&
-      exposure.eligibleStages.some((stage) => stage === current.stage),
-  );
+function installedTerrariumDecorationKey(slot: TerrariumSlotKey): string | null {
+  const terrarium = partnerTerrarium.value;
+  if (!terrarium) return null;
+  switch (slot) {
+    case 'climate':
+      return terrarium.climateDecorationKey;
+    case 'humidity':
+      return terrarium.humidityDecorationKey;
+    case 'lighting':
+      return terrarium.lightingDecorationKey;
+    case 'terrain':
+      return terrarium.terrainDecorationKey;
+  }
+}
+function installedTerrariumDecorationDisplayName(slot: TerrariumSlotKey): string | null {
+  const terrarium = partnerTerrarium.value;
+  if (!terrarium) return null;
+  switch (slot) {
+    case 'climate':
+      return terrarium.climateDecorationDisplayName;
+    case 'humidity':
+      return terrarium.humidityDecorationDisplayName;
+    case 'lighting':
+      return terrarium.lightingDecorationDisplayName;
+    case 'terrain':
+      return terrarium.terrainDecorationDisplayName;
+  }
+}
+const terrariumSlots = computed(() =>
+  pulseglassEnvironmentRuleset.terrarium.slots.map((slot) => ({
+    ...slot,
+    installedKey: installedTerrariumDecorationKey(slot.key),
+    installedDisplayName: installedTerrariumDecorationDisplayName(slot.key),
+    decorations: pulseglassEnvironmentRuleset.terrarium.decorations.filter(
+      (decoration) => decoration.slot === slot.key,
+    ),
+  })),
+);
+const terrariumConditions = computed(() => {
+  const terrarium = partnerTerrarium.value;
+  if (!terrarium) return [];
+  return [
+    { key: 'temperature', label: 'Temperature', value: terrarium.temperature },
+    { key: 'humidity', label: 'Humidity', value: terrarium.humidity },
+    { key: 'light', label: 'Light', value: terrarium.light },
+    { key: 'water', label: 'Water', value: terrarium.water },
+  ];
+});
+const terrariumComfortDisplay = computed(() => {
+  switch (partnerTerrarium.value?.comfortState) {
+    case 'thriving':
+      return 'Thriving';
+    case 'comfortable':
+      return 'Comfortable';
+    case 'unsettled':
+      return 'Unsettled';
+    case 'distressed':
+      return 'Distressed';
+    default:
+      return 'Unknown';
+  }
+});
+const terrariumAgePaceDisplay = computed(() => {
+  const rate = partnerTerrarium.value?.biologicalAgeRateMilli;
+  return rate == null ? 'Unknown' : `${Math.round(rate / 10)}% biological-age pace`;
 });
 const personalityStateDisplay = computed(() => {
   switch (partnerPersonality.value?.developmentState) {
@@ -285,19 +431,44 @@ const trainingDisabled = computed(
   () =>
     careDisabled.value ||
     partner.value?.asleep === true ||
-    partnerHealth.value?.status !== 'healthy',
+    partnerHealth.value?.status !== 'healthy' ||
+    activeTrainingSession.value !== null,
 );
-const environmentDisabled = computed(
-  () => !session.isReady || session.environmentCommandPending || partner.value?.asleep === true,
+const environmentDisabled = computed(() => !session.isReady || session.environmentCommandPending);
+
+watch(
+  activeTrainingSession,
+  (training) => {
+    if (!training) {
+      trainingSessionAnchor.value = null;
+      return;
+    }
+    if (trainingSessionAnchor.value?.sessionId === training.id) return;
+    const observedAt = performance.now();
+    trainingClock.value = observedAt;
+    trainingSessionAnchor.value = Object.freeze({
+      sessionId: training.id,
+      highResolutionStartedAt: observedAt,
+    });
+  },
+  { immediate: true },
 );
 
 onMounted(() => {
   timer = setInterval(() => {
     now.value = Date.now();
   }, 1000);
+  const animateTraining = () => {
+    trainingClock.value = performance.now();
+    trainingAnimationFrame = window.requestAnimationFrame(animateTraining);
+  };
+  trainingAnimationFrame = window.requestAnimationFrame(animateTraining);
 });
 onUnmounted(() => {
   if (timer) clearInterval(timer);
+  if (trainingAnimationFrame !== undefined) {
+    window.cancelAnimationFrame(trainingAnimationFrame);
+  }
 });
 
 watch(
@@ -339,6 +510,16 @@ async function performCare(action: () => Promise<void>): Promise<void> {
   }
 }
 
+async function startTraining(programKey: string): Promise<void> {
+  await performCare(() => session.startTraining(programKey));
+}
+
+async function stopTraining(): Promise<void> {
+  const training = activeTrainingSession.value;
+  if (!training || !trainingCanStop.value) return;
+  await performCare(() => session.completeTraining(training.id, trainingElapsedMilliseconds.value));
+}
+
 async function startHealthTreatment(): Promise<void> {
   const treatmentKey = partnerHealth.value?.treatmentKey;
   if (!treatmentKey) return;
@@ -361,13 +542,26 @@ async function evolve(): Promise<void> {
   }
 }
 
-async function interactWithEnvironment(exposureKey: string): Promise<void> {
+async function placeTerrariumDecoration(
+  slotKey: TerrariumSlotKey,
+  decorationKey: string,
+): Promise<void> {
   environmentError.value = null;
   try {
-    await session.interactWithEnvironment(exposureKey);
+    await session.placeTerrariumDecoration(slotKey, decorationKey);
   } catch (error) {
     environmentError.value =
-      error instanceof Error ? error.message : 'Environment interaction failed';
+      error instanceof Error ? error.message : 'Terrarium decoration could not be installed';
+  }
+}
+
+async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<void> {
+  environmentError.value = null;
+  try {
+    await session.removeTerrariumDecoration(slotKey);
+  } catch (error) {
+    environmentError.value =
+      error instanceof Error ? error.message : 'Terrarium decoration could not be removed';
   }
 }
 
@@ -1389,22 +1583,143 @@ async function dismissEvent(): Promise<void> {
         </section>
 
         <section aria-labelledby="training-heading">
-          <h3 id="training-heading" class="text-lg font-semibold">Training</h3>
-          <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h3 id="training-heading" class="text-lg font-semibold">Training</h3>
+              <p class="mt-1 text-sm leading-6 text-stone-600">
+                Choose an intensity, then stop the moving marker inside the target zone. Better
+                timing improves the reward and evolution progress.
+              </p>
+            </div>
+            <span class="rounded-full border border-stone-200 px-3 py-1 text-xs font-semibold">
+              3 clear intensities
+            </span>
+          </div>
+          <div class="mt-4 grid gap-3 lg:grid-cols-3">
             <button
-              v-for="training in pulseglassCareRuleset.trainingActivities"
-              :key="training.key"
+              v-for="program in pulseglassCareRuleset.trainingPrograms"
+              :key="program.key"
               type="button"
               class="rounded-2xl border border-stone-200 p-4 text-left transition hover:border-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="trainingDisabled"
-              :data-testid="`train-${training.key}`"
-              @click="performCare(() => session.trainPartner(training.key))"
+              :data-testid="`train-${program.key}`"
+              @click="startTraining(program.key)"
             >
-              <span class="block font-semibold">{{ training.displayName }}</span>
-              <span class="mt-1 block text-sm leading-6 text-stone-600">{{
-                training.summary
-              }}</span>
+              <span class="flex items-center justify-between gap-3">
+                <span class="font-semibold">{{ program.displayName }}</span>
+                <span
+                  class="rounded-full px-2 py-1 text-[0.65rem] font-semibold uppercase tracking-wider"
+                  :class="
+                    program.intensity === 'extreme'
+                      ? 'bg-rose-100 text-rose-800'
+                      : program.intensity === 'normal'
+                        ? 'bg-cyan-100 text-cyan-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                  "
+                >
+                  {{ program.intensity }}
+                </span>
+              </span>
+              <span class="mt-1 block text-sm leading-6 text-stone-600">{{ program.summary }}</span>
+              <span class="mt-3 block text-xs font-semibold text-stone-500">
+                {{ trainingRiskDisplay(program) }}
+              </span>
             </button>
+          </div>
+
+          <div
+            v-if="activeTrainingSession"
+            class="mt-5 rounded-2xl border border-cyan-300 bg-cyan-50 p-5"
+            data-testid="training-minigame"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
+                  Timing minigame
+                </p>
+                <p class="mt-1 font-semibold">
+                  Track both moving zones and stop the marker in the bright center.
+                </p>
+              </div>
+              <span
+                class="rounded-full border border-cyan-300 bg-white px-3 py-1 text-xs font-semibold"
+              >
+                {{ activeTrainingSession.intensity }} · {{ activeTrainingSession.motionPattern }}
+              </span>
+            </div>
+            <div
+              class="relative mt-6 h-12 overflow-hidden rounded-xl border border-cyan-300 bg-white"
+              aria-label="Training timing track"
+              data-testid="training-track"
+            >
+              <div
+                class="absolute inset-y-0 rounded-lg bg-cyan-100"
+                :style="trainingGoodZoneStyle"
+                data-testid="training-good-zone"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="absolute inset-y-0 rounded-lg bg-emerald-300 shadow-[0_0_18px_rgba(110,231,183,0.75)]"
+                :style="trainingExcellentZoneStyle"
+                data-testid="training-excellent-zone"
+                aria-hidden="true"
+              ></div>
+              <div
+                class="absolute inset-y-0 w-1 -translate-x-1/2 bg-stone-950 shadow"
+                :style="{ left: `${trainingCursorPercent}%` }"
+                data-testid="training-marker"
+                aria-hidden="true"
+              ></div>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs text-stone-600">
+                Pale zone: good · bright center: excellent · outside: basic
+              </p>
+              <button
+                type="button"
+                class="rounded-xl bg-cyan-800 px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+                :disabled="session.careCommandPending || !trainingCanStop"
+                data-testid="training-stop"
+                @click="stopTraining"
+              >
+                {{ session.careCommandPending ? 'Resolving…' : 'Stop marker' }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-else-if="latestTrainingResult && trainingResultDisplay"
+            class="mt-5 rounded-2xl border border-stone-200 bg-stone-50 p-4"
+            data-testid="training-result"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                  Latest result
+                </p>
+                <p class="mt-1 text-lg font-semibold" data-testid="training-result-grade">
+                  {{ trainingResultDisplay }} · {{ (latestTrainingResult.scoreMilli ?? 0) / 10 }}%
+                </p>
+              </div>
+              <span
+                class="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-semibold"
+              >
+                +{{ latestTrainingResult.progressUnits }} training progress
+              </span>
+            </div>
+            <p
+              v-if="latestTrainingResult.conditionApplied"
+              class="mt-3 text-sm font-semibold text-rose-700"
+              data-testid="training-condition-applied"
+            >
+              Extreme exertion caused Signal Strain. Training is blocked until recovery.
+            </p>
+            <p
+              v-else-if="latestTrainingResult.intensity === 'extreme'"
+              class="mt-3 text-sm text-stone-600"
+            >
+              No injury or illness occurred during this extreme session.
+            </p>
           </div>
         </section>
       </div>
@@ -1546,78 +1861,183 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
-        v-if="partnerEnvironment && availableEnvironmentExposures.length"
+        v-if="partnerTerrarium"
         class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"
-        aria-labelledby="environment-heading"
-        data-testid="partner-environment-summary"
+        aria-labelledby="terrarium-heading"
+        data-testid="partner-terrarium-summary"
       >
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
-              Environmental affinity
+              Personal terrarium
             </p>
-            <h3 id="environment-heading" class="mt-2 text-xl font-semibold">
-              <span v-if="partnerEnvironment.primaryDisplayName" data-testid="environment-primary">
-                {{ partnerEnvironment.primaryDisplayName }}
-              </span>
-              <span v-else data-testid="environment-primary">No stable affinity yet</span>
+            <h3 id="terrarium-heading" class="mt-2 text-xl font-semibold">
+              {{ partnerDisplayName }}'s environment
             </h3>
-            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
-              Supervised habitat interactions create bounded environmental evidence. Repeating one
-              exposure has diminishing impact, and raw affinity values remain server-private.
+            <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-700">
+              Every partner in a raising slot has a separate terrarium. Functional decorations
+              change its climate, comfort, evolution evidence, mood response, and biological-age
+              pace. Moving a partner to the library preserves this setup but pauses its effects.
             </p>
           </div>
           <span
             class="rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold"
-            data-testid="environment-state"
+            data-testid="terrarium-comfort-state"
           >
-            {{ environmentStateDisplay }}
+            {{ terrariumComfortDisplay }} · {{ partnerTerrarium.comfortMilli }}/1000
           </span>
         </div>
 
-        <div class="mt-5 grid gap-3 md:grid-cols-3">
-          <button
-            v-for="exposure in availableEnvironmentExposures"
-            :key="exposure.key"
-            type="button"
-            class="rounded-2xl border border-emerald-200 bg-white p-4 text-left transition hover:border-emerald-600 disabled:cursor-not-allowed disabled:opacity-50"
-            :disabled="environmentDisabled"
-            :data-testid="`environment-exposure-${exposure.key}`"
-            @click="interactWithEnvironment(exposure.key)"
+        <dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div
+            v-for="condition in terrariumConditions"
+            :key="condition.key"
+            class="rounded-xl border border-emerald-200 bg-white p-3"
+            :data-testid="`terrarium-condition-${condition.key}`"
           >
-            <span class="block font-semibold">{{ exposure.displayName }}</span>
-            <span class="mt-1 block text-sm leading-6 text-stone-600">{{ exposure.summary }}</span>
-          </button>
-        </div>
+            <dt class="text-xs uppercase tracking-wider text-stone-500">{{ condition.label }}</dt>
+            <dd class="mt-1 font-semibold">{{ condition.value }}/1000</dd>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
+              <div
+                class="h-full rounded-full bg-emerald-500"
+                :style="{ width: `${condition.value / 10}%` }"
+              ></div>
+            </div>
+          </div>
+        </dl>
 
-        <dl class="mt-5 grid gap-3 sm:grid-cols-3">
+        <dl class="mt-3 grid gap-3 sm:grid-cols-3">
           <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Secondary affinity</dt>
-            <dd class="mt-1 font-semibold" data-testid="environment-secondary">
-              {{ partnerEnvironment.secondaryDisplayName ?? 'Not stable yet' }}
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Species preference</dt>
+            <dd class="mt-1 font-semibold" data-testid="terrarium-preference">
+              {{ partnerTerrarium.preferenceDisplayName }}
             </dd>
           </div>
           <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Recorded exposures</dt>
-            <dd class="mt-1 font-semibold" data-testid="environment-event-count">
-              {{ partnerEnvironment.eventCount }}
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Functional objects</dt>
+            <dd class="mt-1 font-semibold" data-testid="terrarium-decoration-count">
+              {{ partnerTerrarium.installedDecorationCount }} / 4
             </dd>
           </div>
           <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Affinity revision</dt>
-            <dd class="mt-1 font-semibold" data-testid="environment-revision">
-              {{ partnerEnvironment.stateRevision }}
+            <dt class="text-xs uppercase tracking-wider text-stone-500">Longevity influence</dt>
+            <dd class="mt-1 font-semibold" data-testid="terrarium-age-rate">
+              {{ terrariumAgePaceDisplay }}
             </dd>
           </div>
         </dl>
 
-        <p v-if="partnerEnvironment.lastExposureAt" class="mt-4 text-xs text-stone-600">
-          Latest exposure:
-          <span class="font-semibold text-stone-800" data-testid="environment-last-exposure">
-            {{ partnerEnvironment.lastExposureDisplayName ?? partnerEnvironment.lastExposureKey }}
-          </span>
-          · {{ new Date(partnerEnvironment.lastExposureAt).toLocaleString() }}
-        </p>
+        <div class="mt-5 grid gap-4 lg:grid-cols-2">
+          <article
+            v-for="slot in terrariumSlots"
+            :key="slot.key"
+            class="rounded-2xl border border-emerald-200 bg-white p-4"
+            :data-testid="`terrarium-slot-${slot.key}`"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+                  {{ slot.displayName }}
+                </p>
+                <p class="mt-1 text-sm leading-6 text-stone-600">{{ slot.summary }}</p>
+              </div>
+              <button
+                v-if="slot.installedKey"
+                type="button"
+                class="shrink-0 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50"
+                :disabled="environmentDisabled"
+                :data-testid="`terrarium-remove-${slot.key}`"
+                @click="removeTerrariumDecoration(slot.key)"
+              >
+                Hide
+              </button>
+            </div>
+
+            <p class="mt-3 text-sm">
+              Installed:
+              <span class="font-semibold" :data-testid="`terrarium-installed-${slot.key}`">
+                {{ slot.installedDisplayName ?? 'Nothing' }}
+              </span>
+            </p>
+
+            <div class="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                v-for="decoration in slot.decorations"
+                :key="decoration.key"
+                type="button"
+                class="rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
+                :class="
+                  slot.installedKey === decoration.key
+                    ? 'border-emerald-600 bg-emerald-50'
+                    : 'border-stone-200 bg-stone-50 hover:border-emerald-500'
+                "
+                :disabled="environmentDisabled || slot.installedKey === decoration.key"
+                :data-testid="`terrarium-place-${decoration.key}`"
+                @click="placeTerrariumDecoration(slot.key, decoration.key)"
+              >
+                <span class="block text-sm font-semibold">{{ decoration.displayName }}</span>
+                <span class="mt-1 block text-xs leading-5 text-stone-600">
+                  {{ decoration.summary }}
+                </span>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div
+          v-if="partnerEnvironment"
+          class="mt-5 rounded-2xl border border-emerald-200 bg-white p-4"
+          data-testid="partner-environment-summary"
+        >
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                Environmental affinity evidence
+              </p>
+              <p class="mt-1 font-semibold" data-testid="environment-primary">
+                {{ partnerEnvironment.primaryDisplayName ?? 'No stable affinity yet' }}
+              </p>
+              <p class="mt-1 text-xs leading-5 text-stone-600">
+                Installing a compatible object can record bounded evolution evidence once per form.
+                Reinstalling it cannot be farmed indefinitely.
+              </p>
+            </div>
+            <span
+              class="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold"
+              data-testid="environment-state"
+            >
+              {{ environmentStateDisplay }}
+            </span>
+          </div>
+          <dl class="mt-3 grid gap-2 sm:grid-cols-3">
+            <div class="rounded-xl bg-stone-50 p-3">
+              <dt class="text-xs text-stone-500">Secondary</dt>
+              <dd class="mt-1 text-sm font-semibold" data-testid="environment-secondary">
+                {{ partnerEnvironment.secondaryDisplayName ?? 'Not stable yet' }}
+              </dd>
+            </div>
+            <div class="rounded-xl bg-stone-50 p-3">
+              <dt class="text-xs text-stone-500">Recorded exposures</dt>
+              <dd class="mt-1 text-sm font-semibold" data-testid="environment-event-count">
+                {{ partnerEnvironment.eventCount }}
+              </dd>
+            </div>
+            <div class="rounded-xl bg-stone-50 p-3">
+              <dt class="text-xs text-stone-500">Affinity revision</dt>
+              <dd class="mt-1 text-sm font-semibold" data-testid="environment-revision">
+                {{ partnerEnvironment.stateRevision }}
+              </dd>
+            </div>
+          </dl>
+          <p v-if="partnerEnvironment.lastExposureAt" class="mt-3 text-xs text-stone-600">
+            Latest evidence:
+            <span class="font-semibold text-stone-800" data-testid="environment-last-exposure">
+              {{ partnerEnvironment.lastExposureDisplayName ?? partnerEnvironment.lastExposureKey }}
+            </span>
+            · {{ new Date(partnerEnvironment.lastExposureAt).toLocaleString() }}
+          </p>
+        </div>
+
         <p
           v-if="environmentError"
           class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
@@ -1627,7 +2047,7 @@ async function dismissEvent(): Promise<void> {
           {{ environmentError }}
         </p>
         <p v-if="session.environmentCommandPending" class="mt-4 text-sm text-emerald-800">
-          Waiting for authoritative affinity update…
+          Saving the terrarium configuration on the server…
         </p>
       </section>
 

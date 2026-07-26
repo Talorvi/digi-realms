@@ -140,8 +140,8 @@ grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUN
 grep -Eq '^[[:space:]]*[1-9][0-9]*[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
 grep -q '"change":"removed"' <<<"$REMOVED_STATUS_EVENTS"
 grep -q 'technique.hearthloom.sanctuary_weave' <<<"$BARRIER_EVENTS"
-grep -q '"0.29.0-recovery-sanctuary-ultimate"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]29[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.32.0-moving-training-targets"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]32[[:space:]]*$' <<<"$MODULE_RESULT"
 
 spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null
 DATABASE_CREATED="false"

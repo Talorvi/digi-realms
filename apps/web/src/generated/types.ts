@@ -169,6 +169,16 @@ export const MyCombatLoadoutRow = __t.object("MyCombatLoadoutRow", {
 });
 export type MyCombatLoadoutRow = __Infer<typeof MyCombatLoadoutRow>;
 
+export const MyCombatLoadoutStatus = __t.object("MyCombatLoadoutStatus", {});
+export type MyCombatLoadoutStatus = __Infer<typeof MyCombatLoadoutStatus>;
+
+export const MyCombatLoadoutStatusRow = __t.object("MyCombatLoadoutStatusRow", {
+  petId: __t.uuid(),
+  state: __t.string(),
+  incompatibleTechniqueKeysJson: __t.string(),
+});
+export type MyCombatLoadoutStatusRow = __Infer<typeof MyCombatLoadoutStatusRow>;
+
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
 
@@ -516,6 +526,65 @@ export const MyPartnerProgressionRow = __t.object("MyPartnerProgressionRow", {
 });
 export type MyPartnerProgressionRow = __Infer<typeof MyPartnerProgressionRow>;
 
+export const MyPartnerTechniqueAvailability = __t.object("MyPartnerTechniqueAvailability", {});
+export type MyPartnerTechniqueAvailability = __Infer<typeof MyPartnerTechniqueAvailability>;
+
+export const MyPartnerTechniqueAvailabilityRow = __t.object("MyPartnerTechniqueAvailabilityRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  techniqueKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  techniqueKind: __t.string(),
+  school: __t.option(__t.string()),
+  category: __t.string(),
+  targetPattern: __t.string(),
+  minimumStage: __t.string(),
+  accuracyBasisPoints: __t.u16(),
+  energyCost: __t.u32(),
+  cooldownRounds: __t.u16(),
+  availabilityState: __t.string(),
+  compatible: __t.bool(),
+  known: __t.bool(),
+  equipped: __t.bool(),
+  source: __t.option(__t.string()),
+  sourceRef: __t.option(__t.string()),
+});
+export type MyPartnerTechniqueAvailabilityRow = __Infer<typeof MyPartnerTechniqueAvailabilityRow>;
+
+export const MyPartnerTerrariumRow = __t.object("MyPartnerTerrariumRow", {
+  petId: __t.uuid(),
+  partnerStatus: __t.string(),
+  selected: __t.bool(),
+  stateRevision: __t.u32(),
+  preferenceKey: __t.option(__t.string()),
+  preferenceDisplayName: __t.string(),
+  climateDecorationKey: __t.option(__t.string()),
+  climateDecorationDisplayName: __t.option(__t.string()),
+  humidityDecorationKey: __t.option(__t.string()),
+  humidityDecorationDisplayName: __t.option(__t.string()),
+  lightingDecorationKey: __t.option(__t.string()),
+  lightingDecorationDisplayName: __t.option(__t.string()),
+  terrainDecorationKey: __t.option(__t.string()),
+  terrainDecorationDisplayName: __t.option(__t.string()),
+  installedDecorationCount: __t.u8(),
+  temperature: __t.u16(),
+  humidity: __t.u16(),
+  light: __t.u16(),
+  water: __t.u16(),
+  comfortState: __t.string(),
+  comfortMilli: __t.u16(),
+  biologicalAgeRateMilli: __t.u16(),
+  effectsPaused: __t.bool(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type MyPartnerTerrariumRow = __Infer<typeof MyPartnerTerrariumRow>;
+
+export const MyPartnerTerrariums = __t.object("MyPartnerTerrariums", {});
+export type MyPartnerTerrariums = __Infer<typeof MyPartnerTerrariums>;
+
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
@@ -738,6 +807,54 @@ export const MyTechniqueJournalRow = __t.object("MyTechniqueJournalRow", {
   earliestUnlockLevel: __t.option(__t.u16()),
 });
 export type MyTechniqueJournalRow = __Infer<typeof MyTechniqueJournalRow>;
+
+export const MyTechniqueLibrary = __t.object("MyTechniqueLibrary", {});
+export type MyTechniqueLibrary = __Infer<typeof MyTechniqueLibrary>;
+
+export const MyTechniqueLibraryRow = __t.object("MyTechniqueLibraryRow", {
+  id: __t.string(),
+  techniqueKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  school: __t.string(),
+  category: __t.string(),
+  targetPattern: __t.string(),
+  minimumStage: __t.string(),
+  accuracyBasisPoints: __t.u16(),
+  energyCost: __t.u32(),
+  cooldownRounds: __t.u16(),
+  priority: __t.i32(),
+  source: __t.string(),
+  sourceRef: __t.string(),
+  unlockedAt: __t.timestamp(),
+  compatibleSpeciesCount: __t.u16(),
+});
+export type MyTechniqueLibraryRow = __Infer<typeof MyTechniqueLibraryRow>;
+
+export const MyTrainingSessionRow = __t.object("MyTrainingSessionRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  programKey: __t.string(),
+  intensity: __t.string(),
+  status: __t.string(),
+  cycleDurationMilliseconds: __t.u32(),
+  motionPattern: __t.string(),
+  motionPlanJson: __t.string(),
+  startedAt: __t.timestamp(),
+  expiresAt: __t.timestamp(),
+  completedAt: __t.option(__t.timestamp()),
+  stopElapsedMilliseconds: __t.option(__t.u32()),
+  stopPositionMilli: __t.option(__t.u16()),
+  scoreMilli: __t.option(__t.u16()),
+  grade: __t.option(__t.string()),
+  progressUnits: __t.u8(),
+  riskChancePermille: __t.u16(),
+  conditionApplied: __t.bool(),
+});
+export type MyTrainingSessionRow = __Infer<typeof MyTrainingSessionRow>;
+
+export const MyTrainingSessions = __t.object("MyTrainingSessions", {});
+export type MyTrainingSessions = __Infer<typeof MyTrainingSessions>;
 
 export const MyUltimateReadiness = __t.object("MyUltimateReadiness", {});
 export type MyUltimateReadiness = __Infer<typeof MyUltimateReadiness>;
@@ -1185,6 +1302,49 @@ export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge",
 });
 export type PartnerTechniqueKnowledge = __Infer<typeof PartnerTechniqueKnowledge>;
 
+export const PartnerTerrariumEvent = __t.object("PartnerTerrariumEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  action: __t.string(),
+  slotKey: __t.string(),
+  decorationKeyBefore: __t.option(__t.string()),
+  decorationKeyAfter: __t.option(__t.string()),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  temperatureBefore: __t.u16(),
+  humidityBefore: __t.u16(),
+  lightBefore: __t.u16(),
+  waterBefore: __t.u16(),
+  temperatureAfter: __t.u16(),
+  humidityAfter: __t.u16(),
+  lightAfter: __t.u16(),
+  waterAfter: __t.u16(),
+  comfortBefore: __t.u16(),
+  comfortAfter: __t.u16(),
+  moodDelta: __t.i32(),
+  biologicalAgeRateMilliAfter: __t.u16(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerTerrariumEvent = __Infer<typeof PartnerTerrariumEvent>;
+
+export const PartnerTerrariumState = __t.object("PartnerTerrariumState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  stateRevision: __t.u32(),
+  climateDecorationKey: __t.option(__t.string()),
+  humidityDecorationKey: __t.option(__t.string()),
+  lightingDecorationKey: __t.option(__t.string()),
+  terrainDecorationKey: __t.option(__t.string()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerTerrariumState = __Infer<typeof PartnerTerrariumState>;
+
 export const PartnerTimeFreeze = __t.object("PartnerTimeFreeze", {
   petId: __t.uuid(),
   playerId: __t.uuid(),
@@ -1276,6 +1436,18 @@ export const PlayerLibraryRewardClaim = __t.object("PlayerLibraryRewardClaim", {
   rulesetVersion: __t.string(),
 });
 export type PlayerLibraryRewardClaim = __Infer<typeof PlayerLibraryRewardClaim>;
+
+export const PlayerTechniqueUnlock = __t.object("PlayerTechniqueUnlock", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  techniqueKey: __t.string(),
+  source: __t.string(),
+  sourceRef: __t.string(),
+  unlockedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PlayerTechniqueUnlock = __Infer<typeof PlayerTechniqueUnlock>;
 
 export const PracticeBattle = __t.object("PracticeBattle", {
   id: __t.string(),
@@ -1460,4 +1632,48 @@ export const StarterSelection = __t.object("StarterSelection", {
   selectedAt: __t.timestamp(),
 });
 export type StarterSelection = __Infer<typeof StarterSelection>;
+
+export const TrainingSession = __t.object("TrainingSession", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  startCommandId: __t.string(),
+  completeCommandId: __t.option(__t.string()),
+  programKey: __t.string(),
+  intensity: __t.string(),
+  drillKey: __t.string(),
+  status: __t.string(),
+  cycleDurationMilliseconds: __t.u32(),
+  motionPattern: __t.string(),
+  motionPlanJson: __t.string(),
+  targetPositionMilli: __t.u16(),
+  excellentRadiusMilli: __t.u16(),
+  goodRadiusMilli: __t.u16(),
+  startedAt: __t.timestamp(),
+  expiresAt: __t.timestamp(),
+  completedAt: __t.option(__t.timestamp()),
+  stopElapsedMilliseconds: __t.option(__t.u32()),
+  receivedElapsedMilliseconds: __t.option(__t.u32()),
+  timingSkewMilliseconds: __t.option(__t.u16()),
+  stopPositionMilli: __t.option(__t.u16()),
+  goodCenterPositionMilli: __t.option(__t.u16()),
+  excellentCenterPositionMilli: __t.option(__t.u16()),
+  goodRadiusAtStopMilli: __t.option(__t.u16()),
+  excellentRadiusAtStopMilli: __t.option(__t.u16()),
+  scoreMilli: __t.option(__t.u16()),
+  grade: __t.option(__t.string()),
+  progressUnits: __t.u8(),
+  positiveEffectMultiplierMilli: __t.u16(),
+  personalityMultiplierMilli: __t.u16(),
+  riskConditionKey: __t.option(__t.string()),
+  riskChancePermille: __t.u16(),
+  riskRollPermille: __t.option(__t.u16()),
+  conditionApplied: __t.bool(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.option(__t.u32()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type TrainingSession = __Infer<typeof TrainingSession>;
 

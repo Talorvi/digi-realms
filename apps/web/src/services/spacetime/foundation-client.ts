@@ -6,6 +6,7 @@ import type {
   ClaimTutorialCompanionEggInput,
   CinderlynResonanceState,
   CleanPartnerInput,
+  CompleteTrainingInput,
   CombatTechniqueCategory,
   ChooseStarterEggInput,
   DismissRandomEventInput,
@@ -20,8 +21,10 @@ import type {
   MyActivePartner,
   MyCareCall,
   MyCareEvidenceSummary,
+  MyTrainingSession,
   MyChampionReadiness,
   MyCombatLoadout,
+  MyCombatLoadoutStatus,
   MyEvolutionDecision,
   MyHearthloomReadiness,
   MyKnownTechnique,
@@ -35,7 +38,9 @@ import type {
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
   MyPartnerProgression,
+  MyPartnerTechniqueAvailability,
   MyPartnerArchiveEntry,
+  MyPartnerTerrarium,
   MyPartnerPersonality,
   MyPracticeBattle,
   MyPracticeBattleEvent,
@@ -43,6 +48,7 @@ import type {
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
+  MyTechniqueLibraryEntry,
   MyUltimateReadiness,
   MyRandomEvent,
   MyRandomEventChoice,
@@ -55,6 +61,7 @@ import type {
   PartnerFormHistoryEntry,
   PartnerHealthStatus,
   PetId,
+  PlaceTerrariumDecorationInput,
   PlayerId,
   PlayerStatus,
   PracticeBattleEventKind,
@@ -69,11 +76,20 @@ import type {
   RandomEventOutcomeOperator,
   RookieRouteResonanceState,
   RegisterPlayerInput,
+  RemoveTerrariumDecorationInput,
   ResolveRandomEventInput,
   SelectPartnerInput,
   SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
   StartHealthTreatmentInput,
+  TerrariumComfortState,
+  StartTrainingInput,
+  TrainingIntensity,
+  TrainingMotionPattern,
+  TrainingResultGrade,
+  TrainingSessionId,
+  TrainingSessionStatus,
+  TechniqueKnowledgeSource,
   TrainPartnerInput,
   UpdatePlayerProfileInput,
   UpdateCombatLoadoutInput,
@@ -81,6 +97,7 @@ import type {
 } from '@digital-realms/contracts';
 import { Uuid } from 'spacetimedb';
 
+import { parseTrainingMotionPlanJson } from '../../features/training/training-motion';
 import { DbConnection, type SubscriptionHandle } from './module-bindings';
 import {
   checkFoundationContract,
@@ -120,12 +137,14 @@ export interface FoundationClientSnapshot {
   readonly hearthloomReadiness: MyHearthloomReadiness | null;
   readonly evolutionDecisions: readonly MyEvolutionDecision[];
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
+  readonly trainingSessions: readonly MyTrainingSession[];
   readonly careCalls: readonly MyCareCall[];
   readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
   readonly pollenRookieRoutes: readonly MyPollenRookieRoute[];
   readonly partnerBond: MyPartnerBond | null;
   readonly partnerPersonality: MyPartnerPersonality | null;
   readonly partnerEnvironment: MyPartnerEnvironment | null;
+  readonly partnerTerrariums: readonly MyPartnerTerrarium[];
   readonly randomEvent: MyRandomEvent | null;
   readonly randomEventChoices: readonly MyRandomEventChoice[];
   readonly randomEventOutcomes: readonly MyRandomEventOutcome[];
@@ -133,7 +152,10 @@ export interface FoundationClientSnapshot {
   readonly practiceBattleEvents: readonly MyPracticeBattleEvent[];
   readonly practiceEncounters: readonly MyPracticeEncounter[];
   readonly knownTechniques: readonly MyKnownTechnique[];
+  readonly techniqueLibrary: readonly MyTechniqueLibraryEntry[];
+  readonly partnerTechniqueAvailability: readonly MyPartnerTechniqueAvailability[];
   readonly combatLoadout: MyCombatLoadout | null;
+  readonly combatLoadoutStatus: MyCombatLoadoutStatus | null;
   readonly partnerHealth: MyPartnerHealth | null;
   readonly healthEvents: readonly MyHealthEvent[];
   readonly healthCalls: readonly MyHealthCall[];
@@ -372,6 +394,27 @@ interface MyCareEvidenceSummaryRowLike {
   readonly lastActionAt: { toISOString(): string } | undefined;
 }
 
+interface MyTrainingSessionRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly programKey: string;
+  readonly intensity: string;
+  readonly status: string;
+  readonly cycleDurationMilliseconds: number;
+  readonly motionPattern: string;
+  readonly motionPlanJson: string;
+  readonly startedAt: { toISOString(): string };
+  readonly expiresAt: { toISOString(): string };
+  readonly completedAt: { toISOString(): string } | undefined;
+  readonly stopElapsedMilliseconds: number | undefined;
+  readonly stopPositionMilli: number | undefined;
+  readonly scoreMilli: number | undefined;
+  readonly grade: string | undefined;
+  readonly progressUnits: number;
+  readonly riskChancePermille: number;
+  readonly conditionApplied: boolean;
+}
+
 interface MyCareCallRowLike {
   readonly id: string;
   readonly petId: { toString(): string };
@@ -462,6 +505,35 @@ interface MyPartnerEnvironmentRowLike {
   readonly lastExposureKey: string | undefined;
   readonly lastExposureDisplayName: string | undefined;
   readonly lastExposureAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
+interface MyPartnerTerrariumRowLike {
+  readonly petId: { toString(): string };
+  readonly partnerStatus: string;
+  readonly selected: boolean;
+  readonly stateRevision: number;
+  readonly preferenceKey: string | undefined;
+  readonly preferenceDisplayName: string;
+  readonly climateDecorationKey: string | undefined;
+  readonly climateDecorationDisplayName: string | undefined;
+  readonly humidityDecorationKey: string | undefined;
+  readonly humidityDecorationDisplayName: string | undefined;
+  readonly lightingDecorationKey: string | undefined;
+  readonly lightingDecorationDisplayName: string | undefined;
+  readonly terrainDecorationKey: string | undefined;
+  readonly terrainDecorationDisplayName: string | undefined;
+  readonly installedDecorationCount: number;
+  readonly temperature: number;
+  readonly humidity: number;
+  readonly light: number;
+  readonly water: number;
+  readonly comfortState: string;
+  readonly comfortMilli: number;
+  readonly biologicalAgeRateMilli: number;
+  readonly effectsPaused: boolean;
   readonly updatedAt: { toISOString(): string };
   readonly contentRelease: string;
   readonly rulesetVersion: string;
@@ -566,6 +638,47 @@ interface MyKnownTechniqueRowLike {
   readonly learnedAt: { toISOString(): string };
 }
 
+interface MyTechniqueLibraryRowLike {
+  readonly id: string;
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly school: string;
+  readonly category: string;
+  readonly targetPattern: string;
+  readonly minimumStage: string;
+  readonly accuracyBasisPoints: number;
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly priority: number;
+  readonly source: string;
+  readonly sourceRef: string;
+  readonly unlockedAt: { toISOString(): string };
+  readonly compatibleSpeciesCount: number;
+}
+
+interface MyPartnerTechniqueAvailabilityRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly techniqueKind: string;
+  readonly school: string | undefined;
+  readonly category: string;
+  readonly targetPattern: string;
+  readonly minimumStage: string;
+  readonly accuracyBasisPoints: number;
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly availabilityState: string;
+  readonly compatible: boolean;
+  readonly known: boolean;
+  readonly equipped: boolean;
+  readonly source: string | undefined;
+  readonly sourceRef: string | undefined;
+}
+
 interface MyCombatLoadoutRowLike {
   readonly petId: { toString(): string };
   readonly revision: number;
@@ -578,6 +691,12 @@ interface MyCombatLoadoutRowLike {
   readonly strategyThree: string | undefined;
   readonly strategyFour: string | undefined;
   readonly updatedAt: { toISOString(): string };
+}
+
+interface MyCombatLoadoutStatusRowLike {
+  readonly petId: { toString(): string };
+  readonly state: string;
+  readonly incompatibleTechniqueKeysJson: string;
 }
 
 interface MyPartnerHealthRowLike {
@@ -763,12 +882,14 @@ export class FoundationSpacetimeClient {
   #hearthloomReadiness: MyHearthloomReadiness | null = null;
   #evolutionDecisions: readonly MyEvolutionDecision[] = Object.freeze([]);
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
+  #trainingSessions: readonly MyTrainingSession[] = Object.freeze([]);
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
   #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
   #pollenRookieRoutes: readonly MyPollenRookieRoute[] = Object.freeze([]);
   #partnerBond: MyPartnerBond | null = null;
   #partnerPersonality: MyPartnerPersonality | null = null;
   #partnerEnvironment: MyPartnerEnvironment | null = null;
+  #partnerTerrariums: readonly MyPartnerTerrarium[] = Object.freeze([]);
   #randomEvent: MyRandomEvent | null = null;
   #randomEventChoices: readonly MyRandomEventChoice[] = Object.freeze([]);
   #randomEventOutcomes: readonly MyRandomEventOutcome[] = Object.freeze([]);
@@ -776,7 +897,10 @@ export class FoundationSpacetimeClient {
   #practiceBattleEvents: readonly MyPracticeBattleEvent[] = Object.freeze([]);
   #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
   #knownTechniques: readonly MyKnownTechnique[] = Object.freeze([]);
+  #techniqueLibrary: readonly MyTechniqueLibraryEntry[] = Object.freeze([]);
+  #partnerTechniqueAvailability: readonly MyPartnerTechniqueAvailability[] = Object.freeze([]);
   #combatLoadout: MyCombatLoadout | null = null;
+  #combatLoadoutStatus: MyCombatLoadoutStatus | null = null;
   #partnerHealth: MyPartnerHealth | null = null;
   #healthEvents: readonly MyHealthEvent[] = Object.freeze([]);
   #healthCalls: readonly MyHealthCall[] = Object.freeze([]);
@@ -921,6 +1045,29 @@ export class FoundationSpacetimeClient {
     });
   }
 
+  public async placeTerrariumDecoration(input: PlaceTerrariumDecorationInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.placeTerrariumDecoration({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      slotKey: input.slotKey,
+      decorationKey: input.decorationKey,
+    });
+  }
+
+  public async removeTerrariumDecoration(input: RemoveTerrariumDecorationInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.removeTerrariumDecoration({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      slotKey: input.slotKey,
+    });
+  }
+
   public async feedPartner(input: FeedPartnerInput): Promise<void> {
     if (!this.#connection || this.#state !== 'ready') {
       throw new Error('SpaceTimeDB connection is not ready');
@@ -940,6 +1087,28 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       petId: Uuid.parse(input.petId),
       trainingKey: input.trainingKey,
+    });
+  }
+
+  public async startTraining(input: StartTrainingInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startTraining({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      programKey: input.programKey,
+    });
+  }
+
+  public async completeTraining(input: CompleteTrainingInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.completeTraining({
+      commandId: input.commandId,
+      trainingSessionId: input.trainingSessionId,
+      stopElapsedMilliseconds: input.stopElapsedMilliseconds,
     });
   }
 
@@ -1194,6 +1363,16 @@ export class FoundationSpacetimeClient {
       this.#careEvidenceSummary = null;
       this.#emitSnapshot();
     });
+    connection.db.myTrainingSessions.onInsert((_context, row) => this.#upsertTrainingSession(row));
+    connection.db.myTrainingSessions.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTrainingSession(row),
+    );
+    connection.db.myTrainingSessions.onDelete((_context, row) => {
+      this.#trainingSessions = Object.freeze(
+        this.#trainingSessions.filter((session) => session.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myCareCalls.onInsert((_context, row) => this.#upsertCareCall(row));
     connection.db.myCareCalls.onUpdate((_context, _oldRow, row) => this.#upsertCareCall(row));
     connection.db.myCareCalls.onDelete((_context, row) => {
@@ -1246,6 +1425,18 @@ export class FoundationSpacetimeClient {
     );
     connection.db.myPartnerEnvironment.onDelete(() => {
       this.#partnerEnvironment = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myPartnerTerrariums.onInsert((_context, row) =>
+      this.#upsertPartnerTerrarium(row),
+    );
+    connection.db.myPartnerTerrariums.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerTerrarium(row),
+    );
+    connection.db.myPartnerTerrariums.onDelete((_context, row) => {
+      this.#partnerTerrariums = Object.freeze(
+        this.#partnerTerrariums.filter((terrarium) => terrarium.petId !== row.petId.toString()),
+      );
       this.#emitSnapshot();
     });
     connection.db.myRandomEvent.onInsert((_context, row) => this.#acceptRandomEvent(row));
@@ -1323,10 +1514,44 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myTechniqueLibrary.onInsert((_context, row) =>
+      this.#upsertTechniqueLibraryEntry(row),
+    );
+    connection.db.myTechniqueLibrary.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTechniqueLibraryEntry(row),
+    );
+    connection.db.myTechniqueLibrary.onDelete((_context, row) => {
+      this.#techniqueLibrary = Object.freeze(
+        this.#techniqueLibrary.filter((technique) => technique.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myPartnerTechniqueAvailability.onInsert((_context, row) =>
+      this.#upsertPartnerTechniqueAvailability(row),
+    );
+    connection.db.myPartnerTechniqueAvailability.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerTechniqueAvailability(row),
+    );
+    connection.db.myPartnerTechniqueAvailability.onDelete((_context, row) => {
+      this.#partnerTechniqueAvailability = Object.freeze(
+        this.#partnerTechniqueAvailability.filter((technique) => technique.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myCombatLoadout.onInsert((_context, row) => this.#setCombatLoadout(row));
     connection.db.myCombatLoadout.onUpdate((_context, _oldRow, row) => this.#setCombatLoadout(row));
     connection.db.myCombatLoadout.onDelete(() => {
       this.#combatLoadout = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myCombatLoadoutStatus.onInsert((_context, row) =>
+      this.#setCombatLoadoutStatus(row),
+    );
+    connection.db.myCombatLoadoutStatus.onUpdate((_context, _oldRow, row) =>
+      this.#setCombatLoadoutStatus(row),
+    );
+    connection.db.myCombatLoadoutStatus.onDelete(() => {
+      this.#combatLoadoutStatus = null;
       this.#emitSnapshot();
     });
     connection.db.myPartnerHealth.onInsert((_context, row) => this.#setPartnerHealth(row));
@@ -1459,6 +1684,11 @@ export class FoundationSpacetimeClient {
         this.#careEvidenceSummary = careEvidenceSummary
           ? this.#mapCareEvidenceSummary(careEvidenceSummary)
           : null;
+        this.#trainingSessions = Object.freeze(
+          Array.from(connection.db.myTrainingSessions.iter())
+            .map((session) => this.#mapTrainingSession(session))
+            .sort((left, right) => right.startedAt.localeCompare(left.startedAt)),
+        );
         this.#careCalls = Object.freeze(
           Array.from(connection.db.myCareCalls.iter())
             .map((call) => this.#mapCareCall(call))
@@ -1485,6 +1715,11 @@ export class FoundationSpacetimeClient {
         this.#partnerEnvironment = partnerEnvironment
           ? this.#mapPartnerEnvironment(partnerEnvironment)
           : null;
+        this.#partnerTerrariums = Object.freeze(
+          Array.from(connection.db.myPartnerTerrariums.iter())
+            .map((terrarium) => this.#mapPartnerTerrarium(terrarium))
+            .sort((left, right) => left.petId.localeCompare(right.petId)),
+        );
         const randomEvent = connection.db.myRandomEvent.iter().next().value;
         this.#randomEvent = randomEvent ? this.#mapRandomEvent(randomEvent) : null;
         this.#randomEventChoices = Object.freeze(
@@ -1520,8 +1755,22 @@ export class FoundationSpacetimeClient {
             .map((technique) => this.#mapKnownTechnique(technique))
             .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
         );
+        this.#techniqueLibrary = Object.freeze(
+          Array.from(connection.db.myTechniqueLibrary.iter())
+            .map((technique) => this.#mapTechniqueLibraryEntry(technique))
+            .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+        );
+        this.#partnerTechniqueAvailability = Object.freeze(
+          Array.from(connection.db.myPartnerTechniqueAvailability.iter())
+            .map((technique) => this.#mapPartnerTechniqueAvailability(technique))
+            .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+        );
         const combatLoadout = connection.db.myCombatLoadout.iter().next().value;
         this.#combatLoadout = combatLoadout ? this.#mapCombatLoadout(combatLoadout) : null;
+        const combatLoadoutStatus = connection.db.myCombatLoadoutStatus.iter().next().value;
+        this.#combatLoadoutStatus = combatLoadoutStatus
+          ? this.#mapCombatLoadoutStatus(combatLoadoutStatus)
+          : null;
         const partnerHealth = connection.db.myPartnerHealth.iter().next().value;
         this.#partnerHealth = partnerHealth ? this.#mapPartnerHealth(partnerHealth) : null;
         this.#healthEvents = Object.freeze(
@@ -1600,12 +1849,14 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_hearthloom_readiness',
         'SELECT * FROM my_evolution_decisions',
         'SELECT * FROM my_care_evidence_summary',
+        'SELECT * FROM my_training_sessions',
         'SELECT * FROM my_care_calls',
         'SELECT * FROM my_pollen_cinderlyn_readiness',
         'SELECT * FROM my_pollen_rookie_routes',
         'SELECT * FROM my_partner_bond',
         'SELECT * FROM my_partner_personality',
         'SELECT * FROM my_partner_environment',
+        'SELECT * FROM my_partner_terrariums',
         'SELECT * FROM my_random_event',
         'SELECT * FROM my_random_event_choices',
         'SELECT * FROM my_random_event_outcomes',
@@ -1613,7 +1864,10 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_practice_battle_events',
         'SELECT * FROM my_practice_encounters',
         'SELECT * FROM my_known_techniques',
+        'SELECT * FROM my_technique_library',
+        'SELECT * FROM my_partner_technique_availability',
         'SELECT * FROM my_combat_loadout',
+        'SELECT * FROM my_combat_loadout_status',
         'SELECT * FROM my_partner_health',
         'SELECT * FROM my_health_events',
         'SELECT * FROM my_health_calls',
@@ -1960,7 +2214,14 @@ export class FoundationSpacetimeClient {
     if (!categories.includes(row.category as CombatTechniqueCategory)) {
       throw new Error(`Unsupported combat technique category: ${row.category}`);
     }
-    if (!['evolution', 'level_unlock', 'migration_backfill'].includes(row.source)) {
+    const sources: readonly TechniqueKnowledgeSource[] = [
+      'evolution',
+      'level_unlock',
+      'migration_backfill',
+      'species_mastery_backfill',
+      'account_unlock',
+    ];
+    if (!sources.includes(row.source as TechniqueKnowledgeSource)) {
       throw new Error(`Unsupported combat technique source: ${row.source}`);
     }
     return Object.freeze({
@@ -1970,7 +2231,7 @@ export class FoundationSpacetimeClient {
       displayName: row.displayName,
       summary: row.summary,
       category: row.category as CombatTechniqueCategory,
-      source: row.source as 'evolution' | 'level_unlock' | 'migration_backfill',
+      source: row.source as TechniqueKnowledgeSource,
       sourceRef: row.sourceRef ?? null,
       unlockLevel: row.unlockLevel ?? null,
       learnedAt: row.learnedAt.toISOString(),
@@ -1982,6 +2243,149 @@ export class FoundationSpacetimeClient {
     this.#knownTechniques = Object.freeze(
       [
         ...this.#knownTechniques.filter((candidate) => candidate.id !== technique.id),
+        technique,
+      ].sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTechniqueLibraryEntry(row: MyTechniqueLibraryRowLike): MyTechniqueLibraryEntry {
+    const categories: readonly CombatTechniqueCategory[] = [
+      'attack',
+      'defence',
+      'support',
+      'control',
+    ];
+    const targets: readonly MyTechniqueLibraryEntry['targetPattern'][] = [
+      'self',
+      'single_enemy',
+      'single_ally',
+      'all_enemies',
+      'all_allies',
+      'all_combatants',
+      'all_other_combatants',
+      'battlefield',
+    ];
+    if (!categories.includes(row.category as CombatTechniqueCategory)) {
+      throw new Error(`Unsupported combat technique category: ${row.category}`);
+    }
+    if (!targets.includes(row.targetPattern as MyTechniqueLibraryEntry['targetPattern'])) {
+      throw new Error(`Unsupported shared technique target: ${row.targetPattern}`);
+    }
+    if (!['species_mastery_backfill', 'account_unlock'].includes(row.source)) {
+      throw new Error(`Unsupported shared technique unlock source: ${row.source}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      techniqueKey: row.techniqueKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      school: row.school,
+      category: row.category as CombatTechniqueCategory,
+      targetPattern: row.targetPattern as MyTechniqueLibraryEntry['targetPattern'],
+      minimumStage: row.minimumStage,
+      accuracyBasisPoints: row.accuracyBasisPoints,
+      energyCost: row.energyCost,
+      cooldownRounds: row.cooldownRounds,
+      priority: row.priority,
+      source: row.source as MyTechniqueLibraryEntry['source'],
+      sourceRef: row.sourceRef,
+      unlockedAt: row.unlockedAt.toISOString(),
+      compatibleSpeciesCount: row.compatibleSpeciesCount,
+    });
+  }
+
+  #upsertTechniqueLibraryEntry(row: MyTechniqueLibraryRowLike): void {
+    const technique = this.#mapTechniqueLibraryEntry(row);
+    this.#techniqueLibrary = Object.freeze(
+      [
+        ...this.#techniqueLibrary.filter((candidate) => candidate.id !== technique.id),
+        technique,
+      ].sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerTechniqueAvailability(
+    row: MyPartnerTechniqueAvailabilityRowLike,
+  ): MyPartnerTechniqueAvailability {
+    const categories: readonly CombatTechniqueCategory[] = [
+      'attack',
+      'defence',
+      'support',
+      'control',
+    ];
+    const targets: readonly MyPartnerTechniqueAvailability['targetPattern'][] = [
+      'self',
+      'single_enemy',
+      'single_ally',
+      'all_enemies',
+      'all_allies',
+      'all_combatants',
+      'all_other_combatants',
+      'battlefield',
+    ];
+    const states: readonly MyPartnerTechniqueAvailability['availabilityState'][] = [
+      'locked',
+      'available_to_learn',
+      'known',
+      'dormant',
+      'equipped',
+      'format_restricted',
+    ];
+    const sources: readonly TechniqueKnowledgeSource[] = [
+      'evolution',
+      'level_unlock',
+      'migration_backfill',
+      'species_mastery_backfill',
+      'account_unlock',
+    ];
+    if (!categories.includes(row.category as CombatTechniqueCategory)) {
+      throw new Error(`Unsupported combat technique category: ${row.category}`);
+    }
+    if (!targets.includes(row.targetPattern as MyPartnerTechniqueAvailability['targetPattern'])) {
+      throw new Error(`Unsupported shared technique target: ${row.targetPattern}`);
+    }
+    if (
+      !states.includes(row.availabilityState as MyPartnerTechniqueAvailability['availabilityState'])
+    ) {
+      throw new Error(`Unsupported technique availability state: ${row.availabilityState}`);
+    }
+    if (row.techniqueKind !== 'signature' && row.techniqueKind !== 'shared') {
+      throw new Error(`Unsupported technique kind: ${row.techniqueKind}`);
+    }
+    if (row.source !== undefined && !sources.includes(row.source as TechniqueKnowledgeSource)) {
+      throw new Error(`Unsupported combat technique source: ${row.source}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      techniqueKey: row.techniqueKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      techniqueKind: row.techniqueKind,
+      school: row.school ?? null,
+      category: row.category as CombatTechniqueCategory,
+      targetPattern: row.targetPattern as MyPartnerTechniqueAvailability['targetPattern'],
+      minimumStage: row.minimumStage,
+      accuracyBasisPoints: row.accuracyBasisPoints,
+      energyCost: row.energyCost,
+      cooldownRounds: row.cooldownRounds,
+      availabilityState:
+        row.availabilityState as MyPartnerTechniqueAvailability['availabilityState'],
+      compatible: row.compatible,
+      known: row.known,
+      equipped: row.equipped,
+      source: (row.source as TechniqueKnowledgeSource | undefined) ?? null,
+      sourceRef: row.sourceRef ?? null,
+    });
+  }
+
+  #upsertPartnerTechniqueAvailability(row: MyPartnerTechniqueAvailabilityRowLike): void {
+    const technique = this.#mapPartnerTechniqueAvailability(row);
+    this.#partnerTechniqueAvailability = Object.freeze(
+      [
+        ...this.#partnerTechniqueAvailability.filter((candidate) => candidate.id !== technique.id),
         technique,
       ].sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
     );
@@ -2009,6 +2413,32 @@ export class FoundationSpacetimeClient {
 
   #setCombatLoadout(row: MyCombatLoadoutRowLike): void {
     this.#combatLoadout = this.#mapCombatLoadout(row);
+    this.#emitSnapshot();
+  }
+
+  #mapCombatLoadoutStatus(row: MyCombatLoadoutStatusRowLike): MyCombatLoadoutStatus {
+    if (row.state !== 'valid' && row.state !== 'repair_required') {
+      throw new Error(`Unsupported combat loadout state: ${row.state}`);
+    }
+    let incompatibleTechniqueKeys: readonly string[];
+    try {
+      const parsed = JSON.parse(row.incompatibleTechniqueKeysJson) as unknown;
+      if (!Array.isArray(parsed) || parsed.some((value) => typeof value !== 'string')) {
+        throw new Error('invalid incompatible technique list');
+      }
+      incompatibleTechniqueKeys = Object.freeze([...parsed]);
+    } catch {
+      throw new Error('Combat loadout status contains invalid technique keys');
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      state: row.state,
+      incompatibleTechniqueKeys,
+    });
+  }
+
+  #setCombatLoadoutStatus(row: MyCombatLoadoutStatusRowLike): void {
+    this.#combatLoadoutStatus = this.#mapCombatLoadoutStatus(row);
     this.#emitSnapshot();
   }
 
@@ -2411,6 +2841,60 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapTrainingSession(row: MyTrainingSessionRowLike): MyTrainingSession {
+    const allowedIntensities: readonly TrainingIntensity[] = ['calm', 'normal', 'extreme'];
+    const allowedMotionPatterns: readonly TrainingMotionPattern[] = [
+      'drift',
+      'crossing',
+      'pulse',
+      'orbit',
+    ];
+    const allowedStatuses: readonly TrainingSessionStatus[] = ['active', 'completed', 'expired'];
+    const allowedGrades: readonly TrainingResultGrade[] = ['basic', 'good', 'excellent'];
+    if (!allowedIntensities.includes(row.intensity as TrainingIntensity)) {
+      throw new Error(`Unsupported training intensity: ${row.intensity}`);
+    }
+    if (!allowedStatuses.includes(row.status as TrainingSessionStatus)) {
+      throw new Error(`Unsupported training session status: ${row.status}`);
+    }
+    if (!allowedMotionPatterns.includes(row.motionPattern as TrainingMotionPattern)) {
+      throw new Error(`Unsupported training motion pattern: ${row.motionPattern}`);
+    }
+    if (row.grade && !allowedGrades.includes(row.grade as TrainingResultGrade)) {
+      throw new Error(`Unsupported training result grade: ${row.grade}`);
+    }
+    return Object.freeze({
+      id: row.id as TrainingSessionId,
+      petId: row.petId.toString() as PetId,
+      programKey: row.programKey,
+      intensity: row.intensity as TrainingIntensity,
+      status: row.status as TrainingSessionStatus,
+      cycleDurationMilliseconds: row.cycleDurationMilliseconds,
+      motionPattern: row.motionPattern as TrainingMotionPattern,
+      motionPlan: parseTrainingMotionPlanJson(row.motionPlanJson),
+      startedAt: row.startedAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
+      completedAt: row.completedAt?.toISOString() ?? null,
+      stopElapsedMilliseconds: row.stopElapsedMilliseconds ?? null,
+      stopPositionMilli: row.stopPositionMilli ?? null,
+      scoreMilli: row.scoreMilli ?? null,
+      grade: (row.grade as TrainingResultGrade | undefined) ?? null,
+      progressUnits: row.progressUnits,
+      riskChancePermille: row.riskChancePermille,
+      conditionApplied: row.conditionApplied,
+    });
+  }
+
+  #upsertTrainingSession(row: MyTrainingSessionRowLike): void {
+    const next = this.#mapTrainingSession(row);
+    this.#trainingSessions = Object.freeze(
+      [...this.#trainingSessions.filter((session) => session.id !== next.id), next].sort(
+        (left, right) => right.startedAt.localeCompare(left.startedAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
   #mapCareCall(row: MyCareCallRowLike): MyCareCall {
     const allowedStatuses: readonly CareCallStatus[] = [
       'scheduled',
@@ -2596,6 +3080,59 @@ export class FoundationSpacetimeClient {
 
   #acceptPartnerEnvironment(row: MyPartnerEnvironmentRowLike): void {
     this.#partnerEnvironment = this.#mapPartnerEnvironment(row);
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerTerrarium(row: MyPartnerTerrariumRowLike): MyPartnerTerrarium {
+    const allowedComfortStates: readonly TerrariumComfortState[] = [
+      'thriving',
+      'comfortable',
+      'unsettled',
+      'distressed',
+    ];
+    if (!allowedComfortStates.includes(row.comfortState as TerrariumComfortState)) {
+      throw new Error(`Unsupported terrarium comfort state: ${row.comfortState}`);
+    }
+    if (row.partnerStatus !== 'active' && row.partnerStatus !== 'resting') {
+      throw new Error(`Unsupported terrarium partner status: ${row.partnerStatus}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      partnerStatus: row.partnerStatus,
+      selected: row.selected,
+      stateRevision: row.stateRevision,
+      preferenceKey: row.preferenceKey ?? null,
+      preferenceDisplayName: row.preferenceDisplayName,
+      climateDecorationKey: row.climateDecorationKey ?? null,
+      climateDecorationDisplayName: row.climateDecorationDisplayName ?? null,
+      humidityDecorationKey: row.humidityDecorationKey ?? null,
+      humidityDecorationDisplayName: row.humidityDecorationDisplayName ?? null,
+      lightingDecorationKey: row.lightingDecorationKey ?? null,
+      lightingDecorationDisplayName: row.lightingDecorationDisplayName ?? null,
+      terrainDecorationKey: row.terrainDecorationKey ?? null,
+      terrainDecorationDisplayName: row.terrainDecorationDisplayName ?? null,
+      installedDecorationCount: row.installedDecorationCount,
+      temperature: row.temperature,
+      humidity: row.humidity,
+      light: row.light,
+      water: row.water,
+      comfortState: row.comfortState as TerrariumComfortState,
+      comfortMilli: row.comfortMilli,
+      biologicalAgeRateMilli: row.biologicalAgeRateMilli,
+      effectsPaused: row.effectsPaused,
+      updatedAt: row.updatedAt.toISOString(),
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+    });
+  }
+
+  #upsertPartnerTerrarium(row: MyPartnerTerrariumRowLike): void {
+    const next = this.#mapPartnerTerrarium(row);
+    this.#partnerTerrariums = Object.freeze(
+      [...this.#partnerTerrariums.filter((terrarium) => terrarium.petId !== next.petId), next].sort(
+        (left, right) => left.petId.localeCompare(right.petId),
+      ),
+    );
     this.#emitSnapshot();
   }
 
@@ -2823,12 +3360,14 @@ export class FoundationSpacetimeClient {
         hearthloomReadiness: this.#hearthloomReadiness,
         evolutionDecisions: this.#evolutionDecisions,
         careEvidenceSummary: this.#careEvidenceSummary,
+        trainingSessions: this.#trainingSessions,
         careCalls: this.#careCalls,
         pollenCinderlynReadiness: this.#pollenCinderlynReadiness,
         pollenRookieRoutes: this.#pollenRookieRoutes,
         partnerBond: this.#partnerBond,
         partnerPersonality: this.#partnerPersonality,
         partnerEnvironment: this.#partnerEnvironment,
+        partnerTerrariums: this.#partnerTerrariums,
         randomEvent: this.#randomEvent,
         randomEventChoices: this.#randomEventChoices,
         randomEventOutcomes: this.#randomEventOutcomes,
@@ -2836,7 +3375,10 @@ export class FoundationSpacetimeClient {
         practiceBattleEvents: this.#practiceBattleEvents,
         practiceEncounters: this.#practiceEncounters,
         knownTechniques: this.#knownTechniques,
+        techniqueLibrary: this.#techniqueLibrary,
+        partnerTechniqueAvailability: this.#partnerTechniqueAvailability,
         combatLoadout: this.#combatLoadout,
+        combatLoadoutStatus: this.#combatLoadoutStatus,
         partnerHealth: this.#partnerHealth,
         healthEvents: this.#healthEvents,
         healthCalls: this.#healthCalls,

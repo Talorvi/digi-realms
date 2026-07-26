@@ -1,0 +1,80 @@
+# ADR 0031 — Personal functional terrariums
+
+## Status
+
+Accepted for the first functional habitat slice.
+
+## Context
+
+The environment-affinity foundation exposed abstract buttons such as “Study a warm lamp” and
+“Explore shallow water”. They were useful for proving deterministic evolution evidence, but they did
+not feel like caring for a creature or arranging a living space. They also implied that the Habitat
+belonged only to the currently selected partner even though a player may raise up to four partners at
+the same time.
+
+Environmental conditions need to be understandable, persistent, and attached to a concrete place.
+They should influence evolution and general comfort now, while leaving a server-owned integration
+point for the later mortality and lifespan system.
+
+## Decision
+
+Every owned partner has a personal terrarium identified by the stable `pet_id`.
+
+- Up to four partners may occupy raising slots, so up to four terrariums may be active at once.
+- Selecting a partner changes which terrarium is shown in detail; it does not move the other raised
+  partners into the same space.
+- Moving a partner to the library preserves its terrarium configuration and pauses its active
+  effects.
+- Returning the partner to a raising slot restores the preserved configuration.
+
+The first ruleset uses four mutually exclusive functional slots:
+
+- climate;
+- humidity;
+- lighting;
+- terrain and water.
+
+Each slot accepts at most one functional decoration. The initial catalog includes everyday climate
+equipment such as a heat lamp, cooling fan, humidifier, dehumidifier, dimming canopy, daylight panel,
+shallow-water basin, and dry stone platform, plus route-specific research and practice equipment.
+Cosmetic placement remains a later, separate layer and does not consume these functional slots unless
+a content definition explicitly says so.
+
+Functional decorations modify four bounded conditions on the integer range `0..1000`:
+
+- temperature;
+- humidity;
+- light;
+- water availability.
+
+The server derives final conditions from versioned base conditions plus the installed objects. Each
+species resolves a versioned preferred range. Distance from those ranges produces a public comfort
+state (`thriving`, `comfortable`, `unsettled`, or `distressed`), a bounded mood response when the
+configuration changes, and a biological-age rate expressed in thousandths.
+
+The biological-age rate is an authoritative projection and audit value, not a client-side lifespan
+calculation. The current codebase does not yet contain the complete death and natural-lifespan
+lifecycle, so elapsed biological age is not consumed in this slice. That later system must use this
+server-owned rate rather than reproduce terrarium calculations.
+
+When an installed object maps to an eligible environment exposure, the server records the existing
+versioned affinity evidence. The evidence key is stable per partner, form, and object, so repeatedly
+hiding and reinstalling the same object cannot be used to farm evolution progress.
+
+All writes are reducers. Internal condition sources, state, and immutable audit rows remain private;
+the caller receives one purpose-built terrarium projection per owned partner.
+
+## Consequences
+
+- The Habitat now asks the player to arrange a believable environment rather than press abstract
+  affinity buttons.
+- Each concurrently raised partner can have different conditions and preferences.
+- Evolution evidence remains compatible with the existing affinity rules and route requirements.
+- Comfort changes have an immediate, bounded effect on mood.
+- The future lifespan system has a deterministic biological-age-rate input without exposing hidden
+  balance rules to the browser.
+- Library freeze semantics remain coherent because configuration is retained while effects are
+  paused.
+- The first slice intentionally limits functional complexity to four slots; unrestricted cosmetic
+  placement, inventory acquisition, wear, power consumption, and ongoing hourly mood drift are out of
+  scope.

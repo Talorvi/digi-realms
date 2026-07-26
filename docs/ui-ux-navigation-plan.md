@@ -103,6 +103,10 @@ Nowe systemy powinny trafiać do jednego z tych obszarów lub do menu użytkowni
 
 Habitat jest domyślnym ekranem po uruchomieniu gry.
 
+Każdy partner zajmujący jedno z maksymalnie czterech miejsc wychowu ma osobne terrarium. Zmiana
+wybranego partnera przełącza widok na jego przestrzeń, a nie przenosi wszystkich partnerów do jednego
+wspólnego środowiska.
+
 Zawiera:
 
 - aktywnego partnera;
@@ -114,6 +118,8 @@ Zawiera:
 - aktywne projekty habitatu;
 - zakończone aktywności oczekujące na obejrzenie;
 - dostęp do trybu aranżacji;
+- skrót warunków osobistego terrarium: temperatura, wilgotność, światło i woda;
+- komfort partnera oraz czytelny wpływ środowiska na rozwój i tempo biologicznego starzenia;
 - wejście do szczegółów aktywnego partnera.
 
 Habitat nie powinien prezentować wszystkich liczb jednocześnie. Pierwsza warstwa ma pokazywać stan poprzez zachowanie partnera, krótkie etykiety i kilka najważniejszych wskaźników. Szczegóły są dostępne po rozwinięciu panelu kondycji.
@@ -376,6 +382,9 @@ Ekran składa się z pięciu warstw:
 3. **Akcje kontekstowe** — maksymalnie cztery najważniejsze;
 4. **Bieżące aktywności** — wyprawa, projekt, raport, ewolucja;
 5. **Ostatnie wydarzenia** — zwijana lista wspomnień i zmian.
+
+Scena oraz stan środowiska należą do aktualnie wybranego partnera. Pozostali partnerzy w miejscach
+wychowu zachowują własne, aktywne terraria; ich skróty są dostępne w sekcji Partnerzy.
 
 Przykładowa hierarchia mobilna:
 
@@ -1092,6 +1101,17 @@ Interfejs oferuje:
 - zapis wersji roboczej;
 - przywrócenie ostatnio zapisanej wersji.
 
+Pierwsza funkcjonalna wersja używa czterech jednoznacznych slotów zamiast swobodnej fizyki:
+
+- klimat — np. lampa grzewcza albo chłodzenie;
+- wilgotność — np. nawilżacz albo osuszacz;
+- oświetlenie — np. panel dzienny albo przyciemnienie;
+- teren i woda — np. płytki basen albo sucha platforma.
+
+Interfejs zawsze pokazuje wynikowe warunki, preferowany zakres gatunku, poziom komfortu oraz źródło
+każdej zmiany. Schowanie obiektu usuwa jego aktywny wpływ, ale nie usuwa go z kolekcji. Przeniesienie
+partnera do biblioteki zachowuje układ i wyraźnie oznacza efekty jako wstrzymane.
+
 ### 19.3 Rozdzielenie kosmetyki i funkcji
 
 Każdy obiekt ma widoczne oznaczenie:
@@ -1129,6 +1149,10 @@ Preferencje oferują:
 - wspomnienia;
 - zadania kosmetyczne;
 - opcjonalne cele kolekcjonerskie.
+
+Warunki biologiczne są osobną warstwą od gustu kosmetycznego. Gatunek może mieć zalecany zakres
+temperatury, wilgotności, światła i wody wpływający na komfort, ewolucję i tempo biologicznego
+starzenia, ale UI nie ujawnia ukrytych wag tras ewolucji ani dokładnej daty śmierci.
 
 ## 20. UX śmierci, wskrzeszenia, emerytury i uwolnienia
 

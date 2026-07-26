@@ -271,6 +271,29 @@ describe('content registry', () => {
       'food.dense_training_ration',
       'food.light_explorer_meal',
     ]);
+    expect(ruleset.trainingPrograms.map((program) => program.intensity)).toEqual([
+      'calm',
+      'normal',
+      'extreme',
+    ]);
+    expect(ruleset.trainingPrograms[2]?.riskConditionKey).toBe('health_condition.signal_strain');
+    expect(
+      ruleset.trainingPrograms[2]?.outcomes.find((outcome) => outcome.grade === 'excellent'),
+    ).toMatchObject({ progressUnits: 2, conditionChancePermille: 50 });
+    expect(ruleset.trainingDrillPools).toContainEqual({
+      speciesKeys: ['species.rampartusk', 'species.veilwing', 'species.skyribbon'],
+      programKey: 'training_program.normal',
+      drillKeys: ['training.perimeter_coordination'],
+      requiredEnvironmentExposureKeys: [],
+      requiredConditionHistoryKeys: [],
+    });
+    expect(ruleset.trainingDrillPools).toContainEqual({
+      speciesKeys: ['species.cinderlyn'],
+      programKey: 'training_program.extreme',
+      drillKeys: ['training.controlled_impact'],
+      requiredEnvironmentExposureKeys: [],
+      requiredConditionHistoryKeys: ['health_condition.signal_strain'],
+    });
     expect(ruleset.trainingActivities).toHaveLength(12);
     expect(ruleset.trainingActivities[2]?.key).toBe('training.overclock_sprint');
     expect(ruleset.trainingActivities[3]?.key).toBe('training.guardian_intercept');
@@ -485,6 +508,12 @@ describe('content registry', () => {
       'technique.hearthloom.sanctuary_weave',
       'technique.hearthloom.memory_alcove',
       'technique.training_droid.fracture_pulse',
+      'technique.shared.ember.furnace_pounce',
+      'technique.shared.current.undertow_grip',
+      'technique.shared.gale.wind_slice',
+      'technique.shared.stone.shard_cast',
+      'technique.shared.stone.stonehide',
+      'technique.shared.resonance.dissonant_snap',
       'technique.training_droid.guard_cycle',
       'technique.training_droid.calibration_pulse',
     ]);
@@ -608,7 +637,7 @@ describe('content registry', () => {
         trigger: expect.objectContaining({
           actionKey: 'training.overclock_sprint',
           minimumCount: 2,
-          eligibleStages: ['Rookie'],
+          eligibleStages: ['Fresh', 'In-Training', 'Rookie', 'Champion', 'Ultimate', 'Mega'],
         }),
       }),
     ]);
@@ -916,6 +945,43 @@ describe('content registry', () => {
       deltas: { warmth: 80, moisture: 40, exploration: 120 },
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
+    expect(ruleset.terrarium.slots.map((slot) => slot.key)).toEqual([
+      'climate',
+      'humidity',
+      'lighting',
+      'terrain',
+    ]);
+    expect(ruleset.terrarium.decorations.map((decoration) => decoration.key)).toEqual([
+      'terrarium.heat_lamp',
+      'terrarium.cooling_fan',
+      'terrarium.humidifier',
+      'terrarium.dehumidifier',
+      'terrarium.dimming_canopy',
+      'terrarium.daylight_panel',
+      'terrarium.shallow_water_basin',
+      'terrarium.dry_stone_platform',
+      'terrarium.exploration_course',
+      'terrarium.deep_water_column',
+      'terrarium.pressure_bubbler',
+      'terrarium.thermal_rhythm_floor',
+      'terrarium.tri_core_calibration_platform',
+      'terrarium.settlement_evacuation_corridor',
+    ]);
+    expect(ruleset.terrarium.preferenceProfiles[2]).toMatchObject({
+      key: 'terrarium.preference.moist_dim',
+      speciesKeys: ['species.mirebit', 'species.patchmire', 'species.tidecoil'],
+      preferredRanges: {
+        humidity: { minimum: 650, maximum: 950 },
+        water: { minimum: 450, maximum: 950 },
+      },
+    });
+    expect(ruleset.terrarium.biologicalAgeRates).toEqual({
+      thriving: 900,
+      comfortable: 1000,
+      unsettled: 1100,
+      distressed: 1250,
+    });
+    expect(Object.isFrozen(ruleset.terrarium.decorations[0]?.effects)).toBe(true);
   });
 
   it('loads the layered Pulseglass random-event catalog', async () => {

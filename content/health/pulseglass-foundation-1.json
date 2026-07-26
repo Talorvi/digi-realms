@@ -22,7 +22,7 @@
         "careKind": "train",
         "actionKey": "training.overclock_sprint",
         "minimumCount": 2,
-        "eligibleStages": ["Rookie"]
+        "eligibleStages": ["Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
       },
       "treatmentKeys": ["treatment.guided_recovery"]
     }

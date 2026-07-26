@@ -817,6 +817,90 @@
       ]
     },
     {
+      "key": "technique.shared.ember.furnace_pounce",
+      "displayName": "Furnace Pounce",
+      "summary": "A shared heated lunge that deals heavy damage and scorches defensive timing.",
+      "category": "attack",
+      "tags": ["shared", "ember", "contact", "pilot"],
+      "energyCost": 240,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9400,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 560 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.heat_scorch" }
+      ]
+    },
+    {
+      "key": "technique.shared.current.undertow_grip",
+      "displayName": "Undertow Grip",
+      "summary": "A shared locking current that damages and restricts the target.",
+      "category": "control",
+      "tags": ["shared", "current", "control", "pilot"],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9600,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 450 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.pressure_lock" }
+      ]
+    },
+    {
+      "key": "technique.shared.gale.wind_slice",
+      "displayName": "Wind Slice",
+      "summary": "A shared quick and accurate ranged current blade.",
+      "category": "attack",
+      "tags": ["shared", "gale", "ranged", "pilot"],
+      "energyCost": 130,
+      "cooldownRounds": 0,
+      "priority": 55,
+      "accuracyBasisPoints": 9800,
+      "effects": [{ "kind": "deal_damage", "target": "opponent", "power": 340 }]
+    },
+    {
+      "key": "technique.shared.stone.shard_cast",
+      "displayName": "Shard Cast",
+      "summary": "A shared projected mineral shard that exposes the target's guard.",
+      "category": "attack",
+      "tags": ["shared", "stone", "ranged", "pilot"],
+      "energyCost": 150,
+      "cooldownRounds": 0,
+      "priority": 30,
+      "accuracyBasisPoints": 9600,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 380 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.exposed" }
+      ]
+    },
+    {
+      "key": "technique.shared.stone.stonehide",
+      "displayName": "Stonehide",
+      "summary": "A shared dense mineral barrier that protects the user.",
+      "category": "defence",
+      "tags": ["shared", "stone", "guard", "pilot"],
+      "energyCost": 210,
+      "cooldownRounds": 2,
+      "priority": 65,
+      "accuracyBasisPoints": 10000,
+      "effects": [{ "kind": "add_barrier", "target": "self", "amount": 420 }]
+    },
+    {
+      "key": "technique.shared.resonance.dissonant_snap",
+      "displayName": "Dissonant Snap",
+      "summary": "A shared resonance strike that damages and drains target Energy.",
+      "category": "control",
+      "tags": ["shared", "resonance", "energy_tax", "pilot"],
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 55,
+      "accuracyBasisPoints": 9600,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 430 },
+        { "kind": "modify_energy", "target": "opponent", "amount": -80 }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",

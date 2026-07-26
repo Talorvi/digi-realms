@@ -1,0 +1,238 @@
+{
+  "$schema": "./_schema/technique-catalog.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "technique_catalog.shared.foundation",
+  "catalogVersion": "shared-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "status": "approved",
+  "statScale": 1000,
+  "accuracyScale": 10000,
+  "statusKeys": [
+    "status.accuracy_down",
+    "status.armor_break",
+    "status.bleeding",
+    "status.burning",
+    "status.control_guard",
+    "status.corrosion",
+    "status.disoriented",
+    "status.exposed",
+    "status.harmonic_guard",
+    "status.heat_guard",
+    "status.heat_scorch",
+    "status.poisoned",
+    "status.primal_challenge",
+    "status.rallying_roar",
+    "status.regeneration",
+    "status.rooted",
+    "status.signal_drag",
+    "status.soaked",
+    "status.staggered",
+    "status.stonehide",
+    "status.tailwind_route",
+    "status.undertow"
+  ],
+  "techniques": [
+    {"key":"technique.shared.body.quick_claw","displayName":"Quick Claw","summary":"A fast natural-weapon strike.","school":"body","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":330,"accuracyBasisPoints":9800,"energyCost":120,"cooldownRounds":0,"priority":60,"tags":["body","contact"],"compatibility":{"requiredAll":[],"requiredAny":["claws"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":330},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.bleeding","chanceBasisPoints":2000}]},
+    {"key":"technique.shared.body.crushing_bite","displayName":"Crushing Bite","summary":"A heavy bite that can break armour.","school":"body","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":520,"accuracyBasisPoints":9400,"energyCost":220,"cooldownRounds":1,"priority":20,"tags":["body","contact"],"compatibility":{"requiredAll":[],"requiredAny":["jaws"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":520},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.armor_break","chanceBasisPoints":3500}]},
+    {"key":"technique.shared.body.tail_sweep","displayName":"Tail Sweep","summary":"A broad sweep that strikes all enemies.","school":"body","category":"attack","minimumStage":"Rookie","targetPattern":"all_enemies","power":300,"accuracyBasisPoints":9200,"energyCost":260,"cooldownRounds":1,"priority":30,"tags":["body","area"],"compatibility":{"requiredAll":["tail"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":300},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.staggered","chanceBasisPoints":3000}]},
+    {"key":"technique.shared.body.rallying_roar","displayName":"Rallying Roar","summary":"A team-wide vocal rally.","school":"body","category":"support","minimumStage":"Champion","targetPattern":"all_allies","power":0,"accuracyBasisPoints":10000,"energyCost":240,"cooldownRounds":2,"priority":50,"tags":["body","voice"],"compatibility":{"requiredAll":["voice"],"requiredAny":["affinity.body","heavy_frame"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"apply_status","targetPattern":"all_allies","statusKey":"status.rallying_roar"}]},
+    {"key":"technique.shared.body.primal_challenge","displayName":"Primal Challenge","summary":"A global challenge that raises risk for everyone.","school":"body","category":"control","minimumStage":"Ultimate","targetPattern":"all_combatants","power":0,"accuracyBasisPoints":10000,"energyCost":360,"cooldownRounds":3,"priority":70,"tags":["body","voice","global"],"compatibility":{"requiredAll":["voice"],"requiredAny":["affinity.body","heavy_frame"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"apply_status","targetPattern":"all_combatants","statusKey":"status.primal_challenge"},{"kind":"apply_status","targetPattern":"self","statusKey":"status.control_guard"}]},
+    {"key":"technique.shared.ember.cinder_spit","displayName":"Cinder Spit","summary":"An accurate ranged burst of heat.","school":"ember","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":360,"accuracyBasisPoints":9700,"energyCost":140,"cooldownRounds":0,"priority":40,"tags":["ember","ranged"],"compatibility":{"requiredAll":["affinity.ember"],"requiredAny":["breath_weapon","heat_gland"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":360},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.burning","chanceBasisPoints":2500}]},
+    {
+      "key": "technique.shared.ember.furnace_pounce",
+      "displayName": "Furnace Pounce",
+      "summary": "A heated lunge that deals heavy damage and can leave the target scorched.",
+      "school": "ember",
+      "category": "attack",
+      "minimumStage": "Rookie",
+      "targetPattern": "single_enemy",
+      "power": 560,
+      "accuracyBasisPoints": 9400,
+      "energyCost": 240,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "tags": ["ember", "contact"],
+      "compatibility": {
+        "requiredAll": ["affinity.ember", "limbs"],
+        "requiredAny": ["claws", "heat_gland"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "deal_damage", "targetPattern": "single_enemy", "power": 560 },
+        {
+          "kind": "apply_status",
+          "targetPattern": "single_enemy",
+          "statusKey": "status.heat_scorch",
+          "chanceBasisPoints": 4000
+        }
+      ]
+    },
+    {"key":"technique.shared.ember.cinder_fan","displayName":"Cinder Fan","summary":"A fan of heat that pressures all enemies.","school":"ember","category":"attack","minimumStage":"Champion","targetPattern":"all_enemies","power":320,"accuracyBasisPoints":9300,"energyCost":300,"cooldownRounds":1,"priority":25,"tags":["ember","area"],"compatibility":{"requiredAll":["affinity.ember"],"requiredAny":["breath_weapon","heat_gland","sensory_membrane"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":320},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.burning","chanceBasisPoints":3500}]},
+    {"key":"technique.shared.ember.thermal_shell","displayName":"Thermal Shell","summary":"A heat-resistant defensive shell.","school":"ember","category":"defence","minimumStage":"Champion","targetPattern":"self","power":0,"accuracyBasisPoints":10000,"energyCost":220,"cooldownRounds":2,"priority":60,"tags":["ember","barrier"],"compatibility":{"requiredAll":["affinity.ember","heat_resistance"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"add_barrier","targetPattern":"self","amount":260},{"kind":"apply_status","targetPattern":"self","statusKey":"status.heat_guard"}]},
+    {"key":"technique.shared.ember.wildfire_front","displayName":"Wildfire Front","summary":"Creates a persistent wildfire field.","school":"ember","category":"control","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":420,"cooldownRounds":3,"priority":10,"tags":["ember","field"],"compatibility":{"requiredAll":["affinity.ember","heat_resistance"],"requiredAny":["breath_weapon","heat_gland"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.wildfire"}]},
+    {"key":"technique.shared.current.pressure_jet","displayName":"Pressure Jet","summary":"An accurate jet of compressed fluid.","school":"current","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":350,"accuracyBasisPoints":9800,"energyCost":140,"cooldownRounds":0,"priority":45,"tags":["current","ranged"],"compatibility":{"requiredAll":["affinity.current"],"requiredAny":["pressure_organ","breath_weapon"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":350},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.soaked","chanceBasisPoints":2000}]},
+    {
+      "key": "technique.shared.current.undertow_grip",
+      "displayName": "Undertow Grip",
+      "summary": "A gripping current that damages and slows a target.",
+      "school": "current",
+      "category": "control",
+      "minimumStage": "Rookie",
+      "targetPattern": "single_enemy",
+      "power": 450,
+      "accuracyBasisPoints": 9600,
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "tags": ["current", "control"],
+      "compatibility": {
+        "requiredAll": ["affinity.current", "aquatic_body"],
+        "requiredAny": ["tail", "fins", "tendrils"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "deal_damage", "targetPattern": "single_enemy", "power": 450 },
+        {
+          "kind": "apply_status",
+          "targetPattern": "single_enemy",
+          "statusKey": "status.undertow"
+        }
+      ]
+    },
+    {"key":"technique.shared.current.riptide_arc","displayName":"Riptide Arc","summary":"A curved current striking all enemies.","school":"current","category":"attack","minimumStage":"Champion","targetPattern":"all_enemies","power":310,"accuracyBasisPoints":9400,"energyCost":290,"cooldownRounds":1,"priority":30,"tags":["current","area"],"compatibility":{"requiredAll":["affinity.current","aquatic_body"],"requiredAny":["tail","fins","pressure_organ"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":310},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.soaked","chanceBasisPoints":4500}]},
+    {"key":"technique.shared.current.cooling_mist","displayName":"Cooling Mist","summary":"A restorative mist for all allies.","school":"current","category":"support","minimumStage":"Champion","targetPattern":"all_allies","power":0,"accuracyBasisPoints":10000,"energyCost":280,"cooldownRounds":2,"priority":55,"tags":["current","healing"],"compatibility":{"requiredAll":["affinity.current"],"requiredAny":["pressure_organ","breath_weapon"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"heal","targetPattern":"all_allies","amount":240},{"kind":"remove_status","targetPattern":"all_allies","statusKey":"status.burning"}]},
+    {"key":"technique.shared.current.high_tide","displayName":"High Tide","summary":"Creates a persistent high-tide field.","school":"current","category":"control","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":400,"cooldownRounds":3,"priority":20,"tags":["current","field"],"compatibility":{"requiredAll":["affinity.current","aquatic_body"],"requiredAny":["pressure_organ","fins"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.high_tide"}]},
+    {
+      "key": "technique.shared.gale.wind_slice",
+      "displayName": "Wind Slice",
+      "summary": "A fast and accurate ranged cutting wave.",
+      "school": "gale",
+      "category": "attack",
+      "minimumStage": "Rookie",
+      "targetPattern": "single_enemy",
+      "power": 340,
+      "accuracyBasisPoints": 9800,
+      "energyCost": 130,
+      "cooldownRounds": 0,
+      "priority": 55,
+      "tags": ["gale", "ranged"],
+      "compatibility": {
+        "requiredAll": ["affinity.gale"],
+        "requiredAny": ["wings", "fins", "sensory_membrane"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "deal_damage", "targetPattern": "single_enemy", "power": 340 }
+      ]
+    },
+    {"key":"technique.shared.gale.dive_breaker","displayName":"Dive Breaker","summary":"A high-priority aerial impact.","school":"gale","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":510,"accuracyBasisPoints":9500,"energyCost":220,"cooldownRounds":1,"priority":70,"tags":["gale","contact"],"compatibility":{"requiredAll":["aerodynamic_body"],"requiredAny":["wings","affinity.gale"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":510},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.exposed","chanceBasisPoints":3000}]},
+    {"key":"technique.shared.gale.crosswind_barrage","displayName":"Crosswind Barrage","summary":"Crosswinds pressure every enemy.","school":"gale","category":"control","minimumStage":"Champion","targetPattern":"all_enemies","power":290,"accuracyBasisPoints":9500,"energyCost":280,"cooldownRounds":1,"priority":45,"tags":["gale","area"],"compatibility":{"requiredAll":["affinity.gale"],"requiredAny":["wings","sensory_membrane"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":290},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.accuracy_down","chanceBasisPoints":5000}]},
+    {"key":"technique.shared.gale.tailwind_path","displayName":"Tailwind Path","summary":"A fast route opens for all allies.","school":"gale","category":"support","minimumStage":"Champion","targetPattern":"all_allies","power":0,"accuracyBasisPoints":10000,"energyCost":240,"cooldownRounds":2,"priority":75,"tags":["gale","speed"],"compatibility":{"requiredAll":["affinity.gale"],"requiredAny":["wings","fins","sensory_membrane"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"apply_status","targetPattern":"all_allies","statusKey":"status.tailwind_route"}]},
+    {"key":"technique.shared.gale.stormfront","displayName":"Stormfront","summary":"Creates a persistent storm field.","school":"gale","category":"control","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":410,"cooldownRounds":3,"priority":65,"tags":["gale","field"],"compatibility":{"requiredAll":["affinity.gale"],"requiredAny":["wings","conductivity","sensory_membrane"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.stormfront"}]},
+    {
+      "key": "technique.shared.stone.shard_cast",
+      "displayName": "Shard Cast",
+      "summary": "A precise mineral projectile that can expose a target's guard.",
+      "school": "stone",
+      "category": "attack",
+      "minimumStage": "Rookie",
+      "targetPattern": "single_enemy",
+      "power": 380,
+      "accuracyBasisPoints": 9600,
+      "energyCost": 150,
+      "cooldownRounds": 0,
+      "priority": 30,
+      "tags": ["stone", "ranged"],
+      "compatibility": {
+        "requiredAll": ["affinity.stone"],
+        "requiredAny": ["mineral_hide", "horns"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "deal_damage", "targetPattern": "single_enemy", "power": 380 },
+        {
+          "kind": "apply_status",
+          "targetPattern": "single_enemy",
+          "statusKey": "status.exposed",
+          "chanceBasisPoints": 1500
+        }
+      ]
+    },
+    {"key":"technique.shared.stone.quarry_slam","displayName":"Quarry Slam","summary":"A heavy mineral impact.","school":"stone","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":570,"accuracyBasisPoints":9300,"energyCost":250,"cooldownRounds":1,"priority":15,"tags":["stone","contact"],"compatibility":{"requiredAll":["limbs"],"requiredAny":["heavy_frame","horns"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":570},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.armor_break","chanceBasisPoints":4500}]},
+    {"key":"technique.shared.stone.faultline_wave","displayName":"Faultline Wave","summary":"A fault wave pressures all enemies.","school":"stone","category":"control","minimumStage":"Champion","targetPattern":"all_enemies","power":340,"accuracyBasisPoints":9100,"energyCost":310,"cooldownRounds":2,"priority":10,"tags":["stone","area"],"compatibility":{"requiredAll":["affinity.stone"],"requiredAny":["heavy_frame","burrowing"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":340},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.staggered","chanceBasisPoints":3500}]},
+    {
+      "key": "technique.shared.stone.stonehide",
+      "displayName": "Stonehide",
+      "summary": "The user reinforces its mineral protection with a strong temporary barrier.",
+      "school": "stone",
+      "category": "defence",
+      "minimumStage": "Champion",
+      "targetPattern": "self",
+      "power": 0,
+      "accuracyBasisPoints": 10000,
+      "energyCost": 210,
+      "cooldownRounds": 2,
+      "priority": 65,
+      "tags": ["stone", "barrier"],
+      "compatibility": {
+        "requiredAll": [],
+        "requiredAny": ["mineral_hide"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "add_barrier", "targetPattern": "self", "amount": 320 },
+        {
+          "kind": "apply_status",
+          "targetPattern": "self",
+          "statusKey": "status.stonehide"
+        }
+      ]
+    },
+    {"key":"technique.shared.stone.unstable_ground","displayName":"Unstable Ground","summary":"Creates a persistent unstable terrain field.","school":"stone","category":"control","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":390,"cooldownRounds":3,"priority":5,"tags":["stone","field"],"compatibility":{"requiredAll":["affinity.stone"],"requiredAny":["burrowing","heavy_frame"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.unstable_ground"}]},
+    {"key":"technique.shared.bloom.thorn_lash","displayName":"Thorn Lash","summary":"A rooted or tendril-based lash.","school":"bloom","category":"control","minimumStage":"Rookie","targetPattern":"single_enemy","power":330,"accuracyBasisPoints":9700,"energyCost":150,"cooldownRounds":0,"priority":40,"tags":["bloom","contact"],"compatibility":{"requiredAll":["affinity.bloom"],"requiredAny":["tendrils","roots"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":330},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.rooted","chanceBasisPoints":3000}]},
+    {"key":"technique.shared.bloom.spore_dart","displayName":"Spore Dart","summary":"A concentrated poisonous spore projectile.","school":"bloom","category":"control","minimumStage":"Rookie","targetPattern":"single_enemy","power":280,"accuracyBasisPoints":9800,"energyCost":170,"cooldownRounds":0,"priority":35,"tags":["bloom","ranged"],"compatibility":{"requiredAll":["affinity.bloom","spore_sacs"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":280},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.poisoned","chanceBasisPoints":5500}]},
+    {"key":"technique.shared.bloom.pollen_cloud","displayName":"Pollen Cloud","summary":"A broad cloud that disrupts enemies.","school":"bloom","category":"control","minimumStage":"Champion","targetPattern":"all_enemies","power":220,"accuracyBasisPoints":9400,"energyCost":290,"cooldownRounds":2,"priority":45,"tags":["bloom","area"],"compatibility":{"requiredAll":["affinity.bloom","spore_sacs"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":220},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.accuracy_down","chanceBasisPoints":5000}]},
+    {"key":"technique.shared.bloom.mending_sap","displayName":"Mending Sap","summary":"Restorative sap heals one ally.","school":"bloom","category":"support","minimumStage":"Champion","targetPattern":"single_ally","power":0,"accuracyBasisPoints":10000,"energyCost":230,"cooldownRounds":1,"priority":60,"tags":["bloom","healing"],"compatibility":{"requiredAll":["affinity.bloom"],"requiredAny":["sap_gland","photosynthesis"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"heal","targetPattern":"single_ally","amount":360},{"kind":"apply_status","targetPattern":"single_ally","statusKey":"status.regeneration"}]},
+    {"key":"technique.shared.bloom.overgrowth","displayName":"Overgrowth","summary":"Creates a persistent overgrowth field.","school":"bloom","category":"support","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":400,"cooldownRounds":3,"priority":25,"tags":["bloom","field"],"compatibility":{"requiredAll":["affinity.bloom"],"requiredAny":["roots","tendrils"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.overgrowth"}]},
+    {"key":"technique.shared.venom.venom_fang","displayName":"Venom Fang","summary":"A venomous contact bite.","school":"venom","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":350,"accuracyBasisPoints":9600,"energyCost":160,"cooldownRounds":0,"priority":35,"tags":["venom","contact"],"compatibility":{"requiredAll":["venom_gland","jaws"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":350},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.poisoned","chanceBasisPoints":5000}]},
+    {"key":"technique.shared.venom.acid_spit","displayName":"Acid Spit","summary":"A corrosive ranged secretion.","school":"venom","category":"control","minimumStage":"Rookie","targetPattern":"single_enemy","power":390,"accuracyBasisPoints":9500,"energyCost":210,"cooldownRounds":1,"priority":25,"tags":["venom","ranged"],"compatibility":{"requiredAll":["acid_gland"],"requiredAny":["jaws","breath_weapon"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":390},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.corrosion","chanceBasisPoints":6000}]},
+    {"key":"technique.shared.venom.toxic_mist","displayName":"Toxic Mist","summary":"A chemical mist affecting all enemies.","school":"venom","category":"control","minimumStage":"Champion","targetPattern":"all_enemies","power":240,"accuracyBasisPoints":9300,"energyCost":300,"cooldownRounds":2,"priority":40,"tags":["venom","area"],"compatibility":{"requiredAll":["affinity.venom"],"requiredAny":["venom_gland","acid_gland","breath_weapon"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":240},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.poisoned","chanceBasisPoints":4500}]},
+    {"key":"technique.shared.venom.antidote_secretion","displayName":"Antidote Secretion","summary":"A cleansing restorative secretion.","school":"venom","category":"support","minimumStage":"Champion","targetPattern":"single_ally","power":0,"accuracyBasisPoints":10000,"energyCost":200,"cooldownRounds":1,"priority":70,"tags":["venom","healing"],"compatibility":{"requiredAll":["toxin_resistance"],"requiredAny":["venom_gland","acid_gland"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"remove_status","targetPattern":"single_ally","statusKey":"status.poisoned"},{"kind":"heal","targetPattern":"single_ally","amount":180}]},
+    {"key":"technique.shared.venom.miasma_basin","displayName":"Miasma Basin","summary":"Creates a persistent toxic field.","school":"venom","category":"control","minimumStage":"Ultimate","targetPattern":"battlefield","power":0,"accuracyBasisPoints":10000,"energyCost":410,"cooldownRounds":3,"priority":15,"tags":["venom","field"],"compatibility":{"requiredAll":["affinity.venom","toxin_resistance"],"requiredAny":["venom_gland","acid_gland"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"set_field","targetPattern":"battlefield","fieldKey":"field.miasma"}]},
+    {"key":"technique.shared.resonance.echo_bolt","displayName":"Echo Bolt","summary":"An accurate vibration projectile.","school":"resonance","category":"attack","minimumStage":"Rookie","targetPattern":"single_enemy","power":350,"accuracyBasisPoints":9800,"energyCost":140,"cooldownRounds":0,"priority":50,"tags":["resonance","ranged"],"compatibility":{"requiredAll":["affinity.resonance"],"requiredAny":["resonance_organ","sensory_membrane"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"single_enemy","power":350},{"kind":"apply_status","targetPattern":"single_enemy","statusKey":"status.signal_drag","chanceBasisPoints":2000}]},
+    {
+      "key": "technique.shared.resonance.dissonant_snap",
+      "displayName": "Dissonant Snap",
+      "summary": "A compact disruptive pulse that damages and drains energy.",
+      "school": "resonance",
+      "category": "control",
+      "minimumStage": "Rookie",
+      "targetPattern": "single_enemy",
+      "power": 430,
+      "accuracyBasisPoints": 9600,
+      "energyCost": 220,
+      "cooldownRounds": 1,
+      "priority": 55,
+      "tags": ["resonance", "energy"],
+      "compatibility": {
+        "requiredAll": ["affinity.resonance"],
+        "requiredAny": ["voice", "resonance_organ", "conductivity"],
+        "forbidden": []
+      },
+      "activationState": "pilot",
+      "effects": [
+        { "kind": "deal_damage", "targetPattern": "single_enemy", "power": 430 },
+        { "kind": "modify_energy", "targetPattern": "single_enemy", "amount": -80 }
+      ]
+    },
+    {"key":"technique.shared.resonance.resonant_wave","displayName":"Resonant Wave","summary":"A resonant pulse affecting all enemies.","school":"resonance","category":"control","minimumStage":"Champion","targetPattern":"all_enemies","power":270,"accuracyBasisPoints":9500,"energyCost":290,"cooldownRounds":1,"priority":50,"tags":["resonance","area"],"compatibility":{"requiredAll":["affinity.resonance","resonance_organ"],"requiredAny":[],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_enemies","power":270},{"kind":"apply_status","targetPattern":"all_enemies","statusKey":"status.disoriented","chanceBasisPoints":4500}]},
+    {"key":"technique.shared.resonance.harmonic_lattice","displayName":"Harmonic Lattice","summary":"A resonant barrier protecting all allies.","school":"resonance","category":"defence","minimumStage":"Champion","targetPattern":"all_allies","power":0,"accuracyBasisPoints":10000,"energyCost":270,"cooldownRounds":2,"priority":65,"tags":["resonance","barrier"],"compatibility":{"requiredAll":["affinity.resonance","resonance_organ"],"requiredAny":["sensory_membrane","conductivity"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"add_barrier","targetPattern":"all_allies","amount":220},{"kind":"apply_status","targetPattern":"all_allies","statusKey":"status.harmonic_guard"}]},
+    {"key":"technique.shared.resonance.overload_chorus","displayName":"Overload Chorus","summary":"A dangerous pulse striking every other combatant.","school":"resonance","category":"control","minimumStage":"Ultimate","targetPattern":"all_other_combatants","power":240,"accuracyBasisPoints":9200,"energyCost":430,"cooldownRounds":3,"priority":80,"tags":["resonance","global"],"compatibility":{"requiredAll":["affinity.resonance","resonance_organ"],"requiredAny":["voice","conductivity"],"forbidden":[]},"activationState":"approved","effects":[{"kind":"deal_damage","targetPattern":"all_other_combatants","power":240},{"kind":"apply_status","targetPattern":"all_other_combatants","statusKey":"status.disoriented","chanceBasisPoints":6000},{"kind":"apply_status","targetPattern":"self","statusKey":"status.exposed"}]}
+  ]
+}

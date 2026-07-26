@@ -12,6 +12,12 @@ The policy applies to every evolution line under:
 content/evolution-lines/
 ```
 
+It also applies to reusable technique catalogs under:
+
+```text
+content/techniques/
+```
+
 ## Core rule
 
 No single file is authoritative for every aspect of a creature or evolution family.
@@ -124,6 +130,31 @@ Family design notes are authoritative for shared family rules:
 - cross-form originality safeguards.
 
 A family rule does not override an explicit node or route in the manifest. A creature may deliberately vary a family convention only when its creature record documents the exception and preserves the required continuity threshold.
+
+### 3A. Shared technique catalog
+
+Example:
+
+```text
+content/techniques/shared-foundation-1.md
+```
+
+The shared technique catalog is authoritative for approved reusable technique-design facts before a
+catalog is activated in a production combat ruleset:
+
+- shared technique stable keys and display names;
+- technique schools;
+- target patterns;
+- design-stage power, accuracy, energy, cooldown, and priority values;
+- minimum stage;
+- anatomy and affinity compatibility requirements;
+- intended status, field, area, team, and global behaviour;
+- the boundary between reusable and species-signature techniques.
+
+An active versioned combat ruleset remains authoritative for production numerical resolution and
+effect DSL definitions. Activating a shared technique therefore requires copying or generating a
+validated runtime definition without changing its stable key. Creature records remain authoritative
+for whether a species possesses the anatomy or affinity claimed by its compatibility profile.
 
 ### 4. Digipedia content
 
@@ -287,6 +318,18 @@ When machine-readable evolution requirements change:
 - verify deterministic tie-breaking;
 - do not expose private metrics through public projections.
 
+### Shared-technique change
+
+When a shared technique or compatibility rule changes:
+
+- preserve the stable technique key unless an explicit migration is approved;
+- update the shared catalog and any activated combat-ruleset definition together;
+- revalidate all species compatibility profiles that reference its tags;
+- verify one-versus-one and multi-target legality separately;
+- review area, global, field, friendly-fire, and status-control balance budgets;
+- update public Technique Journal copy without exposing hidden compatibility conditions;
+- preserve historical partner-knowledge and battle snapshots.
+
 ### Display-name or copy change
 
 When player-facing naming changes:
@@ -359,6 +402,7 @@ Graph, keys, stage, availability     → manifest.json
 Specific creature design             → creatures/<creature>.md
 Temporary exceptional awakening      → awakenings/<awakening>.md
 Shared family design                  → design-notes.md
+Reusable technique design             → content/techniques/
 Approved player-facing research copy  → digipedia.md
 Product intent and historical reasons → docs/*.md
 Prompt or visual execution            → assets and prompt files

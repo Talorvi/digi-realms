@@ -105,11 +105,13 @@ PRACTICE_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE"
 LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS loadout_count FROM partner_combat_loadout')"
 CHAMPION_LOADOUT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
-  'SELECT COUNT(*) AS champion_loadout_count FROM partner_combat_loadout WHERE revision = 3')"
+  "SELECT COUNT(*) AS champion_loadout_count FROM partner_combat_loadout JOIN pet ON partner_combat_loadout.pet_id = pet.id WHERE pet.stage = 'Champion'")"
 CHAMPION_LOADOUT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
-  'SELECT revision, slot_one, slot_two, strategy_one, strategy_two FROM partner_combat_loadout WHERE revision = 3')"
+  "SELECT pet.species_key, partner_combat_loadout.revision, partner_combat_loadout.slot_one, partner_combat_loadout.slot_two, partner_combat_loadout.strategy_one, partner_combat_loadout.strategy_two FROM partner_combat_loadout JOIN pet ON partner_combat_loadout.pet_id = pet.id WHERE pet.stage = 'Champion'")"
 TECHNIQUE_KNOWLEDGE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS technique_knowledge_count FROM partner_technique_knowledge')"
+SHARED_TECHNIQUE_UNLOCK_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS shared_technique_unlock_count FROM player_technique_unlock')"
 HEALTH_STATE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS health_state_count FROM partner_health_state')"
 HEALTH_REVISION_THREE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -144,7 +146,7 @@ CHAMPION_EVOLUTION_COMMAND_RESULT="$(spacetime sql --no-config --server "$SERVER
   "SELECT command_id, reducer_name, result_ref FROM processed_command WHERE reducer_name = 'evolve_partner'")"
 GUARDIAN_TRAINING_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT action_key FROM care_evidence_event')"
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$CINDERLYN_COUNT" \
   "$MIREBIT_COUNT" \
   "$RAMPARTUSK_COUNT" \
@@ -159,6 +161,7 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n
   "$CHAMPION_LOADOUT_COUNT" \
   "$CHAMPION_LOADOUT_RESULT" \
   "$TECHNIQUE_KNOWLEDGE_COUNT" \
+  "$SHARED_TECHNIQUE_UNLOCK_COUNT" \
   "$HEALTH_STATE_COUNT" \
   "$HEALTH_REVISION_THREE_COUNT" \
   "$HEALTH_EVENT_COUNT" \
@@ -219,7 +222,8 @@ if [[ "$(grep -c '"technique.patchmire.scrap_bloom"' <<<"$CHAMPION_LOADOUT_RESUL
   printf '%s\n' 'Shared Patchmire loadouts do not contain canonical Scrap Bloom.' >&2
   exit 1
 fi
-grep -Eq '^[[:space:]]*26[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
+grep -Eq '^[[:space:]]*38[[:space:]]*$' <<<"$(tail -n 1 <<<"$TECHNIQUE_KNOWLEDGE_COUNT")"
+grep -Eq '^[[:space:]]*12[[:space:]]*$' <<<"$(tail -n 1 <<<"$SHARED_TECHNIQUE_UNLOCK_COUNT")"
 grep -Eq '^[[:space:]]*10[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_STATE_COUNT")"
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_REVISION_THREE_COUNT")"
 grep -Eq '^[[:space:]]*18[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"

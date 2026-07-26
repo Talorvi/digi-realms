@@ -188,6 +188,38 @@ export interface CareOptionDefinition {
   readonly moodDelta: number;
 }
 
+export type TrainingIntensity = 'calm' | 'normal' | 'extreme';
+export type TrainingResultGrade = 'basic' | 'good' | 'excellent';
+export type TrainingMotionPattern = 'drift' | 'crossing' | 'pulse' | 'orbit';
+
+export interface TrainingOutcomeDefinition {
+  readonly grade: TrainingResultGrade;
+  readonly positiveEffectMultiplierMilli: number;
+  readonly personalityMultiplierMilli: number;
+  readonly progressUnits: number;
+  readonly conditionChancePermille: number;
+}
+
+export interface TrainingProgramDefinition extends CareOptionDefinition {
+  readonly intensity: TrainingIntensity;
+  readonly defaultDrillKey: string;
+  readonly motionPatterns: readonly TrainingMotionPattern[];
+  readonly cycleDurationMilliseconds: number;
+  readonly sessionDurationSeconds: number;
+  readonly excellentRadiusMilli: number;
+  readonly goodRadiusMilli: number;
+  readonly riskConditionKey: string | null;
+  readonly outcomes: readonly TrainingOutcomeDefinition[];
+}
+
+export interface TrainingDrillPoolDefinition {
+  readonly speciesKeys: readonly string[];
+  readonly programKey: string;
+  readonly drillKeys: readonly string[];
+  readonly requiredEnvironmentExposureKeys: readonly string[];
+  readonly requiredConditionHistoryKeys: readonly string[];
+}
+
 export interface CleaningDefinition {
   readonly hygieneTarget: number;
   readonly moodDelta: number;
@@ -204,6 +236,8 @@ export interface CareRuleset {
   readonly awakeRatesPerHour: CareStatBlock;
   readonly asleepRatesPerHour: CareStatBlock;
   readonly foods: readonly CareOptionDefinition[];
+  readonly trainingPrograms: readonly TrainingProgramDefinition[];
+  readonly trainingDrillPools: readonly TrainingDrillPoolDefinition[];
   readonly trainingActivities: readonly CareOptionDefinition[];
   readonly cleaning: CleaningDefinition;
 }
@@ -307,6 +341,71 @@ export const environmentAffinityKeys = ['warmth', 'moisture', 'exploration'] as 
 export type EnvironmentAffinityKey = (typeof environmentAffinityKeys)[number];
 export type EnvironmentAffinityValues = Readonly<Record<EnvironmentAffinityKey, number>>;
 
+export const terrariumConditionKeys = ['temperature', 'humidity', 'light', 'water'] as const;
+export const terrariumSlotKeys = ['climate', 'humidity', 'lighting', 'terrain'] as const;
+
+export type TerrariumConditionKey = (typeof terrariumConditionKeys)[number];
+export type TerrariumConditionValues = Readonly<Record<TerrariumConditionKey, number>>;
+export type TerrariumSlotKey = (typeof terrariumSlotKeys)[number];
+
+export interface TerrariumSlotDefinition {
+  readonly key: TerrariumSlotKey;
+  readonly displayName: string;
+  readonly summary: string;
+}
+
+export interface TerrariumDecorationDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly slot: TerrariumSlotKey;
+  readonly effects: TerrariumConditionValues;
+  readonly exposureKeys: readonly string[];
+}
+
+export interface TerrariumPreferredRange {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+export type TerrariumPreferredRanges = Readonly<
+  Record<TerrariumConditionKey, TerrariumPreferredRange>
+>;
+
+export interface TerrariumPreferenceProfile {
+  readonly key: string;
+  readonly displayName: string;
+  readonly speciesKeys: readonly string[];
+  readonly preferredRanges: TerrariumPreferredRanges;
+}
+
+export interface TerrariumComfortThresholds {
+  readonly thriving: number;
+  readonly comfortable: number;
+  readonly unsettled: number;
+}
+
+export interface TerrariumBiologicalAgeRates {
+  readonly thriving: number;
+  readonly comfortable: number;
+  readonly unsettled: number;
+  readonly distressed: number;
+}
+
+export interface TerrariumRuleset {
+  readonly conditionScale: 1000;
+  readonly baseConditions: TerrariumConditionValues;
+  readonly slots: readonly TerrariumSlotDefinition[];
+  readonly decorations: readonly TerrariumDecorationDefinition[];
+  readonly defaultPreferenceDisplayName: string;
+  readonly defaultPreferredRanges: TerrariumPreferredRanges;
+  readonly preferenceProfiles: readonly TerrariumPreferenceProfile[];
+  readonly comfortThresholds: TerrariumComfortThresholds;
+  readonly biologicalAgeRates: TerrariumBiologicalAgeRates;
+  readonly moodDeltaPerComfortPoint: number;
+  readonly maximumMoodDelta: number;
+}
+
 export interface EnvironmentAffinityDefinition {
   readonly key: EnvironmentAffinityKey;
   readonly labelKey: string;
@@ -335,6 +434,7 @@ export interface EnvironmentRuleset {
   readonly affinities: readonly EnvironmentAffinityDefinition[];
   readonly initialState: EnvironmentAffinityValues;
   readonly exposures: readonly EnvironmentExposureDefinition[];
+  readonly terrarium: TerrariumRuleset;
 }
 
 export const randomEventScopeKeys = [
@@ -627,6 +727,116 @@ export interface CombatRuleset {
   readonly techniques: readonly CombatTechniqueDefinition[];
   readonly combatantProfiles: readonly CombatantProfileDefinition[];
   readonly practiceEncounters: readonly PracticeEncounterDefinition[];
+}
+
+export const sharedTechniqueSchools = [
+  'body',
+  'ember',
+  'current',
+  'gale',
+  'stone',
+  'bloom',
+  'venom',
+  'resonance',
+] as const;
+
+export type SharedTechniqueSchool = (typeof sharedTechniqueSchools)[number];
+
+export const sharedTechniqueTargetPatterns = [
+  'self',
+  'single_enemy',
+  'single_ally',
+  'all_enemies',
+  'all_allies',
+  'all_combatants',
+  'all_other_combatants',
+  'battlefield',
+] as const;
+
+export type SharedTechniqueTargetPattern = (typeof sharedTechniqueTargetPatterns)[number];
+export type SharedTechniqueActivationState = 'planned' | 'approved' | 'pilot';
+
+export interface SharedTechniqueCompatibilityRequirements {
+  readonly requiredAll: readonly string[];
+  readonly requiredAny: readonly string[];
+  readonly forbidden: readonly string[];
+}
+
+export interface SharedTechniqueEffectDefinition {
+  readonly kind:
+    | 'deal_damage'
+    | 'add_barrier'
+    | 'modify_energy'
+    | 'apply_status'
+    | 'heal'
+    | 'remove_status'
+    | 'modify_stat'
+    | 'set_field';
+  readonly targetPattern: SharedTechniqueTargetPattern;
+  readonly power?: number;
+  readonly amount?: number;
+  readonly statusKey?: string;
+  readonly chanceBasisPoints?: number;
+  readonly statKey?: string;
+  readonly fieldKey?: string;
+}
+
+export interface SharedTechniqueDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly school: SharedTechniqueSchool;
+  readonly category: CombatTechniqueCategory;
+  readonly minimumStage: EvolutionStage;
+  readonly targetPattern: SharedTechniqueTargetPattern;
+  readonly power: number;
+  readonly accuracyBasisPoints: number;
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly priority: number;
+  readonly tags: readonly string[];
+  readonly compatibility: SharedTechniqueCompatibilityRequirements;
+  readonly activationState: SharedTechniqueActivationState;
+  readonly effects: readonly SharedTechniqueEffectDefinition[];
+}
+
+export interface SharedTechniqueCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly catalogVersion: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly statScale: 1000;
+  readonly accuracyScale: 10000;
+  readonly statusKeys: readonly string[];
+  readonly techniques: readonly SharedTechniqueDefinition[];
+}
+
+export interface SpeciesTechniqueCapabilityProfile {
+  readonly speciesKey: string;
+  readonly stage: EvolutionStage;
+  readonly affinities: readonly string[];
+  readonly anatomy: readonly string[];
+  readonly forbidden: readonly string[];
+  readonly expectedTechniqueKeys: readonly string[];
+  readonly pilotGrantTechniqueKey: string;
+}
+
+export interface SpeciesTechniqueCapabilitiesCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly catalogVersion: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly profiles: readonly SpeciesTechniqueCapabilityProfile[];
+}
+
+export interface ResolvedSpeciesTechniqueCompatibility {
+  readonly speciesKey: string;
+  readonly techniqueKeys: readonly string[];
+  readonly pilotGrantTechniqueKey: string;
 }
 
 export type HealthConditionSeverity = 'mild' | 'moderate' | 'severe';

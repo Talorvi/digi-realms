@@ -51,4 +51,4 @@ if ! curl --silent --fail --connect-timeout 1 --max-time 2 "$BASE_URL/habitat" >
   fi
 fi
 
-playwright test "$@"
+corepack pnpm exec playwright test "$@"

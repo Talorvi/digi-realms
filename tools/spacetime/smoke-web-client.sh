@@ -915,7 +915,7 @@ if [[ "$(grep -cE '\|[[:space:]]*[3-9][0-9][[:space:]]*\|[[:space:]]*30[[:space:
   exit 1
 fi
 if [[ "$(grep -c 'guardian_mastery' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
-  [[ "$(grep -Fc '"training.guardian_intercept_count":1' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
+  [[ "$(grep -Fc '"training.guardian_intercept_count":2' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]] || \
   [[ "$(grep -c 'disciplined_expression' <<<"$CHAMPION_DECISION_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Champion decision metric snapshots are incomplete.' >&2
   exit 1
@@ -945,11 +945,12 @@ GLOBAL_TECHNIQUE_COUNT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATA
 GLOBAL_LOADOUT_COMMANDS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'update_combat_loadout'")"
 printf '%s\n%s\n%s\n' "$GLOBAL_LOADOUT_RESULT" "$GLOBAL_TECHNIQUE_COUNT" "$GLOBAL_LOADOUT_COMMANDS"
-if [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 6 ]]; then
-  printf '%s\n' 'Desktop/mobile loadouts did not persist six Champion revision-three snapshots.' >&2
+if [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 4 ]] || \
+  [[ "$(grep -cE '^[[:space:]]*6[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
+  printf '%s\n' 'Desktop/mobile loadouts did not persist four revision-three and two shared-technique revision-six Champion snapshots.' >&2
   exit 1
 fi
-grep -Eq '^[[:space:]]*29[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+grep -Eq '^[[:space:]]*42[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
 if [[ "$(grep -c '"technique.rampartusk.citadel_charge"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
   [[ "$(grep -c '"technique.rampartusk.warning_bulwark"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Rampartusk loadouts do not contain both Champion techniques.' >&2
@@ -959,8 +960,8 @@ if [[ "$(grep -c '"technique.patchmire.scrap_bloom"' <<<"$GLOBAL_LOADOUT_RESULT"
   printf '%s\n' 'Patchmire loadouts do not contain Scrap Bloom in all active and strategy slots.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 12 ]]; then
-  printf '%s\n' 'Desktop/mobile strategy and unlock equips did not create exactly twelve command records.' >&2
+if [[ "$(grep -c '"update_combat_loadout"' <<<"$GLOBAL_LOADOUT_COMMANDS")" -ne 18 ]]; then
+  printf '%s\n' 'Desktop/mobile strategy, unlock, and shared-technique equips did not create exactly eighteen command records.' >&2
   exit 1
 fi
 

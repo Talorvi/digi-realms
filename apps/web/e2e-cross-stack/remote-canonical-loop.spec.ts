@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { performTraining } from './training-helpers';
+
 test.skip(
   process.env.DIGITAL_REALMS_REMOTE_CANONICAL_LOOP !== 'true',
   'Canonical incubation runs only when explicitly enabled against shared staging.',
@@ -169,7 +172,7 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   );
   expect(personalityEventCountAfterEvent).toBeGreaterThanOrEqual(0);
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
   await expect(page.getByTestId('environment-event-count')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
@@ -182,7 +185,7 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('partner-bond-last-event')).toContainText(
     'bond.care_call.timely_response',
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
   await expect(page.getByTestId('environment-secondary')).toHaveText('Not stable yet');
@@ -192,18 +195,18 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('1');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
 
-  await page.getByTestId('train-training.pulse_focus').click();
+  await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('1');
-  await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training.pulse_focus');
+  await expect(page.getByTestId('care-evidence-last-action')).toHaveText('training_program.calm');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('150 bond experience');
   await expect(page.getByTestId('personality-event-count')).toHaveText(
     String(personalityEventCountAfterEvent + 1),
   );
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
 
-  await page.getByTestId('train-training.pulse_focus').click();
+  await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('3');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-training')).toHaveText('2');

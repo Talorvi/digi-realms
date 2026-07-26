@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 async function registerAndReachPollen(page: Page, username: string): Promise<string> {
   await page.goto('/onboarding');
   await page.getByLabel('Username').fill(username);
@@ -40,12 +43,12 @@ async function registerAndReachPollen(page: Page, username: string): Promise<str
 }
 
 async function evolvePollenToCinderlyn(page: Page): Promise<void> {
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
   await page.getByTestId('evolve-partner').click();
@@ -53,9 +56,7 @@ async function evolvePollenToCinderlyn(page: Page): Promise<void> {
 }
 
 async function establishRecoveryHistory(page: Page): Promise<void> {
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await overclockSprint.click();
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
@@ -83,13 +84,13 @@ async function completeRookiePractice(page: Page): Promise<number> {
 
 async function establishGravemawReadiness(page: Page): Promise<void> {
   await page.goto('/habitat');
-  await page.getByTestId('train-training.controlled_impact').click();
+  await performTraining(page, 'training.controlled_impact');
   await page.getByTestId('feed-food.dense_training_ration').click();
 
   await expect(page.getByTestId('champion-readiness')).toBeVisible();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('champion-care-action-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-state-progress')).toContainText('/ 75%');
   await expect(page.getByTestId('champion-identity-progress')).toContainText('/ 15%');
@@ -155,9 +156,9 @@ test('keeps Rampartusk above an otherwise ready Gravemaw', async ({ page }) => {
   await completeRookiePractice(page);
   await establishGravemawReadiness(page);
 
-  await page.getByTestId('train-training.guardian_intercept').click();
+  await performTraining(page, 'training.guardian_intercept');
   await expect(page.getByRole('heading', { name: 'Rampartusk stabilization' })).toBeVisible();
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('1 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Rampartusk');
   await page.getByTestId('evolve-partner').click();
 

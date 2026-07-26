@@ -13,6 +13,7 @@ export type EggId = Identifier<'EggId'>;
 export type PetId = Identifier<'PetId'>;
 export type PracticeBattleId = Identifier<'PracticeBattleId'>;
 export type RandomEventInstanceId = Identifier<'RandomEventInstanceId'>;
+export type TrainingSessionId = Identifier<'TrainingSessionId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
 
@@ -273,6 +274,48 @@ export interface MyCareEvidenceSummary {
   readonly lastActionAt: string | null;
 }
 
+export type TrainingIntensity = 'calm' | 'normal' | 'extreme';
+export type TrainingSessionStatus = 'active' | 'completed' | 'expired';
+export type TrainingResultGrade = 'basic' | 'good' | 'excellent';
+export type TrainingMotionPattern = 'drift' | 'crossing' | 'pulse' | 'orbit';
+
+export interface TrainingMotionKeyframe {
+  readonly atMilliseconds: number;
+  readonly valueMilli: number;
+}
+
+export interface TrainingMotionPlan {
+  readonly version: 1;
+  readonly pattern: TrainingMotionPattern;
+  readonly cycleDurationMilliseconds: number;
+  readonly markerPosition: readonly TrainingMotionKeyframe[];
+  readonly goodCenter: readonly TrainingMotionKeyframe[];
+  readonly excellentOffset: readonly TrainingMotionKeyframe[];
+  readonly goodRadius: readonly TrainingMotionKeyframe[];
+  readonly excellentRadius: readonly TrainingMotionKeyframe[];
+}
+
+export interface MyTrainingSession {
+  readonly id: TrainingSessionId;
+  readonly petId: PetId;
+  readonly programKey: string;
+  readonly intensity: TrainingIntensity;
+  readonly status: TrainingSessionStatus;
+  readonly cycleDurationMilliseconds: number;
+  readonly motionPattern: TrainingMotionPattern;
+  readonly motionPlan: TrainingMotionPlan;
+  readonly startedAt: string;
+  readonly expiresAt: string;
+  readonly completedAt: string | null;
+  readonly stopElapsedMilliseconds: number | null;
+  readonly stopPositionMilli: number | null;
+  readonly scoreMilli: number | null;
+  readonly grade: TrainingResultGrade | null;
+  readonly progressUnits: number;
+  readonly riskChancePermille: number;
+  readonly conditionApplied: boolean;
+}
+
 export type CareCallStatus = 'scheduled' | 'offered' | 'resolved' | 'expired';
 export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
 
@@ -374,6 +417,38 @@ export interface MyPartnerEnvironment {
   readonly lastExposureKey: string | null;
   readonly lastExposureDisplayName: string | null;
   readonly lastExposureAt: string | null;
+  readonly updatedAt: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+}
+
+export type TerrariumSlotKey = 'climate' | 'humidity' | 'lighting' | 'terrain';
+export type TerrariumComfortState = 'thriving' | 'comfortable' | 'unsettled' | 'distressed';
+
+export interface MyPartnerTerrarium {
+  readonly petId: PetId;
+  readonly partnerStatus: PartnerLibraryStatus;
+  readonly selected: boolean;
+  readonly stateRevision: number;
+  readonly preferenceKey: string | null;
+  readonly preferenceDisplayName: string;
+  readonly climateDecorationKey: string | null;
+  readonly climateDecorationDisplayName: string | null;
+  readonly humidityDecorationKey: string | null;
+  readonly humidityDecorationDisplayName: string | null;
+  readonly lightingDecorationKey: string | null;
+  readonly lightingDecorationDisplayName: string | null;
+  readonly terrainDecorationKey: string | null;
+  readonly terrainDecorationDisplayName: string | null;
+  readonly installedDecorationCount: number;
+  readonly temperature: number;
+  readonly humidity: number;
+  readonly light: number;
+  readonly water: number;
+  readonly comfortState: TerrariumComfortState;
+  readonly comfortMilli: number;
+  readonly biologicalAgeRateMilli: number;
+  readonly effectsPaused: boolean;
   readonly updatedAt: string;
   readonly contentRelease: string;
   readonly rulesetVersion: string;
@@ -483,6 +558,23 @@ export interface MyPracticeEncounter {
 }
 
 export type CombatTechniqueCategory = 'attack' | 'defence' | 'support' | 'control';
+export type SharedTechniqueTargetPattern =
+  | 'self'
+  | 'single_enemy'
+  | 'single_ally'
+  | 'all_enemies'
+  | 'all_allies'
+  | 'all_combatants'
+  | 'all_other_combatants'
+  | 'battlefield';
+export type SharedTechniqueAvailabilityState =
+  'locked' | 'available_to_learn' | 'known' | 'dormant' | 'equipped' | 'format_restricted';
+export type TechniqueKnowledgeSource =
+  | 'evolution'
+  | 'level_unlock'
+  | 'migration_backfill'
+  | 'species_mastery_backfill'
+  | 'account_unlock';
 
 export interface MyKnownTechnique {
   readonly id: string;
@@ -491,7 +583,7 @@ export interface MyKnownTechnique {
   readonly displayName: string;
   readonly summary: string;
   readonly category: CombatTechniqueCategory;
-  readonly source: 'evolution' | 'level_unlock' | 'migration_backfill';
+  readonly source: TechniqueKnowledgeSource;
   readonly sourceRef: string | null;
   readonly unlockLevel: number | null;
   readonly learnedAt: string;
@@ -503,6 +595,53 @@ export interface MyCombatLoadout {
   readonly equippedTechniqueKeys: readonly string[];
   readonly strategyTechniqueKeys: readonly string[];
   readonly updatedAt: string;
+}
+
+export interface MyTechniqueLibraryEntry {
+  readonly id: string;
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly school: string;
+  readonly category: CombatTechniqueCategory;
+  readonly targetPattern: SharedTechniqueTargetPattern;
+  readonly minimumStage: string;
+  readonly accuracyBasisPoints: number;
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly priority: number;
+  readonly source: 'species_mastery_backfill' | 'account_unlock';
+  readonly sourceRef: string;
+  readonly unlockedAt: string;
+  readonly compatibleSpeciesCount: number;
+}
+
+export interface MyPartnerTechniqueAvailability {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly techniqueKind: 'signature' | 'shared';
+  readonly school: string | null;
+  readonly category: CombatTechniqueCategory;
+  readonly targetPattern: SharedTechniqueTargetPattern;
+  readonly minimumStage: string;
+  readonly accuracyBasisPoints: number;
+  readonly energyCost: number;
+  readonly cooldownRounds: number;
+  readonly availabilityState: SharedTechniqueAvailabilityState;
+  readonly compatible: boolean;
+  readonly known: boolean;
+  readonly equipped: boolean;
+  readonly source: TechniqueKnowledgeSource | null;
+  readonly sourceRef: string | null;
+}
+
+export interface MyCombatLoadoutStatus {
+  readonly petId: PetId;
+  readonly state: 'valid' | 'repair_required';
+  readonly incompatibleTechniqueKeys: readonly string[];
 }
 
 export type PartnerHealthStatus = 'healthy' | 'condition' | 'recovering';
@@ -697,12 +836,31 @@ export interface SetPartnerLibraryStateInput extends PartnerCommandInput {
   readonly desiredState: 'raising' | 'resting';
 }
 
+export interface PlaceTerrariumDecorationInput extends PartnerCommandInput {
+  readonly slotKey: TerrariumSlotKey;
+  readonly decorationKey: string;
+}
+
+export interface RemoveTerrariumDecorationInput extends PartnerCommandInput {
+  readonly slotKey: TerrariumSlotKey;
+}
+
 export interface FeedPartnerInput extends PartnerCommandInput {
   readonly foodKey: string;
 }
 
 export interface TrainPartnerInput extends PartnerCommandInput {
   readonly trainingKey: string;
+}
+
+export interface StartTrainingInput extends PartnerCommandInput {
+  readonly programKey: string;
+}
+
+export interface CompleteTrainingInput {
+  readonly commandId: CommandId;
+  readonly trainingSessionId: TrainingSessionId;
+  readonly stopElapsedMilliseconds: number;
 }
 
 export type CleanPartnerInput = PartnerCommandInput;

@@ -57,6 +57,8 @@
     "smoke:migration:health": "bash tools/spacetime/smoke-health-migration.sh",
     "smoke:migration:progression": "bash tools/spacetime/smoke-progression-migration.sh",
     "smoke:migration:technique-unlocks": "bash tools/spacetime/smoke-technique-unlock-migration.sh",
+    "smoke:migration:shared-techniques": "bash tools/spacetime/smoke-shared-technique-migration.sh",
+    "smoke:shared-techniques": "bash tools/spacetime/smoke-shared-technique-foundation.sh",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",
     "smoke:migration:partner-library": "bash tools/spacetime/smoke-partner-library-migration.sh",
     "smoke:migration:champion": "bash tools/spacetime/smoke-champion-migration.sh",

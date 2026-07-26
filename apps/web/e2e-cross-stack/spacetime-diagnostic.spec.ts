@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { FOUNDATION_SCHEMA_VERSION } from '../src/services/spacetime/foundation-contract';
+
 test('connects through generated bindings and observes an explicit reducer call', async ({
   page,
 }) => {
@@ -7,7 +9,7 @@ test('connects through generated bindings and observes an explicit reducer call'
 
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('module-name')).toHaveText('digital-realms-game');
-  await expect(page.getByTestId('schema-version')).toHaveText('29');
+  await expect(page.getByTestId('schema-version')).toHaveText(String(FOUNDATION_SCHEMA_VERSION));
 
   const count = page.getByTestId('ping-count');
   const initialCount = Number.parseInt((await count.textContent()) ?? '', 10);

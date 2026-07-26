@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 type RookieSource = 'cinderlyn' | 'mirebit';
 
 async function registerAndReachPollen(
@@ -47,22 +50,22 @@ async function registerAndReachPollen(
 
 async function evolvePollenToRookie(page: Page, source: RookieSource): Promise<void> {
   if (source === 'cinderlyn') {
-    await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+    await establishTerrariumExposure(page, 'environment.warm_lamp');
     await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
       'offered',
       { timeout: 5_000 },
     );
-    await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+    await establishTerrariumExposure(page, 'environment.warm_lamp');
     await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   } else {
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
+    await establishTerrariumExposure(page, 'environment.shallow_water');
     await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
       'offered',
       { timeout: 5_000 },
     );
-    await page.getByTestId('environment-exposure-environment.supervised_exploration').click();
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
-    await page.getByTestId('train-training.pulse_focus').click();
+    await establishTerrariumExposure(page, 'environment.supervised_exploration');
+    await establishTerrariumExposure(page, 'environment.shallow_water');
+    await performTraining(page, 'training.pulse_focus');
     await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
   }
   await page.getByTestId('evolve-partner').click();
@@ -72,9 +75,7 @@ async function evolvePollenToRookie(page: Page, source: RookieSource): Promise<v
 }
 
 async function establishRecoveryHistory(page: Page): Promise<void> {
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await overclockSprint.click();
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
@@ -118,8 +119,8 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
 
     await page.goto('/habitat');
     await page.getByTestId('feed-food.balanced_meal').click();
-    await page.getByTestId('environment-exposure-environment.thermal_rhythm_floor').click();
-    await page.getByTestId('train-training.rhythm_vent').click();
+    await establishTerrariumExposure(page, 'environment.thermal_rhythm_floor');
+    await performTraining(page, 'training.rhythm_vent');
 
     await expect(page.getByTestId('champion-readiness')).toBeVisible();
     await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');

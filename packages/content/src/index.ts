@@ -13,4 +13,5 @@ export * from './random-events.js';
 export * from './registry.js';
 export * from './requirements.js';
 export * from './starters.js';
+export * from './techniques.js';
 export * from './types.js';

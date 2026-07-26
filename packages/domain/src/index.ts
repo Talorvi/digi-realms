@@ -7,3 +7,4 @@ export * from './health/index.js';
 export * from './progression/index.js';
 export * from './identity/index.js';
 export * from './lifecycle/index.js';
+export * from './training/index.js';

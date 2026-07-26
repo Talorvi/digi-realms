@@ -1,0 +1,229 @@
+{
+  "$schema": "./_schema/species-technique-capabilities.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "technique_capabilities.pulseglass.foundation",
+  "catalogVersion": "pulseglass-capabilities-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "status": "approved",
+  "profiles": [
+    {
+      "speciesKey": "species.cinderlyn",
+      "stage": "Rookie",
+      "affinities": ["affinity.ember"],
+      "anatomy": ["claws", "heat_gland", "jaws", "limbs", "tail", "voice"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.body.crushing_bite",
+        "technique.shared.body.quick_claw",
+        "technique.shared.body.tail_sweep",
+        "technique.shared.ember.cinder_spit",
+        "technique.shared.ember.furnace_pounce"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.ember.furnace_pounce"
+    },
+    {
+      "speciesKey": "species.mirebit",
+      "stage": "Rookie",
+      "affinities": ["affinity.current", "affinity.resonance", "affinity.stone"],
+      "anatomy": [
+        "aquatic_body",
+        "claws",
+        "limbs",
+        "mineral_hide",
+        "sensory_membrane",
+        "tail"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.current.undertow_grip",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.body.quick_claw",
+        "technique.shared.body.tail_sweep"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.current.undertow_grip"
+    },
+    {
+      "speciesKey": "species.rampartusk",
+      "stage": "Champion",
+      "affinities": ["affinity.stone"],
+      "anatomy": ["heavy_frame", "horns", "limbs", "mineral_hide", "voice"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.body.rallying_roar",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+    },
+    {
+      "speciesKey": "species.patchmire",
+      "stage": "Champion",
+      "affinities": ["affinity.resonance", "affinity.stone"],
+      "anatomy": ["mineral_hide", "resonance_organ", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.dissonant_snap"
+    },
+    {
+      "speciesKey": "species.tidecoil",
+      "stage": "Champion",
+      "affinities": ["affinity.current"],
+      "anatomy": ["aquatic_body", "fins", "pressure_organ", "tail"],
+      "forbidden": ["body"],
+      "expectedTechniqueKeys": [
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.current.riptide_arc",
+        "technique.shared.current.undertow_grip"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.current.undertow_grip"
+    },
+    {
+      "speciesKey": "species.veilwing",
+      "stage": "Champion",
+      "affinities": ["affinity.gale", "affinity.resonance"],
+      "anatomy": ["aerodynamic_body", "resonance_organ", "sensory_membrane", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.wind_slice"
+    },
+    {
+      "speciesKey": "species.kilnkin",
+      "stage": "Champion",
+      "affinities": ["affinity.ember"],
+      "anatomy": ["heat_gland", "heat_resistance", "limbs"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.ember.cinder_fan",
+        "technique.shared.ember.cinder_spit",
+        "technique.shared.ember.furnace_pounce",
+        "technique.shared.ember.thermal_shell"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.ember.furnace_pounce"
+    },
+    {
+      "speciesKey": "species.gravemaw",
+      "stage": "Champion",
+      "affinities": ["affinity.stone"],
+      "anatomy": ["heavy_frame", "jaws", "limbs", "mineral_hide", "tail", "voice"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.body.crushing_bite",
+        "technique.shared.body.rallying_roar",
+        "technique.shared.body.tail_sweep",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
+    },
+    {
+      "speciesKey": "species.skyribbon",
+      "stage": "Champion",
+      "affinities": ["affinity.gale", "affinity.resonance"],
+      "anatomy": ["aerodynamic_body", "fins", "resonance_organ", "sensory_membrane"],
+      "forbidden": ["energy"],
+      "expectedTechniqueKeys": [
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.wind_slice"
+    },
+    {
+      "speciesKey": "species.bastiora",
+      "stage": "Ultimate",
+      "affinities": ["affinity.gale", "affinity.resonance", "affinity.stone"],
+      "anatomy": [
+        "conductivity",
+        "heavy_frame",
+        "mineral_hide",
+        "resonance_organ",
+        "sensory_membrane",
+        "voice",
+        "wings"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.body.primal_challenge",
+        "technique.shared.body.rallying_roar",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+    },
+    {
+      "speciesKey": "species.kernox",
+      "stage": "Ultimate",
+      "affinities": [
+        "affinity.current",
+        "affinity.ember",
+        "affinity.resonance",
+        "affinity.stone"
+      ],
+      "anatomy": [
+        "conductivity",
+        "heat_gland",
+        "heat_resistance",
+        "heavy_frame",
+        "limbs",
+        "mineral_hide",
+        "pressure_organ",
+        "sensory_membrane"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.ember.cinder_fan",
+        "technique.shared.ember.cinder_spit",
+        "technique.shared.ember.furnace_pounce",
+        "technique.shared.ember.thermal_shell",
+        "technique.shared.ember.wildfire_front",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
+    }
+  ]
+}

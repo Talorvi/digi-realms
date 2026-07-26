@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 test('registers a private player and restores the same identity after reload', async ({
   browser,
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const username = `player_${Date.now().toString(36)}`;
 
   await page.goto('/habitat');
@@ -127,7 +130,7 @@ test('registers a private player and restores the same identity after reload', a
     defaultEnvironmentApplied ? '1' : '0',
   );
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('partner-state-revision')).toHaveText('3');
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
   await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
@@ -144,7 +147,7 @@ test('registers a private player and restores the same identity after reload', a
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
@@ -169,17 +172,17 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('food.balanced_meal');
-  await page.getByTestId('train-training.pulse_focus').click();
+  await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('partner-state-revision')).toHaveText('6');
   await expect(page.getByTestId('personality-state')).toHaveText('Emerging pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
   await expect(page.getByTestId('personality-event-count')).toHaveText('1');
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
-  await page.getByTestId('train-training.pulse_focus').click();
+  await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
-  await expect(page.getByTestId('personality-secondary')).toHaveText('Not stable yet');
+  await expect(page.getByTestId('personality-secondary')).toHaveText('Calm');
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
   await page.getByTestId('clean-partner').click();
   await expect(page.getByTestId('partner-state-revision')).toHaveText('8');
@@ -238,10 +241,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('300 bond experience');
   await expect(page.getByTestId('partner-health-status')).toHaveText('healthy');
 
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await expect(overclockSprint).toBeEnabled();
-  await overclockSprint.click();
+  const overclockSprint = page.getByTestId('train-training_program.extreme');
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
@@ -268,7 +269,7 @@ test('registers a private player and restores the same identity after reload', a
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 0');
   await page.getByTestId('strategy-down-technique.cinderlyn.ember_relay').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
@@ -283,7 +284,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
   await expect(page.getByTestId('practice-technique-unlock')).toContainText('Relay Pounce');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(4);
   await page.getByTestId('toggle-technique-technique.cinderlyn.relay_pounce').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
   await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Relay Pounce');
@@ -318,7 +319,7 @@ test('registers a private player and restores the same identity after reload', a
   );
   await expect(page.getByTestId('champion-recovery-progress')).toHaveText('Established');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Patchmire');
-  await page.getByTestId('train-training.guardian_intercept').click();
+  await performTraining(page, 'training.guardian_intercept');
   await expect(page.getByTestId('champion-instability-progress')).toBeHidden();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
@@ -339,7 +340,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Rampartusk');
 
   await page.goto('/battle');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 3');
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Citadel Charge');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Warning Bulwark');
@@ -360,7 +361,7 @@ test('registers a private player and restores the same identity after reload', a
     'Rampartusk',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(5);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(7);
   await expect(
     page.getByTestId('technique-journal-entry-technique.cinderlyn.relay_pounce'),
   ).toContainText('Relay Pounce');

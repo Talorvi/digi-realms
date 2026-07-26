@@ -82,6 +82,7 @@ for table_name in (
     "pet",
     "pet_form_history",
     "care_evidence_event",
+    "training_session",
     "partner_care_call",
     "partner_bond_state",
     "partner_bond_event",
@@ -89,6 +90,8 @@ for table_name in (
     "partner_personality_event",
     "partner_environment_state",
     "partner_environment_event",
+    "partner_terrarium_state",
+    "partner_terrarium_event",
     "partner_provenance",
     "random_event_selection",
     "random_event_selection_candidate",
@@ -105,6 +108,7 @@ for table_name in (
     "practice_battle",
     "practice_battle_event",
     "partner_technique_knowledge",
+    "player_technique_unlock",
     "partner_combat_loadout",
     "partner_health_state",
     "partner_health_event",
@@ -132,8 +136,12 @@ for reducer_name in (
     "hatch_egg",
     "evolve_partner",
     "interact_with_environment",
+    "place_terrarium_decoration",
+    "remove_terrarium_decoration",
     "feed_partner",
     "train_partner",
+    "start_training",
+    "complete_training",
     "clean_partner",
     "put_partner_to_sleep",
     "wake_partner",
@@ -155,12 +163,14 @@ for view_name in (
     "my_active_partner",
     "my_partner_form_history",
     "my_care_evidence_summary",
+    "my_training_sessions",
     "my_care_calls",
     "my_pollen_cinderlyn_readiness",
     "my_pollen_rookie_routes",
     "my_partner_bond",
     "my_partner_personality",
     "my_partner_environment",
+    "my_partner_terrariums",
     "my_random_event",
     "my_random_event_choices",
     "my_random_event_outcomes",
@@ -168,7 +178,10 @@ for view_name in (
     "my_practice_battle_events",
     "my_practice_encounters",
     "my_known_techniques",
+    "my_technique_library",
+    "my_partner_technique_availability",
     "my_combat_loadout",
+    "my_combat_loadout_status",
     "my_partner_health",
     "my_health_events",
     "my_health_calls",
@@ -199,7 +212,7 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains the required recovery-sanctuary Ultimate surface.")
+print("Published staging schema contains Hearthloom, shared techniques, terrariums, and moving training.")
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -223,7 +236,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.29.0-recovery-sanctuary-ultimate' <<<"$RESULT"
-grep -Eq '[|[:space:]]29[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.32.0-moving-training-targets' <<<"$RESULT"
+grep -Eq '[|[:space:]]32[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

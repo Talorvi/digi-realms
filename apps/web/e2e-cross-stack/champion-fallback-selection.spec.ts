@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition } from './training-helpers';
+
 test('selects Patchmire from Cinderlyn and preserves recovery history', async ({ page }) => {
   test.setTimeout(90_000);
   const username = `patch_cinder_${Date.now().toString(36)}`;
@@ -43,12 +46,12 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
   }
   await page.getByTestId('dismiss-random-event').click();
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
   await page.getByTestId('evolve-partner').click();
@@ -57,10 +60,7 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
 
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await expect(overclockSprint).toBeEnabled();
-  await overclockSprint.click();
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
@@ -110,7 +110,7 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 3');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(4);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Scrap Bloom');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Scrap Bloom',
@@ -123,7 +123,7 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
     'Patchmire',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(4);
+  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(6);
   await expect(
     page.getByTestId('technique-journal-entry-technique.cinderlyn.relay_pounce'),
   ).not.toContainText('Equipped');

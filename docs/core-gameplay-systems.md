@@ -948,6 +948,41 @@ Technique tags support content queries and interactions:
 - multi-hit;
 - high-risk.
 
+Shared techniques additionally belong to a reusable technique school. A school is not a rigid
+creature type. It is a content and compatibility grouping such as Body, Ember, Current, Gale, Stone,
+Bloom, Venom, or Resonance. A creature may be compatible with techniques from several schools when
+its anatomy and affinities support them.
+
+Stable-key convention:
+
+- reusable library technique: `technique.shared.<school>.<name>`;
+- species signature technique: `technique.<species>.<name>`;
+- encounter-only technique: `technique.encounter.<encounter>.<name>`.
+
+Signature techniques may bend the ordinary balance budget to create species identity, but they still
+use the same target selectors and typed effect interpreter.
+
+### 7.3A Target patterns and team formats
+
+The first multi-combat target vocabulary is position-independent:
+
+- self;
+- one enemy;
+- one ally, including self unless explicitly forbidden;
+- all enemies;
+- all allies;
+- all combatants;
+- all other combatants, including allies;
+- battlefield.
+
+`All enemies` is the standard safe area attack. `All combatants` and `all other combatants` are global
+patterns and normally require a high cost, long cooldown, symmetrical drawback, friendly fire, or
+setup. `Battlefield` creates a battle-owned field effect rather than attaching a status to one
+creature.
+
+The initial team implementation should not require a grid, rows, or adjacency. Later spatial selectors
+may extend the target DSL without changing existing techniques.
+
 ### 7.4 Effect DSL
 
 Techniques are interpreted from validated effects:
@@ -1059,6 +1094,23 @@ Techniques can be unlocked through:
 - event content.
 
 A partner may know more techniques than it can equip. Loadout limitation creates strategy.
+
+Reusable technique progression has three separate questions:
+
+1. **Has the player unlocked the technique?** An account-level technique-library record answers this
+   and survives partner death, retirement, storage, and replacement.
+2. **Is the current species compatible?** Compatibility is evaluated from explicit anatomy, affinity,
+   minimum-stage, and exclusion tags published with the species and technique.
+3. **Is the technique available to this partner?** Partner-owned knowledge remains the auditable,
+   battle-snapshot source. A compatible account unlock may materialize a knowledge row, but never
+   equips the technique automatically.
+
+Evolution never deletes historical technique knowledge. An incompatible technique becomes dormant
+and cannot be equipped until the partner reaches a compatible form again. Historical battle snapshots
+remain unchanged.
+
+The approved initial shared catalog and compatibility contract are defined in
+[`technique-library-and-multi-battle.md`](technique-library-and-multi-battle.md).
 
 ### 7.9 Balance tooling
 
@@ -1506,7 +1558,7 @@ Avoid making one repetitive mode the dominant source for every resource.
 The habitat is:
 
 - the primary home screen;
-- the active partner's living space;
+- the selected partner's personal living space;
 - a care and preparation interface;
 - an expression of player identity;
 - a progression surface;
@@ -1514,7 +1566,24 @@ The habitat is:
 
 ### 12.2 Layout model
 
-The first version should use a bounded slot layout rather than unrestricted physics placement.
+Every raised partner owns a separate terrarium attached to its stable identity. The player may raise
+up to four partners at once, therefore up to four personal terrariums may apply effects concurrently.
+Selecting a partner only changes which terrarium is presented in detail.
+
+The first version uses a bounded slot layout rather than unrestricted physics placement.
+
+The initial functional layer has four exclusive slots:
+
+- climate;
+- humidity;
+- lighting;
+- terrain and water.
+
+These slots derive bounded temperature, humidity, light, and water conditions from versioned content.
+Species-specific preferred ranges turn those conditions into comfort, a bounded mood response,
+environmental evolution evidence, and a server-owned biological-age-rate projection. The complete
+natural-death and elapsed-lifespan system remains a later feature and must consume that projection
+rather than recalculate it in the client.
 
 Zones:
 
@@ -1558,7 +1627,8 @@ Habitat power must be controlled through an explicit budget.
 
 Rules:
 
-- only a limited number of functional objects are active;
+- only one functional object is active in each terrarium slot;
+- each raised partner has an independent four-slot budget;
 - effects are categorized and capped;
 - cosmetic duplicates do not stack;
 - competitive battle effects require a whitelist;
@@ -1567,6 +1637,10 @@ Rules:
 
 Examples of healthy effects:
 
+- raise or lower temperature, humidity, light, or water availability;
+- contribute bounded environmental evidence when a compatible object is first established for a
+  form;
+- improve or worsen species-specific comfort and the projected biological-age pace;
 - unlock a new training activity;
 - reveal more accurate sickness information;
 - add one expedition supply option;
@@ -1617,11 +1691,14 @@ Only a small number of projects can run concurrently.
 
 ### 12.8 Multiple residents
 
-Later habitat upgrades may display several library partners as visitors or residents.
+The raising library and the visual social habitat are separate concepts.
 
 Rules:
 
-- only one active partner uses full care simulation by default;
+- up to four partners in raising slots keep independent care state and personal terrariums;
+- one partner is selected for the full Habitat interface at a time;
+- moving a partner to the library preserves its terrarium and pauses terrarium effects;
+- later habitat upgrades may display library partners as visitors or residents;
 - visitors do not generate multiplied care chores;
 - social interactions can create memories or bond opportunities;
 - visual residents are projections, not independent minute-by-minute simulations.
@@ -1649,7 +1726,7 @@ without exposing private inventory, strategy, account identity, or hidden resear
 | Asynchronous PvP | rating, competitive records, research observations | journal, events, habitat trophies |
 | PvE challenges | techniques, mastery, boss data, cosmetics | loadouts, journal, habitat |
 | Expeditions | materials, species data, injuries, memories | habitat, evolution, journal, legacy |
-| Habitat | care options, projects, preparation, customization | care, expeditions, research, recovery |
+| Habitat | personal terrarium conditions, comfort, evolution evidence, care options, projects, preparation, customization | care, evolution, lifespan, expeditions, research, recovery |
 | Journal | knowledge, pinned goals, mastery | evolution guidance, challenges, player direction |
 | Legacy | technique or aptitude inheritance, lineage identity | future partners, collection history |
 

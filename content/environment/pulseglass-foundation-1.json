@@ -195,5 +195,292 @@
         "exploration": 120
       }
     }
-  ]
+  ],
+  "terrarium": {
+    "conditionScale": 1000,
+    "baseConditions": {
+      "temperature": 500,
+      "humidity": 500,
+      "light": 500,
+      "water": 100
+    },
+    "slots": [
+      {
+        "key": "climate",
+        "displayName": "Climate",
+        "summary": "Controls the main heat or cooling source."
+      },
+      {
+        "key": "humidity",
+        "displayName": "Humidity",
+        "summary": "Controls moisture suspended in the terrarium air."
+      },
+      {
+        "key": "lighting",
+        "displayName": "Lighting",
+        "summary": "Controls brightness, shade, and day-cycle exposure."
+      },
+      {
+        "key": "terrain",
+        "displayName": "Terrain and water",
+        "summary": "Controls standing water and the dominant resting surface."
+      }
+    ],
+    "decorations": [
+      {
+        "key": "terrarium.heat_lamp",
+        "displayName": "Heat lamp",
+        "summary": "Raises temperature and adds a focused pool of warm light.",
+        "slot": "climate",
+        "effects": {
+          "temperature": 250,
+          "humidity": -30,
+          "light": 80,
+          "water": 0
+        },
+        "exposureKeys": ["environment.warm_lamp", "environment.thermal_rhythm_floor"]
+      },
+      {
+        "key": "terrarium.cooling_fan",
+        "displayName": "Cooling fan",
+        "summary": "Lowers temperature and creates a mild, readable air current.",
+        "slot": "climate",
+        "effects": {
+          "temperature": -250,
+          "humidity": -40,
+          "light": 0,
+          "water": 0
+        },
+        "exposureKeys": ["environment.open_air_current"]
+      },
+      {
+        "key": "terrarium.humidifier",
+        "displayName": "Humidifier",
+        "summary": "Raises air humidity without flooding the resting surface.",
+        "slot": "humidity",
+        "effects": {
+          "temperature": -20,
+          "humidity": 280,
+          "light": 0,
+          "water": 40
+        },
+        "exposureKeys": ["environment.shallow_water", "environment.deep_water_column"]
+      },
+      {
+        "key": "terrarium.dehumidifier",
+        "displayName": "Dehumidifier",
+        "summary": "Removes excess moisture and keeps dry surfaces stable.",
+        "slot": "humidity",
+        "effects": {
+          "temperature": 20,
+          "humidity": -280,
+          "light": 0,
+          "water": -40
+        },
+        "exposureKeys": []
+      },
+      {
+        "key": "terrarium.dimming_canopy",
+        "displayName": "Dimming canopy",
+        "summary": "Creates a shaded listening area and softens direct light.",
+        "slot": "lighting",
+        "effects": {
+          "temperature": -30,
+          "humidity": 20,
+          "light": -300,
+          "water": 0
+        },
+        "exposureKeys": ["environment.low_light_listening_post"]
+      },
+      {
+        "key": "terrarium.daylight_panel",
+        "displayName": "Daylight panel",
+        "summary": "Raises ambient brightness without adding strong heat.",
+        "slot": "lighting",
+        "effects": {
+          "temperature": 30,
+          "humidity": -10,
+          "light": 280,
+          "water": 0
+        },
+        "exposureKeys": []
+      },
+      {
+        "key": "terrarium.shallow_water_basin",
+        "displayName": "Shallow water basin",
+        "summary": "Adds a safe water area for soaking, swimming, and ripple study.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": -20,
+          "humidity": 120,
+          "light": 0,
+          "water": 520
+        },
+        "exposureKeys": ["environment.shallow_water", "environment.deep_water_column"]
+      },
+      {
+        "key": "terrarium.dry_stone_platform",
+        "displayName": "Dry stone platform",
+        "summary": "Creates a firm, dry resting and movement surface.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": 40,
+          "humidity": -90,
+          "light": 20,
+          "water": -100
+        },
+        "exposureKeys": ["environment.quarry_impact_zone", "environment.warm_lamp"]
+      },
+      {
+        "key": "terrarium.exploration_course",
+        "displayName": "Exploration course",
+        "summary": "Adds a safe route of unfamiliar textures, signals, and small obstacles.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": 0,
+          "humidity": -20,
+          "light": 60,
+          "water": -20
+        },
+        "exposureKeys": ["environment.supervised_exploration"]
+      },
+      {
+        "key": "terrarium.deep_water_column",
+        "displayName": "Deep water column",
+        "summary": "Creates a protected vertical swimming area with stable depth cues.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": -60,
+          "humidity": 180,
+          "light": -80,
+          "water": 820
+        },
+        "exposureKeys": ["environment.deep_water_column"]
+      },
+      {
+        "key": "terrarium.pressure_bubbler",
+        "displayName": "Pressure bubbler",
+        "summary": "Produces a second controlled deep-water pressure pattern without changing terrain.",
+        "slot": "humidity",
+        "effects": {
+          "temperature": -30,
+          "humidity": 250,
+          "light": 0,
+          "water": 250
+        },
+        "exposureKeys": ["environment.deep_water_column"]
+      },
+      {
+        "key": "terrarium.thermal_rhythm_floor",
+        "displayName": "Thermal rhythm floor",
+        "summary": "Cycles gentle heat through a patterned floor for controlled rhythm practice.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": 180,
+          "humidity": -70,
+          "light": 20,
+          "water": -80
+        },
+        "exposureKeys": ["environment.thermal_rhythm_floor"]
+      },
+      {
+        "key": "terrarium.tri_core_calibration_platform",
+        "displayName": "Tri-core calibration platform",
+        "summary": "Provides three synchronized anchor points for precision calibration.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": 60,
+          "humidity": -30,
+          "light": 80,
+          "water": -60
+        },
+        "exposureKeys": ["environment.tri_core_calibration_platform"]
+      },
+      {
+        "key": "terrarium.settlement_evacuation_corridor",
+        "displayName": "Evacuation corridor model",
+        "summary": "Creates a miniature protected route for guardian movement and evacuation drills.",
+        "slot": "terrain",
+        "effects": {
+          "temperature": 0,
+          "humidity": -30,
+          "light": 100,
+          "water": -50
+        },
+        "exposureKeys": ["environment.settlement_evacuation_corridor"]
+      }
+    ],
+    "defaultPreferenceDisplayName": "Balanced habitat",
+    "defaultPreferredRanges": {
+      "temperature": { "minimum": 350, "maximum": 700 },
+      "humidity": { "minimum": 350, "maximum": 700 },
+      "light": { "minimum": 250, "maximum": 750 },
+      "water": { "minimum": 0, "maximum": 550 }
+    },
+    "preferenceProfiles": [
+      {
+        "key": "terrarium.preference.pulse_nursery",
+        "displayName": "Warm, varied nursery",
+        "speciesKeys": ["species.blinkseed", "species.pollen"],
+        "preferredRanges": {
+          "temperature": { "minimum": 450, "maximum": 750 },
+          "humidity": { "minimum": 450, "maximum": 750 },
+          "light": { "minimum": 350, "maximum": 750 },
+          "water": { "minimum": 50, "maximum": 550 }
+        }
+      },
+      {
+        "key": "terrarium.preference.warm_dry",
+        "displayName": "Warm, dry shelter",
+        "speciesKeys": [
+          "species.cinderlyn",
+          "species.rampartusk",
+          "species.kilnkin",
+          "species.gravemaw",
+          "species.kernox"
+        ],
+        "preferredRanges": {
+          "temperature": { "minimum": 600, "maximum": 900 },
+          "humidity": { "minimum": 180, "maximum": 550 },
+          "light": { "minimum": 380, "maximum": 850 },
+          "water": { "minimum": 0, "maximum": 350 }
+        }
+      },
+      {
+        "key": "terrarium.preference.moist_dim",
+        "displayName": "Moist, shaded basin",
+        "speciesKeys": ["species.mirebit", "species.patchmire", "species.tidecoil"],
+        "preferredRanges": {
+          "temperature": { "minimum": 300, "maximum": 650 },
+          "humidity": { "minimum": 650, "maximum": 950 },
+          "light": { "minimum": 100, "maximum": 550 },
+          "water": { "minimum": 450, "maximum": 950 }
+        }
+      },
+      {
+        "key": "terrarium.preference.open_air",
+        "displayName": "Cool, open-air perch",
+        "speciesKeys": ["species.veilwing", "species.skyribbon", "species.bastiora"],
+        "preferredRanges": {
+          "temperature": { "minimum": 300, "maximum": 680 },
+          "humidity": { "minimum": 250, "maximum": 650 },
+          "light": { "minimum": 220, "maximum": 700 },
+          "water": { "minimum": 0, "maximum": 350 }
+        }
+      }
+    ],
+    "comfortThresholds": {
+      "thriving": 850,
+      "comfortable": 650,
+      "unsettled": 400
+    },
+    "biologicalAgeRates": {
+      "thriving": 900,
+      "comfortable": 1000,
+      "unsettled": 1100,
+      "distressed": 1250
+    },
+    "moodDeltaPerComfortPoint": 5,
+    "maximumMoodDelta": 5000
+  }
 }

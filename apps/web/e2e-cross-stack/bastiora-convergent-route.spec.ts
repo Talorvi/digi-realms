@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { performTraining } from './training-helpers';
+
 type BastioraSource = 'rampartusk' | 'veilwing' | 'skyribbon';
 
 const expectedSourceNames: Record<BastioraSource, string> = {
@@ -59,26 +62,26 @@ async function registerAndReachPollen(
 
 async function evolvePollenToRookie(page: Page, source: BastioraSource): Promise<void> {
   if (source === 'skyribbon') {
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
+    await establishTerrariumExposure(page, 'environment.shallow_water');
     await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
       'offered',
       { timeout: 5_000 },
     );
-    await page.getByTestId('environment-exposure-environment.supervised_exploration').click();
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
-    await page.getByTestId('train-training.pulse_focus').click();
+    await establishTerrariumExposure(page, 'environment.supervised_exploration');
+    await establishTerrariumExposure(page, 'environment.shallow_water');
+    await performTraining(page, 'training.pulse_focus');
     await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
     await page.getByTestId('evolve-partner').click();
     await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
     return;
   }
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   await page.getByTestId('evolve-partner').click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
@@ -102,14 +105,14 @@ async function completeRookiePractice(page: Page, source: BastioraSource): Promi
 async function evolveRookieToChampion(page: Page, source: BastioraSource): Promise<void> {
   await page.goto('/habitat');
   if (source === 'rampartusk') {
-    await page.getByTestId('train-training.guardian_intercept').click();
+    await performTraining(page, 'training.guardian_intercept');
   } else if (source === 'veilwing') {
-    await page.getByTestId('environment-exposure-environment.low_light_listening_post').click();
-    await page.getByTestId('train-training.threat_identification').click();
+    await establishTerrariumExposure(page, 'environment.low_light_listening_post');
+    await performTraining(page, 'training.threat_identification');
   } else {
     await page.getByTestId('feed-food.light_explorer_meal').click();
-    await page.getByTestId('train-training.crosswind_balance').click();
-    await page.getByTestId('environment-exposure-environment.open_air_current').click();
+    await performTraining(page, 'training.crosswind_balance');
+    await establishTerrariumExposure(page, 'environment.open_air_current');
   }
 
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
@@ -144,16 +147,14 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
 
     await completeChampionPractice(page);
     await page.goto('/habitat');
-    await page.getByTestId('train-training.perimeter_coordination').click();
-    await page
-      .getByTestId('environment-exposure-environment.settlement_evacuation_corridor')
-      .click();
+    await performTraining(page, 'training.perimeter_coordination');
+    await establishTerrariumExposure(page, 'environment.settlement_evacuation_corridor');
 
     await expect(page.getByRole('heading', { name: 'Bastiora stabilization' })).toBeVisible();
     await expect(page.getByTestId('ultimate-readiness')).toBeVisible();
     await expect(page.getByTestId('ultimate-level-progress')).toHaveText('4 / 5');
     await expect(page.getByTestId('ultimate-practice-progress')).toHaveText('1 / 8');
-    await expect(page.getByTestId('ultimate-training-progress')).toHaveText('1 / 3');
+    await expect(page.getByTestId('ultimate-training-progress')).toHaveText('2 / 3');
     await expect(page.getByTestId('ultimate-route-mastery-progress')).toContainText('/ 3');
     await expect(page.getByTestId('ultimate-environment-progress')).toHaveText('1 / 2');
     await expect(page.getByTestId('ultimate-bond-progress')).toContainText('/ 40%');
@@ -171,7 +172,7 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Bastiora');
 
     await page.goto('/battle');
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(8);
+    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(10);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Interception Lattice');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Route Counterpulse');
     await expect(page.getByTestId('combat-loadout-slot-3')).toContainText(

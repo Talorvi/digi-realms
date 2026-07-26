@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 type KernoxSource = 'gravemaw' | 'kilnkin' | 'tidecoil';
 
 const expectedSourceNames: Record<KernoxSource, string> = {
@@ -65,26 +68,26 @@ async function registerAndReachPollen(
 
 async function evolvePollenToRookie(page: Page, source: KernoxSource): Promise<void> {
   if (source === 'tidecoil') {
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
+    await establishTerrariumExposure(page, 'environment.shallow_water');
     await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
       'offered',
       { timeout: 5_000 },
     );
-    await page.getByTestId('environment-exposure-environment.supervised_exploration').click();
-    await page.getByTestId('environment-exposure-environment.shallow_water').click();
-    await page.getByTestId('train-training.pulse_focus').click();
+    await establishTerrariumExposure(page, 'environment.supervised_exploration');
+    await establishTerrariumExposure(page, 'environment.shallow_water');
+    await performTraining(page, 'training.pulse_focus');
     await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
     await page.getByTestId('evolve-partner').click();
     await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
     return;
   }
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
   await page.getByTestId('evolve-partner').click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
@@ -108,15 +111,25 @@ async function completeRookiePractice(page: Page, source: KernoxSource): Promise
 async function evolveRookieToChampion(page: Page, source: KernoxSource): Promise<void> {
   await page.goto('/habitat');
   if (source === 'gravemaw') {
-    await page.getByTestId('train-training.controlled_impact').click();
+    await establishExtremeTrainingCondition(page);
+    await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
+      timeout: 10_000,
+    });
+    await page.getByTestId('start-health-treatment').click();
+    await page.waitForTimeout(1_100);
+    await page.reload();
+    await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
+      timeout: 20_000,
+    });
+    await performTraining(page, 'training.controlled_impact');
     await page.getByTestId('feed-food.dense_training_ration').click();
   } else if (source === 'kilnkin') {
     await page.getByTestId('feed-food.balanced_meal').click();
-    await page.getByTestId('environment-exposure-environment.thermal_rhythm_floor').click();
-    await page.getByTestId('train-training.rhythm_vent').click();
+    await establishTerrariumExposure(page, 'environment.thermal_rhythm_floor');
+    await performTraining(page, 'training.rhythm_vent');
   } else {
-    await page.getByTestId('train-training.pressure_endurance').click();
-    await page.getByTestId('environment-exposure-environment.deep_water_column').click();
+    await performTraining(page, 'training.pressure_endurance');
+    await establishTerrariumExposure(page, 'environment.deep_water_column');
   }
 
   await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
@@ -149,10 +162,8 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
 
     await completeChampionSequence(page);
     await page.goto('/habitat');
-    await page.getByTestId('train-training.precision_release').click();
-    await page
-      .getByTestId('environment-exposure-environment.tri_core_calibration_platform')
-      .click();
+    await performTraining(page, 'training.precision_release');
+    await establishTerrariumExposure(page, 'environment.tri_core_calibration_platform');
 
     await expect(page.getByRole('heading', { name: 'Kernox stabilization' })).toBeVisible();
     await expect(page.getByTestId('kernox-readiness')).toBeVisible();

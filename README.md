@@ -54,6 +54,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 
 - [Game systems plan](docs/game-plan.md)
 - [Detailed core gameplay systems](docs/core-gameplay-systems.md)
+- [Shared technique library and multi-battle design](docs/technique-library-and-multi-battle.md)
+- [Personal functional terrarium decision](docs/decisions/0031-personal-functional-terrariums.md)
 - [Creature design principles](docs/creature-design-principles.md)
 - [First Egg creature roster](docs/first-egg-creature-roster.md)
 - [Evolution lines content library](content/evolution-lines/README.md)
@@ -62,6 +64,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [UI, UX and navigation plan](docs/ui-ux-navigation-plan.md)
 - [Architecture and implementation plan](docs/architecture-plan.md)
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
+- [Shared technique library decision](docs/decisions/0030-shared-technique-library-and-multi-targeting.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
 - [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
 - [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
@@ -80,6 +83,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 15 Mirebit current Champion roadmap](docs/agent-implementation-roadmap-phase-15.md)
 - [Phase 16 first convergent Ultimate roadmap](docs/agent-implementation-roadmap-phase-16.md)
 - [Phase 17 compression Ultimate roadmap](docs/agent-implementation-roadmap-phase-17.md)
+- [Phase 18 recovery sanctuary Ultimate roadmap](docs/agent-implementation-roadmap-phase-18.md)
+- [Shared techniques and multi-battle implementation program](docs/agent-implementation-roadmap-combat-technique-program.md)
+- [Phase 19 shared technique foundation roadmap](docs/agent-implementation-roadmap-phase-19.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -102,6 +108,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G17 first convergent Ultimate](docs/gates/G17-first-convergent-ultimate.md)
 - [G18 second convergent Ultimate](docs/gates/G18-second-convergent-ultimate.md)
 - [G19 recovery sanctuary Ultimate](docs/gates/G19-recovery-sanctuary-ultimate.md)
+- [G20 first shared technique library](docs/gates/G20-first-shared-technique-library.md)
 
 ## Status
 
@@ -202,3 +209,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-29 Patchmire-to-Hearthloom flow verified locally
 - [x] Schema-29 recovery sanctuary Ultimate verified on isolated Maincloud desktop and mobile
 - [x] G19 recovery sanctuary Ultimate verified and deployed
+- [x] Personal four-slot terrariums implemented locally for every raised partner

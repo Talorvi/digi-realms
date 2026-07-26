@@ -38,19 +38,23 @@ import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
 import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
 import ClaimTutorialCompanionEggReducer from "./claim_tutorial_companion_egg_reducer";
 import CleanPartnerReducer from "./clean_partner_reducer";
+import CompleteTrainingReducer from "./complete_training_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
 import DismissRandomEventReducer from "./dismiss_random_event_reducer";
 import EvolvePartnerReducer from "./evolve_partner_reducer";
 import FeedPartnerReducer from "./feed_partner_reducer";
 import HatchEggReducer from "./hatch_egg_reducer";
 import InteractWithEnvironmentReducer from "./interact_with_environment_reducer";
+import PlaceTerrariumDecorationReducer from "./place_terrarium_decoration_reducer";
 import PutPartnerToSleepReducer from "./put_partner_to_sleep_reducer";
 import RegisterPlayerReducer from "./register_player_reducer";
+import RemoveTerrariumDecorationReducer from "./remove_terrarium_decoration_reducer";
 import ResolveRandomEventReducer from "./resolve_random_event_reducer";
 import SelectPartnerReducer from "./select_partner_reducer";
 import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
+import StartTrainingReducer from "./start_training_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdateCombatLoadoutReducer from "./update_combat_loadout_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
@@ -65,6 +69,7 @@ import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
 import MyChampionReadinessRow from "./my_champion_readiness_table";
 import MyCombatLoadoutRow from "./my_combat_loadout_table";
+import MyCombatLoadoutStatusRow from "./my_combat_loadout_status_table";
 import MyEggsRow from "./my_eggs_table";
 import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
 import MyHealthCallsRow from "./my_health_calls_table";
@@ -81,6 +86,8 @@ import MyPartnerLibraryRow from "./my_partner_library_table";
 import MyPartnerLibraryCapacityRow from "./my_partner_library_capacity_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPartnerProgressionRow from "./my_partner_progression_table";
+import MyPartnerTechniqueAvailabilityRow from "./my_partner_technique_availability_table";
+import MyPartnerTerrariumsRow from "./my_partner_terrariums_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
@@ -93,6 +100,8 @@ import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
 import MySpeciesJournalRow from "./my_species_journal_table";
 import MyTechniqueJournalRow from "./my_technique_journal_table";
+import MyTechniqueLibraryRow from "./my_technique_library_table";
+import MyTrainingSessionsRow from "./my_training_sessions_table";
 import MyUltimateReadinessRow from "./my_ultimate_readiness_table";
 
 /** Type-only namespace exports for generated type groups. */
@@ -145,6 +154,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCombatLoadoutRow),
+  myCombatLoadoutStatus: __table({
+    name: 'my_combat_loadout_status',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCombatLoadoutStatusRow),
   myEggs: __table({
     name: 'my_eggs',
     indexes: [
@@ -257,6 +273,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerProgressionRow),
+  myPartnerTechniqueAvailability: __table({
+    name: 'my_partner_technique_availability',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerTechniqueAvailabilityRow),
+  myPartnerTerrariums: __table({
+    name: 'my_partner_terrariums',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerTerrariumsRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -341,6 +371,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyTechniqueJournalRow),
+  myTechniqueLibrary: __table({
+    name: 'my_technique_library',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyTechniqueLibraryRow),
+  myTrainingSessions: __table({
+    name: 'my_training_sessions',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyTrainingSessionsRow),
   myUltimateReadiness: __table({
     name: 'my_ultimate_readiness',
     indexes: [
@@ -356,19 +400,23 @@ const reducersSchema = __reducers(
   __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
   __reducerSchema("claim_tutorial_companion_egg", ClaimTutorialCompanionEggReducer),
   __reducerSchema("clean_partner", CleanPartnerReducer),
+  __reducerSchema("complete_training", CompleteTrainingReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
   __reducerSchema("dismiss_random_event", DismissRandomEventReducer),
   __reducerSchema("evolve_partner", EvolvePartnerReducer),
   __reducerSchema("feed_partner", FeedPartnerReducer),
   __reducerSchema("hatch_egg", HatchEggReducer),
   __reducerSchema("interact_with_environment", InteractWithEnvironmentReducer),
+  __reducerSchema("place_terrarium_decoration", PlaceTerrariumDecorationReducer),
   __reducerSchema("put_partner_to_sleep", PutPartnerToSleepReducer),
   __reducerSchema("register_player", RegisterPlayerReducer),
+  __reducerSchema("remove_terrarium_decoration", RemoveTerrariumDecorationReducer),
   __reducerSchema("resolve_random_event", ResolveRandomEventReducer),
   __reducerSchema("select_partner", SelectPartnerReducer),
   __reducerSchema("set_partner_library_state", SetPartnerLibraryStateReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
+  __reducerSchema("start_training", StartTrainingReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_combat_loadout", UpdateCombatLoadoutReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),

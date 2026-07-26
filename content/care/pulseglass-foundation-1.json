@@ -62,6 +62,194 @@
       "moodDelta": 1500
     }
   ],
+  "trainingPrograms": [
+    {
+      "key": "training_program.calm",
+      "displayName": "Calm Training",
+      "summary": "A forgiving timing exercise with low costs, reliable recovery-friendly progress, and no added health risk.",
+      "intensity": "calm",
+      "defaultDrillKey": "training.pulse_focus",
+      "motionPatterns": ["drift", "crossing"],
+      "satietyDelta": -2500,
+      "energyDelta": -8000,
+      "hygieneDelta": -1000,
+      "moodDelta": 2500,
+      "cycleDurationMilliseconds": 3200,
+      "sessionDurationSeconds": 45,
+      "excellentRadiusMilli": 90,
+      "goodRadiusMilli": 210,
+      "riskConditionKey": null,
+      "outcomes": [
+        {
+          "grade": "basic",
+          "positiveEffectMultiplierMilli": 850,
+          "personalityMultiplierMilli": 750,
+          "progressUnits": 1,
+          "conditionChancePermille": 0
+        },
+        {
+          "grade": "good",
+          "positiveEffectMultiplierMilli": 1100,
+          "personalityMultiplierMilli": 1000,
+          "progressUnits": 1,
+          "conditionChancePermille": 0
+        },
+        {
+          "grade": "excellent",
+          "positiveEffectMultiplierMilli": 1400,
+          "personalityMultiplierMilli": 1250,
+          "progressUnits": 2,
+          "conditionChancePermille": 0
+        }
+      ]
+    },
+    {
+      "key": "training_program.normal",
+      "displayName": "Normal Training",
+      "summary": "A balanced timing exercise with standard costs and stronger gains for accurate play.",
+      "intensity": "normal",
+      "defaultDrillKey": "training.signal_chase",
+      "motionPatterns": ["crossing", "pulse", "orbit"],
+      "satietyDelta": -5000,
+      "energyDelta": -14000,
+      "hygieneDelta": -2500,
+      "moodDelta": 4000,
+      "cycleDurationMilliseconds": 2400,
+      "sessionDurationSeconds": 45,
+      "excellentRadiusMilli": 70,
+      "goodRadiusMilli": 170,
+      "riskConditionKey": null,
+      "outcomes": [
+        {
+          "grade": "basic",
+          "positiveEffectMultiplierMilli": 800,
+          "personalityMultiplierMilli": 750,
+          "progressUnits": 1,
+          "conditionChancePermille": 0
+        },
+        {
+          "grade": "good",
+          "positiveEffectMultiplierMilli": 1150,
+          "personalityMultiplierMilli": 1050,
+          "progressUnits": 1,
+          "conditionChancePermille": 0
+        },
+        {
+          "grade": "excellent",
+          "positiveEffectMultiplierMilli": 1500,
+          "personalityMultiplierMilli": 1350,
+          "progressUnits": 2,
+          "conditionChancePermille": 0
+        }
+      ]
+    },
+    {
+      "key": "training_program.extreme",
+      "displayName": "Extreme Training",
+      "summary": "A fast high-output exercise with the largest potential gains. A poor result guarantees Signal Strain, while accurate timing keeps the risk low.",
+      "intensity": "extreme",
+      "defaultDrillKey": "training.overclock_sprint",
+      "motionPatterns": ["pulse", "orbit", "crossing"],
+      "satietyDelta": -7500,
+      "energyDelta": -20000,
+      "hygieneDelta": -4500,
+      "moodDelta": 6000,
+      "cycleDurationMilliseconds": 1800,
+      "sessionDurationSeconds": 45,
+      "excellentRadiusMilli": 50,
+      "goodRadiusMilli": 130,
+      "riskConditionKey": "health_condition.signal_strain",
+      "outcomes": [
+        {
+          "grade": "basic",
+          "positiveEffectMultiplierMilli": 750,
+          "personalityMultiplierMilli": 700,
+          "progressUnits": 1,
+          "conditionChancePermille": 300
+        },
+        {
+          "grade": "good",
+          "positiveEffectMultiplierMilli": 1200,
+          "personalityMultiplierMilli": 1100,
+          "progressUnits": 1,
+          "conditionChancePermille": 150
+        },
+        {
+          "grade": "excellent",
+          "positiveEffectMultiplierMilli": 1650,
+          "personalityMultiplierMilli": 1450,
+          "progressUnits": 2,
+          "conditionChancePermille": 50
+        }
+      ]
+    }
+  ],
+  "trainingDrillPools": [
+    {
+      "speciesKeys": ["species.cinderlyn"],
+      "programKey": "training_program.calm",
+      "drillKeys": ["training.threat_identification"]
+    },
+    {
+      "speciesKeys": ["species.cinderlyn"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.rhythm_vent"],
+      "requiredEnvironmentExposureKeys": ["environment.thermal_rhythm_floor"]
+    },
+    {
+      "speciesKeys": ["species.cinderlyn"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.guardian_intercept"]
+    },
+    {
+      "speciesKeys": ["species.cinderlyn"],
+      "programKey": "training_program.extreme",
+      "drillKeys": ["training.controlled_impact"],
+      "requiredConditionHistoryKeys": ["health_condition.signal_strain"]
+    },
+    {
+      "speciesKeys": ["species.cinderlyn"],
+      "programKey": "training_program.extreme",
+      "drillKeys": ["training.overclock_sprint"]
+    },
+    {
+      "speciesKeys": ["species.mirebit"],
+      "programKey": "training_program.calm",
+      "drillKeys": ["training.threat_identification"],
+      "requiredEnvironmentExposureKeys": ["environment.low_light_listening_post"]
+    },
+    {
+      "speciesKeys": ["species.mirebit"],
+      "programKey": "training_program.calm",
+      "drillKeys": ["training.pressure_endurance"]
+    },
+    {
+      "speciesKeys": ["species.mirebit"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.rhythm_vent"],
+      "requiredEnvironmentExposureKeys": ["environment.thermal_rhythm_floor"]
+    },
+    {
+      "speciesKeys": ["species.mirebit"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.crosswind_balance"]
+    },
+    {
+      "speciesKeys": ["species.mirebit"],
+      "programKey": "training_program.extreme",
+      "drillKeys": ["training.overclock_sprint"]
+    },
+    {
+      "speciesKeys": ["species.rampartusk", "species.veilwing", "species.skyribbon"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.perimeter_coordination"]
+    },
+    {
+      "speciesKeys": ["species.gravemaw", "species.kilnkin", "species.tidecoil"],
+      "programKey": "training_program.extreme",
+      "drillKeys": ["training.precision_release"]
+    }
+  ],
   "trainingActivities": [
     {
       "key": "training.signal_chase",

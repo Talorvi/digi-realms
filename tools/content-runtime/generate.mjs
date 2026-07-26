@@ -95,6 +95,11 @@ const bondPath = resolve(root, 'content/bond/pulseglass-foundation-1.json');
 const personalityPath = resolve(root, 'content/personality/pulseglass-foundation-1.json');
 const environmentPath = resolve(root, 'content/environment/pulseglass-foundation-1.json');
 const combatPath = resolve(root, 'content/combat/pulseglass-foundation-1.json');
+const sharedTechniquePath = resolve(root, 'content/techniques/shared-foundation-1.json');
+const speciesTechniqueCapabilitiesPath = resolve(
+  root,
+  'content/techniques/pulseglass-capabilities-1.json',
+);
 const healthPath = resolve(root, 'content/health/pulseglass-foundation-1.json');
 const progressionPath = resolve(root, 'content/progression/pulseglass-foundation-1.json');
 const libraryPath = resolve(root, 'content/library/pulseglass-foundation-1.json');
@@ -158,6 +163,10 @@ const bondRuleset = withoutSchema(await readJson(bondPath));
 const personalityRuleset = withoutSchema(await readJson(personalityPath));
 const environmentRuleset = withoutSchema(await readJson(environmentPath));
 const combatRuleset = withoutSchema(await readJson(combatPath));
+const sharedTechniqueCatalog = withoutSchema(await readJson(sharedTechniquePath));
+const speciesTechniqueCapabilities = withoutSchema(
+  await readJson(speciesTechniqueCapabilitiesPath),
+);
 const healthRuleset = withoutSchema(await readJson(healthPath));
 const progressionRuleset = withoutSchema(await readJson(progressionPath));
 const libraryRuleset = withoutSchema(await readJson(libraryPath));
@@ -273,6 +282,18 @@ if (combatRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
 if (combatRuleset.contentRelease !== starterCatalog.contentRelease) {
   fail('combat ruleset and starter catalog use different content releases');
 }
+if (sharedTechniqueCatalog.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('shared technique catalog and starter catalog use different ruleset versions');
+}
+if (sharedTechniqueCatalog.contentRelease !== starterCatalog.contentRelease) {
+  fail('shared technique catalog and starter catalog use different content releases');
+}
+if (speciesTechniqueCapabilities.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('species technique capabilities and starter catalog use different ruleset versions');
+}
+if (speciesTechniqueCapabilities.contentRelease !== starterCatalog.contentRelease) {
+  fail('species technique capabilities and starter catalog use different content releases');
+}
 if (healthRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('health ruleset and starter catalog use different ruleset versions');
 }
@@ -304,6 +325,56 @@ if (randomEventCatalog.catalogVersion !== starterCatalog.rulesetVersion) {
   fail('random-event catalog version must match the foundation ruleset version');
 }
 const trainingKeys = new Set(careRuleset.trainingActivities?.map((activity) => activity.key) ?? []);
+const environmentExposureKeys = new Set(
+  environmentRuleset.exposures?.map((exposure) => exposure.key) ?? [],
+);
+const trainingPrograms = careRuleset.trainingPrograms ?? [];
+const trainingProgramKeys = new Set(trainingPrograms.map((program) => program.key));
+const trainingIntensities = new Set(trainingPrograms.map((program) => program.intensity));
+if (
+  trainingPrograms.length !== 3 ||
+  trainingProgramKeys.size !== 3 ||
+  !['calm', 'normal', 'extreme'].every((intensity) => trainingIntensities.has(intensity))
+) {
+  fail('care ruleset must expose exactly calm, normal, and extreme training programs');
+}
+for (const program of trainingPrograms) {
+  if (!trainingKeys.has(program.defaultDrillKey)) {
+    fail(
+      `training program ${program.key} references unknown default drill ${program.defaultDrillKey}`,
+    );
+  }
+  if (program.excellentRadiusMilli >= program.goodRadiusMilli) {
+    fail(`training program ${program.key} must have a smaller excellent radius than good radius`);
+  }
+  const supportedMotionPatterns = new Set(['drift', 'crossing', 'pulse', 'orbit']);
+  if (
+    !Array.isArray(program.motionPatterns) ||
+    program.motionPatterns.length === 0 ||
+    program.motionPatterns.some((pattern) => !supportedMotionPatterns.has(pattern))
+  ) {
+    fail(`training program ${program.key} must define supported motion patterns`);
+  }
+  const grades = new Set((program.outcomes ?? []).map((outcome) => outcome.grade));
+  if (!['basic', 'good', 'excellent'].every((grade) => grades.has(grade))) {
+    fail(`training program ${program.key} must define all result grades`);
+  }
+}
+for (const pool of careRuleset.trainingDrillPools ?? []) {
+  if (!trainingProgramKeys.has(pool.programKey)) {
+    fail(`training drill pool references unknown program ${pool.programKey}`);
+  }
+  for (const drillKey of pool.drillKeys ?? []) {
+    if (!trainingKeys.has(drillKey)) {
+      fail(`training drill pool references unknown drill ${drillKey}`);
+    }
+  }
+  for (const exposureKey of pool.requiredEnvironmentExposureKeys ?? []) {
+    if (!environmentExposureKeys.has(exposureKey)) {
+      fail(`training drill pool references unknown environment exposure ${exposureKey}`);
+    }
+  }
+}
 const randomEventKeys = new Set(randomEventCatalog.events?.map((event) => event.key) ?? []);
 for (const impulse of personalityRuleset.impulses ?? []) {
   if (impulse.sourceKind === 'train' && !trainingKeys.has(impulse.sourceActionKey)) {
@@ -323,6 +394,20 @@ const careTrainingKeys = new Set(
 const healthConditionKeys = new Set(
   healthRuleset.conditions?.map((condition) => condition.key) ?? [],
 );
+for (const program of trainingPrograms) {
+  if (program.riskConditionKey !== null && !healthConditionKeys.has(program.riskConditionKey)) {
+    fail(
+      `training program ${program.key} references unknown condition ${program.riskConditionKey}`,
+    );
+  }
+}
+for (const pool of careRuleset.trainingDrillPools ?? []) {
+  for (const conditionKey of pool.requiredConditionHistoryKeys ?? []) {
+    if (!healthConditionKeys.has(conditionKey)) {
+      fail(`training drill pool references unknown condition ${conditionKey}`);
+    }
+  }
+}
 const healthTreatmentKeys = new Set(
   healthRuleset.treatments?.map((treatment) => treatment.key) ?? [],
 );
@@ -424,6 +509,86 @@ for (const encounter of combatRuleset.practiceEncounters ?? []) {
     }
   }
 }
+
+const sharedTechniqueKeys = new Set(
+  sharedTechniqueCatalog.techniques?.map((technique) => technique.key) ?? [],
+);
+if (sharedTechniqueKeys.size !== 40) {
+  fail('shared technique catalog must contain exactly 40 unique techniques');
+}
+const pilotSharedTechniqueKeys = new Set(
+  (sharedTechniqueCatalog.techniques ?? [])
+    .filter((technique) => technique.activationState === 'pilot')
+    .map((technique) => technique.key),
+);
+if (pilotSharedTechniqueKeys.size !== 6) {
+  fail('shared technique catalog must contain exactly six pilot techniques');
+}
+for (const pilotTechniqueKey of pilotSharedTechniqueKeys) {
+  if (!combatTechniqueKeys.has(pilotTechniqueKey)) {
+    fail(`pilot shared technique ${pilotTechniqueKey} is missing from the combat ruleset`);
+  }
+}
+
+const techniqueStageOrder = new Map([
+  ['Egg', 0],
+  ['Fresh', 1],
+  ['In-Training', 2],
+  ['Rookie', 3],
+  ['Champion', 4],
+  ['Ultimate', 5],
+  ['Mega', 6],
+]);
+
+function sharedTechniqueCompatible(technique, profile) {
+  if (
+    (techniqueStageOrder.get(profile.stage) ?? -1) <
+    (techniqueStageOrder.get(technique.minimumStage) ?? Number.MAX_SAFE_INTEGER)
+  ) {
+    return false;
+  }
+  const capabilities = new Set([...(profile.affinities ?? []), ...(profile.anatomy ?? [])]);
+  const requiredAll = technique.compatibility?.requiredAll ?? [];
+  const requiredAny = technique.compatibility?.requiredAny ?? [];
+  const forbidden = technique.compatibility?.forbidden ?? [];
+  if (requiredAll.some((tag) => !capabilities.has(tag))) return false;
+  if (requiredAny.length > 0 && !requiredAny.some((tag) => capabilities.has(tag))) return false;
+  if (forbidden.some((tag) => capabilities.has(tag))) return false;
+  return !(profile.forbidden ?? []).some((tag) => (technique.tags ?? []).includes(tag));
+}
+
+const sharedTechniqueCompatibility = (speciesTechniqueCapabilities.profiles ?? []).map(
+  (profile) => {
+    const node = nodeByKey.get(profile.speciesKey);
+    if (!node)
+      fail(`species technique capabilities reference unknown species ${profile.speciesKey}`);
+    if (node.stage !== profile.stage) {
+      fail(`species technique capability stage mismatch for ${profile.speciesKey}`);
+    }
+    const techniqueKeys = (sharedTechniqueCatalog.techniques ?? [])
+      .filter((technique) => sharedTechniqueCompatible(technique, profile))
+      .map((technique) => technique.key)
+      .sort();
+    const expectedTechniqueKeys = [...(profile.expectedTechniqueKeys ?? [])].sort();
+    if (JSON.stringify(techniqueKeys) !== JSON.stringify(expectedTechniqueKeys)) {
+      fail(
+        `shared technique compatibility drift for ${profile.speciesKey}: expected ${expectedTechniqueKeys.join(', ')}, resolved ${techniqueKeys.join(', ')}`,
+      );
+    }
+    if (!techniqueKeys.includes(profile.pilotGrantTechniqueKey)) {
+      fail(`pilot grant is incompatible with ${profile.speciesKey}`);
+    }
+    if (!pilotSharedTechniqueKeys.has(profile.pilotGrantTechniqueKey)) {
+      fail(`pilot grant for ${profile.speciesKey} is not an active pilot technique`);
+    }
+    return {
+      speciesKey: profile.speciesKey,
+      techniqueKeys,
+      pilotGrantTechniqueKey: profile.pilotGrantTechniqueKey,
+    };
+  },
+);
+
 for (const exposure of environmentRuleset.exposures ?? []) {
   for (const speciesKey of exposure.eligibleSpeciesKeys ?? []) {
     const node = nodeByKey.get(speciesKey);
@@ -437,9 +602,6 @@ const routeKeys = new Set((manifest.routes ?? []).map((route) => route.key));
 const bondEventKeys = new Set(bondRuleset.events?.map((event) => event.key) ?? []);
 const personalityImpulseKeys = new Set(
   personalityRuleset.impulses?.map((impulse) => impulse.key) ?? [],
-);
-const environmentExposureKeys = new Set(
-  environmentRuleset.exposures?.map((exposure) => exposure.key) ?? [],
 );
 for (const call of careCallRuleset.calls ?? []) {
   if (!bondEventKeys.has(call.bondEventKey)) {
@@ -1389,6 +1551,23 @@ const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
 };
+const runtimeCareRuleset = {
+  ...careRuleset,
+  trainingDrillPools: (careRuleset.trainingDrillPools ?? []).map((pool) => ({
+    ...pool,
+    requiredEnvironmentExposureKeys: pool.requiredEnvironmentExposureKeys ?? [],
+    requiredConditionHistoryKeys: pool.requiredConditionHistoryKeys ?? [],
+  })),
+};
+const publicCareRuleset = {
+  ...runtimeCareRuleset,
+  trainingPrograms: (runtimeCareRuleset.trainingPrograms ?? []).map((program) => ({
+    ...program,
+    riskConditionKey: null,
+  })),
+  trainingDrillPools: [],
+  trainingActivities: [],
+};
 const publicPersonalityRuleset = {
   ...personalityRuleset,
   impulses: (personalityRuleset.impulses ?? []).filter(
@@ -1425,7 +1604,7 @@ export const blinkseedPollenRequirementSet = deepFreeze(${JSON.stringify(growthR
 
 export const blinkseedPollenPolicy = deepFreeze(${JSON.stringify(blinkseedPollenPolicy, null, 2)} as const);
 
-export const pulseglassCareRuleset = deepFreeze(${JSON.stringify(careRuleset, null, 2)} as const) satisfies CareRuleset;
+export const pulseglassCareRuleset = deepFreeze(${JSON.stringify(publicCareRuleset, null, 2)} as const) satisfies CareRuleset;
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(publicBondRuleset, null, 2)} as const) satisfies BondRuleset;
 
@@ -1438,7 +1617,7 @@ const serverGenerated = `/* eslint-disable */
 // THIS FILE IS AUTOMATICALLY GENERATED. EDIT CANONICAL JSON CONTENT INSTEAD.
 // SERVER-ONLY: DO NOT IMPORT THIS MODULE FROM BROWSER OR SHARED CLIENT CODE.
 
-import type { BondRuleset, CareCallRuleset, CombatRuleset, EnvironmentRuleset, EvolutionRequirementSet, HealthRuleset, LibraryRuleset, PersonalityRuleset, ProgressionRuleset, RandomEventCatalog } from '../types.js';
+import type { BondRuleset, CareCallRuleset, CareRuleset, CombatRuleset, EnvironmentRuleset, EvolutionRequirementSet, HealthRuleset, LibraryRuleset, PersonalityRuleset, ProgressionRuleset, RandomEventCatalog, ResolvedSpeciesTechniqueCompatibility, SharedTechniqueCatalog, SpeciesTechniqueCapabilitiesCatalog } from '../types.js';
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -1451,6 +1630,8 @@ function deepFreeze<T>(value: T): T {
 export const pulseglassRandomEventCatalog = deepFreeze(${JSON.stringify(randomEventCatalog, null, 2)} as const) satisfies RandomEventCatalog;
 
 export const pulseglassCareCallRuleset = deepFreeze(${JSON.stringify(careCallRuleset, null, 2)} as const) satisfies CareCallRuleset;
+
+export const pulseglassCareRuleset = deepFreeze(${JSON.stringify(runtimeCareRuleset, null, 2)} as const) satisfies CareRuleset;
 
 export const pollenCinderlynRequirementSet = deepFreeze(${JSON.stringify(cinderlynRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
@@ -1535,6 +1716,12 @@ export const pulseglassPersonalityRuleset = deepFreeze(${JSON.stringify(personal
 export const pulseglassEnvironmentRuleset = deepFreeze(${JSON.stringify(environmentRuleset, null, 2)} as const) satisfies EnvironmentRuleset;
 
 export const pulseglassCombatRuleset = deepFreeze(${JSON.stringify(combatRuleset, null, 2)} as const) satisfies CombatRuleset;
+
+export const pulseglassSharedTechniqueCatalog = deepFreeze(${JSON.stringify(sharedTechniqueCatalog, null, 2)} as const) satisfies SharedTechniqueCatalog;
+
+export const pulseglassSpeciesTechniqueCapabilities = deepFreeze(${JSON.stringify(speciesTechniqueCapabilities, null, 2)} as const) satisfies SpeciesTechniqueCapabilitiesCatalog;
+
+export const pulseglassSharedTechniqueCompatibility = deepFreeze(${JSON.stringify(sharedTechniqueCompatibility, null, 2)} as const) satisfies readonly ResolvedSpeciesTechniqueCompatibility[];
 
 export const pulseglassHealthRuleset = deepFreeze(${JSON.stringify(healthRuleset, null, 2)} as const) satisfies HealthRuleset;
 

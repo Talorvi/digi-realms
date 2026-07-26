@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/species-technique-capabilities.schema.json",
+  "title": "Digital Realms species technique capabilities",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "catalogKey",
+    "catalogVersion",
+    "contentRelease",
+    "rulesetVersion",
+    "status",
+    "profiles"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "catalogKey": { "type": "string", "pattern": "^technique_capabilities\\.[a-z0-9_.-]+$" },
+    "catalogVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 11,
+      "items": { "$ref": "#/$defs/profile" }
+    }
+  },
+  "$defs": {
+    "stringTags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9_.-]+$" }
+    },
+    "techniqueKeys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^technique\\.shared\\.[a-z0-9_.-]+$" }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "speciesKey",
+        "stage",
+        "affinities",
+        "anatomy",
+        "forbidden",
+        "expectedTechniqueKeys",
+        "pilotGrantTechniqueKey"
+      ],
+      "properties": {
+        "speciesKey": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" },
+        "stage": {
+          "type": "string",
+          "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+        },
+        "affinities": { "$ref": "#/$defs/stringTags" },
+        "anatomy": { "$ref": "#/$defs/stringTags" },
+        "forbidden": { "$ref": "#/$defs/stringTags" },
+        "expectedTechniqueKeys": { "$ref": "#/$defs/techniqueKeys" },
+        "pilotGrantTechniqueKey": {
+          "type": "string",
+          "pattern": "^technique\\.shared\\.[a-z0-9_.-]+$"
+        }
+      }
+    }
+  }
+}

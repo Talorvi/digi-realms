@@ -16,7 +16,8 @@
     "repetitionMultipliers",
     "affinities",
     "initialState",
-    "exposures"
+    "exposures",
+    "terrarium"
   ],
   "properties": {
     "$schema": { "type": "string", "minLength": 1 },
@@ -92,7 +93,8 @@
           "deltas": { "$ref": "#/$defs/affinityValues" }
         }
       }
-    }
+    },
+    "terrarium": { "$ref": "#/$defs/terrariumRuleset" }
   },
   "$defs": {
     "affinityValues": {
@@ -103,6 +105,148 @@
         "warmth": { "type": "integer", "minimum": 0, "maximum": 1000 },
         "moisture": { "type": "integer", "minimum": 0, "maximum": 1000 },
         "exploration": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "terrariumConditionValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["temperature", "humidity", "light", "water"],
+      "properties": {
+        "temperature": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "humidity": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "light": { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        "water": { "type": "integer", "minimum": -1000, "maximum": 1000 }
+      }
+    },
+    "terrariumPreferredRanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["temperature", "humidity", "light", "water"],
+      "properties": {
+        "temperature": { "$ref": "#/$defs/terrariumPreferredRange" },
+        "humidity": { "$ref": "#/$defs/terrariumPreferredRange" },
+        "light": { "$ref": "#/$defs/terrariumPreferredRange" },
+        "water": { "$ref": "#/$defs/terrariumPreferredRange" }
+      }
+    },
+    "terrariumPreferredRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimum", "maximum"],
+      "properties": {
+        "minimum": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "maximum": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "terrariumRuleset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conditionScale",
+        "baseConditions",
+        "slots",
+        "decorations",
+        "defaultPreferenceDisplayName",
+        "defaultPreferredRanges",
+        "preferenceProfiles",
+        "comfortThresholds",
+        "biologicalAgeRates",
+        "moodDeltaPerComfortPoint",
+        "maximumMoodDelta"
+      ],
+      "properties": {
+        "conditionScale": { "type": "integer", "const": 1000 },
+        "baseConditions": { "$ref": "#/$defs/terrariumConditionValues" },
+        "slots": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "displayName", "summary"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": ["climate", "humidity", "lighting", "terrain"]
+              },
+              "displayName": { "type": "string", "minLength": 1 },
+              "summary": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "decorations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "displayName", "summary", "slot", "effects"],
+            "properties": {
+              "key": { "type": "string", "pattern": "^terrarium\\.[a-z0-9_.-]+$" },
+              "displayName": { "type": "string", "minLength": 1 },
+              "summary": { "type": "string", "minLength": 1 },
+              "slot": {
+                "type": "string",
+                "enum": ["climate", "humidity", "lighting", "terrain"]
+              },
+              "effects": { "$ref": "#/$defs/terrariumConditionValues" },
+              "exposureKeys": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^environment\\.[a-z0-9_.-]+$" },
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        "defaultPreferenceDisplayName": { "type": "string", "minLength": 1 },
+        "defaultPreferredRanges": { "$ref": "#/$defs/terrariumPreferredRanges" },
+        "preferenceProfiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "displayName", "speciesKeys", "preferredRanges"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^terrarium\\.preference\\.[a-z0-9_.-]+$"
+              },
+              "displayName": { "type": "string", "minLength": 1 },
+              "speciesKeys": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" },
+                "uniqueItems": true
+              },
+              "preferredRanges": { "$ref": "#/$defs/terrariumPreferredRanges" }
+            }
+          }
+        },
+        "comfortThresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["thriving", "comfortable", "unsettled"],
+          "properties": {
+            "thriving": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "comfortable": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "unsettled": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          }
+        },
+        "biologicalAgeRates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["thriving", "comfortable", "unsettled", "distressed"],
+          "properties": {
+            "thriving": { "type": "integer", "minimum": 1, "maximum": 2000 },
+            "comfortable": { "type": "integer", "minimum": 1, "maximum": 2000 },
+            "unsettled": { "type": "integer", "minimum": 1, "maximum": 2000 },
+            "distressed": { "type": "integer", "minimum": 1, "maximum": 2000 }
+          }
+        },
+        "moodDeltaPerComfortPoint": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "maximumMoodDelta": { "type": "integer", "minimum": 0, "maximum": 100000 }
       }
     }
   }

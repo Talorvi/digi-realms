@@ -13,6 +13,10 @@ import { parsePersonalityRuleset } from './personality.js';
 import { parseRandomEventCatalog } from './random-events.js';
 import { parseEvolutionRequirementSet } from './requirements.js';
 import { parseStarterCatalog } from './starters.js';
+import {
+  parseSharedTechniqueCatalog,
+  parseSpeciesTechniqueCapabilitiesCatalog,
+} from './techniques.js';
 import type {
   BondRuleset,
   CareCallRuleset,
@@ -27,6 +31,8 @@ import type {
   RandomEventCatalog,
   StarterCatalog,
   PersonalityRuleset,
+  SharedTechniqueCatalog,
+  SpeciesTechniqueCapabilitiesCatalog,
 } from './types.js';
 
 async function loadJson(path: string): Promise<unknown> {
@@ -86,4 +92,16 @@ export async function loadLibraryRulesetFile(path: string): Promise<LibraryRules
 
 export async function loadRandomEventCatalogFile(path: string): Promise<RandomEventCatalog> {
   return parseRandomEventCatalog(await loadJson(path), path);
+}
+
+export async function loadSharedTechniqueCatalogFile(
+  path: string,
+): Promise<SharedTechniqueCatalog> {
+  return parseSharedTechniqueCatalog(await loadJson(path), path);
+}
+
+export async function loadSpeciesTechniqueCapabilitiesCatalogFile(
+  path: string,
+): Promise<SpeciesTechniqueCapabilitiesCatalog> {
+  return parseSpeciesTechniqueCapabilitiesCatalog(await loadJson(path), path);
 }

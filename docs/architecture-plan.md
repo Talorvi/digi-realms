@@ -376,6 +376,8 @@ Core records:
 - `SpeciesDefinition`
 - `EggDefinition`
 - `TechniqueDefinition`
+- `TechniqueSchoolDefinition`
+- `SpeciesTechniqueCompatibility`
 - `ItemDefinition`
 - `TrainingDefinition`
 - `ContentRelease`
@@ -475,6 +477,7 @@ Responsibilities:
 - pet experience and level;
 - species discovery;
 - technique discovery;
+- account-level reusable-technique unlocks;
 - collection completion;
 - milestones;
 - titles and cosmetic rewards;
@@ -486,6 +489,7 @@ Core concepts:
 
 - `PlayerCollectionEntry`
 - `TechniqueCollectionEntry`
+- `PlayerTechniqueUnlock`
 - `ProgressionLedger`
 - `PlayerStat`
 - `PetStat`
@@ -496,6 +500,8 @@ Responsibilities:
 
 - combatant snapshots;
 - legal techniques;
+- target selection and resolved target sets;
+- single-creature, area, team, global, friendly-fire, and battlefield effects;
 - energy and cooldown rules;
 - type interaction;
 - damage calculation;
@@ -516,6 +522,8 @@ Core concepts:
 - `BattleEvent`
 - `BattleResult`
 - `CombatRuleset`
+- `TargetSelector`
+- `ResolvedTargetSet`
 
 Never calculate battle damage from mutable live pet rows after the battle starts. Create immutable combatant snapshots so the replay and result remain reproducible.
 
@@ -636,8 +644,10 @@ The exact SpaceTimeDB table syntax should be implemented after the scaffold is g
 - `species_definition`
 - `egg_definition`
 - `technique_definition`
+- `technique_school_definition`
 - `status_definition`
 - `species_technique`
+- `species_technique_compatibility`
 - `item_definition`
 - `food_definition`
 - `training_definition`
@@ -734,6 +744,7 @@ Research observations and reward grants require unique source keys so retries ca
 
 - `partner_known_technique`
 - `partner_loadout`
+- `partner_dormant_technique_projection`
 - `strategy_profile`
 - `defence_team`
 - `battle`
@@ -747,6 +758,11 @@ Research observations and reward grants require unique source keys so retries ca
 - `challenge_attempt`
 
 For compactness, battle events may later be archived as a serialized replay payload, but the first implementation should prioritize inspectability and deterministic replay.
+
+`player_technique_unlock` represents account ownership of a reusable technique.
+`partner_known_technique` remains the auditable per-partner availability record. Loadout validation must
+require both partner knowledge and current species compatibility. Evolution may make a known technique
+dormant, but must not delete the knowledge row or alter historical battle snapshots.
 
 ### 7.7 Habitat and exploration tables
 

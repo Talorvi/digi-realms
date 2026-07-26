@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyEnvironmentExposure, deriveEnvironmentAffinities } from './index.js';
+import {
+  applyEnvironmentExposure,
+  deriveEnvironmentAffinities,
+  deriveTerrariumComfort,
+  deriveTerrariumConditions,
+  deriveTerrariumMoodDelta,
+} from './index.js';
 
 const zero = { warmth: 0, moisture: 0, exploration: 0 } as const;
 const multipliers = [1000, 750, 500, 250, 100] as const;
@@ -76,5 +82,104 @@ describe('environment affinity', () => {
         definitions,
       }),
     ).toEqual({ developmentState: 'emerging', primary: null, secondary: null });
+  });
+});
+
+describe('terrarium conditions', () => {
+  const baseConditions = Object.freeze({
+    temperature: 500,
+    humidity: 500,
+    light: 500,
+    water: 100,
+  });
+  const preferredRanges = Object.freeze({
+    temperature: Object.freeze({ minimum: 300, maximum: 650 }),
+    humidity: Object.freeze({ minimum: 650, maximum: 950 }),
+    light: Object.freeze({ minimum: 100, maximum: 550 }),
+    water: Object.freeze({ minimum: 450, maximum: 950 }),
+  });
+  const thresholds = Object.freeze({ thriving: 850, comfortable: 650, unsettled: 400 });
+  const biologicalAgeRates = Object.freeze({
+    thriving: 900,
+    comfortable: 1000,
+    unsettled: 1100,
+    distressed: 1250,
+  });
+
+  it('combines one functional decoration per slot and clamps conditions', () => {
+    expect(
+      deriveTerrariumConditions({
+        baseConditions,
+        conditionScale: 1000,
+        installedDecorations: [
+          {
+            key: 'terrarium.humidifier',
+            slot: 'humidity',
+            effects: { temperature: -20, humidity: 280, light: 0, water: 40 },
+          },
+          {
+            key: 'terrarium.shallow_water_basin',
+            slot: 'terrain',
+            effects: { temperature: -20, humidity: 120, light: 0, water: 520 },
+          },
+        ],
+      }),
+    ).toEqual({ temperature: 460, humidity: 900, light: 500, water: 660 });
+  });
+
+  it('derives comfort and a slower biological-age rate for a thriving fit', () => {
+    const comfort = deriveTerrariumComfort({
+      conditions: { temperature: 460, humidity: 900, light: 500, water: 660 },
+      preferredRanges,
+      conditionScale: 1000,
+      thresholds,
+      biologicalAgeRates,
+    });
+
+    expect(comfort).toMatchObject({
+      state: 'thriving',
+      comfortMilli: 1000,
+      biologicalAgeRateMilli: 900,
+    });
+  });
+
+  it('turns a comfort improvement into a bounded mood delta', () => {
+    expect(
+      deriveTerrariumMoodDelta({
+        comfortBefore: 500,
+        comfortAfter: 900,
+        moodDeltaPerComfortPoint: 5,
+        maximumMoodDelta: 1000,
+      }),
+    ).toBe(1000);
+    expect(
+      deriveTerrariumMoodDelta({
+        comfortBefore: 900,
+        comfortAfter: 500,
+        moodDeltaPerComfortPoint: 5,
+        maximumMoodDelta: 1000,
+      }),
+    ).toBe(-1000);
+  });
+
+  it('rejects two functional objects in the same slot', () => {
+    expect(() =>
+      deriveTerrariumConditions({
+        baseConditions,
+        conditionScale: 1000,
+        installedDecorations: [
+          {
+            key: 'terrarium.heat_lamp',
+            slot: 'climate',
+            effects: { temperature: 250, humidity: 0, light: 80, water: 0 },
+          },
+          {
+            key: 'terrarium.cooling_fan',
+            slot: 'climate',
+            effects: { temperature: -250, humidity: 0, light: 0, water: 0 },
+          },
+        ],
+      }),
+    ).toThrowError(/one functional decoration/i);
   });
 });
