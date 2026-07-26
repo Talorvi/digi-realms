@@ -55,4 +55,11 @@ corepack pnpm smoke:shared-fast:g16
   tests, reproducible generated content and bindings, both production builds, and private-content
   bundle isolation;
 - baseline Playwright on the actual main checkout passed 18/18;
-- permanent deployment evidence remains pending.
+- permanent Vercel staging serves the schema-26 client, Skyribbon Habitat copy, Light Explorer Meal,
+  and Crosswind Balance content;
+- permanent `digital-realms-staging-talorvi` runs module `0.26.0-mirebit-current-champion`, schema
+  `26`;
+- permanent migration preserved all historical counters and created zero retrospective Skyribbon
+  partner, form, or decision rows;
+- remote Vercel-to-Maincloud diagnostic passed in 2.1 seconds and recorded
+  `web-diagnostic-6ae47eed-55bc-4a4b-a104-bebcec56ecfc`.

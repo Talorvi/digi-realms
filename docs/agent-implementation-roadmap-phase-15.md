@@ -41,5 +41,6 @@ Phase 15 closes through [G16 — First Mirebit current Champion](gates/G16-first
 - DR-1641: completed — isolated Maincloud passes Skyribbon-over-Patchmire and
   Tidecoil-over-Skyribbon on Desktop Chrome and Pixel 7, with immutable decisions, complete combat
   state, and verified temporary-database cleanup.
-- DR-1642: in deployment — full verification on the actual main checkout and baseline 18/18 E2E
-  pass; permanent Vercel/Maincloud deployment evidence remains.
+- DR-1642: completed — permanent Vercel staging serves the schema-26 client and Skyribbon Habitat
+  surface; permanent Maincloud runs `0.26.0-mirebit-current-champion`, schema 26, with unchanged
+  historical counters, zero retrospective Skyribbon rows, and a passing remote diagnostic.
