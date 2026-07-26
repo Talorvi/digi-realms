@@ -3,7 +3,7 @@ set -euo pipefail
 
 export PATH="$HOME/.local/bin:$PATH"
 SERVER="${SPACETIME_STAGING_SERVER:-maincloud}"
-DATABASE="${SPACETIME_STAGING_DATABASE:-digital-realms-staging}"
+DATABASE="${SPACETIME_STAGING_DATABASE:-digital-realms-staging-talorvi}"
 ALLOW_LOCAL_TEST="${SPACETIME_ALLOW_LOCAL_STAGING_TEST:-false}"
 TEMP_DIR="$(mktemp -d)"
 REQUEST_ID="staging-smoke-$(date +%s)-$$"

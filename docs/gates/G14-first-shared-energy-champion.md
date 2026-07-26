@@ -42,4 +42,12 @@ corepack pnpm smoke:shared-fast:g14
 - zero non-Kilnkin Champion decisions occurred in the fixture;
 - all four loadouts contain Furnace Step and Core Flash;
 - 20 technique-knowledge rows and eight practice battles were verified;
-- the temporary Maincloud database was deleted and its absence confirmed.
+- the temporary Maincloud database was deleted and its absence confirmed;
+- permanent Vercel serves the schema-24 client and Kilnkin Habitat chunk;
+- permanent `digital-realms-staging-talorvi` runs module `0.24.0-shared-energy-champion`, schema `24`;
+- all 15 Egg, 14 partner, 24 form, 14 focus, progression, health, combat, and decision counters were
+  identical before and after permanent migration;
+- permanent staging contains zero retrospective Kilnkin partners, forms, or decisions;
+- remote Vercel-to-Maincloud diagnostic passed and recorded ping count `57`;
+- an accidentally created empty `digital-realms-staging` database was deleted immediately and its
+  absence was confirmed before the canonical target was migrated.

@@ -378,8 +378,8 @@ G1 was verified against:
 - SpaceTimeDB server: `maincloud`;
 - SpaceTimeDB database: `digital-realms-staging-talorvi`;
 - module: `digital-realms-game`;
-- module version: `0.23.0-shared-restraint-champion`;
-- schema version: `23`.
+- module version: `0.24.0-shared-energy-champion`;
+- schema version: `24`.
 
 Run the remote browser smoke test with:
 

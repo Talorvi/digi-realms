@@ -38,3 +38,5 @@ Phase 13 closes through [G14 — First shared energy Champion](gates/G14-first-s
   Desktop Chrome and Pixel 7 proofs pass for both sources.
 - DR-1441: completed — G14 closes with four canonical Kilnkin forms, four immutable decisions, zero
   competing Champion decisions, complete combat state, and verified temporary-database cleanup.
+- DR-1442: completed — permanent Vercel and `digital-realms-staging-talorvi` run schema 24 with no
+  historical-count drift, no retrospective Kilnkin rows, and a passing remote diagnostic.
