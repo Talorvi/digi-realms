@@ -242,6 +242,15 @@ It preserves historical Cinderlyn and Mirebit forms, progression, health, combat
 library clocks, then verifies that schema 23 creates no retrospective Veilwing partner, form, or
 evolution-decision row.
 
+Run the non-destructive schema-23-to-24 shared Kilnkin migration proof with:
+
+```bash
+corepack pnpm smoke:migration:kilnkin-champion
+```
+
+It preserves the same historical Rookie state and verifies that schema 24 creates no retrospective
+Kilnkin partner, form, or evolution-decision row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -350,6 +359,16 @@ It runs Cinderlyn-to-Veilwing and Mirebit-to-Veilwing on Desktop Chrome and Pixe
 source-specialist-over-shared and shared-over-recovery priority, checks source-specific immutable
 decisions and both Veilwing combat techniques, verifies Champion practice and Journal persistence,
 and deletes the isolated Maincloud database automatically.
+
+The G14 alias verifies the shared energy Champion:
+
+```bash
+corepack pnpm smoke:shared-fast:g14
+```
+
+It runs Cinderlyn-to-Kilnkin and Mirebit-to-Kilnkin on Desktop Chrome and Pixel 7, checks ordered
+priority over Patchmire, immutable energy snapshots, Furnace Step and Core Flash, Champion practice,
+Journal persistence, and automatic isolated-database cleanup.
 
 ## Verified shared staging targets
 

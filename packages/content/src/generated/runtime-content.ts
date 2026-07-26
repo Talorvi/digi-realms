@@ -299,6 +299,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -11000,
       "hygieneDelta": -1000,
       "moodDelta": 2000
+    },
+    {
+      "key": "training.rhythm_vent",
+      "displayName": "Rhythm Vent",
+      "summary": "A timed movement drill that circulates stored energy and releases heat through controlled footwork.",
+      "satietyDelta": -6000,
+      "energyDelta": -14000,
+      "hygieneDelta": -3000,
+      "moodDelta": 5000
     }
   ],
   "cleaning": {
@@ -518,6 +527,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.rhythm_vent",
+      "displayName": "Expressive heat rhythm",
+      "sourceKind": "train",
+      "sourceActionKey": "training.rhythm_vent",
+      "deltas": {
+        "courage": 120,
+        "discipline": 60,
+        "curiosity": 0,
+        "sociability": 40,
+        "patience": 0,
+        "aggression": 120,
+        "playfulness": 160,
+        "resilience": 60
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -644,6 +669,24 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 0,
         "moisture": 0,
         "exploration": 140
+      }
+    },
+    {
+      "key": "environment.thermal_rhythm_floor",
+      "displayName": "Practice on a thermal rhythm floor",
+      "summary": "Use a heat-safe floor to study how movement, stored energy, and cooling intervals form a stable rhythm.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn",
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 180,
+        "moisture": 0,
+        "exploration": 20
       }
     }
   ]

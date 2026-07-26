@@ -2372,6 +2372,610 @@ export const mirebitVeilwingPolicy = deepFreeze({
   "minimumProtectiveRestraint": 0.2
 } as const);
 
+export const cinderlynKilnkinRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.kilnkin",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.kilnkin",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kilnkin.cinderlyn.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kilnkin.cinderlyn.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "rhythm_vent_training",
+      "condition": {
+        "metric": "training.rhythm_vent_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.rhythm_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "warm_environment",
+      "condition": {
+        "metric": "environment.warmth_affinity",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.warm_environment",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "energetic_identity",
+      "condition": {
+        "metric": "personality.energetic_expression",
+        "operator": "gte",
+        "value": 0.15
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.energetic_identity",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kilnkin.cinderlyn.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "rhythm_vent_mastery",
+      "condition": {
+        "metric": "training.rhythm_vent_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kilnkin.cinderlyn.rhythm_mastery"
+    },
+    {
+      "id": "intense_output_history",
+      "condition": {
+        "metric": "training.overclock_sprint_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "training",
+      "evidenceKey": "kilnkin.cinderlyn.output_history"
+    },
+    {
+      "id": "energetic_expression",
+      "condition": {
+        "metric": "personality.energetic_expression",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "kilnkin.cinderlyn.energy_expression"
+    },
+    {
+      "id": "stored_energy",
+      "condition": {
+        "metric": "wellbeing.energy",
+        "operator": "gte",
+        "value": 0.55
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "kilnkin.cinderlyn.stored_energy"
+    },
+    {
+      "id": "warm_development",
+      "condition": {
+        "metric": "environment.warmth_affinity",
+        "operator": "gte",
+        "value": 0.4
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "environment",
+      "evidenceKey": "kilnkin.cinderlyn.warmth"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "kilnkin.cinderlyn.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 80,
+    "fallbackRouteKey": "route.cinderlyn.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its warm signal is beginning to leave the body through deliberate rhythm.",
+    "observed": "Sustained activity, stored energy, heat, healthy recovery, and rhythmic venting strengthen this route.",
+    "researched": "Kilnkin requires mature Cinderlyn development, practical combat, repeated Rhythm Vent training, a healthy active partner, and a stable heat-and-activity identity.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Rhythm Vent drills, remain healthy, and build 60 Kilnkin resonance through rhythmic mastery, intense output, energetic expression, stored energy, warmth, and bond."
+  },
+  "evidence": [
+    {
+      "key": "kilnkin.cinderlyn.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kilnkin.cinderlyn.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kilnkin.cinderlyn.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kilnkin.cinderlyn.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kilnkin.cinderlyn.rhythm_training",
+      "metric": "training.rhythm_vent_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.rhythm_training"
+    },
+    {
+      "key": "kilnkin.cinderlyn.warm_environment",
+      "metric": "environment.warmth_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.warm_environment"
+    },
+    {
+      "key": "kilnkin.cinderlyn.energetic_identity",
+      "metric": "personality.energetic_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energetic_identity"
+    },
+    {
+      "key": "kilnkin.cinderlyn.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kilnkin.cinderlyn.rhythm_mastery",
+      "metric": "training.rhythm_vent_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.rhythm_mastery"
+    },
+    {
+      "key": "kilnkin.cinderlyn.output_history",
+      "metric": "training.overclock_sprint_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.output_history"
+    },
+    {
+      "key": "kilnkin.cinderlyn.energy_expression",
+      "metric": "personality.energetic_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energetic_expression"
+    },
+    {
+      "key": "kilnkin.cinderlyn.stored_energy",
+      "metric": "wellbeing.energy",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energy"
+    },
+    {
+      "key": "kilnkin.cinderlyn.warmth",
+      "metric": "environment.warmth_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.warmth"
+    },
+    {
+      "key": "kilnkin.cinderlyn.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const cinderlynKilnkinPolicy = deepFreeze({
+  "routeKey": "route.cinderlyn.kilnkin",
+  "requirementSetKey": "requirements.cinderlyn.kilnkin",
+  "fromSpeciesKey": "species.cinderlyn",
+  "fromDisplayName": "Cinderlyn",
+  "targetSpeciesKey": "species.kilnkin",
+  "targetDisplayName": "Kilnkin",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumRhythmVent": 3,
+  "minimumWarmthAffinity": 0.3,
+  "minimumEnergeticExpression": 0.15
+} as const);
+
+export const mirebitKilnkinRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.kilnkin",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.kilnkin",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kilnkin.mirebit.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kilnkin.mirebit.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kilnkin.mirebit.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kilnkin.mirebit.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "rhythm_vent_training",
+      "condition": {
+        "metric": "training.rhythm_vent_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kilnkin.mirebit.rhythm_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "warm_environment",
+      "condition": {
+        "metric": "environment.warmth_affinity",
+        "operator": "gte",
+        "value": 0.5
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kilnkin.mirebit.warm_environment",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "energetic_identity",
+      "condition": {
+        "metric": "personality.energetic_expression",
+        "operator": "gte",
+        "value": 0.12
+      },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "kilnkin.mirebit.energetic_identity",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kilnkin.mirebit.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "rhythm_vent_mastery",
+      "condition": {
+        "metric": "training.rhythm_vent_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kilnkin.mirebit.rhythm_mastery"
+    },
+    {
+      "id": "sustained_warmth",
+      "condition": {
+        "metric": "environment.warmth_affinity",
+        "operator": "gte",
+        "value": 0.65
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "environment",
+      "evidenceKey": "kilnkin.mirebit.warmth_mastery"
+    },
+    {
+      "id": "energetic_expression",
+      "condition": {
+        "metric": "personality.energetic_expression",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "kilnkin.mirebit.energy_expression"
+    },
+    {
+      "id": "stored_energy",
+      "condition": {
+        "metric": "wellbeing.energy",
+        "operator": "gte",
+        "value": 0.55
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "kilnkin.mirebit.stored_energy"
+    },
+    {
+      "id": "patient_heat_control",
+      "condition": {
+        "metric": "personality.patient_adaptation",
+        "operator": "gte",
+        "value": 0.2
+      },
+      "weight": 5,
+      "cap": 5,
+      "group": "personality",
+      "evidenceKey": "kilnkin.mirebit.patient_heat_control"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "kilnkin.mirebit.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 80,
+    "fallbackRouteKey": "route.mirebit.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Stored signals are beginning to circulate as controlled internal heat.",
+    "observed": "Warm surroundings, sustained activity, stored energy, rhythmic venting, and healthy recovery strengthen this route.",
+    "researched": "Kilnkin requires mature Mirebit development, practical combat, repeated Rhythm Vent training, strong warmth affinity, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Mirebit, complete at least five practices and three Rhythm Vent drills, establish at least 50% warmth affinity, remain healthy, and build 60 Kilnkin resonance through rhythmic mastery, sustained warmth, energetic expression, stored energy, patient heat control, and bond."
+  },
+  "evidence": [
+    {
+      "key": "kilnkin.mirebit.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kilnkin.mirebit.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kilnkin.mirebit.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kilnkin.mirebit.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kilnkin.mirebit.rhythm_training",
+      "metric": "training.rhythm_vent_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.rhythm_training"
+    },
+    {
+      "key": "kilnkin.mirebit.warm_environment",
+      "metric": "environment.warmth_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.warm_environment"
+    },
+    {
+      "key": "kilnkin.mirebit.energetic_identity",
+      "metric": "personality.energetic_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energetic_identity"
+    },
+    {
+      "key": "kilnkin.mirebit.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kilnkin.mirebit.rhythm_mastery",
+      "metric": "training.rhythm_vent_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.rhythm_mastery"
+    },
+    {
+      "key": "kilnkin.mirebit.warmth_mastery",
+      "metric": "environment.warmth_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.warmth_mastery"
+    },
+    {
+      "key": "kilnkin.mirebit.energy_expression",
+      "metric": "personality.energetic_expression",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energetic_expression"
+    },
+    {
+      "key": "kilnkin.mirebit.stored_energy",
+      "metric": "wellbeing.energy",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.energy"
+    },
+    {
+      "key": "kilnkin.mirebit.patient_heat_control",
+      "metric": "personality.patient_adaptation",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.patient_heat_control"
+    },
+    {
+      "key": "kilnkin.mirebit.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitKilnkinPolicy = deepFreeze({
+  "routeKey": "route.mirebit.kilnkin",
+  "requirementSetKey": "requirements.mirebit.kilnkin",
+  "fromSpeciesKey": "species.mirebit",
+  "fromDisplayName": "Mirebit",
+  "targetSpeciesKey": "species.kilnkin",
+  "targetDisplayName": "Kilnkin",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumRhythmVent": 3,
+  "minimumWarmthAffinity": 0.5,
+  "minimumEnergeticExpression": 0.12
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -2609,6 +3213,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.rhythm_vent",
+      "displayName": "Expressive heat rhythm",
+      "sourceKind": "train",
+      "sourceActionKey": "training.rhythm_vent",
+      "deltas": {
+        "courage": 120,
+        "discipline": 60,
+        "curiosity": 0,
+        "sociability": 40,
+        "patience": 0,
+        "aggression": 120,
+        "playfulness": 160,
+        "resilience": 60
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -2753,6 +3373,24 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "moisture": 0,
         "exploration": 140
       }
+    },
+    {
+      "key": "environment.thermal_rhythm_floor",
+      "displayName": "Practice on a thermal rhythm floor",
+      "summary": "Use a heat-safe floor to study how movement, stored energy, and cooling intervals form a stable rhythm.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.cinderlyn",
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 180,
+        "moisture": 0,
+        "exploration": 20
+      }
     }
   ]
 } as const) satisfies EnvironmentRuleset;
@@ -2868,6 +3506,42 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": 100,
       "speedDelta": 60
+    },
+    {
+      "key": "status.heat_scorch",
+      "displayName": "Heat Scorch",
+      "summary": "Lingering furnace heat weakens defensive timing for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -90,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.furnace_cadence",
+      "displayName": "Furnace Cadence",
+      "summary": "Kilnkin's controlled rhythm increases movement speed for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 30,
+      "defenceDelta": 0,
+      "speedDelta": 130
+    },
+    {
+      "key": "status.overheat",
+      "displayName": "Overheat",
+      "summary": "Excess furnace output briefly reduces Kilnkin's defence and movement control.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -120,
+      "speedDelta": -80
     }
   ],
   "techniques": [
@@ -3252,6 +3926,72 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.kilnkin.furnace_step",
+      "displayName": "Furnace Step",
+      "summary": "Kilnkin strikes in a timed heat rhythm, scorching the target while accelerating its own cadence.",
+      "category": "attack",
+      "tags": [
+        "fire",
+        "rhythm",
+        "speed",
+        "status"
+      ],
+      "energyCost": 270,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 520
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.heat_scorch"
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.furnace_cadence"
+        }
+      ]
+    },
+    {
+      "key": "technique.kilnkin.core_flash",
+      "displayName": "Core Flash",
+      "summary": "Kilnkin releases a high-output furnace burst, accepting temporary overheat for decisive damage.",
+      "category": "attack",
+      "tags": [
+        "fire",
+        "burst",
+        "finisher",
+        "overheat"
+      ],
+      "energyCost": 330,
+      "cooldownRounds": 1,
+      "priority": 15,
+      "accuracyBasisPoints": 9400,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 760
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.overheat"
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 70
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -3422,6 +4162,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.kilnkin.foundation",
+      "speciesKey": "species.kilnkin",
+      "displayName": "Kilnkin",
+      "maximumHealth": 2500,
+      "attack": 1080,
+      "defence": 270,
+      "speed": 390,
+      "initialTechniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ],
+      "techniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -3455,7 +4216,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.rampartusk",
         "species.patchmire",
         "species.tidecoil",
-        "species.veilwing"
+        "species.veilwing",
+        "species.kilnkin"
       ],
       "eligibleStages": [
         "Rookie",

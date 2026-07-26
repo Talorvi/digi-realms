@@ -63,7 +63,6 @@ replacements = {
   return Object.freeze({
     policy: cinderlynRampartuskPolicy,""",
     "evaluation: evaluateEvolutionRequirements(cinderlynRampartuskRequirementSet, metrics),": "evaluation: evaluateEvolutionRequirements(fastRampartuskRequirement, metrics),",
-    "policy.minimumStageElapsedSeconds - growthSecondsDelta": "1 /* fast-test Patchmire maturity override */",
     "const evaluation = evaluateEvolutionRequirements(requirementSet, metrics);": """const fastPatchmireRequirement = {
     ...requirementSet,
     hardGates: requirementSet.hardGates.map((gate) =>
@@ -95,6 +94,8 @@ replacements = {
     policy: mirebitTidecoilPolicy,""",
     "evaluation: evaluateEvolutionRequirements(mirebitTidecoilRequirementSet, metrics),": "evaluation: evaluateEvolutionRequirements(fastTidecoilRequirement, metrics),",
     "policy.minimumStageElapsedSeconds - (growthSecondsDelta ?? 0),": "1, // fast-test Veilwing maturity override",
+    "const veilwingRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const veilwingRequiredSeconds = 1; // fast-test Veilwing readiness clock",
+    "const kilnkinRequiredSeconds = Math.max(\n    0,\n    policy.minimumStageElapsedSeconds - growthSecondsDelta,\n  );": "const kilnkinRequiredSeconds = 1; // fast-test Kilnkin readiness clock",
     "return Object.freeze({\n    policy,\n    requirementSet,\n    evaluation: evaluateEvolutionRequirements(requirementSet, metrics),": """const fastVeilwingRequirement = {
     ...requirementSet,
     hardGates: requirementSet.hardGates.map((gate) => {
@@ -116,6 +117,29 @@ replacements = {
     policy,
     requirementSet,
     evaluation: evaluateEvolutionRequirements(fastVeilwingRequirement, metrics),""",
+    "const kilnkinRequirementEvaluation = evaluateEvolutionRequirements(requirementSet, metrics);": """const fastKilnkinRequirement = {
+    ...requirementSet,
+    hardGates: requirementSet.hardGates.map((gate) => {
+      if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 3 } };
+      if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'rhythm_vent_training') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'warm_environment') return { ...gate, condition: { ...gate.condition, value: 0.15 } };
+      if (gate.id === 'energetic_identity') return { ...gate, condition: { ...gate.condition, value: 0.1 } };
+      return gate;
+    }),
+    weightedSignals: requirementSet.weightedSignals.map((signal) => {
+      if (signal.id === 'rhythm_vent_mastery') {
+        return { ...signal, condition: { ...signal.condition, value: 1 } };
+      }
+      if (signal.id === 'sustained_warmth') {
+        return { ...signal, condition: { ...signal.condition, value: 0.15 } };
+      }
+      return signal;
+    }),
+    resonanceThreshold: 30,
+  };
+  const kilnkinRequirementEvaluation = evaluateEvolutionRequirements(fastKilnkinRequirement, metrics);""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

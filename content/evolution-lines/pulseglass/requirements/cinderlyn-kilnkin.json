@@ -1,0 +1,144 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.cinderlyn.kilnkin",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.cinderlyn.kilnkin",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": { "metric": "lifecycle.stage_elapsed_seconds", "operator": "gte", "value": 3600 },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kilnkin.cinderlyn.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kilnkin.cinderlyn.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": { "metric": "progression.level", "operator": "gte", "value": 5 },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": { "metric": "combat.practice_battle_count", "operator": "gte", "value": 5 },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "rhythm_vent_training",
+      "condition": { "metric": "training.rhythm_vent_count", "operator": "gte", "value": 3 },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.rhythm_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "warm_environment",
+      "condition": { "metric": "environment.warmth_affinity", "operator": "gte", "value": 0.3 },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.warm_environment",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "energetic_identity",
+      "condition": { "metric": "personality.energetic_expression", "operator": "gte", "value": 0.15 },
+      "failureCode": "evolution.route.identity_incomplete",
+      "evidenceKey": "kilnkin.cinderlyn.energetic_identity",
+      "publicCategory": "personality"
+    },
+    {
+      "id": "persistent_health",
+      "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kilnkin.cinderlyn.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "rhythm_vent_mastery",
+      "condition": { "metric": "training.rhythm_vent_count", "operator": "gte", "value": 5 },
+      "weight": 25,
+      "cap": 25,
+      "group": "training",
+      "evidenceKey": "kilnkin.cinderlyn.rhythm_mastery"
+    },
+    {
+      "id": "intense_output_history",
+      "condition": { "metric": "training.overclock_sprint_count", "operator": "gte", "value": 2 },
+      "weight": 20,
+      "cap": 20,
+      "group": "training",
+      "evidenceKey": "kilnkin.cinderlyn.output_history"
+    },
+    {
+      "id": "energetic_expression",
+      "condition": { "metric": "personality.energetic_expression", "operator": "gte", "value": 0.25 },
+      "weight": 20,
+      "cap": 20,
+      "group": "personality",
+      "evidenceKey": "kilnkin.cinderlyn.energy_expression"
+    },
+    {
+      "id": "stored_energy",
+      "condition": { "metric": "wellbeing.energy", "operator": "gte", "value": 0.55 },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "kilnkin.cinderlyn.stored_energy"
+    },
+    {
+      "id": "warm_development",
+      "condition": { "metric": "environment.warmth_affinity", "operator": "gte", "value": 0.4 },
+      "weight": 10,
+      "cap": 10,
+      "group": "environment",
+      "evidenceKey": "kilnkin.cinderlyn.warmth"
+    },
+    {
+      "id": "established_bond",
+      "condition": { "metric": "bond.experience_normalized", "operator": "gte", "value": 0.3 },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "kilnkin.cinderlyn.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 80,
+    "fallbackRouteKey": "route.cinderlyn.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its warm signal is beginning to leave the body through deliberate rhythm.",
+    "observed": "Sustained activity, stored energy, heat, healthy recovery, and rhythmic venting strengthen this route.",
+    "researched": "Kilnkin requires mature Cinderlyn development, practical combat, repeated Rhythm Vent training, a healthy active partner, and a stable heat-and-activity identity.",
+    "mastered": "Reach level 5 after 3600 active seconds as Cinderlyn, complete at least five practices and three Rhythm Vent drills, remain healthy, and build 60 Kilnkin resonance through rhythmic mastery, intense output, energetic expression, stored energy, warmth, and bond."
+  },
+  "evidence": [
+    { "key": "kilnkin.cinderlyn.maturity", "metric": "lifecycle.stage_elapsed_seconds", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.maturity" },
+    { "key": "kilnkin.cinderlyn.active_state", "metric": "lifecycle.is_active", "visibility": "hidden", "aggregation": "boolean", "labelKey": null },
+    { "key": "kilnkin.cinderlyn.level", "metric": "progression.level", "visibility": "exact", "aggregation": "latest", "labelKey": "evolution.evidence.level" },
+    { "key": "kilnkin.cinderlyn.practice", "metric": "combat.practice_battle_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.practice" },
+    { "key": "kilnkin.cinderlyn.rhythm_training", "metric": "training.rhythm_vent_count", "visibility": "exact", "aggregation": "count", "labelKey": "evolution.evidence.rhythm_training" },
+    { "key": "kilnkin.cinderlyn.warm_environment", "metric": "environment.warmth_affinity", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.warm_environment" },
+    { "key": "kilnkin.cinderlyn.energetic_identity", "metric": "personality.energetic_expression", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.energetic_identity" },
+    { "key": "kilnkin.cinderlyn.health", "metric": "health.is_healthy", "visibility": "category", "aggregation": "boolean", "labelKey": "evolution.evidence.health" },
+    { "key": "kilnkin.cinderlyn.rhythm_mastery", "metric": "training.rhythm_vent_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.rhythm_mastery" },
+    { "key": "kilnkin.cinderlyn.output_history", "metric": "training.overclock_sprint_count", "visibility": "approximate", "aggregation": "count", "labelKey": "evolution.evidence.output_history" },
+    { "key": "kilnkin.cinderlyn.energy_expression", "metric": "personality.energetic_expression", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.energetic_expression" },
+    { "key": "kilnkin.cinderlyn.stored_energy", "metric": "wellbeing.energy", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.energy" },
+    { "key": "kilnkin.cinderlyn.warmth", "metric": "environment.warmth_affinity", "visibility": "approximate", "aggregation": "latest", "labelKey": "evolution.evidence.warmth" },
+    { "key": "kilnkin.cinderlyn.bond", "metric": "bond.experience_normalized", "visibility": "category", "aggregation": "latest", "labelKey": "evolution.evidence.bond" }
+  ]
+}

@@ -110,6 +110,42 @@
       "attackDelta": 0,
       "defenceDelta": 100,
       "speedDelta": 60
+    },
+    {
+      "key": "status.heat_scorch",
+      "displayName": "Heat Scorch",
+      "summary": "Lingering furnace heat weakens defensive timing for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -90,
+      "speedDelta": -20
+    },
+    {
+      "key": "status.furnace_cadence",
+      "displayName": "Furnace Cadence",
+      "summary": "Kilnkin's controlled rhythm increases movement speed for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 30,
+      "defenceDelta": 0,
+      "speedDelta": 130
+    },
+    {
+      "key": "status.overheat",
+      "displayName": "Overheat",
+      "summary": "Excess furnace output briefly reduces Kilnkin's defence and movement control.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -120,
+      "speedDelta": -80
     }
   ],
   "techniques": [
@@ -307,6 +343,38 @@
       ]
     },
     {
+      "key": "technique.kilnkin.furnace_step",
+      "displayName": "Furnace Step",
+      "summary": "Kilnkin strikes in a timed heat rhythm, scorching the target while accelerating its own cadence.",
+      "category": "attack",
+      "tags": ["fire", "rhythm", "speed", "status"],
+      "energyCost": 270,
+      "cooldownRounds": 1,
+      "priority": 30,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 520 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.heat_scorch" },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.furnace_cadence" }
+      ]
+    },
+    {
+      "key": "technique.kilnkin.core_flash",
+      "displayName": "Core Flash",
+      "summary": "Kilnkin releases a high-output furnace burst, accepting temporary overheat for decisive damage.",
+      "category": "attack",
+      "tags": ["fire", "burst", "finisher", "overheat"],
+      "energyCost": 330,
+      "cooldownRounds": 1,
+      "priority": 15,
+      "accuracyBasisPoints": 9400,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 760 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.overheat" },
+        { "kind": "modify_energy", "target": "self", "amount": 70 }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -452,6 +520,27 @@
       ]
     },
     {
+      "key": "combatant.species.kilnkin.foundation",
+      "speciesKey": "species.kilnkin",
+      "displayName": "Kilnkin",
+      "maximumHealth": 2500,
+      "attack": 1080,
+      "defence": 270,
+      "speed": 390,
+      "initialTechniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ],
+      "techniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kilnkin.furnace_step",
+        "technique.kilnkin.core_flash"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -485,7 +574,8 @@
         "species.rampartusk",
         "species.patchmire",
         "species.tidecoil",
-        "species.veilwing"
+        "species.veilwing",
+        "species.kilnkin"
       ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"

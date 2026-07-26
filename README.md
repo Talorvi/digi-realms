@@ -75,6 +75,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 10 shared recovery Champion roadmap](docs/agent-implementation-roadmap-phase-10.md)
 - [Phase 11 Mirebit specialist Champion roadmap](docs/agent-implementation-roadmap-phase-11.md)
 - [Phase 12 shared restraint Champion roadmap](docs/agent-implementation-roadmap-phase-12.md)
+- [Phase 13 shared energy Champion roadmap](docs/agent-implementation-roadmap-phase-13.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -91,6 +92,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G11 first shared recovery Champion](docs/gates/G11-first-shared-recovery-champion.md)
 - [G12 first Mirebit specialist Champion](docs/gates/G12-first-mirebit-specialist-champion.md)
 - [G13 first shared positive Champion](docs/gates/G13-first-shared-positive-champion.md)
+- [G14 first shared energy Champion](docs/gates/G14-first-shared-energy-champion.md)
 
 ## Status
 
@@ -167,3 +169,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-23 Cinderlyn/Mirebit-to-Veilwing flow verified locally
 - [x] Schema-23 shared positive Champion verified on isolated Maincloud desktop and mobile
 - [x] G13 first shared positive Champion verified
+- [x] Phase 13 shared energy Champion scope and G14 gate defined
+- [x] Schema-24 Cinderlyn/Mirebit-to-Kilnkin flow verified locally
+- [x] Schema-24 shared energy Champion verified on isolated Maincloud desktop and mobile
+- [x] G14 first shared energy Champion verified

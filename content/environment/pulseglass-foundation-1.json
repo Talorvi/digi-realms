@@ -108,6 +108,19 @@
         "moisture": 0,
         "exploration": 140
       }
+    },
+    {
+      "key": "environment.thermal_rhythm_floor",
+      "displayName": "Practice on a thermal rhythm floor",
+      "summary": "Use a heat-safe floor to study how movement, stored energy, and cooling intervals form a stable rhythm.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.cinderlyn", "species.mirebit"],
+      "eligibleStages": ["Rookie"],
+      "deltas": {
+        "warmth": 180,
+        "moisture": 0,
+        "exploration": 20
+      }
     }
   ]
 }

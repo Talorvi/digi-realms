@@ -98,6 +98,15 @@
       "energyDelta": -11000,
       "hygieneDelta": -1000,
       "moodDelta": 2000
+    },
+    {
+      "key": "training.rhythm_vent",
+      "displayName": "Rhythm Vent",
+      "summary": "A timed movement drill that circulates stored energy and releases heat through controlled footwork.",
+      "satietyDelta": -6000,
+      "energyDelta": -14000,
+      "hygieneDelta": -3000,
+      "moodDelta": 5000
     }
   ],
   "cleaning": {
