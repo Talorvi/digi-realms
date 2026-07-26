@@ -53,4 +53,13 @@ corepack pnpm smoke:shared-fast:g18
 - 48 technique-knowledge rows and 18 practice battles are verified;
 - zero competing Ultimate decisions occur in the fixture;
 - the temporary Maincloud database is deleted and its absence is confirmed;
-- permanent deployment evidence is pending.
+- permanent Vercel staging serves the schema-28 client, subscribes to `my_kernox_readiness`, and
+  contains the Kernox, Precision Release, and inherited-release Habitat surface;
+- permanent `digital-realms-staging-talorvi` runs module `0.28.0-compression-ultimate`, schema `28`;
+- permanent migration preserved 15 Eggs, 14 partners, 24 form rows, 14 active partners, one
+  progression row, one health row, and all zero-valued battle, loadout, knowledge, and decision
+  counters;
+- permanent migration created zero retrospective Kernox partners, forms, or decisions and preserved
+  the zero Bastiora partner counter;
+- remote Vercel-to-Maincloud diagnostic passed in 4.4 seconds and recorded reducer ping
+  `web-diagnostic-42b6e89f-9616-429b-98a4-272d2e8b3425`.

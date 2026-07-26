@@ -45,4 +45,7 @@ Phase 17 closes through [G18 — Second convergent Ultimate](gates/G18-second-co
 - DR-1841: completed — isolated Maincloud passes all three Kernox routes on Desktop Chrome and Pixel
   7 with six open Ultimate forms, six immutable decisions, complete compression-release loadouts,
   Ultimate practice, and verified temporary-database cleanup.
-- DR-1842: pending — permanent Vercel/Maincloud deployment and remote diagnostic.
+- DR-1842: completed — permanent Vercel staging serves the schema-28 client, Kernox readiness,
+  compression activities, and inherited-release presentation; permanent Maincloud runs
+  `0.28.0-compression-ultimate`, schema 28, with unchanged historical counters, zero retrospective
+  Kernox rows, and a passing remote diagnostic.
