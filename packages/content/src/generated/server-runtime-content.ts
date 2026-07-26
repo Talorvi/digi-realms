@@ -1580,6 +1580,270 @@ export const mirebitPatchmirePolicy = deepFreeze({
   "requiredInstabilitySignals": 2
 } as const);
 
+export const mirebitTidecoilRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.mirebit.tidecoil",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.mirebit.tidecoil",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 3600
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "tidecoil.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "tidecoil.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "tidecoil.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "practice_experience",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "tidecoil.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "pressure_endurance_training",
+      "condition": {
+        "metric": "training.pressure_endurance_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "tidecoil.pressure_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "aquatic_affinity",
+      "condition": {
+        "metric": "environment.moisture_affinity",
+        "operator": "gte",
+        "value": 0.5
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "tidecoil.aquatic_affinity",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "tidecoil.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "pressure_endurance_mastery",
+      "condition": {
+        "metric": "training.pressure_endurance_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 30,
+      "cap": 30,
+      "group": "training",
+      "evidenceKey": "tidecoil.pressure_mastery"
+    },
+    {
+      "id": "patient_expression",
+      "condition": {
+        "metric": "personality.patient_adaptation",
+        "operator": "gte",
+        "value": 0.25
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "personality",
+      "evidenceKey": "tidecoil.patience"
+    },
+    {
+      "id": "deep_water_affinity",
+      "condition": {
+        "metric": "environment.moisture_affinity",
+        "operator": "gte",
+        "value": 0.65
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "environment",
+      "evidenceKey": "tidecoil.deep_water"
+    },
+    {
+      "id": "stored_mass_routine",
+      "condition": {
+        "metric": "care.balanced_meal_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "care",
+      "evidenceKey": "tidecoil.stored_mass"
+    },
+    {
+      "id": "established_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "tidecoil.bond"
+    }
+  ],
+  "resonanceThreshold": 60,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 110,
+    "fallbackRouteKey": "route.mirebit.patchmire"
+  },
+  "publicHints": {
+    "recognized": "Its listening ring is beginning to hold pressure instead of merely receiving it.",
+    "observed": "Deep-water exposure, patient endurance drills, stable health, and measured routines strengthen this route.",
+    "researched": "Tidecoil requires mature Mirebit development, repeated pressure-endurance training, aquatic affinity, practical combat experience, and a healthy active partner.",
+    "mastered": "Reach level 5 after 3600 active seconds as Mirebit, complete at least five practices and three Pressure Endurance drills, build at least 50% moisture affinity, remain healthy, and build 60 Tidecoil resonance through patience, pressure mastery, deep-water affinity, stored mass, and bond."
+  },
+  "evidence": [
+    {
+      "key": "tidecoil.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "tidecoil.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "tidecoil.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "tidecoil.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "tidecoil.pressure_training",
+      "metric": "training.pressure_endurance_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.pressure_training"
+    },
+    {
+      "key": "tidecoil.aquatic_affinity",
+      "metric": "environment.moisture_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.aquatic_affinity"
+    },
+    {
+      "key": "tidecoil.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "tidecoil.pressure_mastery",
+      "metric": "training.pressure_endurance_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.pressure_mastery"
+    },
+    {
+      "key": "tidecoil.patience",
+      "metric": "personality.patient_adaptation",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.patience"
+    },
+    {
+      "key": "tidecoil.deep_water",
+      "metric": "environment.moisture_affinity",
+      "visibility": "approximate",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.deep_water"
+    },
+    {
+      "key": "tidecoil.stored_mass",
+      "metric": "care.balanced_meal_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.stored_mass"
+    },
+    {
+      "key": "tidecoil.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitTidecoilPolicy = deepFreeze({
+  "routeKey": "route.mirebit.tidecoil",
+  "requirementSetKey": "requirements.mirebit.tidecoil",
+  "fromSpeciesKey": "species.mirebit",
+  "fromDisplayName": "Mirebit",
+  "targetSpeciesKey": "species.tidecoil",
+  "targetDisplayName": "Tidecoil",
+  "targetStage": "Champion",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 3600,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 5,
+  "minimumPressureEndurance": 3,
+  "minimumMoistureAffinity": 0.5
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -1785,6 +2049,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.pressure_endurance",
+      "displayName": "Patient pressure practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.pressure_endurance",
+      "deltas": {
+        "courage": 0,
+        "discipline": 80,
+        "curiosity": 40,
+        "sociability": 0,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 120
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -1894,6 +2174,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "moisture": 40,
         "exploration": 80
       }
+    },
+    {
+      "key": "environment.deep_water_column",
+      "displayName": "Study a deep-water column",
+      "summary": "Let Mirebit listen to layered currents and practice holding a stable position under changing pressure.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 160,
+        "exploration": 40
+      }
     }
   ]
 } as const) satisfies EnvironmentRuleset;
@@ -1961,6 +2258,30 @@ export const pulseglassCombatRuleset = deepFreeze({
       "attackDelta": 0,
       "defenceDelta": 90,
       "speedDelta": 20
+    },
+    {
+      "key": "status.pressure_lock",
+      "displayName": "Pressure Lock",
+      "summary": "Compressed current restricts movement and makes repeated actions harder to sustain.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -150
+    },
+    {
+      "key": "status.pressure_guard",
+      "displayName": "Pressure Guard",
+      "summary": "Tidecoil's rings compress into a stable defensive field for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 120,
+      "speedDelta": -20
     }
   ],
   "techniques": [
@@ -2213,6 +2534,72 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "technique.tidecoil.pressure_lock",
+      "displayName": "Pressure Lock",
+      "summary": "Tidecoil releases a compressed current that damages the opponent, drains energy, and restricts movement.",
+      "category": "control",
+      "tags": [
+        "water",
+        "pressure",
+        "status",
+        "energy_tax"
+      ],
+      "energyCost": 280,
+      "cooldownRounds": 1,
+      "priority": 20,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 500
+        },
+        {
+          "kind": "modify_energy",
+          "target": "opponent",
+          "amount": -100
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.pressure_lock"
+        }
+      ]
+    },
+    {
+      "key": "technique.tidecoil.deep_current_guard",
+      "displayName": "Deep Current Guard",
+      "summary": "Tidecoil compresses its pressure rings, raising a barrier and stabilizing its defensive field.",
+      "category": "defence",
+      "tags": [
+        "water",
+        "pressure",
+        "barrier",
+        "guard"
+      ],
+      "energyCost": 230,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 380
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.pressure_guard"
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 50
+        }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -2341,6 +2728,27 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.tidecoil.foundation",
+      "speciesKey": "species.tidecoil",
+      "displayName": "Tidecoil",
+      "maximumHealth": 2750,
+      "attack": 850,
+      "defence": 440,
+      "speed": 170,
+      "initialTechniqueKeys": [
+        "technique.tidecoil.pressure_lock",
+        "technique.tidecoil.deep_current_guard"
+      ],
+      "techniqueKeys": [
+        "technique.tidecoil.pressure_lock",
+        "technique.tidecoil.deep_current_guard"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.tidecoil.deep_current_guard",
+        "technique.tidecoil.pressure_lock"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -2372,7 +2780,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.cinderlyn",
         "species.mirebit",
         "species.rampartusk",
-        "species.patchmire"
+        "species.patchmire",
+        "species.tidecoil"
       ],
       "eligibleStages": [
         "Rookie",

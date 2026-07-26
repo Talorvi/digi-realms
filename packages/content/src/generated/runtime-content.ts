@@ -281,6 +281,15 @@ export const pulseglassCareRuleset = deepFreeze({
       "energyDelta": -14000,
       "hygieneDelta": -2500,
       "moodDelta": 3000
+    },
+    {
+      "key": "training.pressure_endurance",
+      "displayName": "Pressure Endurance",
+      "summary": "A slow breathing-and-resistance drill that teaches Mirebit to hold and release pressure without overclocking.",
+      "satietyDelta": -5000,
+      "energyDelta": -12000,
+      "hygieneDelta": -2000,
+      "moodDelta": 2500
     }
   ],
   "cleaning": {
@@ -468,6 +477,22 @@ export const pulseglassPersonalityRuleset = deepFreeze({
         "playfulness": 0,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.pressure_endurance",
+      "displayName": "Patient pressure practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.pressure_endurance",
+      "deltas": {
+        "courage": 0,
+        "discipline": 80,
+        "curiosity": 40,
+        "sociability": 0,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 120
+      }
     }
   ]
 } as const) satisfies PersonalityRuleset;
@@ -559,6 +584,23 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "warmth": 0,
         "moisture": 0,
         "exploration": 120
+      }
+    },
+    {
+      "key": "environment.deep_water_column",
+      "displayName": "Study a deep-water column",
+      "summary": "Let Mirebit listen to layered currents and practice holding a stable position under changing pressure.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": [
+        "species.mirebit"
+      ],
+      "eligibleStages": [
+        "Rookie"
+      ],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 160,
+        "exploration": 40
       }
     }
   ]

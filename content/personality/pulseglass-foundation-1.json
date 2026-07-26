@@ -146,6 +146,22 @@
         "playfulness": 0,
         "resilience": 80
       }
+    },
+    {
+      "key": "personality.training.pressure_endurance",
+      "displayName": "Patient pressure practice",
+      "sourceKind": "train",
+      "sourceActionKey": "training.pressure_endurance",
+      "deltas": {
+        "courage": 0,
+        "discipline": 80,
+        "curiosity": 40,
+        "sociability": 0,
+        "patience": 140,
+        "aggression": 0,
+        "playfulness": 0,
+        "resilience": 120
+      }
     }
   ]
 }

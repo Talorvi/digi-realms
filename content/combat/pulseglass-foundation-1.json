@@ -62,6 +62,30 @@
       "attackDelta": 0,
       "defenceDelta": 90,
       "speedDelta": 20
+    },
+    {
+      "key": "status.pressure_lock",
+      "displayName": "Pressure Lock",
+      "summary": "Compressed current restricts movement and makes repeated actions harder to sustain.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -150
+    },
+    {
+      "key": "status.pressure_guard",
+      "displayName": "Pressure Guard",
+      "summary": "Tidecoil's rings compress into a stable defensive field for a bounded duration.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 120,
+      "speedDelta": -20
     }
   ],
   "techniques": [
@@ -195,6 +219,38 @@
       ]
     },
     {
+      "key": "technique.tidecoil.pressure_lock",
+      "displayName": "Pressure Lock",
+      "summary": "Tidecoil releases a compressed current that damages the opponent, drains energy, and restricts movement.",
+      "category": "control",
+      "tags": ["water", "pressure", "status", "energy_tax"],
+      "energyCost": 280,
+      "cooldownRounds": 1,
+      "priority": 20,
+      "accuracyBasisPoints": 9700,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 500 },
+        { "kind": "modify_energy", "target": "opponent", "amount": -100 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.pressure_lock" }
+      ]
+    },
+    {
+      "key": "technique.tidecoil.deep_current_guard",
+      "displayName": "Deep Current Guard",
+      "summary": "Tidecoil compresses its pressure rings, raising a barrier and stabilizing its defensive field.",
+      "category": "defence",
+      "tags": ["water", "pressure", "barrier", "guard"],
+      "energyCost": 230,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "add_barrier", "target": "self", "amount": 380 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.pressure_guard" },
+        { "kind": "modify_energy", "target": "self", "amount": 50 }
+      ]
+    },
+    {
       "key": "technique.training_droid.guard_cycle",
       "displayName": "Guard Cycle",
       "summary": "The training droid alternates a predictable barrier cycle with calibration attacks.",
@@ -298,6 +354,27 @@
       "strategyTechniqueKeys": ["technique.patchmire.scrap_bloom"]
     },
     {
+      "key": "combatant.species.tidecoil.foundation",
+      "speciesKey": "species.tidecoil",
+      "displayName": "Tidecoil",
+      "maximumHealth": 2750,
+      "attack": 850,
+      "defence": 440,
+      "speed": 170,
+      "initialTechniqueKeys": [
+        "technique.tidecoil.pressure_lock",
+        "technique.tidecoil.deep_current_guard"
+      ],
+      "techniqueKeys": [
+        "technique.tidecoil.pressure_lock",
+        "technique.tidecoil.deep_current_guard"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.tidecoil.deep_current_guard",
+        "technique.tidecoil.pressure_lock"
+      ]
+    },
+    {
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
@@ -329,7 +406,8 @@
         "species.cinderlyn",
         "species.mirebit",
         "species.rampartusk",
-        "species.patchmire"
+        "species.patchmire",
+        "species.tidecoil"
       ],
       "eligibleStages": ["Rookie", "Champion"],
       "rewardPolicy": "none"

@@ -222,6 +222,16 @@ It preserves historical Cinderlyn and Mirebit forms, progression, health, combat
 library clocks, then verifies that schema 21 creates no retrospective Patchmire partner, form, or
 evolution-decision row.
 
+Run the non-destructive schema-21-to-22 Mirebit specialist-Champion migration proof with:
+
+```bash
+corepack pnpm smoke:migration:tidecoil-champion
+```
+
+It preserves historical Mirebit form, progression, health, combat loadout, focus, and library clock,
+then verifies that schema 22 creates no retrospective Tidecoil partner, form, or evolution-decision
+row.
+
 Run the final fast shared-Maincloud G3 branch verification with:
 
 ```bash
@@ -308,6 +318,17 @@ It verifies Cinderlyn-to-Patchmire and Mirebit-to-Patchmire recovery paths, stri
 Rampartusk-over-Patchmire priority, immutable recovery metric snapshots, revision-three Patchmire
 loadouts, preserved Rookie progression and technique history, Champion-stage practice availability,
 Journal/library integration, desktop/mobile persistence, and automatic temporary-database cleanup.
+
+The G12 alias verifies Mirebit's specialist route independently from the larger accumulated smoke:
+
+```bash
+corepack pnpm smoke:shared-fast:g12
+```
+
+It runs Mirebit-to-Tidecoil on Desktop Chrome and Pixel 7, proves Tidecoil selection over an otherwise
+ready Patchmire recovery history, checks immutable source-specific decisions and both Tidecoil combat
+techniques, verifies Champion practice and Journal persistence, and deletes the isolated Maincloud
+database automatically.
 
 ## Verified shared staging targets
 

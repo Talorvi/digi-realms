@@ -220,7 +220,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.21.0-shared-recovery-champion' <<<"$RESULT"
-grep -Eq '[|[:space:]]21[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.22.0-mirebit-specialist-champion' <<<"$RESULT"
+grep -Eq '[|[:space:]]22[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

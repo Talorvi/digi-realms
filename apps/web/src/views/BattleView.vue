@@ -5,15 +5,11 @@ import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const session = useSpacetimeSessionStore();
 
-const partnerEligible = computed(
-  () =>
-    ['Rookie', 'Champion'].includes(session.activePartner?.stage ?? '') &&
-    ['species.cinderlyn', 'species.mirebit', 'species.rampartusk', 'species.patchmire'].includes(
-      session.activePartner?.speciesKey ?? '',
-    ),
-);
 const latestBattle = computed(() => session.practiceBattles[0] ?? null);
 const practiceEncounter = computed(() => session.practiceEncounters[0] ?? null);
+const partnerEligible = computed(
+  () => session.activePartner?.status === 'active' && practiceEncounter.value !== null,
+);
 const equippedTechniqueKeys = computed(
   () => session.combatLoadout?.equippedTechniqueKeys ?? Object.freeze([]),
 );

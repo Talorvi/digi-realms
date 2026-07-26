@@ -82,6 +82,19 @@
         "moisture": 40,
         "exploration": 80
       }
+    },
+    {
+      "key": "environment.deep_water_column",
+      "displayName": "Study a deep-water column",
+      "summary": "Let Mirebit listen to layered currents and practice holding a stable position under changing pressure.",
+      "sourceKind": "habitat_interaction",
+      "eligibleSpeciesKeys": ["species.mirebit"],
+      "eligibleStages": ["Rookie"],
+      "deltas": {
+        "warmth": 0,
+        "moisture": 160,
+        "exploration": 40
+      }
     }
   ]
 }

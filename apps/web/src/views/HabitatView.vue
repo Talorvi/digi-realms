@@ -51,6 +51,7 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.mirebit') return 'Mirebit';
   if (speciesKey === 'species.rampartusk') return 'Rampartusk';
   if (speciesKey === 'species.patchmire') return 'Patchmire';
+  if (speciesKey === 'species.tidecoil') return 'Tidecoil';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -65,6 +66,8 @@ const partnerDescription = computed(() => {
       return 'Its warmth has become a disciplined warning system, reinforced through ceramic plates and hollow interception tusks.';
     case 'species.patchmire':
       return 'It rebuilds an uneven signal into a resourceful recovery pattern, reclaiming fragments without treating survival as failure.';
+    case 'species.tidecoil':
+      return 'Its patient listening has become stored deep-water pressure, held inside flexible rings and released as locking currents.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -516,10 +519,26 @@ async function dismissEvent(): Promise<void> {
               </p>
             </div>
             <div class="rounded-xl border border-cyan-200 bg-white p-3">
-              <p class="text-xs uppercase tracking-wider text-stone-500">Guardian drills</p>
+              <p class="text-xs uppercase tracking-wider text-stone-500">
+                {{
+                  championReadiness.targetSpeciesKey === 'species.tidecoil'
+                    ? 'Pressure endurance'
+                    : 'Guardian drills'
+                }}
+              </p>
               <p class="mt-1 font-semibold" data-testid="champion-training-progress">
-                {{ championReadiness.guardianInterceptCount }} /
-                {{ championReadiness.requiredGuardianInterceptCount }}
+                {{ championReadiness.specializedTrainingCount }} /
+                {{ championReadiness.requiredSpecializedTrainingCount }}
+              </p>
+            </div>
+            <div
+              v-if="championReadiness.targetSpeciesKey === 'species.tidecoil'"
+              class="rounded-xl border border-cyan-200 bg-white p-3"
+            >
+              <p class="text-xs uppercase tracking-wider text-stone-500">Aquatic affinity</p>
+              <p class="mt-1 font-semibold" data-testid="champion-environment-progress">
+                {{ Math.round(championReadiness.environmentAffinityMilli / 10) }}% /
+                {{ Math.round(championReadiness.requiredEnvironmentAffinityMilli / 10) }}%
               </p>
             </div>
           </template>

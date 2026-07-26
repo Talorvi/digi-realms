@@ -73,6 +73,27 @@ replacements = {
     ),
   };
   const evaluation = evaluateEvolutionRequirements(fastPatchmireRequirement, metrics);""",
+    "mirebitTidecoilPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Tidecoil maturity override",
+    "return Object.freeze({\n    policy: mirebitTidecoilPolicy,": """const fastTidecoilRequirement = {
+    ...mirebitTidecoilRequirementSet,
+    hardGates: mirebitTidecoilRequirementSet.hardGates.map((gate) => {
+      if (gate.id === 'stage_maturity') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'development_level') return { ...gate, condition: { ...gate.condition, value: 3 } };
+      if (gate.id === 'practice_experience') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'pressure_endurance_training') return { ...gate, condition: { ...gate.condition, value: 1 } };
+      if (gate.id === 'aquatic_affinity') return { ...gate, condition: { ...gate.condition, value: 0.3 } };
+      return gate;
+    }),
+    weightedSignals: mirebitTidecoilRequirementSet.weightedSignals.map((signal) =>
+      signal.id === 'pressure_endurance_mastery'
+        ? { ...signal, condition: { ...signal.condition, value: 1 } }
+        : signal,
+    ),
+    resonanceThreshold: 30,
+  };
+  return Object.freeze({
+    policy: mirebitTidecoilPolicy,""",
+    "evaluation: evaluateEvolutionRequirements(mirebitTidecoilRequirementSet, metrics),": "evaluation: evaluateEvolutionRequirements(fastTidecoilRequirement, metrics),",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

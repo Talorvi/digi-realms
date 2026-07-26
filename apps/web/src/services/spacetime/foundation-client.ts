@@ -218,6 +218,10 @@ interface MyChampionReadinessRowLike {
   readonly requiredInstabilitySignalCount: number;
   readonly higherPriorityRouteReady: boolean;
   readonly recoverySignalReady: boolean;
+  readonly specializedTrainingCount: number;
+  readonly requiredSpecializedTrainingCount: number;
+  readonly environmentAffinityMilli: number;
+  readonly requiredEnvironmentAffinityMilli: number;
 }
 
 interface MyEvolutionDecisionRowLike {
@@ -2064,6 +2068,10 @@ export class FoundationSpacetimeClient {
       requiredInstabilitySignalCount: row.requiredInstabilitySignalCount,
       higherPriorityRouteReady: row.higherPriorityRouteReady,
       recoverySignalReady: row.recoverySignalReady,
+      specializedTrainingCount: row.specializedTrainingCount,
+      requiredSpecializedTrainingCount: row.requiredSpecializedTrainingCount,
+      environmentAffinityMilli: row.environmentAffinityMilli,
+      requiredEnvironmentAffinityMilli: row.requiredEnvironmentAffinityMilli,
     });
   }
 

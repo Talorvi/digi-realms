@@ -123,6 +123,10 @@ export interface MyChampionReadiness {
   readonly requiredInstabilitySignalCount: number;
   readonly higherPriorityRouteReady: boolean;
   readonly recoverySignalReady: boolean;
+  readonly specializedTrainingCount: number;
+  readonly requiredSpecializedTrainingCount: number;
+  readonly environmentAffinityMilli: number;
+  readonly requiredEnvironmentAffinityMilli: number;
 }
 
 export interface MyEvolutionDecision {

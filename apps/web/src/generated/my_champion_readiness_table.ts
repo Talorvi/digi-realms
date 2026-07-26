@@ -34,4 +34,8 @@ export default __t.row({
   requiredInstabilitySignalCount: __t.u16().name("required_instability_signal_count"),
   higherPriorityRouteReady: __t.bool().name("higher_priority_route_ready"),
   recoverySignalReady: __t.bool().name("recovery_signal_ready"),
+  specializedTrainingCount: __t.u16().name("specialized_training_count"),
+  requiredSpecializedTrainingCount: __t.u16().name("required_specialized_training_count"),
+  environmentAffinityMilli: __t.u16().name("environment_affinity_milli"),
+  requiredEnvironmentAffinityMilli: __t.u16().name("required_environment_affinity_milli"),
 });

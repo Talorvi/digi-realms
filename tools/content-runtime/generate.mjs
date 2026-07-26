@@ -32,6 +32,10 @@ const mirebitPatchmireRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-patchmire.json',
 );
+const mirebitTidecoilRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/mirebit-tidecoil.json',
+);
 const manifestPath = resolve(root, 'content/evolution-lines/pulseglass/manifest.json');
 const carePath = resolve(root, 'content/care/pulseglass-foundation-1.json');
 const careCallPath = resolve(root, 'content/care-calls/pulseglass-foundation-1.json');
@@ -71,6 +75,7 @@ const cinderlynPatchmireRequirement = withoutSchema(
   await readJson(cinderlynPatchmireRequirementPath),
 );
 const mirebitPatchmireRequirement = withoutSchema(await readJson(mirebitPatchmireRequirementPath));
+const mirebitTidecoilRequirement = withoutSchema(await readJson(mirebitTidecoilRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const careRuleset = withoutSchema(await readJson(carePath));
 const careCallRuleset = withoutSchema(await readJson(careCallPath));
@@ -120,6 +125,9 @@ if (cinderlynPatchmireRequirement.rulesetVersion !== starterCatalog.rulesetVersi
 }
 if (mirebitPatchmireRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Mirebit Patchmire requirement and starter catalog use different ruleset versions');
+}
+if (mirebitTidecoilRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Mirebit Tidecoil requirement and starter catalog use different ruleset versions');
 }
 if (careCallRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('care-call ruleset and starter catalog use different ruleset versions');
@@ -708,6 +716,63 @@ if (cinderlynPatchmirePolicy.targetSpeciesKey !== mirebitPatchmirePolicy.targetS
   fail('Both Patchmire routes must converge on the same target species');
 }
 
+const tidecoilRoute = manifest.routes?.find(
+  (candidate) => candidate.key === mirebitTidecoilRequirement.routeKey,
+);
+if (!tidecoilRoute) fail('Mirebit Tidecoil route is missing from the Pulseglass manifest');
+if (tidecoilRoute.requirementSetKey !== mirebitTidecoilRequirement.requirementSetKey) {
+  fail('Mirebit Tidecoil route and requirement set use different keys');
+}
+function requireNumericGate(requirement, metric, label) {
+  const gate = requirement.hardGates.find(
+    (candidate) =>
+      candidate.condition?.metric === metric &&
+      candidate.condition?.operator === 'gte' &&
+      Number.isFinite(candidate.condition?.value),
+  );
+  if (!gate) fail(`Tidecoil requirements must define ${label}`);
+  return gate.condition.value;
+}
+const mirebitTidecoilPolicy = {
+  routeKey: tidecoilRoute.key,
+  requirementSetKey: mirebitTidecoilRequirement.requirementSetKey,
+  fromSpeciesKey: tidecoilRoute.from,
+  fromDisplayName: manifest.nodes?.find((node) => node.key === tidecoilRoute.from)?.displayName,
+  targetSpeciesKey: tidecoilRoute.to,
+  targetDisplayName: manifest.nodes?.find((node) => node.key === tidecoilRoute.to)?.displayName,
+  targetStage: manifest.nodes?.find((node) => node.key === tidecoilRoute.to)?.stage,
+  contentRelease: starterCatalog.contentRelease,
+  rulesetVersion: mirebitTidecoilRequirement.rulesetVersion,
+  minimumStageElapsedSeconds: requireNumericGate(
+    mirebitTidecoilRequirement,
+    'lifecycle.stage_elapsed_seconds',
+    'a maturity gate',
+  ),
+  minimumLevel: requireNumericGate(mirebitTidecoilRequirement, 'progression.level', 'a level gate'),
+  minimumPracticeBattles: requireNumericGate(
+    mirebitTidecoilRequirement,
+    'combat.practice_battle_count',
+    'a practice gate',
+  ),
+  minimumPressureEndurance: requireNumericGate(
+    mirebitTidecoilRequirement,
+    'training.pressure_endurance_count',
+    'a Pressure Endurance gate',
+  ),
+  minimumMoistureAffinity: requireNumericGate(
+    mirebitTidecoilRequirement,
+    'environment.moisture_affinity',
+    'an aquatic-affinity gate',
+  ),
+};
+if (
+  !mirebitTidecoilPolicy.fromDisplayName ||
+  !mirebitTidecoilPolicy.targetDisplayName ||
+  !mirebitTidecoilPolicy.targetStage
+) {
+  fail('Tidecoil route species metadata is missing from the manifest');
+}
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -794,6 +859,10 @@ export const cinderlynPatchmirePolicy = deepFreeze(${JSON.stringify(cinderlynPat
 export const mirebitPatchmireRequirementSet = deepFreeze(${JSON.stringify(mirebitPatchmireRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const mirebitPatchmirePolicy = deepFreeze(${JSON.stringify(mirebitPatchmirePolicy, null, 2)} as const);
+
+export const mirebitTidecoilRequirementSet = deepFreeze(${JSON.stringify(mirebitTidecoilRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const mirebitTidecoilPolicy = deepFreeze(${JSON.stringify(mirebitTidecoilPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

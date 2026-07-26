@@ -49,6 +49,7 @@ EVOLUTION_METRICS = {
     "care.balanced_meal_count",
     "care.pulse_focus_count",
     "training.guardian_intercept_count",
+    "training.pressure_endurance_count",
     "training.current_form_count",
     "training.overclock_sprint_count",
     "bond.experience_normalized",

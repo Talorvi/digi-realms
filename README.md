@@ -73,6 +73,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 8 partner library roadmap](docs/agent-implementation-roadmap-phase-8.md)
 - [Phase 9 first Champion evolution roadmap](docs/agent-implementation-roadmap-phase-9.md)
 - [Phase 10 shared recovery Champion roadmap](docs/agent-implementation-roadmap-phase-10.md)
+- [Phase 11 Mirebit specialist Champion roadmap](docs/agent-implementation-roadmap-phase-11.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -87,6 +88,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G9 first limited partner library](docs/gates/G9-first-limited-partner-library.md)
 - [G10 first Champion evolution](docs/gates/G10-first-champion-evolution.md)
 - [G11 first shared recovery Champion](docs/gates/G11-first-shared-recovery-champion.md)
+- [G12 first Mirebit specialist Champion](docs/gates/G12-first-mirebit-specialist-champion.md)
 
 ## Status
 
@@ -155,3 +157,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-21 Cinderlyn/Mirebit-to-Patchmire flow verified locally
 - [x] Schema-21 shared recovery Champion verified on isolated Maincloud desktop and mobile
 - [x] G11 first shared recovery Champion verified
+- [x] Phase 11 Mirebit specialist-Champion scope and G12 gate defined
+- [x] Schema-22 Mirebit-to-Tidecoil flow verified locally
+- [x] Schema-22 Mirebit specialist Champion verified on isolated Maincloud desktop and mobile
+- [x] G12 first Mirebit specialist Champion verified

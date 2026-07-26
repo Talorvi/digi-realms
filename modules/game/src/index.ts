@@ -15,6 +15,8 @@ import {
   cinderlynRampartuskRequirementSet,
   mirebitPatchmirePolicy,
   mirebitPatchmireRequirementSet,
+  mirebitTidecoilPolicy,
+  mirebitTidecoilRequirementSet,
   pollenCinderlynPolicy,
   pollenCinderlynRequirementSet,
   pollenMirebitPolicy,
@@ -118,8 +120,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.21.0-shared-recovery-champion';
-const SCHEMA_VERSION = 21;
+const MODULE_VERSION = '0.22.0-mirebit-specialist-champion';
+const SCHEMA_VERSION = 22;
 
 const player = table(
   {},
@@ -995,6 +997,10 @@ const myChampionReadinessRow = t.row('MyChampionReadinessRow', {
   requiredInstabilitySignalCount: t.u16(),
   higherPriorityRouteReady: t.bool(),
   recoverySignalReady: t.bool(),
+  specializedTrainingCount: t.u16(),
+  requiredSpecializedTrainingCount: t.u16(),
+  environmentAffinityMilli: t.u16(),
+  requiredEnvironmentAffinityMilli: t.u16(),
 });
 
 const myCareEvidenceSummaryRow = t.row('MyCareEvidenceSummaryRow', {
@@ -1952,6 +1958,9 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === cinderlynPatchmirePolicy.targetSpeciesKey) {
     return cinderlynPatchmirePolicy.targetDisplayName;
+  }
+  if (speciesKey === mirebitTidecoilPolicy.targetSpeciesKey) {
+    return mirebitTidecoilPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -4175,12 +4184,14 @@ interface PollenRookieEvaluationResult {
 type ChampionEvolutionPolicy =
   | typeof cinderlynRampartuskPolicy
   | typeof cinderlynPatchmirePolicy
-  | typeof mirebitPatchmirePolicy;
+  | typeof mirebitPatchmirePolicy
+  | typeof mirebitTidecoilPolicy;
 
 type ChampionRequirementSet =
   | typeof cinderlynRampartuskRequirementSet
   | typeof cinderlynPatchmireRequirementSet
-  | typeof mirebitPatchmireRequirementSet;
+  | typeof mirebitPatchmireRequirementSet
+  | typeof mirebitTidecoilRequirementSet;
 
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
@@ -4197,6 +4208,10 @@ interface ChampionRouteEvaluationResult {
   readonly requiredInstabilitySignalCount: number;
   readonly higherPriorityRouteReady: boolean;
   readonly recoverySignalReady: boolean;
+  readonly specializedTrainingCount: number;
+  readonly requiredSpecializedTrainingCount: number;
+  readonly environmentAffinityMilli: number;
+  readonly requiredEnvironmentAffinityMilli: number;
 }
 
 interface RookieChampionEvaluationResult {
@@ -4409,6 +4424,10 @@ function cinderlynRampartuskEvaluation(
     requiredInstabilitySignalCount: 0,
     higherPriorityRouteReady: false,
     recoverySignalReady: false,
+    specializedTrainingCount: guardianInterceptCount,
+    requiredSpecializedTrainingCount: cinderlynRampartuskPolicy.minimumGuardianIntercepts,
+    environmentAffinityMilli: 0,
+    requiredEnvironmentAffinityMilli: 0,
   });
 }
 
@@ -4503,6 +4522,113 @@ function patchmireEvaluation(
     requiredInstabilitySignalCount: policy.requiredInstabilitySignals,
     higherPriorityRouteReady,
     recoverySignalReady,
+    specializedTrainingCount: 0,
+    requiredSpecializedTrainingCount: 0,
+    environmentAffinityMilli: 0,
+    requiredEnvironmentAffinityMilli: 0,
+  });
+}
+
+function mirebitTidecoilEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): ChampionRouteEvaluationResult {
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? mirebitTidecoilPolicy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const requiredSeconds = Math.max(
+    0,
+    mirebitTidecoilPolicy.minimumStageElapsedSeconds - growthSecondsDelta,
+  );
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const currentFormCareEvidence = Array.from(
+    db.careEvidenceEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const pressureEnduranceCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'training.pressure_endurance',
+  ).length;
+  const balancedMealCount = currentFormCareEvidence.filter(
+    (event) => event.actionKey === 'food.balanced_meal',
+  ).length;
+  const practiceBattleCount = Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+    (battle) =>
+      battle.playerSpeciesKey === mirebitTidecoilPolicy.fromSpeciesKey &&
+      battle.createdAt.toMillis() >= enteredAt.toMillis(),
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const personality = db.partnerPersonalityState.petId.find(currentPet.id);
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const environment = db.partnerEnvironmentState.petId.find(currentPet.id);
+  const axisScale = pulseglassPersonalityRuleset.axisScale;
+  const affinityScale = pulseglassEnvironmentRuleset.affinityScale;
+  const moistureAffinity = Math.min(1, Math.max(0, environment?.moisture ?? 0) / affinityScale);
+  const patientAdaptation = Math.min(
+    1,
+    (Math.max(0, personality?.patience ?? 0) +
+      Math.max(0, personality?.resilience ?? 0) +
+      Math.max(0, personality?.curiosity ?? 0)) /
+      3 /
+      axisScale,
+  );
+  const metrics = Object.freeze({
+    'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+    'lifecycle.is_active':
+      currentPet.status === 'active' &&
+      db.activePartner.playerId.find(currentPlayer.id)?.petId.toString() ===
+        currentPet.id.toString(),
+    'progression.level': currentLevel,
+    'combat.practice_battle_count': practiceBattleCount,
+    'training.pressure_endurance_count': pressureEnduranceCount,
+    'environment.moisture_affinity': moistureAffinity,
+    'health.is_healthy': healthReady,
+    'personality.patient_adaptation': patientAdaptation,
+    'care.balanced_meal_count': balancedMealCount,
+    'bond.experience_normalized': Math.min(1, (bond?.experience ?? 0) / 1_000),
+  } satisfies EvolutionMetricSnapshot);
+  return Object.freeze({
+    policy: mirebitTidecoilPolicy,
+    requirementSet: mirebitTidecoilRequirementSet,
+    evaluation: evaluateEvolutionRequirements(mirebitTidecoilRequirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    guardianInterceptCount: 0,
+    healthReady,
+    fallbackRoute: false,
+    instabilitySignalCount: 0,
+    requiredInstabilitySignalCount: 0,
+    higherPriorityRouteReady: false,
+    recoverySignalReady: false,
+    specializedTrainingCount: pressureEnduranceCount,
+    requiredSpecializedTrainingCount: mirebitTidecoilPolicy.minimumPressureEndurance,
+    environmentAffinityMilli: Math.round(moistureAffinity * 1_000),
+    requiredEnvironmentAffinityMilli: Math.round(
+      mirebitTidecoilPolicy.minimumMoistureAffinity * 1_000,
+    ),
   });
 }
 
@@ -4540,6 +4666,7 @@ function rookieChampionEvaluation(
     });
   }
   if (currentPet.speciesKey === mirebitPatchmirePolicy.fromSpeciesKey) {
+    const tidecoil = mirebitTidecoilEvaluation(db, currentPlayer, currentPet, nowMilliseconds);
     const patchmire = patchmireEvaluation(
       db,
       currentPlayer,
@@ -4547,21 +4674,29 @@ function rookieChampionEvaluation(
       nowMilliseconds,
       mirebitPatchmirePolicy,
       mirebitPatchmireRequirementSet,
-      false,
+      tidecoil.evaluation.ready,
     );
+    const selected = tidecoil.evaluation.ready
+      ? tidecoil
+      : patchmire.evaluation.ready
+        ? patchmire
+        : null;
     return Object.freeze({
-      candidates: Object.freeze([patchmire]),
-      selected: patchmire.evaluation.ready ? patchmire : null,
-      displayed: patchmire,
+      candidates: Object.freeze([tidecoil, patchmire]),
+      selected,
+      displayed: selected ?? tidecoil,
     });
   }
   throw new Error(`champion_route.source_unsupported: ${currentPet.speciesKey}`);
 }
 
 function championPolicyForRoute(routeKey: string): ChampionEvolutionPolicy | undefined {
-  return [cinderlynRampartuskPolicy, cinderlynPatchmirePolicy, mirebitPatchmirePolicy].find(
-    (policy) => policy.routeKey === routeKey,
-  );
+  return [
+    cinderlynRampartuskPolicy,
+    cinderlynPatchmirePolicy,
+    mirebitTidecoilPolicy,
+    mirebitPatchmirePolicy,
+  ].find((policy) => policy.routeKey === routeKey);
 }
 
 function recordPartnerEvolutionDecision(
@@ -5292,11 +5427,16 @@ export const myChampionReadiness = spacetimedb.view(
       recognizedHint: displayed.requirementSet.publicHints.recognized,
       observedHint: displayed.requirementSet.publicHints.observed,
       currentLevel: displayed.currentLevel,
-      requiredLevel: displayed.fallbackRoute ? 0 : cinderlynRampartuskPolicy.minimumLevel,
+      requiredLevel:
+        displayed.fallbackRoute || !('minimumLevel' in displayed.policy)
+          ? 0
+          : displayed.policy.minimumLevel,
       practiceBattleCount: Math.min(0xffff, displayed.practiceBattleCount),
       requiredPracticeBattleCount: displayed.fallbackRoute
         ? 0
-        : cinderlynRampartuskPolicy.minimumPracticeBattles,
+        : 'minimumPracticeBattles' in displayed.policy
+          ? displayed.policy.minimumPracticeBattles
+          : 0,
       guardianInterceptCount: Math.min(0xffff, displayed.guardianInterceptCount),
       requiredGuardianInterceptCount: displayed.fallbackRoute
         ? 0
@@ -5307,6 +5447,13 @@ export const myChampionReadiness = spacetimedb.view(
       requiredInstabilitySignalCount: displayed.requiredInstabilitySignalCount,
       higherPriorityRouteReady: displayed.higherPriorityRouteReady,
       recoverySignalReady: displayed.recoverySignalReady,
+      specializedTrainingCount: Math.min(0xffff, displayed.specializedTrainingCount),
+      requiredSpecializedTrainingCount: Math.min(
+        0xffff,
+        displayed.requiredSpecializedTrainingCount,
+      ),
+      environmentAffinityMilli: Math.min(1_000, displayed.environmentAffinityMilli),
+      requiredEnvironmentAffinityMilli: Math.min(1_000, displayed.requiredEnvironmentAffinityMilli),
     };
   },
 );
@@ -6970,7 +7117,11 @@ export const evolvePartner = spacetimedb.reducer(
           'evolution.route.practice_incomplete':
             'The partner needs more completed Signal Calibration practices',
           'evolution.route.training_incomplete':
-            'The partner needs more Guardian Intercept training',
+            requested.policy.routeKey === mirebitTidecoilPolicy.routeKey
+              ? 'Mirebit needs more Pressure Endurance training'
+              : 'The partner needs more Guardian Intercept training',
+          'evolution.route.environment_incomplete':
+            'Mirebit needs stronger aquatic affinity before this route can stabilize',
           'evolution.route.health_blocked':
             'The partner must return to a healthy persistent state before evolving',
           'evolution.route.higher_priority_ready':
