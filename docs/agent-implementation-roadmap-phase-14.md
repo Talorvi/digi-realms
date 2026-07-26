@@ -39,4 +39,7 @@ Phase 14 closes through [G15 — First Cinderlyn momentum Champion](gates/G15-fi
   Chrome and Pixel 7 proofs pass.
 - DR-1541: completed — G15 closes with two Gravemaw forms, two higher-priority Rampartusk forms, four
   immutable decisions, complete combat state, and verified temporary-database cleanup.
+- DR-1542: completed — permanent Vercel/Maincloud staging runs module
+  `0.25.0-cinderlyn-momentum-champion`, schema 25, with unchanged historical counters, zero
+  retrospective Gravemaw rows, and a passing remote diagnostic.
 

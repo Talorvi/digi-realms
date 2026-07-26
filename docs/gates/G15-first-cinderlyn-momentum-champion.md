@@ -47,4 +47,10 @@ corepack pnpm smoke:shared-fast:g15
 - all four Champion loadouts contain their canonical techniques;
 - 20 technique-knowledge rows and six practice battles were verified;
 - the temporary Maincloud database was deleted and its absence confirmed.
+- permanent Vercel staging serves the schema-25 client and Gravemaw Habitat surface;
+- permanent `digital-realms-staging-talorvi` runs module
+  `0.25.0-cinderlyn-momentum-champion`, schema `25`;
+- permanent migration preserved all historical counters and created zero retrospective Gravemaw
+  partner, form, or decision rows;
+- remote Vercel-to-Maincloud diagnostic passed and recorded an explicit schema-25 reducer ping.
 
