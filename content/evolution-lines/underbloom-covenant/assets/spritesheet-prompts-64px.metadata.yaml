@@ -1,0 +1,58 @@
+assetId: asset.underbloom_covenant.spritesheet_prompt.pack_64px.v1
+lineKey: line.underbloom_covenant
+purpose: animation-prompt-pack
+viewOrState: core-animation-set
+revision: 1
+status: review
+provenance: generated
+creator: OpenAI GPT-5.6 Thinking
+createdAt: 2026-07-27
+sourceRevision: git:28707ed
+usageRights: internal-review
+resolution: "64x64 per frame; 8 frames per 512x64 animation strip"
+spoilerVisibility: internal
+file: spritesheet-prompts-64px.md
+creatureStableKeys:
+  - egg.underbloom_covenant.first_spore
+  - species.sporeling
+  - species.hyphlet
+  - species.mosscap
+  - species.rootkin
+  - species.puffskip
+  - species.plasmire
+  - species.bracketusk
+  - species.lichenback
+  - species.rhizohart
+  - species.orchidwisp
+  - species.sporehorn
+  - species.stinkmaw
+  - species.mazeplasmod
+  - species.rotward
+  - species.canopyweaver
+  - species.lichen_citadel
+  - species.orchid_pact
+  - species.spore_tempest
+  - species.labyrinth_sage
+  - species.molder_regent
+  - species.mycoforger
+  - species.hollow_nursery
+  - species.worldroot_concord
+  - species.walking_biome
+  - species.thousandpath_oracle
+  - species.pale_renewal
+  - species.storm_of_seeds
+  - species.crown_beneath_soil
+derivedFrom:
+  - ../../_templates/creature-spritesheet-prompt.md
+  - ../manifest.json
+  - ../design-notes.md
+  - ../art-direction.md
+  - ../creatures/*.md
+approval:
+  approvedBy: null
+  approvedAt: null
+notes:
+  - Generate seven separate strips per creature.
+  - Approve idle before using its neutral sprite as Image C.
+  - Adapt every runtime state to canonical anatomy.
+  - Generate 128px copies only by nearest-neighbour 2x upscaling.

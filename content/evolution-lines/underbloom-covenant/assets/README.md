@@ -37,6 +37,10 @@ The runtime name `walking` does not require literal walking. Adapt locomotion to
 
 Use `../../_templates/creature-spritesheet-prompt.md` as the universal derivation template.
 
+The current core contract is fixed at eight native `64x64` frames in one horizontal `8x1` strip (`512x64`) for each of these runtime states: `idle`, `walking`, `sleeping`, `eating`, `fighting`, `happy`, and `angry`. Generate each state separately. Do not generate an independent 128px version; upscale an approved 64px sheet with nearest-neighbour sampling when a larger presentation asset is needed.
+
+The complete Underbloom prompt inventory is listed in [64px spritesheet prompt index](spritesheet-prompts-64px.md).
+
 ## Required metadata
 
 Every reviewed prompt or asset must record:
