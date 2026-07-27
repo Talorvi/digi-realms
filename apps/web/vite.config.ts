@@ -8,7 +8,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Digital Realms',
@@ -21,7 +21,11 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        importScripts: ['/pwa-update.js'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/pwa-refresh\.html$/],
         runtimeCaching: [],
       },
     }),

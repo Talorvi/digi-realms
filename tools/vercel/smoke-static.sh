@@ -47,4 +47,12 @@ RESPONSE="$(cat /tmp/digital-realms-vercel-response-$$.html)"
 rm -f /tmp/digital-realms-vercel-response-$$.html
 
 grep -q '<div id="app"></div>' <<<"$RESPONSE"
+grep -q 'pwa-update.js' apps/web/dist/sw.js
+grep -q 'skipWaiting' apps/web/dist/sw.js
+grep -q 'clientsClaim' apps/web/dist/sw.js
+grep -q "self.addEventListener('activate'" apps/web/dist/pwa-update.js
+grep -q 'digital-realms-pwa-metadata-v1' apps/web/dist/pwa-update.js
+grep -q 'pwa-refresh.html' apps/web/dist/pwa-update.js
+grep -q 'Updating Digital Realms' apps/web/dist/pwa-refresh.html
 printf 'Static preview deep-link passed: %s/journal\n' "$URL"
+printf '%s\n' 'PWA auto-update and client refresh policy verified.'
