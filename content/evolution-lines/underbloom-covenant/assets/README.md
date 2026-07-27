@@ -48,7 +48,8 @@ Current review atlases:
 - `hyphlet/hyphlet__spritesheet-preview__core-animation-set__v01.png`;
 - `mosscap/mosscap__spritesheet-preview__core-animation-set__v01.png`;
 - `rootkin/rootkin__spritesheet-preview__core-animation-set__v01.png`;
-- `puffskip/puffskip__spritesheet-preview__core-animation-set__v01.png`.
+- `puffskip/puffskip__spritesheet-preview__core-animation-set__v01.png`;
+- `plasmire/plasmire__spritesheet-preview__core-animation-set__v01.png`.
 
 ## Required metadata
 
