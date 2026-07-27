@@ -142,5 +142,6 @@ Grand Mycelium has no central body, shared personality, owner, permanent health 
 - `art-direction.md` — visual and production language;
 - `digipedia.md` — research visibility and player-facing presentation;
 - `awakenings/grand-mycelium.md` — canonical exceptional-awakening brief;
+- `assets/` — derived prompts, metadata, lightweight references, and reviewed production notes;
 - `creatures/*.md` — canonical records for individual forms.
 

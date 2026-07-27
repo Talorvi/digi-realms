@@ -19,8 +19,8 @@
   ],
   "stages": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"],
   "nodes": [
-    {"key":"egg.underbloom_covenant.first_spore","displayName":"Underbloom Egg","stage":"Egg","alignment":null,"primaryRole":null,"secondaryRoles":[],"document":"creatures/underbloom-egg.md","launchAvailability":"available"},
-    {"key":"species.sporeling","displayName":"Sporeling","stage":"Fresh","alignment":"Unbound","primaryRole":null,"secondaryRoles":[],"document":"creatures/sporeling.md","launchAvailability":"available"},
+    {"key":"egg.underbloom_covenant.first_spore","displayName":"Underbloom Egg","stage":"Egg","alignment":null,"primaryRole":null,"secondaryRoles":[],"document":"creatures/underbloom-egg.md","assetDirectory":"assets/underbloom-egg","launchAvailability":"available"},
+    {"key":"species.sporeling","displayName":"Sporeling","stage":"Fresh","alignment":"Unbound","primaryRole":null,"secondaryRoles":[],"document":"creatures/sporeling.md","assetDirectory":"assets/sporeling","launchAvailability":"available"},
     {"key":"species.hyphlet","displayName":"Hyphlet","stage":"In-Training","alignment":"Unbound","primaryRole":null,"secondaryRoles":[],"document":"creatures/hyphlet.md","launchAvailability":"available"},
     {"key":"species.mosscap","displayName":"Mosscap","stage":"Rookie","alignment":"Aegis","primaryRole":"Sustainer","secondaryRoles":["Defender"],"document":"creatures/mosscap.md","launchAvailability":"available"},
     {"key":"species.rootkin","displayName":"Rootkin","stage":"Rookie","alignment":"Flux","primaryRole":"Support","secondaryRoles":["Controller"],"document":"creatures/rootkin.md","launchAvailability":"available"},

@@ -1,0 +1,32 @@
+assetId: asset.sporeling.spritesheet_prompt.core_animation_set.v1
+creatureStableKey: species.sporeling
+lineKey: line.underbloom_covenant
+purpose: animation-prompt
+viewOrState: core-animation-set
+revision: 1
+status: review
+provenance: generated
+creator: OpenAI GPT-5.6 Thinking
+createdAt: 2026-07-27
+sourceRevision: git:a1a49af
+usageRights: internal-review
+intendedScreens:
+  - habitat
+  - battle
+resolution: "64x64 per frame; animation-specific sheets"
+spoilerVisibility: internal
+file: sporeling__spritesheet-prompt__core-animation-set__v01.md
+derivedFrom:
+  - ../../manifest.json
+  - ../../design-notes.md
+  - ../../art-direction.md
+  - ../../creatures/underbloom-egg.md
+  - ../../creatures/sporeling.md
+approval:
+  approvedBy: null
+  approvedAt: null
+notes:
+  - One animation must be generated per sheet.
+  - The approved Underbloom Egg 64x64 sheet is a style reference only.
+  - A neutral approved Sporeling sprite must become Image C before generating the remaining animation set.
+  - Runtime walking is implemented as canonical rolling and fringe-pull locomotion.

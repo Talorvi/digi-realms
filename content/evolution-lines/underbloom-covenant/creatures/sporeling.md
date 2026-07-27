@@ -8,7 +8,7 @@ primaryRole: null
 secondaryRoles: []
 previousForms: ["egg.underbloom_covenant.first_spore"]
 nextForms: ["species.hyphlet"]
-assetDirectory: null
+assetDirectory: assets/sporeling
 ---
 
 # Sporeling

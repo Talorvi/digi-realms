@@ -8,7 +8,7 @@ primaryRole: null
 secondaryRoles: []
 previousForms: []
 nextForms: ["species.sporeling"]
-assetDirectory: null
+assetDirectory: assets/underbloom-egg
 ---
 
 # Underbloom Egg
