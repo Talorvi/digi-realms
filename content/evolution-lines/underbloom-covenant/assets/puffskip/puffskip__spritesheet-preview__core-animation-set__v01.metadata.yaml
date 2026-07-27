@@ -1,0 +1,45 @@
+assetId: puffskip__spritesheet-preview__core-animation-set__v01
+creatureSlug: puffskip
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:a3879f4
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: bd9003c4cd8cdae3684f3a950a05f8efa459c0d1812db4c1a5a9b83ebf69681e
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1501x1048
+  extraction: component-aware row and source-phase segmentation followed by exact 64x64 cell reassembly
+  loopClosure: generated seven-phase rows use their neutral first phase as the eighth loop-closing frame
+  peakRepair: the creature-less Burstbound peak reuses the preceding airborne body with its compact physical spore wake
+  resizeFilter: nearest-neighbor
+  alphaMethod: magenta chroma-key removal with soft matte, despill, fringe rejection, and binary alpha
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Puffskip all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes Burstbound through chamber
+  compression, a controlled leap, a narrow physical spore wake, safe landing, and
+  recovery. This atlas is for fast visual validation only; regenerate approved rows
+  one-at-a-time from the row prompts before runtime integration.

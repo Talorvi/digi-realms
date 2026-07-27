@@ -8,7 +8,7 @@ primaryRole: "Scout"
 secondaryRoles: ["Disruptor"]
 previousForms: ["species.hyphlet"]
 nextForms: ["species.rhizohart", "species.orchidwisp", "species.sporehorn", "species.stinkmaw", "species.rotward"]
-assetDirectory: null
+assetDirectory: assets/puffskip
 ---
 
 # Puffskip
