@@ -49,7 +49,15 @@ Current review atlases:
 - `mosscap/mosscap__spritesheet-preview__core-animation-set__v01.png`;
 - `rootkin/rootkin__spritesheet-preview__core-animation-set__v01.png`;
 - `puffskip/puffskip__spritesheet-preview__core-animation-set__v01.png`;
-- `plasmire/plasmire__spritesheet-preview__core-animation-set__v01.png`.
+- `plasmire/plasmire__spritesheet-preview__core-animation-set__v01.png`;
+- `bracketusk/bracketusk__spritesheet-preview__core-animation-set__v01.png`;
+- `lichenback/lichenback__spritesheet-preview__core-animation-set__v01.png`;
+- `rhizohart/rhizohart__spritesheet-preview__core-animation-set__v01.png`;
+- `orchidwisp/orchidwisp__spritesheet-preview__core-animation-set__v01.png`;
+- `sporehorn/sporehorn__spritesheet-preview__core-animation-set__v01.png`;
+- `stinkmaw/stinkmaw__spritesheet-preview__core-animation-set__v01.png`;
+- `mazeplasmod/mazeplasmod__spritesheet-preview__core-animation-set__v01.png`;
+- `rotward/rotward__spritesheet-preview__core-animation-set__v01.png`.
 
 ## Required metadata
 

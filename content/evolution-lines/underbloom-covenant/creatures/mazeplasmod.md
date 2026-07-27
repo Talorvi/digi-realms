@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Scout"]
 previousForms: ["species.plasmire", "species.rootkin"]
 nextForms: ["species.canopyweaver", "species.labyrinth_sage"]
-assetDirectory: null
+assetDirectory: assets/mazeplasmod
 ---
 
 # Mazeplasmod

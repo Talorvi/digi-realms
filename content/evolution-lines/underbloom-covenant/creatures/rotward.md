@@ -8,7 +8,7 @@ primaryRole: "Sustainer"
 secondaryRoles: ["Defender"]
 previousForms: ["species.mosscap", "species.rootkin", "species.puffskip", "species.plasmire"]
 nextForms: ["species.molder_regent", "species.mycoforger", "species.hollow_nursery"]
-assetDirectory: null
+assetDirectory: assets/rotward
 ---
 
 # Rotward

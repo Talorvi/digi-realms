@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Controller"]
 previousForms: ["species.rootkin", "species.puffskip"]
 nextForms: ["species.canopyweaver", "species.orchid_pact"]
-assetDirectory: null
+assetDirectory: assets/rhizohart
 ---
 
 # Rhizohart
