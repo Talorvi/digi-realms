@@ -21,11 +21,11 @@ normalization:
   targetCellSize: 64x64
   targetLayout: 8x7
   sourceCanvas: 1341x1173
-  extraction: equal 8x7 cell crop with six-pixel grid inset
-  resizeFilter: lanczos-per-cell
-  alphaMethod: per-cell corner-color distance
-  palette: 96-color indexed
-  colorMode: indexed-with-transparency
+  extraction: per-frame content-bound extraction and reassembly onto exact 64x64 cells
+  resizeFilter: nearest-neighbor
+  alphaMethod: technical-background removal with binary alpha
+  palette: source truecolor
+  colorMode: RGBA
 generator:
   kind: OpenAI image generation with deterministic post-processing
 provenance:
