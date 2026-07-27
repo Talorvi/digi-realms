@@ -181,8 +181,8 @@ fi
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$MIGRATED_BATTLE_COUNT")"
 grep -Eq "^[[:space:]]*$BASELINE_EVENT_VALUE[[:space:]]*$" <<<"$(tail -n 1 <<<"$MIGRATED_EVENT_COUNT")"
 [[ "$MIGRATED_RESULT_SNAPSHOT" == "$BASELINE_RESULT_SNAPSHOT" ]]
-grep -q '"0.32.0-moving-training-targets"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]32[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
-  'Schema 28 to 32 preserved the V1 loadout and replay byte-for-byte, then added shared-technique ownership and the moving-training foundation without auto-equipping.'
+  'Schema 28 to 36 preserved the V1 loadout and replay byte-for-byte, then added shared-technique ownership, moving training, isolated rich combat, bounded-team persistence, and consent-based PvP challenges without auto-equipping.'

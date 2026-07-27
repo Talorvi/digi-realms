@@ -37,14 +37,17 @@ Phase 19 closes through
 corepack pnpm verify
 corepack pnpm smoke:migration:shared-techniques
 corepack pnpm smoke:shared-techniques
+corepack pnpm smoke:shared-techniques:g20-matrix
 ```
 
 ## Current status
 
 - content schemas, forty stable technique definitions, capability profiles, and compatibility
   validation are implemented;
-- schema 31 account ownership and partner materialization are implemented idempotently;
+- schema 32 account ownership and partner materialization are implemented idempotently alongside
+  the moving-target training and personal-terrarium additions;
 - six pilot techniques are available to the V1 resolver;
 - loadout repair state and Technique Library UX are implemented;
-- schema-28-to-31 migration and focused isolated-Maincloud verification pass;
-- the full eleven-species desktop/mobile matrix remains the final G20 closure requirement.
+- schema-28-to-32 migration preserves the existing V1 loadout and replay byte-for-byte;
+- the full eleven-species matrix passes on isolated Maincloud for Desktop Chrome and Pixel 7;
+- G20 is complete. The next combat-program phase may begin without changing the V1 resolver.

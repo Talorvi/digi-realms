@@ -1,4 +1,4 @@
-import { Timestamp } from 'spacetimedb';
+import { Timestamp, Uuid } from 'spacetimedb';
 import { schema, SenderError, table, t } from 'spacetimedb/server';
 
 import {
@@ -49,6 +49,8 @@ import {
   pulseglassCareRuleset,
   pulseglassEnvironmentRuleset,
   pulseglassCombatRuleset,
+  pulseglassSharedRichStatusCatalog,
+  pulseglassSharedTeamEffectCatalog,
   pulseglassSharedTechniqueCatalog,
   pulseglassSharedTechniqueCompatibility,
   pulseglassHealthRuleset,
@@ -61,12 +63,22 @@ import {
 } from '@digital-realms/content/generated/server';
 import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond';
 import {
+  compileTeamTechniqueSlice,
+  compileRichSharedTechniqueSlice,
   resolveDeterministicBattle,
+  resolveDeterministicTeamBattle,
+  resolveRichDeterministicBattle,
   resolveSharedTechniqueAvailability,
   validateSharedTechniqueGrant,
   validateCombatLoadout,
   type BattleEvent,
   type CombatantSnapshot,
+  type RichBattleCombatantState,
+  type RichCombatEvent,
+  type TeamBattleEvent,
+  type TeamCombatantInput,
+  type TeamStatusSource,
+  type TeamTargetPreference,
 } from '@digital-realms/domain/combat';
 import {
   buildPartnerArchive,
@@ -165,11 +177,54 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.32.0-moving-training-targets';
-const SCHEMA_VERSION = 32;
+const MODULE_VERSION = '0.36.1-team-target-preferences';
+const SCHEMA_VERSION = 36;
 const MINIMUM_TRAINING_INTERACTION_MILLISECONDS = 250;
 const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;
 const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;
+
+const pulseglassRichCombatSlice = compileRichSharedTechniqueSlice({
+  techniques: pulseglassSharedTechniqueCatalog.techniques,
+  activatedTechniqueKeys: pulseglassSharedRichStatusCatalog.activatedTechniqueKeys,
+  interpreterRules: pulseglassSharedRichStatusCatalog.interpreterRules,
+  statuses: pulseglassSharedRichStatusCatalog.statuses,
+});
+
+const pulseglassTeamSharedStatuses: readonly TeamStatusSource[] =
+  pulseglassSharedTeamEffectCatalog.requiredSharedStatusKeys.map((statusKey) => {
+    const source = pulseglassSharedRichStatusCatalog.statuses.find(
+      (status) => status.key === statusKey,
+    );
+    if (!source) throw new Error(`team_combat.shared_status_missing: ${statusKey}`);
+    const periodicEffects = source.periodicEffects as readonly {
+      readonly kind: string;
+      readonly amount: number;
+    }[];
+    return Object.freeze({
+      key: source.key,
+      displayName: source.displayName,
+      durationRounds: source.durationRounds,
+      maximumStacks: source.maximumStacks,
+      stackingMode: source.stackingMode,
+      attackDelta: source.attackDelta,
+      defenceDelta: source.defenceDelta,
+      speedDelta: source.speedDelta,
+      accuracyDeltaBasisPoints: 0,
+      periodicDamage: periodicEffects
+        .filter((effect) => effect.kind === 'damage')
+        .reduce((total, effect) => total + effect.amount, 0),
+      periodicHealing: periodicEffects
+        .filter((effect) => effect.kind === 'restore_health')
+        .reduce((total, effect) => total + effect.amount, 0),
+    });
+  });
+
+const pulseglassTeamCombatSlice = compileTeamTechniqueSlice({
+  rules: pulseglassSharedTeamEffectCatalog.teamRules,
+  techniques: pulseglassSharedTechniqueCatalog.techniques,
+  activatedTechniqueKeys: pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys,
+  statuses: [...pulseglassTeamSharedStatuses, ...pulseglassSharedTeamEffectCatalog.statuses],
+});
 
 const player = table(
   {},
@@ -335,6 +390,168 @@ const practiceBattleEvent = table(
     round: t.option(t.u16()),
     eventJson: t.string(),
     occurredAt: t.timestamp(),
+  },
+);
+
+const richPracticeBattle = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    commandId: t.string(),
+    techniqueKey: t.string(),
+    playerCombatantId: t.string(),
+    playerSpeciesKey: t.string(),
+    playerDisplayName: t.string(),
+    opponentCombatantId: t.string(),
+    opponentDisplayName: t.string(),
+    seed: t.u32(),
+    status: t.string(),
+    winnerSide: t.option(t.string()),
+    reason: t.string(),
+    roundsCompleted: t.u16(),
+    eventCount: t.u32(),
+    randomRollsConsumed: t.u32(),
+    playerMaximumHealth: t.u32(),
+    playerFinalHealth: t.u32(),
+    playerFinalEnergy: t.u32(),
+    playerFinalBarrier: t.u32(),
+    opponentMaximumHealth: t.u32(),
+    opponentFinalHealth: t.u32(),
+    opponentFinalEnergy: t.u32(),
+    opponentFinalBarrier: t.u32(),
+    rulesSnapshotJson: t.string(),
+    statusesSnapshotJson: t.string(),
+    techniquesSnapshotJson: t.string(),
+    playerSnapshotJson: t.string(),
+    opponentSnapshotJson: t.string(),
+    resultSnapshotJson: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+    createdAt: t.timestamp(),
+  },
+);
+
+const richPracticeBattleEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    sequence: t.u32(),
+    kind: t.string(),
+    round: t.option(t.u16()),
+    eventJson: t.string(),
+    occurredAt: t.timestamp(),
+  },
+);
+
+const teamBattle = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    createdByPlayerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    mode: t.string(),
+    encounterKey: t.string(),
+    encounterDisplayName: t.string(),
+    seed: t.u32(),
+    status: t.string(),
+    winnerSide: t.option(t.string()),
+    reason: t.string(),
+    roundsCompleted: t.u16(),
+    eventCount: t.u32(),
+    randomRollsConsumed: t.u32(),
+    alphaController: t.string(),
+    alphaOwnerId: t.string(),
+    betaController: t.string(),
+    betaOwnerId: t.string(),
+    alphaCombatantCount: t.u8(),
+    betaCombatantCount: t.u8(),
+    rulesSnapshotJson: t.string(),
+    teamsSnapshotJson: t.string(),
+    rosterSnapshotJson: t.string(),
+    statusesSnapshotJson: t.string(),
+    techniquesSnapshotJson: t.string(),
+    resultSnapshotJson: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+    createdAt: t.timestamp(),
+  },
+);
+
+const teamBattleParticipant = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    side: t.string(),
+    role: t.string(),
+    joinedAt: t.timestamp(),
+  },
+);
+
+const teamBattleCombatant = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    side: t.string(),
+    controller: t.string(),
+    ownerId: t.string(),
+    combatantId: t.string(),
+    petId: t.option(t.uuid()),
+    speciesKey: t.string(),
+    displayName: t.string(),
+    ordinal: t.u8(),
+    maximumHealth: t.u32(),
+    finalHealth: t.u32(),
+    finalEnergy: t.u32(),
+    finalBarrier: t.u32(),
+    defeated: t.bool(),
+    snapshotJson: t.string(),
+    resultJson: t.string(),
+  },
+);
+
+const teamBattleEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    sequence: t.u32(),
+    kind: t.string(),
+    round: t.option(t.u16()),
+    eventJson: t.string(),
+    occurredAt: t.timestamp(),
+  },
+);
+
+const teamBattleChallenge = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    challengerPlayerId: t.uuid().index('hash'),
+    opponentPlayerId: t.uuid().index('hash'),
+    challengerUsername: t.string(),
+    challengerDisplayName: t.string(),
+    opponentUsername: t.string(),
+    opponentDisplayName: t.string(),
+    status: t.string(),
+    challengerPetIdsJson: t.string(),
+    challengerRosterJson: t.string(),
+    challengerCombatantCount: t.u8(),
+    opponentPetIdsJson: t.option(t.string()),
+    opponentRosterJson: t.option(t.string()),
+    opponentCombatantCount: t.u8(),
+    battleId: t.option(t.string()),
+    createdAt: t.timestamp(),
+    expiresAt: t.timestamp(),
+    respondedAt: t.option(t.timestamp()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -1502,6 +1719,136 @@ const myPracticeBattleEventRow = t.row('MyPracticeBattleEventRow', {
   occurredAt: t.timestamp(),
 });
 
+const myRichPracticeBattleRow = t.row('MyRichPracticeBattleRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  techniqueKey: t.string(),
+  techniqueDisplayName: t.string(),
+  playerSpeciesKey: t.string(),
+  playerDisplayName: t.string(),
+  opponentDisplayName: t.string(),
+  status: t.string(),
+  winnerSide: t.option(t.string()),
+  reason: t.string(),
+  roundsCompleted: t.u16(),
+  eventCount: t.u32(),
+  randomRollsConsumed: t.u32(),
+  playerMaximumHealth: t.u32(),
+  playerFinalHealth: t.u32(),
+  playerFinalEnergy: t.u32(),
+  playerFinalBarrier: t.u32(),
+  opponentMaximumHealth: t.u32(),
+  opponentFinalHealth: t.u32(),
+  opponentFinalEnergy: t.u32(),
+  opponentFinalBarrier: t.u32(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+  createdAt: t.timestamp(),
+});
+
+const myRichPracticeBattleEventRow = t.row('MyRichPracticeBattleEventRow', {
+  id: t.string().primaryKey(),
+  battleId: t.string(),
+  sequence: t.u32(),
+  kind: t.string(),
+  round: t.option(t.u16()),
+  eventJson: t.string(),
+  occurredAt: t.timestamp(),
+});
+
+const myTeamBattleRow = t.row('MyTeamBattleRow', {
+  id: t.string().primaryKey(),
+  mode: t.string(),
+  encounterKey: t.string(),
+  encounterDisplayName: t.string(),
+  status: t.string(),
+  winnerSide: t.option(t.string()),
+  reason: t.string(),
+  roundsCompleted: t.u16(),
+  eventCount: t.u32(),
+  randomRollsConsumed: t.u32(),
+  alphaController: t.string(),
+  alphaOwnerId: t.string(),
+  betaController: t.string(),
+  betaOwnerId: t.string(),
+  alphaCombatantCount: t.u8(),
+  betaCombatantCount: t.u8(),
+  contentRelease: t.string(),
+  rulesetVersion: t.string(),
+  createdAt: t.timestamp(),
+});
+
+const myTeamBattleCombatantRow = t.row('MyTeamBattleCombatantRow', {
+  id: t.string().primaryKey(),
+  battleId: t.string(),
+  side: t.string(),
+  controller: t.string(),
+  ownerId: t.string(),
+  combatantId: t.string(),
+  petId: t.option(t.uuid()),
+  speciesKey: t.string(),
+  displayName: t.string(),
+  ordinal: t.u8(),
+  maximumHealth: t.u32(),
+  finalHealth: t.u32(),
+  finalEnergy: t.u32(),
+  finalBarrier: t.u32(),
+  defeated: t.bool(),
+});
+
+const myTeamBattleEventRow = t.row('MyTeamBattleEventRow', {
+  id: t.string().primaryKey(),
+  battleId: t.string(),
+  sequence: t.u32(),
+  kind: t.string(),
+  round: t.option(t.u16()),
+  eventJson: t.string(),
+  occurredAt: t.timestamp(),
+});
+
+const myTeamBattleChallengeRow = t.row('MyTeamBattleChallengeRow', {
+  id: t.string().primaryKey(),
+  direction: t.string(),
+  challengerUsername: t.string(),
+  challengerDisplayName: t.string(),
+  opponentUsername: t.string(),
+  opponentDisplayName: t.string(),
+  status: t.string(),
+  challengerCombatantCount: t.u8(),
+  opponentCombatantCount: t.u8(),
+  battleId: t.option(t.string()),
+  createdAt: t.timestamp(),
+  expiresAt: t.timestamp(),
+  respondedAt: t.option(t.timestamp()),
+  canAccept: t.bool(),
+  canDecline: t.bool(),
+  canCancel: t.bool(),
+});
+
+const myRichTechniqueCatalogRow = t.row('MyRichTechniqueCatalogRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  techniqueKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  school: t.string(),
+  category: t.string(),
+  targetPattern: t.string(),
+  energyCost: t.u32(),
+  accuracyBasisPoints: t.u16(),
+  cooldownRounds: t.u16(),
+  power: t.option(t.u32()),
+  barrierAmount: t.option(t.u32()),
+  statusKey: t.option(t.string()),
+  statusDisplayName: t.option(t.string()),
+  statusChanceBasisPoints: t.option(t.u16()),
+  contactReactionStatusKey: t.option(t.string()),
+  contactReactionStatusDisplayName: t.option(t.string()),
+  contactReactionChanceBasisPoints: t.option(t.u16()),
+  compatible: t.bool(),
+  known: t.bool(),
+});
+
 const myKnownTechniqueRow = t.row('MyKnownTechniqueRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -1810,6 +2157,13 @@ const spacetimedb = schema({
   partnerEvolutionEvidenceEvent,
   practiceBattle,
   practiceBattleEvent,
+  richPracticeBattle,
+  richPracticeBattleEvent,
+  teamBattle,
+  teamBattleParticipant,
+  teamBattleCombatant,
+  teamBattleEvent,
+  teamBattleChallenge,
   partnerTechniqueKnowledge,
   playerTechniqueUnlock,
   partnerCombatLoadout,
@@ -2300,6 +2654,12 @@ function combatTechnique(techniqueKey: string): CombatTechnique | null {
   );
 }
 
+function richCombatTechnique(techniqueKey: string) {
+  return (
+    pulseglassRichCombatSlice.techniques.find((technique) => technique.key === techniqueKey) ?? null
+  );
+}
+
 function sharedTechnique(techniqueKey: string): SharedTechnique | null {
   return (
     pulseglassSharedTechniqueCatalog.techniques.find(
@@ -2331,6 +2691,51 @@ function compatibleReleasedSharedTechniqueKeys(speciesKey: string): Set<string> 
   return new Set(
     (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),
   );
+}
+
+function richReleasedSharedTechniqueKeys(): Set<string> {
+  return new Set(pulseglassSharedRichStatusCatalog.activatedTechniqueKeys);
+}
+
+function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {
+  const released = richReleasedSharedTechniqueKeys();
+  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);
+  return new Set(
+    (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),
+  );
+}
+
+function teamReleasedSharedTechniqueKeys(): Set<string> {
+  return new Set(pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys);
+}
+
+function compatibleTeamSharedTechniqueKeys(speciesKey: string): Set<string> {
+  const released = teamReleasedSharedTechniqueKeys();
+  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);
+  return new Set(
+    (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),
+  );
+}
+
+function primaryTeamTechniqueKey(speciesKey: string): string {
+  const compatible = compatibleTeamSharedTechniqueKeys(speciesKey);
+  const techniqueKey =
+    pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys.find(
+      (candidate) =>
+        compatible.has(candidate) &&
+        pulseglassTeamCombatSlice.techniques.find((technique) => technique.key === candidate)
+          ?.targetPattern === 'all_enemies',
+    ) ??
+    pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys.find((candidate) =>
+      compatible.has(candidate),
+    );
+  if (!techniqueKey) {
+    reducerError(
+      'combat.team.partner_ineligible',
+      'This partner has no compatible bounded-team technique',
+    );
+  }
+  return techniqueKey;
 }
 
 function eligibleTechniqueKeysForPet(currentPet: StoredPet): Set<string> {
@@ -2412,6 +2817,126 @@ function ensurePilotSharedTechniqueGrant(
   );
 }
 
+function ensureRichSharedTechniqueGrant(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  techniqueKey: string,
+  source: 'species_mastery_backfill' | 'account_unlock',
+  sourceRef: string,
+): void {
+  try {
+    validateSharedTechniqueGrant({
+      techniqueKey,
+      compatibleTechniqueKeys: compatibleRichSharedTechniqueKeys(currentPet.speciesKey),
+      releasedTechniqueKeys: richReleasedSharedTechniqueKeys(),
+    });
+  } catch (error) {
+    reducerError(
+      error instanceof Error ? error.message : 'combat.v2.invalid_grant',
+      'The rich shared-technique grant is not valid for this partner',
+    );
+  }
+
+  const unlockId = `${currentPlayer.id.toString()}:${techniqueKey}`;
+  if (!ctx.db.playerTechniqueUnlock.id.find(unlockId)) {
+    ctx.db.playerTechniqueUnlock.insert({
+      id: unlockId,
+      playerId: currentPlayer.id,
+      techniqueKey,
+      source,
+      sourceRef,
+      unlockedAt: ctx.timestamp,
+      contentRelease: pulseglassSharedRichStatusCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
+    });
+  }
+
+  const knowledgeId = `${currentPet.id.toString()}:${techniqueKey}`;
+  if (!ctx.db.partnerTechniqueKnowledge.id.find(knowledgeId)) {
+    ctx.db.partnerTechniqueKnowledge.insert({
+      id: knowledgeId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      techniqueKey,
+      source,
+      sourceRef,
+      unlockLevel: undefined,
+      learnedAt: ctx.timestamp,
+      contentRelease: pulseglassSharedRichStatusCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
+    });
+  }
+}
+
+function ensureRichSharedTechniqueGrants(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  for (const techniqueKey of compatibleRichSharedTechniqueKeys(currentPet.speciesKey)) {
+    ensureRichSharedTechniqueGrant(
+      ctx,
+      currentPlayer,
+      currentPet,
+      techniqueKey,
+      'species_mastery_backfill',
+      `${pulseglassSharedRichStatusCatalog.catalogVersion}:${currentPet.id.toString()}:${currentPet.speciesKey}`,
+    );
+  }
+}
+
+function ensureTeamSharedTechniqueGrant(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  techniqueKey: string,
+): void {
+  try {
+    validateSharedTechniqueGrant({
+      techniqueKey,
+      compatibleTechniqueKeys: compatibleTeamSharedTechniqueKeys(currentPet.speciesKey),
+      releasedTechniqueKeys: teamReleasedSharedTechniqueKeys(),
+    });
+  } catch (error) {
+    reducerError(
+      error instanceof Error ? error.message : 'combat.team.invalid_grant',
+      'The bounded-team technique grant is not valid for this partner',
+    );
+  }
+
+  const sourceRef = `${pulseglassSharedTeamEffectCatalog.catalogVersion}:${currentPet.id.toString()}:${currentPet.speciesKey}`;
+  const unlockId = `${currentPlayer.id.toString()}:${techniqueKey}`;
+  if (!ctx.db.playerTechniqueUnlock.id.find(unlockId)) {
+    ctx.db.playerTechniqueUnlock.insert({
+      id: unlockId,
+      playerId: currentPlayer.id,
+      techniqueKey,
+      source: 'species_mastery_backfill',
+      sourceRef,
+      unlockedAt: ctx.timestamp,
+      contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+    });
+  }
+
+  const knowledgeId = `${currentPet.id.toString()}:${techniqueKey}`;
+  if (!ctx.db.partnerTechniqueKnowledge.id.find(knowledgeId)) {
+    ctx.db.partnerTechniqueKnowledge.insert({
+      id: knowledgeId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      techniqueKey,
+      source: 'species_mastery_backfill',
+      sourceRef,
+      unlockLevel: undefined,
+      learnedAt: ctx.timestamp,
+      contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+    });
+  }
+}
+
 function materializeOwnedSharedTechniquesForPartner(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -2431,6 +2956,25 @@ function materializeOwnedSharedTechniquesForPartner(
   }
 }
 
+function materializeOwnedRichSharedTechniquesForPartner(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const compatible = compatibleRichSharedTechniqueKeys(currentPet.speciesKey);
+  for (const unlock of ctx.db.playerTechniqueUnlock.playerId.filter(currentPlayer.id)) {
+    if (!compatible.has(unlock.techniqueKey)) continue;
+    ensureRichSharedTechniqueGrant(
+      ctx,
+      currentPlayer,
+      currentPet,
+      unlock.techniqueKey,
+      'account_unlock',
+      unlock.id,
+    );
+  }
+}
+
 function ensureSharedTechniqueStateForPartner(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -2438,7 +2982,9 @@ function ensureSharedTechniqueStateForPartner(
 ): void {
   if (!sharedTechniqueCompatibilityForSpecies(currentPet.speciesKey)) return;
   ensurePilotSharedTechniqueGrant(ctx, currentPlayer, currentPet);
+  ensureRichSharedTechniqueGrants(ctx, currentPlayer, currentPet);
   materializeOwnedSharedTechniquesForPartner(ctx, currentPlayer, currentPet);
+  materializeOwnedRichSharedTechniquesForPartner(ctx, currentPlayer, currentPet);
 }
 
 function incompatibleCombatLoadoutTechniqueKeys(
@@ -2669,6 +3215,367 @@ function practiceBattleSeed(ctx: GameReducerContext): number {
 
 function eventRound(event: BattleEvent): number | undefined {
   return 'round' in event ? event.round : undefined;
+}
+
+function richEventRound(event: RichCombatEvent): number | undefined {
+  return 'round' in event ? event.round : undefined;
+}
+
+function teamEventRound(event: TeamBattleEvent): number | undefined {
+  return 'round' in event ? event.round : undefined;
+}
+
+function richCombatantSnapshot(
+  profile: CombatProfile,
+  combatantId: string,
+  side: 'player' | 'opponent',
+  techniqueKey: string,
+): RichBattleCombatantState {
+  return Object.freeze({
+    combatantId,
+    side,
+    maximumHealth: profile.maximumHealth,
+    health: profile.maximumHealth,
+    energy: 500,
+    barrier: 0,
+    attack: profile.attack,
+    defence: profile.defence,
+    speed: profile.speed,
+    statuses: Object.freeze([]),
+    modifiers: Object.freeze([]),
+    techniqueKeys: Object.freeze([techniqueKey]),
+    strategyTechniqueKeys: Object.freeze([techniqueKey]),
+  });
+}
+
+function teamPartnerCombatantSnapshot(
+  profile: CombatProfile,
+  currentPet: StoredPet,
+  side: 'alpha' | 'beta',
+  techniqueKey: string,
+  targetPreference: TeamTargetPreference,
+): TeamCombatantInput {
+  return Object.freeze({
+    combatantId: `pet:${currentPet.id.toString()}:team`,
+    side,
+    displayName: currentPet.nickname ?? profile.displayName,
+    maximumHealth: profile.maximumHealth,
+    health: profile.maximumHealth,
+    energy: pulseglassTeamCombatSlice.rules.maximumEnergy,
+    barrier: 0,
+    attack: profile.attack,
+    defence: profile.defence,
+    speed: profile.speed,
+    statuses: Object.freeze([]),
+    techniqueKeys: Object.freeze([techniqueKey]),
+    strategy: Object.freeze([Object.freeze({ techniqueKey, targetPreference })]),
+  });
+}
+
+function teamComputerCombatantSnapshot(
+  profile: CombatProfile,
+  index: number,
+  techniqueKey: string,
+): TeamCombatantInput {
+  const ordinal = String(index + 1).padStart(2, '0');
+  return Object.freeze({
+    combatantId: `computer:signal_drone:${ordinal}`,
+    side: 'beta',
+    displayName: `Signal Drone ${ordinal}`,
+    maximumHealth: profile.maximumHealth,
+    health: profile.maximumHealth,
+    energy: pulseglassTeamCombatSlice.rules.maximumEnergy,
+    barrier: 0,
+    attack: profile.attack,
+    defence: profile.defence,
+    speed: Math.max(1, profile.speed - index),
+    statuses: Object.freeze([]),
+    techniqueKeys: Object.freeze([techniqueKey]),
+    strategy: Object.freeze([
+      Object.freeze({ techniqueKey, targetPreference: 'lowest_health' as const }),
+    ]),
+  });
+}
+
+function preparePlayerTeamEntries(
+  ctx: GameReducerContext,
+  owner: StoredPlayer,
+  petIds: readonly StoredPet['id'][],
+  side: 'alpha' | 'beta',
+  targetPreferences: readonly string[],
+) {
+  if (
+    petIds.length === 0 ||
+    petIds.length > pulseglassTeamCombatSlice.rules.maximumPlayerCombatantsPerTeam
+  ) {
+    reducerError(
+      'combat.team.player_roster_invalid',
+      `Select between 1 and ${pulseglassTeamCombatSlice.rules.maximumPlayerCombatantsPerTeam} raising partners`,
+    );
+  }
+  const normalizedPetIds = [...petIds].sort((left, right) =>
+    left.toString().localeCompare(right.toString()),
+  );
+  if (new Set(normalizedPetIds.map((petId) => petId.toString())).size !== normalizedPetIds.length) {
+    reducerError(
+      'combat.team.player_roster_duplicate',
+      'A partner can occupy only one roster slot',
+    );
+  }
+  if (targetPreferences.length !== petIds.length) {
+    reducerError(
+      'combat.team.target_preferences_invalid',
+      'Each selected partner requires exactly one target preference',
+    );
+  }
+  const allowedTargetPreferences: readonly TeamTargetPreference[] = [
+    'lowest_health',
+    'highest_health',
+    'lowest_id',
+  ];
+  const targetPreferenceByPetId = new Map<string, TeamTargetPreference>();
+  petIds.forEach((petId, index) => {
+    const targetPreference = targetPreferences[index];
+    if (!allowedTargetPreferences.includes(targetPreference as TeamTargetPreference)) {
+      reducerError(
+        'combat.team.target_preference_unknown',
+        'Target preference must be lowest health, highest health, or lowest stable ID',
+      );
+    }
+    targetPreferenceByPetId.set(petId.toString(), targetPreference as TeamTargetPreference);
+  });
+  return Object.freeze(
+    normalizedPetIds.map((petId, index) => {
+      const currentPet = ctx.db.pet.id.find(petId);
+      if (!currentPet || currentPet.playerId.toString() !== owner.id.toString()) {
+        reducerError(
+          'combat.team.partner_not_found',
+          'A selected partner does not belong to this player',
+        );
+      }
+      if (currentPet.status !== 'active') {
+        reducerError(
+          'combat.team.partner_not_raising',
+          'Every selected partner must occupy a raising slot',
+        );
+      }
+      const freeze = ensurePartnerTimeFreeze(ctx, owner, currentPet);
+      if (freeze.frozenAt) {
+        reducerError('combat.team.partner_frozen', 'A resting partner cannot enter team combat');
+      }
+      assertHealthActionAllowedForPet(ctx, owner, currentPet, 'battle');
+      ensureSharedTechniqueStateForPartner(ctx, owner, currentPet);
+      const profile = requirePartnerCombatProfile(currentPet);
+      const techniqueKey = primaryTeamTechniqueKey(currentPet.speciesKey);
+      ensureTeamSharedTechniqueGrant(ctx, owner, currentPet, techniqueKey);
+      const targetPreference = targetPreferenceByPetId.get(currentPet.id.toString());
+      if (!targetPreference) {
+        reducerError(
+          'combat.team.target_preferences_invalid',
+          'A selected partner is missing its target preference',
+        );
+      }
+      return Object.freeze({
+        currentPet,
+        profile,
+        techniqueKey,
+        ordinal: index,
+        snapshot: teamPartnerCombatantSnapshot(
+          profile,
+          currentPet,
+          side,
+          techniqueKey,
+          targetPreference,
+        ),
+      });
+    }),
+  );
+}
+
+function targetPreferencesFromStoredTeamRoster(
+  petIds: readonly StoredPet['id'][],
+  roster: readonly TeamCombatantInput[],
+): readonly TeamTargetPreference[] {
+  const allowedTargetPreferences: readonly TeamTargetPreference[] = [
+    'lowest_health',
+    'highest_health',
+    'lowest_id',
+  ];
+  return Object.freeze(
+    petIds.map((petId) => {
+      const combatantId = `pet:${petId.toString()}:team`;
+      const combatant = roster.find((entry) => entry.combatantId === combatantId);
+      const preference = combatant?.strategy[0]?.targetPreference;
+      if (!preference || !allowedTargetPreferences.includes(preference)) {
+        reducerError(
+          'combat.team.challenge_roster_invalid',
+          'The stored challenge roster contains an invalid target preference',
+        );
+      }
+      return preference;
+    }),
+  );
+}
+
+function parseTeamRosterSnapshot(json: string): readonly TeamCombatantInput[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(json) as unknown;
+  } catch {
+    reducerError(
+      'combat.team.challenge_roster_invalid',
+      'The stored challenge roster is unreadable',
+    );
+  }
+  if (!Array.isArray(value)) {
+    reducerError('combat.team.challenge_roster_invalid', 'The stored challenge roster is invalid');
+  }
+  return Object.freeze(value as TeamCombatantInput[]);
+}
+
+function parseTeamPetIds(json: string): readonly StoredPet['id'][] {
+  let value: unknown;
+  try {
+    value = JSON.parse(json) as unknown;
+  } catch {
+    reducerError(
+      'combat.team.challenge_roster_invalid',
+      'The stored challenge pet IDs are unreadable',
+    );
+  }
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
+    reducerError(
+      'combat.team.challenge_roster_invalid',
+      'The stored challenge pet IDs are invalid',
+    );
+  }
+  try {
+    return Object.freeze((value as string[]).map((entry) => Uuid.parse(entry)));
+  } catch {
+    return reducerError(
+      'combat.team.challenge_roster_invalid',
+      'The stored challenge contains an invalid partner ID',
+    );
+  }
+}
+
+interface PersistedTeamCombatantInput {
+  readonly snapshot: TeamCombatantInput;
+  readonly petId?: StoredPet['id'];
+  readonly speciesKey: string;
+  readonly controller: 'player' | 'computer';
+  readonly ownerId: string;
+  readonly ordinal: number;
+}
+
+function persistResolvedTeamBattle(
+  ctx: GameReducerContext,
+  input: {
+    readonly battleId: string;
+    readonly commandId: string;
+    readonly createdByPlayer: StoredPlayer;
+    readonly mode: 'pvp' | 'pve';
+    readonly encounterKey: string;
+    readonly encounterDisplayName: string;
+    readonly teams: readonly [
+      { readonly side: 'alpha'; readonly controller: 'player'; readonly ownerId: string },
+      {
+        readonly side: 'beta';
+        readonly controller: 'player' | 'computer';
+        readonly ownerId: string;
+      },
+    ];
+    readonly roster: readonly PersistedTeamCombatantInput[];
+    readonly participants: readonly {
+      readonly player: StoredPlayer;
+      readonly side: 'alpha' | 'beta';
+      readonly role: 'owner' | 'opponent';
+    }[];
+    readonly result: ReturnType<typeof resolveDeterministicTeamBattle>;
+  },
+): void {
+  const alphaCount = input.roster.filter((entry) => entry.snapshot.side === 'alpha').length;
+  const betaCount = input.roster.filter((entry) => entry.snapshot.side === 'beta').length;
+  ctx.db.teamBattle.insert({
+    id: input.battleId,
+    createdByPlayerId: input.createdByPlayer.id,
+    commandId: input.commandId.trim().toLowerCase(),
+    mode: input.mode,
+    encounterKey: input.encounterKey,
+    encounterDisplayName: input.encounterDisplayName,
+    seed: input.result.seed,
+    status: 'completed',
+    winnerSide: input.result.winnerSide ?? undefined,
+    reason: input.result.reason,
+    roundsCompleted: input.result.roundsCompleted,
+    eventCount: input.result.events.length,
+    randomRollsConsumed: input.result.randomRollsConsumed,
+    alphaController: input.teams[0].controller,
+    alphaOwnerId: input.teams[0].ownerId,
+    betaController: input.teams[1].controller,
+    betaOwnerId: input.teams[1].ownerId,
+    alphaCombatantCount: alphaCount,
+    betaCombatantCount: betaCount,
+    rulesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.rules),
+    teamsSnapshotJson: JSON.stringify(input.teams),
+    rosterSnapshotJson: JSON.stringify(input.roster.map((entry) => entry.snapshot)),
+    statusesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.statuses),
+    techniquesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.techniques),
+    resultSnapshotJson: JSON.stringify(input.result),
+    contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+    rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+    createdAt: ctx.timestamp,
+  });
+  for (const participant of input.participants) {
+    ctx.db.teamBattleParticipant.insert({
+      id: `${input.battleId}:${participant.player.id.toString()}`,
+      battleId: input.battleId,
+      playerId: participant.player.id,
+      side: participant.side,
+      role: participant.role,
+      joinedAt: ctx.timestamp,
+    });
+  }
+
+  const resultByCombatantId = new Map(
+    input.result.combatants.map((combatant) => [combatant.combatantId, combatant]),
+  );
+  for (const entry of input.roster) {
+    const combatantResult = resultByCombatantId.get(entry.snapshot.combatantId);
+    if (!combatantResult) {
+      reducerError('combat.team.result_invalid', 'A team combatant result is missing');
+    }
+    ctx.db.teamBattleCombatant.insert({
+      id: `${input.battleId}:${entry.snapshot.combatantId}`,
+      battleId: input.battleId,
+      side: entry.snapshot.side,
+      controller: entry.controller,
+      ownerId: entry.ownerId,
+      combatantId: entry.snapshot.combatantId,
+      petId: entry.petId,
+      speciesKey: entry.speciesKey,
+      displayName: entry.snapshot.displayName,
+      ordinal: entry.ordinal,
+      maximumHealth: entry.snapshot.maximumHealth,
+      finalHealth: combatantResult.health,
+      finalEnergy: combatantResult.energy,
+      finalBarrier: combatantResult.barrier,
+      defeated: combatantResult.defeated,
+      snapshotJson: JSON.stringify(entry.snapshot),
+      resultJson: JSON.stringify(combatantResult),
+    });
+  }
+  for (const event of input.result.events) {
+    ctx.db.teamBattleEvent.insert({
+      id: `${input.battleId}:${event.sequence}`,
+      battleId: input.battleId,
+      sequence: event.sequence,
+      kind: event.kind,
+      round: teamEventRound(event),
+      eventJson: JSON.stringify(event),
+      occurredAt: ctx.timestamp,
+    });
+  }
 }
 
 type HealthCondition = (typeof pulseglassHealthRuleset.conditions)[number];
@@ -8421,6 +9328,301 @@ export const myPracticeBattleEvents = spacetimedb.view(
   },
 );
 
+export const myRichPracticeBattles = spacetimedb.view(
+  { name: 'my_rich_practice_battles', public: true },
+  t.array(myRichPracticeBattleRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.richPracticeBattle.playerId.filter(currentPlayer.id))
+      .sort((left, right) => {
+        const timeOrder = Number(right.createdAt.toMillis() - left.createdAt.toMillis());
+        return timeOrder !== 0 ? timeOrder : right.id.localeCompare(left.id);
+      })
+      .map((battle) => ({
+        id: battle.id,
+        petId: battle.petId,
+        techniqueKey: battle.techniqueKey,
+        techniqueDisplayName:
+          richCombatTechnique(battle.techniqueKey)?.displayName ?? battle.techniqueKey,
+        playerSpeciesKey: battle.playerSpeciesKey,
+        playerDisplayName: battle.playerDisplayName,
+        opponentDisplayName: battle.opponentDisplayName,
+        status: battle.status,
+        winnerSide: battle.winnerSide,
+        reason: battle.reason,
+        roundsCompleted: battle.roundsCompleted,
+        eventCount: battle.eventCount,
+        randomRollsConsumed: battle.randomRollsConsumed,
+        playerMaximumHealth: battle.playerMaximumHealth,
+        playerFinalHealth: battle.playerFinalHealth,
+        playerFinalEnergy: battle.playerFinalEnergy,
+        playerFinalBarrier: battle.playerFinalBarrier,
+        opponentMaximumHealth: battle.opponentMaximumHealth,
+        opponentFinalHealth: battle.opponentFinalHealth,
+        opponentFinalEnergy: battle.opponentFinalEnergy,
+        opponentFinalBarrier: battle.opponentFinalBarrier,
+        contentRelease: battle.contentRelease,
+        rulesetVersion: battle.rulesetVersion,
+        createdAt: battle.createdAt,
+      }));
+  },
+);
+
+export const myRichPracticeBattleEvents = spacetimedb.view(
+  { name: 'my_rich_practice_battle_events', public: true },
+  t.array(myRichPracticeBattleEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.richPracticeBattleEvent.playerId.filter(currentPlayer.id))
+      .sort((left, right) => {
+        const battleOrder = left.battleId.localeCompare(right.battleId);
+        return battleOrder !== 0 ? battleOrder : left.sequence - right.sequence;
+      })
+      .map((event) => ({
+        id: event.id,
+        battleId: event.battleId,
+        sequence: event.sequence,
+        kind: event.kind,
+        round: event.round,
+        eventJson: event.eventJson,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const myTeamBattles = spacetimedb.view(
+  { name: 'my_team_battles', public: true },
+  t.array(myTeamBattleRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const battles = [];
+    for (const participant of ctx.db.teamBattleParticipant.playerId.filter(currentPlayer.id)) {
+      const battle = ctx.db.teamBattle.id.find(participant.battleId);
+      if (battle) battles.push(battle);
+    }
+    return battles
+      .sort((left, right) => {
+        const timeOrder = Number(right.createdAt.toMillis() - left.createdAt.toMillis());
+        return timeOrder !== 0 ? timeOrder : right.id.localeCompare(left.id);
+      })
+      .map((battle) => ({
+        id: battle.id,
+        mode: battle.mode,
+        encounterKey: battle.encounterKey,
+        encounterDisplayName: battle.encounterDisplayName,
+        status: battle.status,
+        winnerSide: battle.winnerSide,
+        reason: battle.reason,
+        roundsCompleted: battle.roundsCompleted,
+        eventCount: battle.eventCount,
+        randomRollsConsumed: battle.randomRollsConsumed,
+        alphaController: battle.alphaController,
+        alphaOwnerId: battle.alphaOwnerId,
+        betaController: battle.betaController,
+        betaOwnerId: battle.betaOwnerId,
+        alphaCombatantCount: battle.alphaCombatantCount,
+        betaCombatantCount: battle.betaCombatantCount,
+        contentRelease: battle.contentRelease,
+        rulesetVersion: battle.rulesetVersion,
+        createdAt: battle.createdAt,
+      }));
+  },
+);
+
+export const myTeamBattleCombatants = spacetimedb.view(
+  { name: 'my_team_battle_combatants', public: true },
+  t.array(myTeamBattleCombatantRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const rows = [];
+    for (const participant of ctx.db.teamBattleParticipant.playerId.filter(currentPlayer.id)) {
+      for (const combatant of ctx.db.teamBattleCombatant.battleId.filter(participant.battleId)) {
+        rows.push(combatant);
+      }
+    }
+    return rows
+      .sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) ||
+          left.side.localeCompare(right.side) ||
+          left.ordinal - right.ordinal ||
+          left.combatantId.localeCompare(right.combatantId),
+      )
+      .map((combatant) => ({
+        id: combatant.id,
+        battleId: combatant.battleId,
+        side: combatant.side,
+        controller: combatant.controller,
+        ownerId: combatant.ownerId,
+        combatantId: combatant.combatantId,
+        petId: combatant.petId,
+        speciesKey: combatant.speciesKey,
+        displayName: combatant.displayName,
+        ordinal: combatant.ordinal,
+        maximumHealth: combatant.maximumHealth,
+        finalHealth: combatant.finalHealth,
+        finalEnergy: combatant.finalEnergy,
+        finalBarrier: combatant.finalBarrier,
+        defeated: combatant.defeated,
+      }));
+  },
+);
+
+export const myTeamBattleEvents = spacetimedb.view(
+  { name: 'my_team_battle_events', public: true },
+  t.array(myTeamBattleEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const rows = [];
+    for (const participant of ctx.db.teamBattleParticipant.playerId.filter(currentPlayer.id)) {
+      for (const event of ctx.db.teamBattleEvent.battleId.filter(participant.battleId)) {
+        rows.push(event);
+      }
+    }
+    return rows
+      .sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+      )
+      .map((event) => ({
+        id: event.id,
+        battleId: event.battleId,
+        sequence: event.sequence,
+        kind: event.kind,
+        round: event.round,
+        eventJson: event.eventJson,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const myTeamBattleChallenges = spacetimedb.view(
+  { name: 'my_team_battle_challenges', public: true },
+  t.array(myTeamBattleChallengeRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const byId = new Map<string, ReturnType<typeof ctx.db.teamBattleChallenge.id.find>>();
+    for (const challenge of ctx.db.teamBattleChallenge.challengerPlayerId.filter(
+      currentPlayer.id,
+    )) {
+      byId.set(challenge.id, challenge);
+    }
+    for (const challenge of ctx.db.teamBattleChallenge.opponentPlayerId.filter(currentPlayer.id)) {
+      byId.set(challenge.id, challenge);
+    }
+    return [...byId.values()]
+      .filter((challenge): challenge is NonNullable<typeof challenge> => challenge !== undefined)
+      .sort((left, right) => {
+        const timeOrder = Number(right.createdAt.toMillis() - left.createdAt.toMillis());
+        return timeOrder !== 0 ? timeOrder : right.id.localeCompare(left.id);
+      })
+      .map((challenge) => {
+        const outgoing = challenge.challengerPlayerId.toString() === currentPlayer.id.toString();
+        const status = challenge.status;
+        return {
+          id: challenge.id,
+          direction: outgoing ? 'outgoing' : 'incoming',
+          challengerUsername: challenge.challengerUsername,
+          challengerDisplayName: challenge.challengerDisplayName,
+          opponentUsername: challenge.opponentUsername,
+          opponentDisplayName: challenge.opponentDisplayName,
+          status,
+          challengerCombatantCount: challenge.challengerCombatantCount,
+          opponentCombatantCount: challenge.opponentCombatantCount,
+          battleId: challenge.battleId,
+          createdAt: challenge.createdAt,
+          expiresAt: challenge.expiresAt,
+          respondedAt: challenge.respondedAt,
+          canAccept: !outgoing && status === 'offered',
+          canDecline: !outgoing && status === 'offered',
+          canCancel: outgoing && status === 'offered',
+        };
+      });
+  },
+);
+
+export const myRichTechniqueCatalog = spacetimedb.view(
+  { name: 'my_rich_technique_catalog', public: true },
+  t.array(myRichTechniqueCatalogRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return [];
+    const compatible = compatibleRichSharedTechniqueKeys(currentPet.speciesKey);
+    const knowledge = new Set(
+      Array.from(ctx.db.partnerTechniqueKnowledge.petId.filter(currentPet.id)).map(
+        (row) => row.techniqueKey,
+      ),
+    );
+    return pulseglassRichCombatSlice.techniques.map((technique) => {
+      const shared = sharedTechnique(technique.key);
+      if (!shared) {
+        reducerError(
+          'combat.v2.catalog_invalid',
+          `Rich technique ${technique.key} is missing canonical shared content`,
+        );
+      }
+      const damage = shared.effects.find((effect) => effect.kind === 'deal_damage');
+      const barrier = shared.effects.find((effect) => effect.kind === 'add_barrier');
+      const statusEffect = shared.effects.find((effect) => effect.kind === 'apply_status');
+      const statusDefinition = statusEffect?.statusKey
+        ? pulseglassRichCombatSlice.statuses.find(
+            (candidate) => candidate.key === statusEffect.statusKey,
+          )
+        : undefined;
+      const contactReaction = statusDefinition?.contactReactions[0];
+      const contactReactionStatusEffect = contactReaction?.effects.find(
+        (effect) => effect.kind === 'apply_status',
+      );
+      const contactReactionStatusDefinition =
+        contactReactionStatusEffect?.kind === 'apply_status'
+          ? pulseglassRichCombatSlice.statuses.find(
+              (candidate) => candidate.key === contactReactionStatusEffect.statusKey,
+            )
+          : undefined;
+      return {
+        id: `${currentPet.id.toString()}:${technique.key}`,
+        petId: currentPet.id,
+        techniqueKey: technique.key,
+        displayName: shared.displayName,
+        summary: shared.summary,
+        school: shared.school,
+        category: shared.category,
+        targetPattern: shared.targetPattern,
+        energyCost: shared.energyCost,
+        accuracyBasisPoints: shared.accuracyBasisPoints,
+        cooldownRounds: shared.cooldownRounds,
+        power: damage?.power,
+        barrierAmount: barrier?.amount,
+        statusKey: statusEffect?.statusKey,
+        statusDisplayName: statusDefinition?.displayName,
+        statusChanceBasisPoints: statusEffect
+          ? 'chanceBasisPoints' in statusEffect
+            ? (statusEffect.chanceBasisPoints ?? 10000)
+            : 10000
+          : undefined,
+        contactReactionStatusKey:
+          contactReactionStatusEffect?.kind === 'apply_status'
+            ? contactReactionStatusEffect.statusKey
+            : undefined,
+        contactReactionStatusDisplayName: contactReactionStatusDefinition?.displayName,
+        contactReactionChanceBasisPoints: contactReaction?.chanceBasisPoints,
+        compatible: compatible.has(technique.key),
+        known: knowledge.has(technique.key),
+      };
+    });
+  },
+);
+
 export const myKnownTechniques = spacetimedb.view(
   { name: 'my_known_techniques', public: true },
   t.array(myKnownTechniqueRow),
@@ -8514,7 +9716,11 @@ export const myPartnerTechniqueAvailability = spacetimedb.view(
     );
     const techniqueKeys = new Set([...knowledge.keys(), ...unlocks.keys()]);
     const compatibleShared = compatibleReleasedSharedTechniqueKeys(currentPet.speciesKey);
+    const compatibleRichShared = compatibleRichSharedTechniqueKeys(currentPet.speciesKey);
+    const compatibleTeamShared = compatibleTeamSharedTechniqueKeys(currentPet.speciesKey);
     const releasedShared = releasedSharedTechniqueKeys();
+    const releasedRichShared = richReleasedSharedTechniqueKeys();
+    const releasedTeamShared = teamReleasedSharedTechniqueKeys();
     const combatProfile = pulseglassCombatRuleset.combatantProfiles.find(
       (candidate) => candidate.speciesKey === currentPet.speciesKey,
     );
@@ -8530,15 +9736,30 @@ export const myPartnerTechniqueAvailability = spacetimedb.view(
         const shared = sharedTechnique(techniqueKey);
         const runtime = combatTechnique(techniqueKey);
         if (shared) {
-          const compatible = compatibleShared.has(techniqueKey);
+          const richReleased =
+            releasedRichShared.has(techniqueKey) && richCombatTechnique(techniqueKey) !== null;
+          const teamReleased =
+            releasedTeamShared.has(techniqueKey) &&
+            pulseglassTeamCombatSlice.techniques.some(
+              (candidate) => candidate.key === techniqueKey,
+            );
+          const compatible =
+            compatibleShared.has(techniqueKey) ||
+            compatibleRichShared.has(techniqueKey) ||
+            compatibleTeamShared.has(techniqueKey);
           const decision = resolveSharedTechniqueAvailability({
-            definitionReleased: releasedShared.has(techniqueKey) && runtime !== null,
+            definitionReleased:
+              (releasedShared.has(techniqueKey) && runtime !== null) ||
+              richReleased ||
+              teamReleased,
             accountUnlocked: unlock !== undefined,
             partnerKnows: known !== undefined,
             compatible,
             equipped: equipped.has(techniqueKey),
             formatAllowed:
-              shared.targetPattern === 'self' || shared.targetPattern === 'single_enemy',
+              !richReleased &&
+              !teamReleased &&
+              (shared.targetPattern === 'self' || shared.targetPattern === 'single_enemy'),
           });
           return {
             id: `${currentPet.id.toString()}:${techniqueKey}`,
@@ -9651,6 +10872,670 @@ export const startPracticeBattle = spacetimedb.reducer(
       commandId,
       'start_practice_battle',
       battleId,
+    );
+  },
+);
+
+export const startRichPracticeBattle = spacetimedb.reducer(
+  { commandId: t.string(), techniqueKey: t.string() },
+  (ctx, { commandId, techniqueKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'start_rich_practice_battle',
+    );
+    if (command.duplicate) return;
+
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'battle');
+    ensureSharedTechniqueStateForPartner(ctx, currentPlayer, currentPet);
+    const normalizedTechniqueKey = techniqueKey.trim().toLowerCase();
+    const technique = richCombatTechnique(normalizedTechniqueKey);
+    if (!technique || !richReleasedSharedTechniqueKeys().has(normalizedTechniqueKey)) {
+      reducerError(
+        'combat.v2.technique_unavailable',
+        'The requested rich technique is unavailable',
+      );
+    }
+    if (!compatibleRichSharedTechniqueKeys(currentPet.speciesKey).has(normalizedTechniqueKey)) {
+      reducerError(
+        'combat.v2.technique_incompatible',
+        'The active partner is not compatible with this rich technique',
+      );
+    }
+    const unlockId = `${currentPlayer.id.toString()}:${normalizedTechniqueKey}`;
+    if (!ctx.db.playerTechniqueUnlock.id.find(unlockId)) {
+      reducerError(
+        'combat.v2.technique_not_owned',
+        'The player account does not own this rich technique',
+      );
+    }
+    const knowledgeId = `${currentPet.id.toString()}:${normalizedTechniqueKey}`;
+    if (!ctx.db.partnerTechniqueKnowledge.id.find(knowledgeId)) {
+      reducerError(
+        'combat.v2.technique_not_known',
+        'The active partner has not materialized this rich technique',
+      );
+    }
+
+    const playerProfile = requirePartnerCombatProfile(currentPet);
+    const opponentProfile = requireCombatProfile('combatant.practice.signal_droid');
+    const opponentTechniqueKey = 'technique.shared.body.quick_claw';
+    if (!richCombatTechnique(opponentTechniqueKey)) {
+      reducerError('combat.v2.opponent_invalid', 'The rich practice opponent is unavailable');
+    }
+    const playerSnapshot = richCombatantSnapshot(
+      playerProfile,
+      `pet:${currentPet.id.toString()}:rich`,
+      'player',
+      normalizedTechniqueKey,
+    );
+    const opponentSnapshot = richCombatantSnapshot(
+      opponentProfile,
+      `practice:${opponentProfile.key}:rich`,
+      'opponent',
+      opponentTechniqueKey,
+    );
+    const seed = practiceBattleSeed(ctx);
+    const battleId = `${command.key}:rich-practice`;
+
+    let result: ReturnType<typeof resolveRichDeterministicBattle>;
+    try {
+      result = resolveRichDeterministicBattle({
+        battleId,
+        seed,
+        rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
+        maximumRounds: 12,
+        energyPerRound: 150,
+        rules: pulseglassRichCombatSlice.rules,
+        techniques: pulseglassRichCombatSlice.techniques,
+        statuses: pulseglassRichCombatSlice.statuses,
+        player: playerSnapshot,
+        opponent: opponentSnapshot,
+      });
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+
+    const [playerResult, opponentResult] = result.combatants;
+    ctx.db.richPracticeBattle.insert({
+      id: battleId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      commandId: commandId.trim().toLowerCase(),
+      techniqueKey: normalizedTechniqueKey,
+      playerCombatantId: playerSnapshot.combatantId,
+      playerSpeciesKey: currentPet.speciesKey,
+      playerDisplayName: playerProfile.displayName,
+      opponentCombatantId: opponentSnapshot.combatantId,
+      opponentDisplayName: opponentProfile.displayName,
+      seed,
+      status: 'completed',
+      winnerSide: result.winnerSide ?? undefined,
+      reason: result.reason,
+      roundsCompleted: result.roundsCompleted,
+      eventCount: result.events.length,
+      randomRollsConsumed: result.randomRollsConsumed,
+      playerMaximumHealth: playerSnapshot.maximumHealth,
+      playerFinalHealth: playerResult.health,
+      playerFinalEnergy: playerResult.energy,
+      playerFinalBarrier: playerResult.barrier,
+      opponentMaximumHealth: opponentSnapshot.maximumHealth,
+      opponentFinalHealth: opponentResult.health,
+      opponentFinalEnergy: opponentResult.energy,
+      opponentFinalBarrier: opponentResult.barrier,
+      rulesSnapshotJson: JSON.stringify({
+        ...pulseglassRichCombatSlice.rules,
+        maximumRounds: 12,
+        energyPerRound: 150,
+      }),
+      statusesSnapshotJson: JSON.stringify(pulseglassRichCombatSlice.statuses),
+      techniquesSnapshotJson: JSON.stringify(
+        pulseglassRichCombatSlice.techniques.filter(
+          (candidate) =>
+            candidate.key === normalizedTechniqueKey || candidate.key === opponentTechniqueKey,
+        ),
+      ),
+      playerSnapshotJson: JSON.stringify(playerSnapshot),
+      opponentSnapshotJson: JSON.stringify(opponentSnapshot),
+      resultSnapshotJson: JSON.stringify(result),
+      contentRelease: pulseglassSharedRichStatusCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
+      createdAt: ctx.timestamp,
+    });
+
+    for (const event of result.events) {
+      ctx.db.richPracticeBattleEvent.insert({
+        id: `${battleId}:${event.sequence}`,
+        battleId,
+        playerId: currentPlayer.id,
+        sequence: event.sequence,
+        kind: event.kind,
+        round: richEventRound(event),
+        eventJson: JSON.stringify(event),
+        occurredAt: ctx.timestamp,
+      });
+    }
+
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_rich_practice_battle',
+      battleId,
+    );
+  },
+);
+
+export const startTeamPracticeBattle = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    petIds: t.array(t.uuid()),
+    targetPreferences: t.array(t.string()),
+    computerCount: t.u8(),
+  },
+  (ctx, { commandId, petIds, targetPreferences, computerCount }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'start_team_practice_battle',
+    );
+    if (command.duplicate) return;
+
+    if (
+      computerCount === 0 ||
+      computerCount > pulseglassTeamCombatSlice.rules.maximumComputerCombatantsPerTeam
+    ) {
+      reducerError(
+        'combat.team.computer_roster_invalid',
+        `Computer encounters support between 1 and ${pulseglassTeamCombatSlice.rules.maximumComputerCombatantsPerTeam} opponents`,
+      );
+    }
+    if (petIds.length + computerCount > pulseglassTeamCombatSlice.rules.maximumTotalCombatants) {
+      reducerError(
+        'combat.team.total_roster_invalid',
+        `The encounter cannot exceed ${pulseglassTeamCombatSlice.rules.maximumTotalCombatants} combatants`,
+      );
+    }
+
+    const playerEntries = preparePlayerTeamEntries(
+      ctx,
+      currentPlayer,
+      petIds,
+      'alpha',
+      targetPreferences,
+    );
+
+    const opponentProfile = requireCombatProfile('combatant.practice.signal_droid');
+    const opponentTechniqueKey = 'technique.shared.body.tail_sweep';
+    if (!pulseglassTeamCombatSlice.techniques.some((entry) => entry.key === opponentTechniqueKey)) {
+      reducerError(
+        'combat.team.opponent_invalid',
+        'The bounded-team practice opponent is unavailable',
+      );
+    }
+    const computerEntries = Array.from({ length: computerCount }, (_, index) =>
+      Object.freeze({
+        ordinal: index,
+        snapshot: teamComputerCombatantSnapshot(opponentProfile, index, opponentTechniqueKey),
+      }),
+    );
+    const teams = Object.freeze([
+      Object.freeze({
+        side: 'alpha' as const,
+        controller: 'player' as const,
+        ownerId: currentPlayer.id.toString(),
+      }),
+      Object.freeze({
+        side: 'beta' as const,
+        controller: 'computer' as const,
+        ownerId: `encounter:signal_horde:${computerCount}`,
+      }),
+    ]);
+    const roster = Object.freeze([
+      ...playerEntries.map((entry) => entry.snapshot),
+      ...computerEntries.map((entry) => entry.snapshot),
+    ]);
+    const seed = practiceBattleSeed(ctx);
+    const battleId = `${command.key}:team-practice`;
+    let result: ReturnType<typeof resolveDeterministicTeamBattle>;
+    try {
+      result = resolveDeterministicTeamBattle({
+        battleId,
+        seed,
+        rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+        mode: 'pve',
+        teams,
+        rules: pulseglassTeamCombatSlice.rules,
+        techniques: pulseglassTeamCombatSlice.techniques,
+        statuses: pulseglassTeamCombatSlice.statuses,
+        combatants: roster,
+      });
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+
+    const alphaOwnerId = currentPlayer.id.toString();
+    const betaOwnerId = `encounter:signal_horde:${computerCount}`;
+    ctx.db.teamBattle.insert({
+      id: battleId,
+      createdByPlayerId: currentPlayer.id,
+      commandId: commandId.trim().toLowerCase(),
+      mode: 'pve',
+      encounterKey: 'encounter.team.signal_horde',
+      encounterDisplayName: `Signal Horde ${computerCount}`,
+      seed,
+      status: 'completed',
+      winnerSide: result.winnerSide ?? undefined,
+      reason: result.reason,
+      roundsCompleted: result.roundsCompleted,
+      eventCount: result.events.length,
+      randomRollsConsumed: result.randomRollsConsumed,
+      alphaController: 'player',
+      alphaOwnerId,
+      betaController: 'computer',
+      betaOwnerId,
+      alphaCombatantCount: playerEntries.length,
+      betaCombatantCount: computerEntries.length,
+      rulesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.rules),
+      teamsSnapshotJson: JSON.stringify(teams),
+      rosterSnapshotJson: JSON.stringify(roster),
+      statusesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.statuses),
+      techniquesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.techniques),
+      resultSnapshotJson: JSON.stringify(result),
+      contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+      createdAt: ctx.timestamp,
+    });
+    ctx.db.teamBattleParticipant.insert({
+      id: `${battleId}:${currentPlayer.id.toString()}`,
+      battleId,
+      playerId: currentPlayer.id,
+      side: 'alpha',
+      role: 'owner',
+      joinedAt: ctx.timestamp,
+    });
+
+    const resultByCombatantId = new Map(
+      result.combatants.map((combatant) => [combatant.combatantId, combatant]),
+    );
+    for (const entry of playerEntries) {
+      const combatantResult = resultByCombatantId.get(entry.snapshot.combatantId);
+      if (!combatantResult) {
+        reducerError('combat.team.result_invalid', 'A player combatant result is missing');
+      }
+      ctx.db.teamBattleCombatant.insert({
+        id: `${battleId}:${entry.snapshot.combatantId}`,
+        battleId,
+        side: 'alpha',
+        controller: 'player',
+        ownerId: alphaOwnerId,
+        combatantId: entry.snapshot.combatantId,
+        petId: entry.currentPet.id,
+        speciesKey: entry.currentPet.speciesKey,
+        displayName: entry.snapshot.displayName,
+        ordinal: entry.ordinal,
+        maximumHealth: entry.snapshot.maximumHealth,
+        finalHealth: combatantResult.health,
+        finalEnergy: combatantResult.energy,
+        finalBarrier: combatantResult.barrier,
+        defeated: combatantResult.defeated,
+        snapshotJson: JSON.stringify(entry.snapshot),
+        resultJson: JSON.stringify(combatantResult),
+      });
+    }
+    for (const entry of computerEntries) {
+      const combatantResult = resultByCombatantId.get(entry.snapshot.combatantId);
+      if (!combatantResult) {
+        reducerError('combat.team.result_invalid', 'A computer combatant result is missing');
+      }
+      ctx.db.teamBattleCombatant.insert({
+        id: `${battleId}:${entry.snapshot.combatantId}`,
+        battleId,
+        side: 'beta',
+        controller: 'computer',
+        ownerId: betaOwnerId,
+        combatantId: entry.snapshot.combatantId,
+        petId: undefined,
+        speciesKey: 'practice.signal_drone',
+        displayName: entry.snapshot.displayName,
+        ordinal: entry.ordinal,
+        maximumHealth: entry.snapshot.maximumHealth,
+        finalHealth: combatantResult.health,
+        finalEnergy: combatantResult.energy,
+        finalBarrier: combatantResult.barrier,
+        defeated: combatantResult.defeated,
+        snapshotJson: JSON.stringify(entry.snapshot),
+        resultJson: JSON.stringify(combatantResult),
+      });
+    }
+    for (const event of result.events) {
+      ctx.db.teamBattleEvent.insert({
+        id: `${battleId}:${event.sequence}`,
+        battleId,
+        sequence: event.sequence,
+        kind: event.kind,
+        round: teamEventRound(event),
+        eventJson: JSON.stringify(event),
+        occurredAt: ctx.timestamp,
+      });
+    }
+
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_team_practice_battle',
+      battleId,
+    );
+  },
+);
+
+export const createTeamBattleChallenge = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    opponentUsername: t.string(),
+    petIds: t.array(t.uuid()),
+    targetPreferences: t.array(t.string()),
+  },
+  (ctx, { commandId, opponentUsername, petIds, targetPreferences }) => {
+    const challenger = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      challenger,
+      commandId,
+      'create_team_battle_challenge',
+    );
+    if (command.duplicate) return;
+
+    const normalizedOpponentUsername = opponentUsername.trim().toLowerCase();
+    if (!normalizedOpponentUsername) {
+      reducerError('combat.team.challenge_opponent_required', 'Enter an opponent username');
+    }
+    const opponent = ctx.db.player.username.find(normalizedOpponentUsername);
+    if (!opponent || opponent.status !== 'active') {
+      reducerError('combat.team.challenge_opponent_not_found', 'That active player was not found');
+    }
+    if (opponent.id.toString() === challenger.id.toString()) {
+      reducerError('combat.team.challenge_self', 'You cannot challenge your own account');
+    }
+    for (const existing of ctx.db.teamBattleChallenge.challengerPlayerId.filter(challenger.id)) {
+      if (
+        existing.opponentPlayerId.toString() === opponent.id.toString() &&
+        existing.status === 'offered' &&
+        existing.expiresAt.toMillis() > ctx.timestamp.toMillis()
+      ) {
+        reducerError(
+          'combat.team.challenge_already_offered',
+          'An active challenge to this player already exists',
+        );
+      }
+    }
+
+    const challengerEntries = preparePlayerTeamEntries(
+      ctx,
+      challenger,
+      petIds,
+      'alpha',
+      targetPreferences,
+    );
+    const challengeId = `${command.key}:team-pvp-challenge`;
+    const expiresAt = Timestamp.fromDate(
+      new Date(Number(ctx.timestamp.toMillis()) + 10 * 60 * 1000),
+    );
+    ctx.db.teamBattleChallenge.insert({
+      id: challengeId,
+      challengerPlayerId: challenger.id,
+      opponentPlayerId: opponent.id,
+      challengerUsername: challenger.username,
+      challengerDisplayName: challenger.displayName,
+      opponentUsername: opponent.username,
+      opponentDisplayName: opponent.displayName,
+      status: 'offered',
+      challengerPetIdsJson: JSON.stringify(
+        challengerEntries.map((entry) => entry.currentPet.id.toString()),
+      ),
+      challengerRosterJson: JSON.stringify(challengerEntries.map((entry) => entry.snapshot)),
+      challengerCombatantCount: challengerEntries.length,
+      opponentPetIdsJson: undefined,
+      opponentRosterJson: undefined,
+      opponentCombatantCount: 0,
+      battleId: undefined,
+      createdAt: ctx.timestamp,
+      expiresAt,
+      respondedAt: undefined,
+      contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+    });
+    recordProcessedCommand(
+      ctx,
+      challenger,
+      command.key,
+      commandId,
+      'create_team_battle_challenge',
+      challengeId,
+    );
+  },
+);
+
+export const respondTeamBattleChallenge = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    challengeId: t.string(),
+    accept: t.bool(),
+    petIds: t.array(t.uuid()),
+    targetPreferences: t.array(t.string()),
+  },
+  (ctx, { commandId, challengeId, accept, petIds, targetPreferences }) => {
+    const opponent = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      opponent,
+      commandId,
+      'respond_team_battle_challenge',
+    );
+    if (command.duplicate) return;
+
+    const challenge = ctx.db.teamBattleChallenge.id.find(challengeId.trim());
+    if (!challenge) {
+      reducerError('combat.team.challenge_not_found', 'The team challenge no longer exists');
+    }
+    if (challenge.opponentPlayerId.toString() !== opponent.id.toString()) {
+      reducerError('combat.team.challenge_forbidden', 'Only the challenged player may respond');
+    }
+    if (challenge.status !== 'offered') {
+      reducerError('combat.team.challenge_closed', 'The team challenge is already closed');
+    }
+    if (challenge.expiresAt.toMillis() <= ctx.timestamp.toMillis()) {
+      reducerError('combat.team.challenge_expired', 'The team challenge has expired');
+    }
+
+    if (!accept) {
+      ctx.db.teamBattleChallenge.id.update({
+        ...challenge,
+        status: 'declined',
+        respondedAt: ctx.timestamp,
+      });
+      recordProcessedCommand(
+        ctx,
+        opponent,
+        command.key,
+        commandId,
+        'respond_team_battle_challenge',
+        challenge.id,
+      );
+      return;
+    }
+
+    const challenger = ctx.db.player.id.find(challenge.challengerPlayerId);
+    if (!challenger || challenger.status !== 'active') {
+      reducerError('combat.team.challenge_challenger_unavailable', 'The challenger is unavailable');
+    }
+    const challengerPetIds = parseTeamPetIds(challenge.challengerPetIdsJson);
+    const storedChallengerRoster = parseTeamRosterSnapshot(challenge.challengerRosterJson);
+    const challengerTargetPreferences = targetPreferencesFromStoredTeamRoster(
+      challengerPetIds,
+      storedChallengerRoster,
+    );
+    const challengerEntries = preparePlayerTeamEntries(
+      ctx,
+      challenger,
+      challengerPetIds,
+      'alpha',
+      challengerTargetPreferences,
+    );
+    const challengerRosterJson = JSON.stringify(challengerEntries.map((entry) => entry.snapshot));
+    if (challengerRosterJson !== challenge.challengerRosterJson) {
+      reducerError(
+        'combat.team.challenge_roster_changed',
+        'The challenger roster changed after the challenge was created',
+      );
+    }
+    const opponentEntries = preparePlayerTeamEntries(
+      ctx,
+      opponent,
+      petIds,
+      'beta',
+      targetPreferences,
+    );
+
+    const teams = Object.freeze([
+      Object.freeze({
+        side: 'alpha' as const,
+        controller: 'player' as const,
+        ownerId: challenger.id.toString(),
+      }),
+      Object.freeze({
+        side: 'beta' as const,
+        controller: 'player' as const,
+        ownerId: opponent.id.toString(),
+      }),
+    ] as const);
+    const roster = Object.freeze([
+      ...challengerEntries.map((entry) => entry.snapshot),
+      ...opponentEntries.map((entry) => entry.snapshot),
+    ]);
+    const seed = practiceBattleSeed(ctx);
+    const battleId = `${challenge.id}:battle`;
+    let result: ReturnType<typeof resolveDeterministicTeamBattle>;
+    try {
+      result = resolveDeterministicTeamBattle({
+        battleId,
+        seed,
+        rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
+        mode: 'pvp',
+        teams,
+        rules: pulseglassTeamCombatSlice.rules,
+        techniques: pulseglassTeamCombatSlice.techniques,
+        statuses: pulseglassTeamCombatSlice.statuses,
+        combatants: roster,
+      });
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+
+    persistResolvedTeamBattle(ctx, {
+      battleId,
+      commandId,
+      createdByPlayer: challenger,
+      mode: 'pvp',
+      encounterKey: 'encounter.team.player_challenge',
+      encounterDisplayName: `${challenger.displayName} vs ${opponent.displayName}`,
+      teams,
+      roster: [
+        ...challengerEntries.map((entry) => ({
+          snapshot: entry.snapshot,
+          petId: entry.currentPet.id,
+          speciesKey: entry.currentPet.speciesKey,
+          controller: 'player' as const,
+          ownerId: challenger.id.toString(),
+          ordinal: entry.ordinal,
+        })),
+        ...opponentEntries.map((entry) => ({
+          snapshot: entry.snapshot,
+          petId: entry.currentPet.id,
+          speciesKey: entry.currentPet.speciesKey,
+          controller: 'player' as const,
+          ownerId: opponent.id.toString(),
+          ordinal: entry.ordinal,
+        })),
+      ],
+      participants: [
+        { player: challenger, side: 'alpha', role: 'owner' },
+        { player: opponent, side: 'beta', role: 'opponent' },
+      ],
+      result,
+    });
+    ctx.db.teamBattleChallenge.id.update({
+      ...challenge,
+      status: 'resolved',
+      opponentPetIdsJson: JSON.stringify(
+        opponentEntries.map((entry) => entry.currentPet.id.toString()),
+      ),
+      opponentRosterJson: JSON.stringify(opponentEntries.map((entry) => entry.snapshot)),
+      opponentCombatantCount: opponentEntries.length,
+      battleId,
+      respondedAt: ctx.timestamp,
+    });
+    recordProcessedCommand(
+      ctx,
+      opponent,
+      command.key,
+      commandId,
+      'respond_team_battle_challenge',
+      battleId,
+    );
+  },
+);
+
+export const cancelTeamBattleChallenge = spacetimedb.reducer(
+  { commandId: t.string(), challengeId: t.string() },
+  (ctx, { commandId, challengeId }) => {
+    const challenger = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      challenger,
+      commandId,
+      'cancel_team_battle_challenge',
+    );
+    if (command.duplicate) return;
+    const challenge = ctx.db.teamBattleChallenge.id.find(challengeId.trim());
+    if (!challenge) {
+      reducerError('combat.team.challenge_not_found', 'The team challenge no longer exists');
+    }
+    if (challenge.challengerPlayerId.toString() !== challenger.id.toString()) {
+      reducerError(
+        'combat.team.challenge_forbidden',
+        'Only the challenger may cancel this challenge',
+      );
+    }
+    if (
+      challenge.status !== 'offered' ||
+      challenge.expiresAt.toMillis() <= ctx.timestamp.toMillis()
+    ) {
+      reducerError('combat.team.challenge_closed', 'The team challenge is already closed');
+    }
+    ctx.db.teamBattleChallenge.id.update({
+      ...challenge,
+      status: 'cancelled',
+      respondedAt: ctx.timestamp,
+    });
+    recordProcessedCommand(
+      ctx,
+      challenger,
+      command.key,
+      commandId,
+      'cancel_team_battle_challenge',
+      challenge.id,
     );
   },
 );

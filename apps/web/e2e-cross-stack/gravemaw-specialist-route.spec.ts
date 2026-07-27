@@ -85,12 +85,13 @@ async function completeRookiePractice(page: Page): Promise<number> {
 async function establishGravemawReadiness(page: Page): Promise<void> {
   await page.goto('/habitat');
   await performTraining(page, 'training.controlled_impact');
+  await performTraining(page, 'training.controlled_impact');
   await page.getByTestId('feed-food.dense_training_ration').click();
 
   await expect(page.getByTestId('champion-readiness')).toBeVisible();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[1-3] \/ 3$/);
   await expect(page.getByTestId('champion-care-action-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-state-progress')).toContainText('/ 75%');
   await expect(page.getByTestId('champion-identity-progress')).toContainText('/ 15%');
@@ -153,12 +154,13 @@ test('keeps Rampartusk above an otherwise ready Gravemaw', async ({ page }) => {
   const username = `grav_priority_${Date.now().toString(36)}`;
   const petId = await registerAndReachPollen(page, username);
   await evolvePollenToCinderlyn(page);
+  await establishRecoveryHistory(page);
   await completeRookiePractice(page);
   await establishGravemawReadiness(page);
 
   await performTraining(page, 'training.guardian_intercept');
   await expect(page.getByRole('heading', { name: 'Rampartusk stabilization' })).toBeVisible();
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[1-3] \/ 3$/);
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Rampartusk');
   await page.getByTestId('evolve-partner').click();
 

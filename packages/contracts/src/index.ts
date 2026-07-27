@@ -12,6 +12,8 @@ export type PlayerId = Identifier<'PlayerId'>;
 export type EggId = Identifier<'EggId'>;
 export type PetId = Identifier<'PetId'>;
 export type PracticeBattleId = Identifier<'PracticeBattleId'>;
+export type RichPracticeBattleId = Identifier<'RichPracticeBattleId'>;
+export type TeamBattleId = Identifier<'TeamBattleId'>;
 export type RandomEventInstanceId = Identifier<'RandomEventInstanceId'>;
 export type TrainingSessionId = Identifier<'TrainingSessionId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
@@ -549,6 +551,168 @@ export interface MyPracticeBattle {
   readonly createdAt: string;
 }
 
+export type RichPracticeBattleEventKind =
+  | PracticeBattleEventKind
+  | 'effect_roll'
+  | 'conditional_checked'
+  | 'modifier_changed'
+  | 'reaction_triggered'
+  | 'reaction_suppressed';
+
+export interface MyRichPracticeBattle {
+  readonly id: RichPracticeBattleId;
+  readonly petId: PetId;
+  readonly techniqueKey: string;
+  readonly techniqueDisplayName: string;
+  readonly playerSpeciesKey: string;
+  readonly playerDisplayName: string;
+  readonly opponentDisplayName: string;
+  readonly status: 'completed';
+  readonly winnerSide: PracticeBattleWinnerSide | null;
+  readonly reason: PracticeBattleReason;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly randomRollsConsumed: number;
+  readonly playerMaximumHealth: number;
+  readonly playerFinalHealth: number;
+  readonly playerFinalEnergy: number;
+  readonly playerFinalBarrier: number;
+  readonly opponentMaximumHealth: number;
+  readonly opponentFinalHealth: number;
+  readonly opponentFinalEnergy: number;
+  readonly opponentFinalBarrier: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: string;
+}
+
+export interface MyRichPracticeBattleEvent {
+  readonly id: string;
+  readonly battleId: RichPracticeBattleId;
+  readonly sequence: number;
+  readonly kind: RichPracticeBattleEventKind;
+  readonly round: number | null;
+  readonly eventJson: string;
+  readonly occurredAt: string;
+}
+
+export type TeamBattleMode = 'pvp' | 'pve';
+export type TeamBattleSide = 'alpha' | 'beta';
+export type TeamBattleController = 'player' | 'computer';
+export type TeamBattleReason = 'team_defeated' | 'maximum_rounds';
+export type TeamBattleTargetPreference = 'lowest_health' | 'highest_health' | 'lowest_id';
+export type TeamBattleEventKind =
+  | 'battle_started'
+  | 'round_started'
+  | 'energy_changed'
+  | 'combatant_waited'
+  | 'technique_used'
+  | 'target_roll'
+  | 'status_roll'
+  | 'damage_applied'
+  | 'health_changed'
+  | 'barrier_changed'
+  | 'status_changed'
+  | 'combatant_defeated'
+  | 'battle_finished';
+
+export interface MyTeamBattle {
+  readonly id: TeamBattleId;
+  readonly mode: TeamBattleMode;
+  readonly encounterKey: string;
+  readonly encounterDisplayName: string;
+  readonly status: 'completed';
+  readonly winnerSide: TeamBattleSide | null;
+  readonly reason: TeamBattleReason;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly randomRollsConsumed: number;
+  readonly alphaController: TeamBattleController;
+  readonly alphaOwnerId: string;
+  readonly betaController: TeamBattleController;
+  readonly betaOwnerId: string;
+  readonly alphaCombatantCount: number;
+  readonly betaCombatantCount: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: string;
+}
+
+export interface MyTeamBattleCombatant {
+  readonly id: string;
+  readonly battleId: TeamBattleId;
+  readonly side: TeamBattleSide;
+  readonly controller: TeamBattleController;
+  readonly ownerId: string;
+  readonly combatantId: string;
+  readonly petId: PetId | null;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly ordinal: number;
+  readonly maximumHealth: number;
+  readonly finalHealth: number;
+  readonly finalEnergy: number;
+  readonly finalBarrier: number;
+  readonly defeated: boolean;
+}
+
+export interface MyTeamBattleEvent {
+  readonly id: string;
+  readonly battleId: TeamBattleId;
+  readonly sequence: number;
+  readonly kind: TeamBattleEventKind;
+  readonly round: number | null;
+  readonly eventJson: string;
+  readonly occurredAt: string;
+}
+
+export type TeamBattleChallengeDirection = 'incoming' | 'outgoing';
+export type TeamBattleChallengeStatus =
+  'offered' | 'declined' | 'cancelled' | 'resolved' | 'expired';
+
+export interface MyTeamBattleChallenge {
+  readonly id: string;
+  readonly direction: TeamBattleChallengeDirection;
+  readonly challengerUsername: string;
+  readonly challengerDisplayName: string;
+  readonly opponentUsername: string;
+  readonly opponentDisplayName: string;
+  readonly status: TeamBattleChallengeStatus;
+  readonly challengerCombatantCount: number;
+  readonly opponentCombatantCount: number;
+  readonly battleId: TeamBattleId | null;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+  readonly respondedAt: string | null;
+  readonly canAccept: boolean;
+  readonly canDecline: boolean;
+  readonly canCancel: boolean;
+}
+
+export interface MyRichTechniqueCatalogEntry {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly school: SharedTechniqueSchool;
+  readonly category: SharedTechniqueCategory;
+  readonly targetPattern: SharedTechniqueTargetPattern;
+  readonly energyCost: number;
+  readonly accuracyBasisPoints: number;
+  readonly cooldownRounds: number;
+  readonly power: number | null;
+  readonly barrierAmount: number | null;
+  readonly statusKey: string | null;
+  readonly statusDisplayName: string | null;
+  readonly statusChanceBasisPoints: number | null;
+  readonly contactReactionStatusKey: string | null;
+  readonly contactReactionStatusDisplayName: string | null;
+  readonly contactReactionChanceBasisPoints: number | null;
+  readonly compatible: boolean;
+  readonly known: boolean;
+}
+
 export interface MyPracticeEncounter {
   readonly encounterKey: string;
   readonly displayName: string;
@@ -567,6 +731,11 @@ export type SharedTechniqueTargetPattern =
   | 'all_combatants'
   | 'all_other_combatants'
   | 'battlefield';
+
+export type SharedTechniqueSchool =
+  'body' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance';
+
+export type SharedTechniqueCategory = CombatTechniqueCategory;
 export type SharedTechniqueAvailabilityState =
   'locked' | 'available_to_learn' | 'known' | 'dormant' | 'equipped' | 'format_restricted';
 export type TechniqueKnowledgeSource =
@@ -889,6 +1058,38 @@ export interface DismissRandomEventInput {
 export interface StartPracticeBattleInput {
   readonly commandId: CommandId;
   readonly encounterKey: string;
+}
+
+export interface StartRichPracticeBattleInput {
+  readonly commandId: CommandId;
+  readonly techniqueKey: string;
+}
+
+export interface StartTeamPracticeBattleInput {
+  readonly commandId: CommandId;
+  readonly petIds: readonly PetId[];
+  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+  readonly computerCount: number;
+}
+
+export interface CreateTeamBattleChallengeInput {
+  readonly commandId: CommandId;
+  readonly opponentUsername: string;
+  readonly petIds: readonly PetId[];
+  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+}
+
+export interface RespondTeamBattleChallengeInput {
+  readonly commandId: CommandId;
+  readonly challengeId: string;
+  readonly accept: boolean;
+  readonly petIds: readonly PetId[];
+  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+}
+
+export interface CancelTeamBattleChallengeInput {
+  readonly commandId: CommandId;
+  readonly challengeId: string;
 }
 
 export interface UpdateCombatLoadoutInput {

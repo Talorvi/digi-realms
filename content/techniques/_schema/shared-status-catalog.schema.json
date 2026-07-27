@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/shared-status-catalog.schema.json",
+  "title": "Digital Realms shared rich-status catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "catalogKey",
+    "catalogVersion",
+    "contentRelease",
+    "rulesetVersion",
+    "status",
+    "interpreterRules",
+    "activatedTechniqueKeys",
+    "statuses"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "catalogKey": { "type": "string", "pattern": "^status_catalog\\.[a-z0-9_.-]+$" },
+    "catalogVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "interpreterRules": { "$ref": "#/$defs/interpreterRules" },
+    "activatedTechniqueKeys": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^technique\\.shared\\.[a-z0-9_.-]+$" }
+    },
+    "statuses": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": { "$ref": "#/$defs/status" }
+    }
+  },
+  "$defs": {
+    "interpreterRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statScale",
+        "accuracyScale",
+        "maximumEnergy",
+        "maximumBarrier",
+        "maximumStatusesPerCombatant",
+        "maximumModifiersPerCombatant",
+        "maximumEffectsPerAction",
+        "maximumEffectDepth",
+        "maximumReactionDepth",
+        "maximumTriggeredEffects"
+      ],
+      "properties": {
+        "statScale": { "type": "integer", "const": 1000 },
+        "accuracyScale": { "type": "integer", "const": 10000 },
+        "maximumEnergy": { "type": "integer", "minimum": 1 },
+        "maximumBarrier": { "type": "integer", "minimum": 1 },
+        "maximumStatusesPerCombatant": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "maximumModifiersPerCombatant": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "maximumEffectsPerAction": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "maximumEffectDepth": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "maximumReactionDepth": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "maximumTriggeredEffects": { "type": "integer", "minimum": 1, "maximum": 256 }
+      }
+    },
+    "periodicEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "amount", "chanceBasisPoints"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["damage", "restore_health", "modify_energy"] },
+        "amount": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "chanceBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "reactionEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "targetPattern", "statusKey", "chanceBasisPoints"],
+      "properties": {
+        "kind": { "type": "string", "const": "apply_status" },
+        "targetPattern": { "type": "string", "enum": ["self", "single_enemy"] },
+        "statusKey": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
+        "chanceBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "contactReaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chanceBasisPoints", "effects"],
+      "properties": {
+        "chanceBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/reactionEffect" }
+        }
+      }
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "classification",
+        "durationRounds",
+        "maximumStacks",
+        "stackingMode",
+        "attackDelta",
+        "defenceDelta",
+        "speedDelta",
+        "periodicEffects",
+        "contactReactions"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "classification": { "type": "string", "enum": ["beneficial", "harmful", "neutral"] },
+        "durationRounds": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maximumStacks": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "stackingMode": { "type": "string", "enum": ["refresh", "stack"] },
+        "attackDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "defenceDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "speedDelta": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+        "periodicEffects": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/periodicEffect" }
+        },
+        "contactReactions": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/contactReaction" }
+        }
+      }
+    }
+  }
+}

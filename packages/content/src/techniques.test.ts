@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  loadSharedRichStatusCatalogFile,
+  loadSharedTeamEffectCatalogFile,
   loadSharedTechniqueCatalogFile,
   loadSpeciesTechniqueCapabilitiesCatalogFile,
 } from './node.js';
@@ -72,5 +74,84 @@ describe('shared technique catalog', () => {
     expect(rampartusk).toBeDefined();
     expect(isSharedTechniqueCompatible(stonehide!, mirebit!)).toBe(false);
     expect(isSharedTechniqueCompatible(stonehide!, rampartusk!)).toBe(true);
+  });
+
+  it('loads the approved rich-status slice for exactly eight Phase 20 techniques', async () => {
+    const catalog = await loadSharedTechniqueCatalogFile(
+      `${techniquesRoot}/shared-foundation-1.json`,
+    );
+    const richStatuses = await loadSharedRichStatusCatalogFile(
+      `${techniquesRoot}/shared-statuses-1.json`,
+    );
+
+    expect(richStatuses.statuses).toHaveLength(7);
+    expect(richStatuses.activatedTechniqueKeys).toHaveLength(8);
+    expect(richStatuses.interpreterRules).toMatchObject({
+      statScale: 1000,
+      accuracyScale: 10000,
+      maximumEffectDepth: 4,
+      maximumReactionDepth: 2,
+    });
+    expect(
+      richStatuses.activatedTechniqueKeys.every((key) =>
+        catalog.techniques.some(
+          (technique) => technique.key === key && technique.activationState === 'approved',
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      richStatuses.statuses.find((status) => status.key === 'status.heat_guard'),
+    ).toMatchObject({
+      classification: 'beneficial',
+      contactReactions: [
+        {
+          chanceBasisPoints: 3500,
+          effects: [
+            {
+              kind: 'apply_status',
+              targetPattern: 'single_enemy',
+              statusKey: 'status.burning',
+              chanceBasisPoints: 10000,
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('loads the approved ten-technique team slice without duplicating shared rich statuses', async () => {
+    const catalog = await loadSharedTechniqueCatalogFile(
+      `${techniquesRoot}/shared-foundation-1.json`,
+    );
+    const richStatuses = await loadSharedRichStatusCatalogFile(
+      `${techniquesRoot}/shared-statuses-1.json`,
+    );
+    const teamEffects = await loadSharedTeamEffectCatalogFile(
+      `${techniquesRoot}/shared-team-effects-1.json`,
+    );
+
+    expect(teamEffects.activatedTechniqueKeys).toHaveLength(10);
+    expect(teamEffects.statuses).toHaveLength(6);
+    expect(teamEffects.teamRules).toMatchObject({
+      maximumPlayerCombatantsPerTeam: 4,
+      maximumComputerCombatantsPerTeam: 16,
+      maximumTotalCombatants: 20,
+    });
+    expect(teamEffects.requiredSharedStatusKeys).toEqual(['status.burning', 'status.soaked']);
+    expect(
+      teamEffects.requiredSharedStatusKeys.every((key) =>
+        richStatuses.statuses.some((status) => status.key === key),
+      ),
+    ).toBe(true);
+    expect(
+      teamEffects.activatedTechniqueKeys.every((key) =>
+        catalog.techniques.some(
+          (technique) =>
+            technique.key === key &&
+            technique.activationState === 'approved' &&
+            ['all_enemies', 'all_allies'].includes(technique.targetPattern),
+        ),
+      ),
+    ).toBe(true);
   });
 });

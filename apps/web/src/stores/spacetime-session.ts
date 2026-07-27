@@ -28,6 +28,13 @@ import type {
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
+  MyRichPracticeBattle,
+  MyRichPracticeBattleEvent,
+  MyRichTechniqueCatalogEntry,
+  MyTeamBattle,
+  MyTeamBattleChallenge,
+  MyTeamBattleCombatant,
+  MyTeamBattleEvent,
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
@@ -43,6 +50,7 @@ import type {
   MyPollenCinderlynReadiness,
   MyPollenRookieRoute,
   RegisterPlayerInput,
+  TeamBattleTargetPreference,
   TerrariumSlotKey,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
@@ -91,6 +99,13 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const randomEventOutcomes = ref<readonly MyRandomEventOutcome[]>(Object.freeze([]));
   const practiceBattles = ref<readonly MyPracticeBattle[]>(Object.freeze([]));
   const practiceBattleEvents = ref<readonly MyPracticeBattleEvent[]>(Object.freeze([]));
+  const richPracticeBattles = ref<readonly MyRichPracticeBattle[]>(Object.freeze([]));
+  const richPracticeBattleEvents = ref<readonly MyRichPracticeBattleEvent[]>(Object.freeze([]));
+  const richTechniqueCatalog = ref<readonly MyRichTechniqueCatalogEntry[]>(Object.freeze([]));
+  const teamBattles = ref<readonly MyTeamBattle[]>(Object.freeze([]));
+  const teamBattleChallenges = ref<readonly MyTeamBattleChallenge[]>(Object.freeze([]));
+  const teamBattleCombatants = ref<readonly MyTeamBattleCombatant[]>(Object.freeze([]));
+  const teamBattleEvents = ref<readonly MyTeamBattleEvent[]>(Object.freeze([]));
   const practiceEncounters = ref<readonly MyPracticeEncounter[]>(Object.freeze([]));
   const knownTechniques = ref<readonly MyKnownTechnique[]>(Object.freeze([]));
   const techniqueLibrary = ref<readonly MyTechniqueLibraryEntry[]>(Object.freeze([]));
@@ -117,6 +132,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const environmentCommandPending = ref(false);
   const randomEventCommandPending = ref(false);
   const practiceBattleCommandPending = ref(false);
+  const richPracticeBattleCommandPending = ref(false);
+  const teamBattleCommandPending = ref(false);
+  const teamBattleChallengeCommandPending = ref(false);
   const combatLoadoutCommandPending = ref(false);
   const healthCommandPending = ref(false);
   const libraryCommandPending = ref(false);
@@ -153,6 +171,13 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEventOutcomes.value = snapshot.randomEventOutcomes;
     practiceBattles.value = snapshot.practiceBattles;
     practiceBattleEvents.value = snapshot.practiceBattleEvents;
+    richPracticeBattles.value = snapshot.richPracticeBattles;
+    richPracticeBattleEvents.value = snapshot.richPracticeBattleEvents;
+    richTechniqueCatalog.value = snapshot.richTechniqueCatalog;
+    teamBattles.value = snapshot.teamBattles;
+    teamBattleChallenges.value = snapshot.teamBattleChallenges;
+    teamBattleCombatants.value = snapshot.teamBattleCombatants;
+    teamBattleEvents.value = snapshot.teamBattleEvents;
     practiceEncounters.value = snapshot.practiceEncounters;
     knownTechniques.value = snapshot.knownTechniques;
     techniqueLibrary.value = snapshot.techniqueLibrary;
@@ -226,6 +251,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     environmentCommandPending.value = false;
     randomEventCommandPending.value = false;
     practiceBattleCommandPending.value = false;
+    richPracticeBattleCommandPending.value = false;
+    teamBattleCommandPending.value = false;
+    teamBattleChallengeCommandPending.value = false;
     combatLoadoutCommandPending.value = false;
     healthCommandPending.value = false;
   }
@@ -536,6 +564,164 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function startRichPracticeBattle(techniqueKey: string): Promise<void> {
+    const partner = activePartner.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      !['Rookie', 'Champion', 'Ultimate'].includes(partner.stage) ||
+      richPracticeBattleCommandPending.value ||
+      !techniqueKey
+    ) {
+      return;
+    }
+    richPracticeBattleCommandPending.value = true;
+    try {
+      await client.value.startRichPracticeBattle({
+        commandId: crypto.randomUUID() as CommandId,
+        techniqueKey,
+      });
+    } finally {
+      richPracticeBattleCommandPending.value = false;
+    }
+  }
+
+  async function startTeamPracticeBattle(
+    petIds: readonly MyPartnerLibraryEntry['petId'][],
+    targetPreferences: readonly TeamBattleTargetPreference[],
+    computerCount: number,
+  ): Promise<void> {
+    if (
+      !client.value ||
+      !isReady.value ||
+      teamBattleCommandPending.value ||
+      petIds.length === 0 ||
+      petIds.length > 4 ||
+      targetPreferences.length !== petIds.length ||
+      computerCount < 1 ||
+      computerCount > 16
+    ) {
+      return;
+    }
+    const raisingPartnerIds = new Set(
+      partnerLibrary.value
+        .filter((partner) => partner.status === 'active')
+        .map((partner) => partner.petId),
+    );
+    if (
+      new Set(petIds).size !== petIds.length ||
+      petIds.some((petId) => !raisingPartnerIds.has(petId))
+    ) {
+      return;
+    }
+    teamBattleCommandPending.value = true;
+    try {
+      await client.value.startTeamPracticeBattle({
+        commandId: crypto.randomUUID() as CommandId,
+        petIds,
+        targetPreferences,
+        computerCount,
+      });
+    } finally {
+      teamBattleCommandPending.value = false;
+    }
+  }
+
+  function teamRosterIsValid(petIds: readonly MyPartnerLibraryEntry['petId'][]): boolean {
+    if (petIds.length === 0 || petIds.length > 4 || new Set(petIds).size !== petIds.length) {
+      return false;
+    }
+    const raisingPartnerIds = new Set(
+      partnerLibrary.value
+        .filter(
+          (partner) =>
+            partner.status === 'active' &&
+            ['Rookie', 'Champion', 'Ultimate'].includes(partner.stage),
+        )
+        .map((partner) => partner.petId),
+    );
+    return petIds.every((petId) => raisingPartnerIds.has(petId));
+  }
+
+  async function createTeamBattleChallenge(
+    opponentUsername: string,
+    petIds: readonly MyPartnerLibraryEntry['petId'][],
+    targetPreferences: readonly TeamBattleTargetPreference[],
+  ): Promise<void> {
+    const normalizedUsername = opponentUsername.trim().toLowerCase();
+    if (
+      !client.value ||
+      !isReady.value ||
+      teamBattleChallengeCommandPending.value ||
+      !normalizedUsername ||
+      !teamRosterIsValid(petIds) ||
+      targetPreferences.length !== petIds.length
+    ) {
+      return;
+    }
+    teamBattleChallengeCommandPending.value = true;
+    try {
+      await client.value.createTeamBattleChallenge({
+        commandId: crypto.randomUUID() as CommandId,
+        opponentUsername: normalizedUsername,
+        petIds,
+        targetPreferences,
+      });
+    } finally {
+      teamBattleChallengeCommandPending.value = false;
+    }
+  }
+
+  async function respondTeamBattleChallenge(
+    challengeId: string,
+    accept: boolean,
+    petIds: readonly MyPartnerLibraryEntry['petId'][] = Object.freeze([]),
+    targetPreferences: readonly TeamBattleTargetPreference[] = Object.freeze([]),
+  ): Promise<void> {
+    if (
+      !client.value ||
+      !isReady.value ||
+      teamBattleChallengeCommandPending.value ||
+      !challengeId.trim() ||
+      (accept && (!teamRosterIsValid(petIds) || targetPreferences.length !== petIds.length))
+    ) {
+      return;
+    }
+    teamBattleChallengeCommandPending.value = true;
+    try {
+      await client.value.respondTeamBattleChallenge({
+        commandId: crypto.randomUUID() as CommandId,
+        challengeId,
+        accept,
+        petIds: accept ? petIds : Object.freeze([]),
+        targetPreferences: accept ? targetPreferences : Object.freeze([]),
+      });
+    } finally {
+      teamBattleChallengeCommandPending.value = false;
+    }
+  }
+
+  async function cancelTeamBattleChallenge(challengeId: string): Promise<void> {
+    if (
+      !client.value ||
+      !isReady.value ||
+      teamBattleChallengeCommandPending.value ||
+      !challengeId.trim()
+    ) {
+      return;
+    }
+    teamBattleChallengeCommandPending.value = true;
+    try {
+      await client.value.cancelTeamBattleChallenge({
+        commandId: crypto.randomUUID() as CommandId,
+        challengeId,
+      });
+    } finally {
+      teamBattleChallengeCommandPending.value = false;
+    }
+  }
+
   async function updateCombatLoadout(
     equippedTechniqueKeys: readonly string[],
     strategyTechniqueKeys: readonly string[],
@@ -632,6 +818,13 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     randomEventOutcomes,
     practiceBattles,
     practiceBattleEvents,
+    richPracticeBattles,
+    richPracticeBattleEvents,
+    richTechniqueCatalog,
+    teamBattles,
+    teamBattleChallenges,
+    teamBattleCombatants,
+    teamBattleEvents,
     practiceEncounters,
     knownTechniques,
     techniqueLibrary,
@@ -656,6 +849,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     environmentCommandPending,
     randomEventCommandPending,
     practiceBattleCommandPending,
+    richPracticeBattleCommandPending,
+    teamBattleCommandPending,
+    teamBattleChallengeCommandPending,
     combatLoadoutCommandPending,
     healthCommandPending,
     libraryCommandPending,
@@ -685,6 +881,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     resolveRandomEvent,
     dismissRandomEvent,
     startPracticeBattle,
+    startRichPracticeBattle,
+    startTeamPracticeBattle,
+    createTeamBattleChallenge,
+    respondTeamBattleChallenge,
+    cancelTeamBattleChallenge,
     updateCombatLoadout,
     startHealthTreatment,
     sendPing,

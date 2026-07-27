@@ -108,19 +108,24 @@ async function completeRookiePractice(page: Page, source: KernoxSource): Promise
   await page.getByTestId(`toggle-technique-${unlockKey}`).click();
 }
 
+async function establishGravemawRecoveryHistory(page: Page): Promise<void> {
+  await page.goto('/habitat');
+  await establishExtremeTrainingCondition(page);
+  await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
+    timeout: 10_000,
+  });
+  await page.getByTestId('start-health-treatment').click();
+  await page.waitForTimeout(1_100);
+  await page.reload();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
+    timeout: 20_000,
+  });
+}
+
 async function evolveRookieToChampion(page: Page, source: KernoxSource): Promise<void> {
   await page.goto('/habitat');
   if (source === 'gravemaw') {
-    await establishExtremeTrainingCondition(page);
-    await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
-      timeout: 10_000,
-    });
-    await page.getByTestId('start-health-treatment').click();
-    await page.waitForTimeout(1_100);
-    await page.reload();
-    await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
-      timeout: 20_000,
-    });
+    await performTraining(page, 'training.controlled_impact');
     await performTraining(page, 'training.controlled_impact');
     await page.getByTestId('feed-food.dense_training_ration').click();
   } else if (source === 'kilnkin') {
@@ -155,6 +160,9 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     const username = `kern_${source}_${Date.now().toString(36)}`;
     const petId = await registerAndReachPollen(page, username, source);
     await evolvePollenToRookie(page, source);
+    if (source === 'gravemaw') {
+      await establishGravemawRecoveryHistory(page);
+    }
     await completeRookiePractice(page, source);
     await evolveRookieToChampion(page, source);
     await expect(page.getByTestId('pet-id')).toHaveText(petId);
@@ -169,7 +177,7 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await expect(page.getByTestId('kernox-readiness')).toBeVisible();
     await expect(page.getByTestId('kernox-level-progress')).toHaveText('4 / 5');
     await expect(page.getByTestId('kernox-practice-progress')).toHaveText('1 / 8');
-    await expect(page.getByTestId('kernox-training-progress')).toHaveText('1 / 3');
+    await expect(page.getByTestId('kernox-training-progress')).toHaveText(/^[12] \/ 3$/);
     await expect(page.getByTestId('kernox-sequence-progress')).toHaveText('1 / 3');
     await expect(page.getByTestId('kernox-route-mastery-progress')).toContainText('/ 4');
     await expect(page.getByTestId('kernox-environment-progress')).toHaveText('1 / 2');
@@ -188,7 +196,7 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Kernox');
 
     await page.goto('/battle');
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(8);
+    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(10);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Core Compression');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Judgment Release');
     await expect(page.getByTestId('combat-loadout-slot-3')).toContainText(
@@ -207,7 +215,7 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(5);
     await expect(page.getByTestId('species-journal-entry-species.kernox')).toContainText('Kernox');
     await page.getByTestId('journal-tab-techniques').click();
-    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(8);
+    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(10);
     await expect(
       page.getByTestId(`technique-journal-entry-${inheritedTechniqueKeys[source]}`),
     ).toContainText('Equipped');

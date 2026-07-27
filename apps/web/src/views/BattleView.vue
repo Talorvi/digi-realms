@@ -1,11 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import type { PetId, TeamBattleTargetPreference } from '@digital-realms/contracts';
+import { computed, ref, watch } from 'vue';
 
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const session = useSpacetimeSessionStore();
 
 const latestBattle = computed(() => session.practiceBattles[0] ?? null);
+const latestRichBattle = computed(() => session.richPracticeBattles[0] ?? null);
+const latestTeamBattle = computed(() => session.teamBattles[0] ?? null);
+const latestTeamOwnSide = computed<'alpha' | 'beta'>(() => {
+  const battle = latestTeamBattle.value;
+  const playerId = session.player?.playerId;
+  if (!battle || !playerId) return 'alpha';
+  return battle.betaController === 'player' && battle.betaOwnerId === playerId ? 'beta' : 'alpha';
+});
+const latestTeamOpponentSide = computed<'alpha' | 'beta'>(() =>
+  latestTeamOwnSide.value === 'alpha' ? 'beta' : 'alpha',
+);
 const practiceEncounter = computed(() => session.practiceEncounters[0] ?? null);
 const partnerEligible = computed(
   () => session.activePartner?.status === 'active' && practiceEncounter.value !== null,
@@ -29,6 +41,82 @@ const latestEvents = computed(() => {
     .filter((event) => event.battleId === battle.id)
     .sort((left, right) => left.sequence - right.sequence);
 });
+const latestRichEvents = computed(() => {
+  const battle = latestRichBattle.value;
+  if (!battle) return [];
+  return session.richPracticeBattleEvents
+    .filter((event) => event.battleId === battle.id)
+    .sort((left, right) => left.sequence - right.sequence);
+});
+const richTechniques = computed(() =>
+  session.richTechniqueCatalog.filter((technique) => technique.known && technique.compatible),
+);
+const teamEligiblePartners = computed(() =>
+  session.partnerLibrary.filter(
+    (partner) =>
+      partner.status === 'active' && ['Rookie', 'Champion', 'Ultimate'].includes(partner.stage),
+  ),
+);
+const selectedTeamPetIds = ref<PetId[]>([]);
+const teamTargetPreferences = ref<Record<string, TeamBattleTargetPreference>>({});
+const selectedTeamTargetPreferences = computed(() =>
+  selectedTeamPetIds.value.map((petId) => teamTargetPreferences.value[petId] ?? 'lowest_health'),
+);
+const teamComputerCount = ref(6);
+const teamOpponentUsername = ref('');
+const teamChallengeFeedback = ref<string | null>(null);
+const incomingTeamChallenges = computed(() =>
+  session.teamBattleChallenges.filter((challenge) => challenge.direction === 'incoming'),
+);
+const outgoingTeamChallenges = computed(() =>
+  session.teamBattleChallenges.filter((challenge) => challenge.direction === 'outgoing'),
+);
+const latestTeamCombatants = computed(() => {
+  const battle = latestTeamBattle.value;
+  if (!battle) return [];
+  return session.teamBattleCombatants
+    .filter((combatant) => combatant.battleId === battle.id)
+    .sort(
+      (left, right) =>
+        left.side.localeCompare(right.side) ||
+        left.ordinal - right.ordinal ||
+        left.combatantId.localeCompare(right.combatantId),
+    );
+});
+const latestOwnTeamCombatants = computed(() =>
+  latestTeamCombatants.value.filter((combatant) => combatant.side === latestTeamOwnSide.value),
+);
+const latestOpponentTeamCombatants = computed(() =>
+  latestTeamCombatants.value.filter((combatant) => combatant.side === latestTeamOpponentSide.value),
+);
+const latestTeamEvents = computed(() => {
+  const battle = latestTeamBattle.value;
+  if (!battle) return [];
+  return session.teamBattleEvents
+    .filter((event) => event.battleId === battle.id)
+    .sort((left, right) => left.sequence - right.sequence);
+});
+
+watch(
+  teamEligiblePartners,
+  (partners) => {
+    const eligible = new Set(partners.map((partner) => partner.petId));
+    teamTargetPreferences.value = Object.fromEntries(
+      partners.map((partner) => [
+        partner.petId,
+        teamTargetPreferences.value[partner.petId] ?? 'lowest_health',
+      ]),
+    );
+    const preserved = selectedTeamPetIds.value.filter((petId) => eligible.has(petId)).slice(0, 4);
+    if (preserved.length > 0) {
+      selectedTeamPetIds.value = preserved;
+      return;
+    }
+    const preferred = partners.find((partner) => partner.selected) ?? partners[0];
+    selectedTeamPetIds.value = preferred ? [preferred.petId] : [];
+  },
+  { immediate: true },
+);
 const latestProgressionReward = computed(() => {
   const battle = latestBattle.value;
   if (!battle) return null;
@@ -78,6 +166,16 @@ function eventText(eventJson: string): string {
       return `Energy changed from ${String(event.before)} to ${String(event.after)}.`;
     case 'status_changed':
       return `${techniqueName(event.statusKey)} was ${String(event.change)}.`;
+    case 'effect_roll':
+      return `${techniqueName((event.source as { sourceKey?: string } | undefined)?.sourceKey)} effect roll ${String(event.roll)} / ${String(event.chanceBasisPoints)} ${event.succeeded === true ? 'succeeded' : 'failed'}.`;
+    case 'conditional_checked':
+      return `${techniqueName(event.conditionKind)} condition ${event.matched === true ? 'matched' : 'did not match'}.`;
+    case 'modifier_changed':
+      return `${techniqueName(event.modifierKey)} modifier was ${String(event.change)}.`;
+    case 'reaction_triggered':
+      return `${techniqueName(event.statusKey)} contact reaction triggered.`;
+    case 'reaction_suppressed':
+      return `${techniqueName(event.statusKey)} reaction stopped at the configured depth limit.`;
     case 'combatant_waited':
       return 'A combatant waited because no technique was legal.';
     case 'battle_finished':
@@ -95,6 +193,137 @@ function resultLabel(): string {
   if (battle.winnerSide === 'player') return 'Practice complete — victory';
   if (battle.winnerSide === 'opponent') return 'Practice complete — training loss';
   return 'Practice complete — round limit';
+}
+
+function richResultLabel(): string {
+  const battle = latestRichBattle.value;
+  if (!battle) return '';
+  if (battle.winnerSide === 'player') return 'Rich calibration complete — victory';
+  if (battle.winnerSide === 'opponent') return 'Rich calibration complete — training loss';
+  return 'Rich calibration complete — round limit';
+}
+
+function teamResultLabel(): string {
+  const battle = latestTeamBattle.value;
+  if (!battle) return '';
+  const prefix = battle.mode === 'pvp' ? 'PvP battle complete' : 'Team practice complete';
+  if (battle.winnerSide === latestTeamOwnSide.value) return `${prefix} — victory`;
+  if (battle.winnerSide === latestTeamOpponentSide.value) return `${prefix} — loss`;
+  return `${prefix} — round limit`;
+}
+
+function toggleTeamPartner(petId: PetId): void {
+  const selected = [...selectedTeamPetIds.value];
+  const index = selected.indexOf(petId);
+  if (index >= 0) {
+    if (selected.length === 1) return;
+    selected.splice(index, 1);
+  } else {
+    if (selected.length >= 4) return;
+    selected.push(petId);
+  }
+  selectedTeamPetIds.value = selected;
+}
+
+function teamEventText(eventJson: string): string {
+  let event: Record<string, unknown>;
+  try {
+    event = JSON.parse(eventJson) as Record<string, unknown>;
+  } catch {
+    return 'A team replay event could not be read.';
+  }
+  switch (event.kind) {
+    case 'battle_started':
+      return `${String((event.alphaCombatantIds as unknown[] | undefined)?.length ?? 0)} allies engaged ${String((event.betaCombatantIds as unknown[] | undefined)?.length ?? 0)} opponents.`;
+    case 'round_started':
+      return `Round ${String(event.round)} began with ${String((event.actionOrder as unknown[] | undefined)?.length ?? 0)} scheduled combatants.`;
+    case 'technique_used':
+      return `${techniqueName(event.techniqueKey)} targeted ${String((event.targetIds as unknown[] | undefined)?.length ?? 0)} combatants.`;
+    case 'target_roll':
+      return `${techniqueName(event.techniqueKey)} accuracy roll ${String(event.roll)} / ${String(event.accuracyBasisPoints)} ${event.hit === true ? 'hit' : 'missed'} ${String(event.targetId)}.`;
+    case 'status_roll':
+      return `${techniqueName(event.statusKey)} roll ${String(event.roll)} / ${String(event.chanceBasisPoints)} ${event.applied === true ? 'applied' : 'failed'} on ${String(event.targetId)}.`;
+    case 'damage_applied':
+      return `${String(event.targetCombatantId)} took ${String(event.mitigatedDamage)} damage; ${String(event.barrierAbsorbed)} was absorbed.`;
+    case 'health_changed':
+      return `${String(event.combatantId)} health changed from ${String(event.before)} to ${String(event.after)}.`;
+    case 'barrier_changed':
+      return `${String(event.combatantId)} barrier changed from ${String(event.before)} to ${String(event.after)}.`;
+    case 'energy_changed':
+      return `${String(event.combatantId)} energy changed from ${String(event.before)} to ${String(event.after)}.`;
+    case 'status_changed':
+      return `${String(event.combatantId)}: ${techniqueName(event.statusKey)} ${String(event.change)}.`;
+    case 'combatant_defeated':
+      return `${String(event.combatantId)} was defeated; surviving allies remain in the battle.`;
+    case 'combatant_waited':
+      return `${String(event.combatantId)} waited (${String(event.reason)}).`;
+    case 'battle_finished':
+      return event.winnerSide === null
+        ? 'The team battle reached its round limit.'
+        : `${event.winnerSide === latestTeamOwnSide.value ? 'Your roster' : 'The opposing roster'} won the team battle.`;
+    default:
+      return 'A team combat event was recorded.';
+  }
+}
+
+function challengeStatusLabel(status: string): string {
+  return status.replaceAll('_', ' ');
+}
+
+function challengeErrorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : 'The team challenge command could not be completed.';
+}
+
+async function sendTeamChallenge(): Promise<void> {
+  teamChallengeFeedback.value = null;
+  try {
+    await session.createTeamBattleChallenge(
+      teamOpponentUsername.value,
+      selectedTeamPetIds.value,
+      selectedTeamTargetPreferences.value,
+    );
+    teamChallengeFeedback.value = `Challenge sent to ${teamOpponentUsername.value.trim().toLowerCase()}.`;
+    teamOpponentUsername.value = '';
+  } catch (error) {
+    teamChallengeFeedback.value = challengeErrorMessage(error);
+  }
+}
+
+async function acceptTeamChallenge(challengeId: string): Promise<void> {
+  teamChallengeFeedback.value = null;
+  try {
+    await session.respondTeamBattleChallenge(
+      challengeId,
+      true,
+      selectedTeamPetIds.value,
+      selectedTeamTargetPreferences.value,
+    );
+    teamChallengeFeedback.value = 'Challenge accepted and resolved with the selected roster.';
+  } catch (error) {
+    teamChallengeFeedback.value = challengeErrorMessage(error);
+  }
+}
+
+async function declineTeamChallenge(challengeId: string): Promise<void> {
+  teamChallengeFeedback.value = null;
+  try {
+    await session.respondTeamBattleChallenge(challengeId, false);
+    teamChallengeFeedback.value = 'Challenge declined.';
+  } catch (error) {
+    teamChallengeFeedback.value = challengeErrorMessage(error);
+  }
+}
+
+async function cancelTeamChallenge(challengeId: string): Promise<void> {
+  teamChallengeFeedback.value = null;
+  try {
+    await session.cancelTeamBattleChallenge(challengeId);
+    teamChallengeFeedback.value = 'Challenge cancelled.';
+  } catch (error) {
+    teamChallengeFeedback.value = challengeErrorMessage(error);
+  }
 }
 
 function knownTechnique(techniqueKey: string) {
@@ -319,6 +548,415 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
     </div>
 
     <section
+      class="mt-6 rounded-3xl border border-violet-200 bg-violet-50/40 p-6 shadow-sm"
+      data-testid="team-combat-sandbox"
+      aria-labelledby="team-combat-heading"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-violet-700">
+            Bounded team combat
+          </p>
+          <h2 id="team-combat-heading" class="mt-2 text-xl font-semibold">
+            Team practice encounter
+          </h2>
+          <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">
+            Select up to four raising partners and face a computer horde of up to sixteen units. The
+            same authoritative format supports player-owned teams up to 4v4. A player challenge only
+            resolves after the opponent explicitly accepts it with their own selected roster.
+          </p>
+        </div>
+        <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-800">
+          {{ selectedTeamPetIds.length }} vs {{ teamComputerCount }}
+        </span>
+      </div>
+
+      <div class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <article class="rounded-2xl border border-violet-200 bg-white p-5">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="font-semibold">Your roster</p>
+              <p class="mt-1 text-xs text-stone-500">Choose 1–4 raising combat partners.</p>
+            </div>
+            <span class="text-xs font-semibold text-violet-700">
+              {{ selectedTeamPetIds.length }} / 4
+            </span>
+          </div>
+
+          <div v-if="teamEligiblePartners.length > 0" class="mt-4 grid gap-2 sm:grid-cols-2">
+            <div
+              v-for="partner in teamEligiblePartners"
+              :key="partner.petId"
+              class="rounded-xl border p-3 transition"
+              :class="
+                selectedTeamPetIds.includes(partner.petId)
+                  ? 'border-violet-500 bg-violet-50'
+                  : 'border-stone-200 bg-white hover:border-violet-300'
+              "
+            >
+              <button
+                type="button"
+                class="w-full text-left disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="
+                  !selectedTeamPetIds.includes(partner.petId) && selectedTeamPetIds.length >= 4
+                "
+                :data-testid="`team-partner-${partner.petId}`"
+                @click="toggleTeamPartner(partner.petId)"
+              >
+                <span class="block font-semibold">
+                  {{ partner.nickname ?? partner.displayName }}
+                </span>
+                <span class="mt-1 block text-xs text-stone-500">
+                  {{ partner.stage }} · Level {{ partner.level }} ·
+                  {{ selectedTeamPetIds.includes(partner.petId) ? 'selected' : 'available' }}
+                </span>
+              </button>
+              <label
+                v-if="selectedTeamPetIds.includes(partner.petId)"
+                class="mt-3 block text-xs font-semibold text-stone-600"
+                :for="`team-target-preference-${partner.petId}`"
+              >
+                Single-target strategy
+              </label>
+              <select
+                v-if="selectedTeamPetIds.includes(partner.petId)"
+                :id="`team-target-preference-${partner.petId}`"
+                v-model="teamTargetPreferences[partner.petId]"
+                class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
+                :data-testid="`team-target-preference-${partner.petId}`"
+              >
+                <option value="lowest_health">Lowest health</option>
+                <option value="highest_health">Highest health</option>
+                <option value="lowest_id">Lowest stable ID</option>
+              </select>
+            </div>
+          </div>
+          <p v-else class="mt-4 rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
+            No raising Rookie, Champion, or Ultimate partner is available for team combat.
+          </p>
+
+          <label class="mt-5 block text-sm font-semibold" for="team-computer-count">
+            Computer opponents
+          </label>
+          <div class="mt-2 flex items-center gap-3">
+            <input
+              id="team-computer-count"
+              v-model.number="teamComputerCount"
+              class="min-w-0 flex-1 accent-violet-700"
+              type="range"
+              min="1"
+              max="16"
+              step="1"
+              data-testid="team-computer-count"
+            />
+            <output
+              for="team-computer-count"
+              class="min-w-12 rounded-lg bg-violet-100 px-3 py-2 text-center text-sm font-semibold text-violet-900"
+              data-testid="team-computer-count-value"
+            >
+              {{ teamComputerCount }}
+            </output>
+          </div>
+          <p class="mt-2 text-xs leading-5 text-stone-500">
+            Larger PvE rosters are bounded at 16 computer units and 20 total combatants.
+          </p>
+
+          <button
+            type="button"
+            class="mt-5 w-full rounded-xl bg-violet-800 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="
+              !session.isReady ||
+              selectedTeamPetIds.length === 0 ||
+              session.teamBattleCommandPending
+            "
+            data-testid="start-team-practice-battle"
+            @click="
+              session.startTeamPracticeBattle(
+                selectedTeamPetIds,
+                selectedTeamTargetPreferences,
+                teamComputerCount,
+              )
+            "
+          >
+            {{
+              session.teamBattleCommandPending
+                ? 'Resolving team battle…'
+                : `Start ${selectedTeamPetIds.length}v${teamComputerCount} practice`
+            }}
+          </button>
+        </article>
+
+        <article class="rounded-2xl border border-violet-200 bg-white p-5">
+          <template v-if="latestTeamBattle">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-violet-700">
+                  Latest team replay
+                </p>
+                <h3 class="mt-2 text-lg font-semibold" data-testid="team-battle-result">
+                  <span class="sr-only" data-testid="team-battle-id">
+                    {{ latestTeamBattle.id }}
+                  </span>
+                  {{ teamResultLabel() }}
+                </h3>
+                <p class="mt-1 text-sm text-stone-600">
+                  {{ latestTeamBattle.alphaCombatantCount }} vs
+                  {{ latestTeamBattle.betaCombatantCount }} ·
+                  {{ latestTeamBattle.randomRollsConsumed }} deterministic rolls
+                </p>
+              </div>
+              <span
+                class="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800"
+              >
+                {{ latestTeamBattle.roundsCompleted }} rounds
+              </span>
+            </div>
+
+            <div class="mt-4 grid gap-4 md:grid-cols-2" data-testid="team-battle-roster">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  Your team
+                </p>
+                <div class="mt-2 space-y-2">
+                  <div
+                    v-for="combatant in latestOwnTeamCombatants"
+                    :key="combatant.id"
+                    class="rounded-xl bg-stone-50 p-3 text-sm"
+                    :data-testid="`team-combatant-${combatant.combatantId}`"
+                  >
+                    <p class="font-semibold">{{ combatant.displayName }}</p>
+                    <p class="mt-1 text-xs text-stone-500">
+                      HP {{ combatant.finalHealth }} / {{ combatant.maximumHealth }} ·
+                      {{ combatant.defeated ? 'defeated' : 'standing' }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+                  {{ latestTeamBattle.mode === 'pvp' ? 'Opponent team' : 'Computer team' }}
+                </p>
+                <div class="mt-2 max-h-56 space-y-2 overflow-y-auto">
+                  <div
+                    v-for="combatant in latestOpponentTeamCombatants"
+                    :key="combatant.id"
+                    class="rounded-xl bg-stone-50 p-3 text-sm"
+                    :data-testid="`team-combatant-${combatant.combatantId}`"
+                  >
+                    <p class="font-semibold">{{ combatant.displayName }}</p>
+                    <p class="mt-1 text-xs text-stone-500">
+                      HP {{ combatant.finalHealth }} / {{ combatant.maximumHealth }} ·
+                      {{ combatant.defeated ? 'defeated' : 'standing' }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <ol
+              class="mt-5 max-h-[30rem] space-y-2 overflow-y-auto"
+              data-testid="team-battle-replay"
+            >
+              <li
+                v-for="event in latestTeamEvents"
+                :key="event.id"
+                class="rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-700"
+                :data-testid="`team-event-${event.kind}-${event.sequence}`"
+              >
+                <span class="mr-2 font-mono text-xs text-stone-400">{{ event.sequence + 1 }}</span>
+                {{ teamEventText(event.eventJson) }}
+              </li>
+            </ol>
+          </template>
+          <div v-else class="grid min-h-72 place-items-center text-center">
+            <div>
+              <p class="font-semibold">No team replay yet</p>
+              <p class="mt-2 max-w-md text-sm leading-6 text-stone-600">
+                Start a bounded encounter to persist its roster, per-target outcomes, partial
+                defeats, and ordered replay.
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div
+        class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"
+        data-testid="team-pvp-challenges"
+      >
+        <article class="rounded-2xl border border-violet-200 bg-white p-5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-violet-700">
+            Player battle
+          </p>
+          <h3 class="mt-2 text-lg font-semibold">Challenge another player</h3>
+          <p class="mt-2 text-sm leading-6 text-stone-600">
+            Your current 1–4 partner selection is frozen into the offer. The challenged player has
+            ten minutes to accept with their own 1–4 partner roster or decline.
+          </p>
+
+          <label class="mt-5 block text-sm font-semibold" for="team-opponent-username">
+            Opponent username
+          </label>
+          <input
+            id="team-opponent-username"
+            v-model="teamOpponentUsername"
+            class="mt-2 w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-200"
+            type="text"
+            autocomplete="off"
+            maxlength="32"
+            placeholder="player_username"
+            data-testid="team-opponent-username"
+          />
+          <button
+            type="button"
+            class="mt-4 w-full rounded-xl bg-violet-800 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="
+              !session.isReady ||
+              selectedTeamPetIds.length === 0 ||
+              !teamOpponentUsername.trim() ||
+              session.teamBattleChallengeCommandPending
+            "
+            data-testid="send-team-challenge"
+            @click="sendTeamChallenge"
+          >
+            {{
+              session.teamBattleChallengeCommandPending
+                ? 'Sending challenge…'
+                : `Challenge with ${selectedTeamPetIds.length} partner${selectedTeamPetIds.length === 1 ? '' : 's'}`
+            }}
+          </button>
+
+          <p
+            v-if="teamChallengeFeedback"
+            class="mt-3 rounded-xl bg-stone-50 px-4 py-3 text-sm text-stone-700"
+            data-testid="team-challenge-feedback"
+          >
+            {{ teamChallengeFeedback }}
+          </p>
+        </article>
+
+        <article class="rounded-2xl border border-violet-200 bg-white p-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-violet-700">
+                Challenge inbox
+              </p>
+              <h3 class="mt-2 text-lg font-semibold">Incoming and outgoing offers</h3>
+            </div>
+            <span class="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800">
+              {{ incomingTeamChallenges.length + outgoingTeamChallenges.length }} total
+            </span>
+          </div>
+
+          <div v-if="incomingTeamChallenges.length > 0" class="mt-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Incoming</p>
+            <div class="mt-2 space-y-3">
+              <article
+                v-for="challenge in incomingTeamChallenges"
+                :key="challenge.id"
+                class="rounded-xl border border-stone-200 p-4"
+                :data-testid="`incoming-team-challenge-${challenge.id}`"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p class="font-semibold">
+                      {{ challenge.challengerDisplayName }}
+                      <span class="font-normal text-stone-500">
+                        @{{ challenge.challengerUsername }}
+                      </span>
+                    </p>
+                    <p class="mt-1 text-xs text-stone-500">
+                      {{ challenge.challengerCombatantCount }} partner roster ·
+                      {{ challengeStatusLabel(challenge.status) }}
+                    </p>
+                  </div>
+                  <span class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold">
+                    {{ challenge.status }}
+                  </span>
+                </div>
+                <div v-if="challenge.canAccept || challenge.canDecline" class="mt-4 flex gap-2">
+                  <button
+                    type="button"
+                    class="flex-1 rounded-lg bg-violet-800 px-3 py-2 text-sm font-semibold text-white disabled:bg-stone-300"
+                    :disabled="
+                      selectedTeamPetIds.length === 0 || session.teamBattleChallengeCommandPending
+                    "
+                    :data-testid="`accept-team-challenge-${challenge.id}`"
+                    @click="acceptTeamChallenge(challenge.id)"
+                  >
+                    Accept {{ selectedTeamPetIds.length }}v{{ challenge.challengerCombatantCount }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700 disabled:opacity-50"
+                    :disabled="session.teamBattleChallengeCommandPending"
+                    :data-testid="`decline-team-challenge-${challenge.id}`"
+                    @click="declineTeamChallenge(challenge.id)"
+                  >
+                    Decline
+                  </button>
+                </div>
+                <p v-else-if="challenge.battleId" class="mt-3 text-sm text-violet-800">
+                  Battle resolved and available in the latest team replay.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div v-if="outgoingTeamChallenges.length > 0" class="mt-5">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Outgoing</p>
+            <div class="mt-2 space-y-3">
+              <article
+                v-for="challenge in outgoingTeamChallenges"
+                :key="challenge.id"
+                class="rounded-xl border border-stone-200 p-4"
+                :data-testid="`outgoing-team-challenge-${challenge.id}`"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p class="font-semibold">
+                      {{ challenge.opponentDisplayName }}
+                      <span class="font-normal text-stone-500">
+                        @{{ challenge.opponentUsername }}
+                      </span>
+                    </p>
+                    <p class="mt-1 text-xs text-stone-500">
+                      {{ challenge.challengerCombatantCount }} partner roster ·
+                      {{ challengeStatusLabel(challenge.status) }}
+                    </p>
+                  </div>
+                  <button
+                    v-if="challenge.canCancel"
+                    type="button"
+                    class="rounded-lg border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700 disabled:opacity-50"
+                    :disabled="session.teamBattleChallengeCommandPending"
+                    :data-testid="`cancel-team-challenge-${challenge.id}`"
+                    @click="cancelTeamChallenge(challenge.id)"
+                  >
+                    Cancel
+                  </button>
+                  <span v-else class="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold">
+                    {{ challenge.status }}
+                  </span>
+                </div>
+                <p v-if="challenge.battleId" class="mt-3 text-sm text-violet-800">
+                  Battle resolved and available in the latest team replay.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div
+            v-if="incomingTeamChallenges.length === 0 && outgoingTeamChallenges.length === 0"
+            class="mt-5 rounded-xl bg-stone-50 p-5 text-center text-sm text-stone-600"
+          >
+            No team battle challenges yet.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section
       v-if="session.techniqueLibrary.length > 0"
       class="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
       data-testid="technique-library"
@@ -371,6 +1009,162 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
           </p>
         </article>
       </div>
+    </section>
+
+    <section
+      v-if="richTechniques.length > 0"
+      class="mt-6 rounded-3xl border border-cyan-200 bg-cyan-50/40 p-6 shadow-sm"
+      data-testid="rich-combat-sandbox"
+      aria-labelledby="rich-combat-heading"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+            Combat V2 sandbox
+          </p>
+          <h2 id="rich-combat-heading" class="mt-2 text-xl font-semibold">
+            Rich shared-technique calibration
+          </h2>
+          <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-600">
+            These account-owned techniques run through the isolated rich-effect resolver. They
+            remain outside the four V1 loadout slots, grant no progression, and cannot rewrite an
+            existing practice replay.
+          </p>
+        </div>
+        <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-cyan-800">
+          {{ richTechniques.length }} compatible
+        </span>
+      </div>
+
+      <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <article
+          v-for="technique in richTechniques"
+          :key="technique.id"
+          class="rounded-2xl border border-cyan-200 bg-white p-4"
+          :data-testid="`rich-technique-${technique.techniqueKey}`"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">{{ technique.displayName }}</p>
+              <p class="mt-1 text-xs font-semibold uppercase tracking-wider text-cyan-700">
+                {{ technique.school }} · {{ technique.category }}
+              </p>
+            </div>
+            <span class="rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800">
+              V2
+            </span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-stone-600">{{ technique.summary }}</p>
+          <p class="mt-3 text-xs text-stone-500">
+            {{ technique.energyCost }} Energy · {{ technique.accuracyBasisPoints / 100 }}% accuracy
+            · {{ technique.cooldownRounds }} round cooldown ·
+            {{ technique.targetPattern.replaceAll('_', ' ') }}
+          </p>
+          <dl class="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <div v-if="technique.power !== null" class="rounded-lg bg-stone-50 px-3 py-2">
+              <dt class="text-stone-500">Power</dt>
+              <dd class="mt-1 font-semibold" :data-testid="`rich-power-${technique.techniqueKey}`">
+                {{ technique.power }}
+              </dd>
+            </div>
+            <div v-if="technique.barrierAmount !== null" class="rounded-lg bg-stone-50 px-3 py-2">
+              <dt class="text-stone-500">Barrier</dt>
+              <dd class="mt-1 font-semibold">{{ technique.barrierAmount }}</dd>
+            </div>
+            <div v-if="technique.statusDisplayName" class="rounded-lg bg-stone-50 px-3 py-2">
+              <dt class="text-stone-500">Status</dt>
+              <dd class="mt-1 font-semibold" :data-testid="`rich-status-${technique.techniqueKey}`">
+                {{ technique.statusDisplayName }} ·
+                {{ (technique.statusChanceBasisPoints ?? 0) / 100 }}%
+              </dd>
+            </div>
+            <div
+              v-if="technique.contactReactionStatusDisplayName"
+              class="rounded-lg bg-stone-50 px-3 py-2"
+            >
+              <dt class="text-stone-500">On contact</dt>
+              <dd class="mt-1 font-semibold">
+                {{ technique.contactReactionStatusDisplayName }} ·
+                {{ (technique.contactReactionChanceBasisPoints ?? 0) / 100 }}%
+              </dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            class="mt-4 w-full rounded-xl bg-cyan-800 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="!session.isReady || session.richPracticeBattleCommandPending"
+            :data-testid="`start-rich-practice-${technique.techniqueKey}`"
+            @click="session.startRichPracticeBattle(technique.techniqueKey)"
+          >
+            {{
+              session.richPracticeBattleCommandPending
+                ? 'Resolving rich effects…'
+                : `Test ${technique.displayName}`
+            }}
+          </button>
+        </article>
+      </div>
+
+      <article
+        v-if="latestRichBattle"
+        class="mt-6 rounded-2xl border border-cyan-200 bg-white p-5"
+        data-testid="rich-practice-battle-result"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-cyan-700">
+              Latest V2 replay
+            </p>
+            <h3 class="mt-2 text-lg font-semibold">
+              <span class="sr-only" data-testid="rich-practice-battle-id">
+                {{ latestRichBattle.id }}
+              </span>
+              {{ richResultLabel() }}
+            </h3>
+            <p class="mt-1 text-sm text-stone-600">
+              {{ latestRichBattle.techniqueDisplayName }} ·
+              {{ latestRichBattle.randomRollsConsumed }} deterministic rolls
+            </p>
+          </div>
+          <span class="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-800">
+            {{ latestRichBattle.roundsCompleted }} rounds
+          </span>
+        </div>
+
+        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+          <div class="rounded-xl bg-stone-50 p-4 text-sm">
+            <p class="font-semibold">{{ latestRichBattle.playerDisplayName }}</p>
+            <p class="mt-1 text-stone-600">
+              HP {{ latestRichBattle.playerFinalHealth }} /
+              {{ latestRichBattle.playerMaximumHealth }} · Barrier
+              {{ latestRichBattle.playerFinalBarrier }}
+            </p>
+          </div>
+          <div class="rounded-xl bg-stone-50 p-4 text-sm">
+            <p class="font-semibold">{{ latestRichBattle.opponentDisplayName }}</p>
+            <p class="mt-1 text-stone-600">
+              HP {{ latestRichBattle.opponentFinalHealth }} /
+              {{ latestRichBattle.opponentMaximumHealth }} · Barrier
+              {{ latestRichBattle.opponentFinalBarrier }}
+            </p>
+          </div>
+        </div>
+
+        <ol
+          class="mt-5 max-h-[28rem] space-y-2 overflow-y-auto"
+          data-testid="rich-practice-battle-replay"
+        >
+          <li
+            v-for="event in latestRichEvents"
+            :key="event.id"
+            class="rounded-xl bg-stone-50 px-4 py-3 text-sm leading-6 text-stone-700"
+            :data-testid="`rich-event-${event.kind}-${event.sequence}`"
+          >
+            <span class="mr-2 font-mono text-xs text-stone-400">{{ event.sequence + 1 }}</span>
+            {{ eventText(event.eventJson) }}
+          </li>
+        </ol>
+      </article>
     </section>
 
     <section

@@ -18,6 +18,10 @@ import {
   type ContentStatus,
   type EvolutionStage,
   type ResolvedSpeciesTechniqueCompatibility,
+  type SharedRichStatusCatalog,
+  type SharedRichStatusDefinition,
+  type SharedTeamEffectCatalog,
+  type SharedTeamStatusDefinition,
   type SharedTechniqueCatalog,
   type SharedTechniqueDefinition,
   type SharedTechniqueEffectDefinition,
@@ -209,6 +213,377 @@ export function parseSharedTechniqueCatalog(
       ) {
         context.issue(`${effectPath}.chanceBasisPoints`, 'must be between 0 and 10000');
       }
+    }
+  }
+  if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);
+  return result;
+}
+
+function parseSharedRichStatus(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): SharedRichStatusDefinition {
+  const source = record(value, path, context);
+  return freezeRecord({
+    key: stringValue(source.key, `${path}.key`, context),
+    displayName: stringValue(source.displayName, `${path}.displayName`, context),
+    summary: stringValue(source.summary, `${path}.summary`, context),
+    classification: enumValue(
+      source.classification,
+      ['beneficial', 'harmful', 'neutral'] as const,
+      `${path}.classification`,
+      context,
+    ),
+    durationRounds: integerValue(source.durationRounds, `${path}.durationRounds`, context),
+    maximumStacks: integerValue(source.maximumStacks, `${path}.maximumStacks`, context),
+    stackingMode: enumValue(
+      source.stackingMode,
+      ['refresh', 'stack'] as const,
+      `${path}.stackingMode`,
+      context,
+    ),
+    attackDelta: integerValue(source.attackDelta, `${path}.attackDelta`, context),
+    defenceDelta: integerValue(source.defenceDelta, `${path}.defenceDelta`, context),
+    speedDelta: integerValue(source.speedDelta, `${path}.speedDelta`, context),
+    periodicEffects: Object.freeze(
+      arrayValue(source.periodicEffects, `${path}.periodicEffects`, context).map(
+        (effect, index) => {
+          const effectPath = `${path}.periodicEffects[${index}]`;
+          const effectSource = record(effect, effectPath, context);
+          return freezeRecord({
+            kind: enumValue(
+              effectSource.kind,
+              ['damage', 'restore_health', 'modify_energy'] as const,
+              `${effectPath}.kind`,
+              context,
+            ),
+            amount: integerValue(effectSource.amount, `${effectPath}.amount`, context),
+            chanceBasisPoints: integerValue(
+              effectSource.chanceBasisPoints,
+              `${effectPath}.chanceBasisPoints`,
+              context,
+            ),
+          });
+        },
+      ),
+    ),
+    contactReactions: Object.freeze(
+      arrayValue(source.contactReactions, `${path}.contactReactions`, context).map(
+        (reaction, reactionIndex) => {
+          const reactionPath = `${path}.contactReactions[${reactionIndex}]`;
+          const reactionSource = record(reaction, reactionPath, context);
+          return freezeRecord({
+            chanceBasisPoints: integerValue(
+              reactionSource.chanceBasisPoints,
+              `${reactionPath}.chanceBasisPoints`,
+              context,
+            ),
+            effects: Object.freeze(
+              arrayValue(reactionSource.effects, `${reactionPath}.effects`, context).map(
+                (effect, effectIndex) =>
+                  parseSharedTechniqueEffect(
+                    effect,
+                    `${reactionPath}.effects[${effectIndex}]`,
+                    context,
+                  ),
+              ),
+            ),
+          });
+        },
+      ),
+    ),
+  });
+}
+
+export function parseSharedRichStatusCatalog(
+  value: unknown,
+  sourceName = 'shared rich-status catalog',
+): SharedRichStatusCatalog {
+  const context = new ParseContext();
+  const source = record(value, '$', context);
+  const interpreterRulesSource = record(source.interpreterRules, '$.interpreterRules', context);
+  const statuses = Object.freeze(
+    arrayValue(source.statuses, '$.statuses', context).map((status, index) =>
+      parseSharedRichStatus(status, `$.statuses[${index}]`, context),
+    ),
+  );
+  const result: SharedRichStatusCatalog = freezeRecord({
+    schemaVersion: stringValue(source.schemaVersion, '$.schemaVersion', context),
+    catalogKey: stringValue(source.catalogKey, '$.catalogKey', context),
+    catalogVersion: stringValue(source.catalogVersion, '$.catalogVersion', context),
+    contentRelease: stringValue(source.contentRelease, '$.contentRelease', context),
+    rulesetVersion: stringValue(source.rulesetVersion, '$.rulesetVersion', context),
+    status: enumValue(source.status, contentStatuses, '$.status', context) as ContentStatus,
+    interpreterRules: freezeRecord({
+      statScale: integerValue(
+        interpreterRulesSource.statScale,
+        '$.interpreterRules.statScale',
+        context,
+      ) as 1000,
+      accuracyScale: integerValue(
+        interpreterRulesSource.accuracyScale,
+        '$.interpreterRules.accuracyScale',
+        context,
+      ) as 10000,
+      maximumEnergy: integerValue(
+        interpreterRulesSource.maximumEnergy,
+        '$.interpreterRules.maximumEnergy',
+        context,
+      ),
+      maximumBarrier: integerValue(
+        interpreterRulesSource.maximumBarrier,
+        '$.interpreterRules.maximumBarrier',
+        context,
+      ),
+      maximumStatusesPerCombatant: integerValue(
+        interpreterRulesSource.maximumStatusesPerCombatant,
+        '$.interpreterRules.maximumStatusesPerCombatant',
+        context,
+      ),
+      maximumModifiersPerCombatant: integerValue(
+        interpreterRulesSource.maximumModifiersPerCombatant,
+        '$.interpreterRules.maximumModifiersPerCombatant',
+        context,
+      ),
+      maximumEffectsPerAction: integerValue(
+        interpreterRulesSource.maximumEffectsPerAction,
+        '$.interpreterRules.maximumEffectsPerAction',
+        context,
+      ),
+      maximumEffectDepth: integerValue(
+        interpreterRulesSource.maximumEffectDepth,
+        '$.interpreterRules.maximumEffectDepth',
+        context,
+      ),
+      maximumReactionDepth: integerValue(
+        interpreterRulesSource.maximumReactionDepth,
+        '$.interpreterRules.maximumReactionDepth',
+        context,
+      ),
+      maximumTriggeredEffects: integerValue(
+        interpreterRulesSource.maximumTriggeredEffects,
+        '$.interpreterRules.maximumTriggeredEffects',
+        context,
+      ),
+    }),
+    activatedTechniqueKeys: stringArray(
+      source.activatedTechniqueKeys,
+      '$.activatedTechniqueKeys',
+      context,
+    ),
+    statuses,
+  });
+
+  if (result.interpreterRules.statScale !== 1000) {
+    context.issue('$.interpreterRules.statScale', 'must equal 1000');
+  }
+  if (result.interpreterRules.accuracyScale !== 10000) {
+    context.issue('$.interpreterRules.accuracyScale', 'must equal 10000');
+  }
+  if (!/^status_catalog\.[a-z0-9_.-]+$/.test(result.catalogKey)) {
+    context.issue('$.catalogKey', 'must match status_catalog.<lowercase_key>');
+  }
+  if (new Set(result.activatedTechniqueKeys).size !== result.activatedTechniqueKeys.length) {
+    context.issue('$.activatedTechniqueKeys', 'technique keys must be unique');
+  }
+  const statusKeys = statuses.map((status) => status.key);
+  if (new Set(statusKeys).size !== statusKeys.length) {
+    context.issue('$.statuses', 'status keys must be unique');
+  }
+  const knownStatuses = new Set(statusKeys);
+  for (const [statusIndex, status] of statuses.entries()) {
+    const statusPath = `$.statuses[${statusIndex}]`;
+    if (!/^status\.[a-z0-9_.-]+$/.test(status.key)) {
+      context.issue(`${statusPath}.key`, 'must match status.<lowercase_key>');
+    }
+    for (const [effectIndex, effect] of status.periodicEffects.entries()) {
+      const effectPath = `${statusPath}.periodicEffects[${effectIndex}]`;
+      if (effect.kind === 'modify_energy') {
+        if (effect.amount === 0) context.issue(`${effectPath}.amount`, 'must be non-zero');
+      } else if (effect.amount <= 0) {
+        context.issue(`${effectPath}.amount`, 'must be positive');
+      }
+      if (effect.chanceBasisPoints < 0 || effect.chanceBasisPoints > 10000) {
+        context.issue(`${effectPath}.chanceBasisPoints`, 'must be between 0 and 10000');
+      }
+    }
+    for (const [reactionIndex, reaction] of status.contactReactions.entries()) {
+      const reactionPath = `${statusPath}.contactReactions[${reactionIndex}]`;
+      if (reaction.chanceBasisPoints < 0 || reaction.chanceBasisPoints > 10000) {
+        context.issue(`${reactionPath}.chanceBasisPoints`, 'must be between 0 and 10000');
+      }
+      for (const [effectIndex, effect] of reaction.effects.entries()) {
+        const effectPath = `${reactionPath}.effects[${effectIndex}]`;
+        if (effect.kind !== 'apply_status') {
+          context.issue(`${effectPath}.kind`, 'Phase 20 contact reactions only apply statuses');
+        }
+        if (!effect.statusKey || !knownStatuses.has(effect.statusKey)) {
+          context.issue(
+            `${effectPath}.statusKey`,
+            `references unknown status ${effect.statusKey ?? '<missing>'}`,
+          );
+        }
+      }
+    }
+  }
+  if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);
+  return result;
+}
+
+function parseSharedTeamStatus(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): SharedTeamStatusDefinition {
+  const source = record(value, path, context);
+  return freezeRecord({
+    key: stringValue(source.key, `${path}.key`, context),
+    displayName: stringValue(source.displayName, `${path}.displayName`, context),
+    summary: stringValue(source.summary, `${path}.summary`, context),
+    durationRounds: integerValue(source.durationRounds, `${path}.durationRounds`, context),
+    maximumStacks: integerValue(source.maximumStacks, `${path}.maximumStacks`, context),
+    stackingMode: enumValue(
+      source.stackingMode,
+      ['refresh', 'stack'] as const,
+      `${path}.stackingMode`,
+      context,
+    ),
+    attackDelta: integerValue(source.attackDelta, `${path}.attackDelta`, context),
+    defenceDelta: integerValue(source.defenceDelta, `${path}.defenceDelta`, context),
+    speedDelta: integerValue(source.speedDelta, `${path}.speedDelta`, context),
+    accuracyDeltaBasisPoints: integerValue(
+      source.accuracyDeltaBasisPoints,
+      `${path}.accuracyDeltaBasisPoints`,
+      context,
+    ),
+    periodicDamage: integerValue(source.periodicDamage, `${path}.periodicDamage`, context),
+    periodicHealing: integerValue(source.periodicHealing, `${path}.periodicHealing`, context),
+  });
+}
+
+export function parseSharedTeamEffectCatalog(
+  value: unknown,
+  sourceName = 'shared team-effect catalog',
+): SharedTeamEffectCatalog {
+  const context = new ParseContext();
+  const source = record(value, '$', context);
+  const teamRulesSource = record(source.teamRules, '$.teamRules', context);
+  const statuses = Object.freeze(
+    arrayValue(source.statuses, '$.statuses', context).map((status, index) =>
+      parseSharedTeamStatus(status, `$.statuses[${index}]`, context),
+    ),
+  );
+  const result: SharedTeamEffectCatalog = freezeRecord({
+    schemaVersion: stringValue(source.schemaVersion, '$.schemaVersion', context),
+    catalogKey: stringValue(source.catalogKey, '$.catalogKey', context),
+    catalogVersion: stringValue(source.catalogVersion, '$.catalogVersion', context),
+    contentRelease: stringValue(source.contentRelease, '$.contentRelease', context),
+    rulesetVersion: stringValue(source.rulesetVersion, '$.rulesetVersion', context),
+    status: enumValue(source.status, contentStatuses, '$.status', context) as ContentStatus,
+    teamRules: freezeRecord({
+      statScale: integerValue(teamRulesSource.statScale, '$.teamRules.statScale', context) as 1000,
+      accuracyScale: integerValue(
+        teamRulesSource.accuracyScale,
+        '$.teamRules.accuracyScale',
+        context,
+      ) as 10000,
+      maximumEnergy: integerValue(
+        teamRulesSource.maximumEnergy,
+        '$.teamRules.maximumEnergy',
+        context,
+      ),
+      maximumBarrier: integerValue(
+        teamRulesSource.maximumBarrier,
+        '$.teamRules.maximumBarrier',
+        context,
+      ),
+      maximumRounds: integerValue(
+        teamRulesSource.maximumRounds,
+        '$.teamRules.maximumRounds',
+        context,
+      ),
+      energyPerRound: integerValue(
+        teamRulesSource.energyPerRound,
+        '$.teamRules.energyPerRound',
+        context,
+      ),
+      maximumPlayerCombatantsPerTeam: integerValue(
+        teamRulesSource.maximumPlayerCombatantsPerTeam,
+        '$.teamRules.maximumPlayerCombatantsPerTeam',
+        context,
+      ),
+      maximumComputerCombatantsPerTeam: integerValue(
+        teamRulesSource.maximumComputerCombatantsPerTeam,
+        '$.teamRules.maximumComputerCombatantsPerTeam',
+        context,
+      ),
+      maximumTotalCombatants: integerValue(
+        teamRulesSource.maximumTotalCombatants,
+        '$.teamRules.maximumTotalCombatants',
+        context,
+      ),
+    }),
+    activatedTechniqueKeys: stringArray(
+      source.activatedTechniqueKeys,
+      '$.activatedTechniqueKeys',
+      context,
+    ),
+    requiredSharedStatusKeys: stringArray(
+      source.requiredSharedStatusKeys,
+      '$.requiredSharedStatusKeys',
+      context,
+    ),
+    statuses,
+  });
+
+  if (result.teamRules.statScale !== 1000) {
+    context.issue('$.teamRules.statScale', 'must equal 1000');
+  }
+  if (result.teamRules.accuracyScale !== 10000) {
+    context.issue('$.teamRules.accuracyScale', 'must equal 10000');
+  }
+  if (result.teamRules.maximumPlayerCombatantsPerTeam > 4) {
+    context.issue('$.teamRules.maximumPlayerCombatantsPerTeam', 'must not exceed four');
+  }
+  if (result.teamRules.maximumComputerCombatantsPerTeam > 16) {
+    context.issue('$.teamRules.maximumComputerCombatantsPerTeam', 'must not exceed sixteen');
+  }
+  if (result.teamRules.maximumTotalCombatants > 20) {
+    context.issue('$.teamRules.maximumTotalCombatants', 'must not exceed twenty');
+  }
+  if (
+    result.teamRules.maximumTotalCombatants <
+    result.teamRules.maximumPlayerCombatantsPerTeam +
+      result.teamRules.maximumComputerCombatantsPerTeam
+  ) {
+    context.issue(
+      '$.teamRules.maximumTotalCombatants',
+      'must cover the configured player and computer roster limits together',
+    );
+  }
+  if (!/^team_effect_catalog\.[a-z0-9_.-]+$/.test(result.catalogKey)) {
+    context.issue('$.catalogKey', 'must match team_effect_catalog.<lowercase_key>');
+  }
+  if (new Set(result.activatedTechniqueKeys).size !== result.activatedTechniqueKeys.length) {
+    context.issue('$.activatedTechniqueKeys', 'technique keys must be unique');
+  }
+  if (new Set(result.requiredSharedStatusKeys).size !== result.requiredSharedStatusKeys.length) {
+    context.issue('$.requiredSharedStatusKeys', 'shared status keys must be unique');
+  }
+  const statusKeys = statuses.map((status) => status.key);
+  if (new Set(statusKeys).size !== statusKeys.length) {
+    context.issue('$.statuses', 'status keys must be unique');
+  }
+  for (const [index, status] of statuses.entries()) {
+    if (!/^status\.[a-z0-9_.-]+$/.test(status.key)) {
+      context.issue(`$.statuses[${index}].key`, 'must match status.<lowercase_key>');
+    }
+    if (status.periodicDamage > 0 && status.periodicHealing > 0) {
+      context.issue(
+        `$.statuses[${index}]`,
+        'a team status cannot deal periodic damage and healing simultaneously',
+      );
     }
   }
   if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);

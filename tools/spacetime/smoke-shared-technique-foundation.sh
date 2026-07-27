@@ -99,7 +99,10 @@ if [[ "$(grep -c '"technique.shared.current.undertow_grip"' <<<"$UNLOCK_RESULT")
   printf '%s\n' 'Expected exactly two deduplicated account-level shared-technique unlocks.' >&2
   exit 1
 fi
-if [[ "$(grep -c '"species_mastery_backfill"' <<<"$UNLOCK_RESULT")" -ne 2 ]]; then
+if ! grep -E '"technique.shared.current.undertow_grip".*"species_mastery_backfill"' \
+  <<<"$UNLOCK_RESULT" >/dev/null || \
+  ! grep -E '"technique.shared.resonance.dissonant_snap".*"species_mastery_backfill"' \
+    <<<"$UNLOCK_RESULT" >/dev/null; then
   printf '%s\n' 'Shared-technique unlocks do not preserve the expected grant source.' >&2
   exit 1
 fi
@@ -115,8 +118,8 @@ if grep -q '"technique.shared.' <<<"$LOADOUT_RESULT"; then
   exit 1
 fi
 grep -q '"technique.shared.current.undertow_grip"' <<<"$REPLAY_RESULT"
-grep -q '"0.32.0-moving-training-targets"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]32[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
   'Shared-technique smoke passed: account ownership, partner knowledge, manual equipment, replay use, dormancy, and no auto-equip after evolution.'

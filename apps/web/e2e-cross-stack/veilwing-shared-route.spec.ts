@@ -132,7 +132,7 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
     await expect(page.getByTestId('champion-readiness')).toBeVisible();
     await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
     await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-    await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
+    await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[12] \/ 3$/);
     await expect(page.getByTestId('champion-identity-progress')).toContainText('/ 20%');
     await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
     await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');

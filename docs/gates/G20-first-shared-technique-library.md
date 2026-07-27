@@ -2,7 +2,7 @@
 
 ## Status
 
-IN PROGRESS
+COMPLETE — verified July 26, 2026
 
 ## Purpose
 
@@ -38,6 +38,7 @@ battle history.
 corepack pnpm verify
 corepack pnpm smoke:migration:shared-techniques
 corepack pnpm smoke:shared-techniques
+corepack pnpm smoke:shared-techniques:g20-matrix
 ```
 
 ## Evidence
@@ -48,17 +49,21 @@ corepack pnpm smoke:shared-techniques
 - content validation passes with zero errors and the existing 59 concept-record warnings;
 - content and domain tests pass, including compatibility, stage-gating, idempotent grants, dormant
   knowledge, and loadout eligibility;
-- the full workspace passes 139 unit tests, typecheck, formatting, lint, bindings, module build, and
+- the full workspace passes 146 unit tests, typecheck, formatting, lint, bindings, module build, and
   web build;
 - isolated Maincloud smoke passed account ownership, deduplicated partner knowledge, manual
   equipment, Undertow Grip replay use, dormant preservation after evolution, unchanged automatic
-  loadout behavior, module `0.31.0-shared-technique-foundation`, and schema 31;
+  loadout behavior, module `0.32.0-moving-training-targets`, and schema 32;
 - the broader isolated-Maincloud regression passed Cinderlyn-to-Rampartusk,
   Mirebit-to-Patchmire, and Cinderlyn-to-Patchmire on Desktop Chrome and Pixel 7, then verified six
   Champion loadouts, 38 partner-knowledge rows, 12 account unlocks, existing progression, health,
   library, freeze/resume, and decision-ledger counters;
-- local schema-28-to-31 migration preserved the V1 loadout revision, slots, battle count, event count,
+- local schema-28-to-32 migration preserved the V1 loadout revision, slots, battle count, event count,
   and result snapshot byte-for-byte, then added exactly one Cinderlyn account unlock and one partner
   knowledge row without auto-equipping;
-- the temporary isolated-Maincloud database was deleted by the smoke cleanup trap;
-- remaining gate work: the full eleven-species desktop/mobile isolated-Maincloud matrix.
+- the isolated-Maincloud G20 matrix passed nine canonical evolution scenarios on Desktop Chrome and
+  Pixel 7, covering Cinderlyn, Mirebit, Rampartusk, Gravemaw, Veilwing, Kilnkin, Patchmire,
+  Skyribbon, Tidecoil, Bastiora, and Kernox;
+- SQL evidence confirmed all six pilot account grants and partner materializations, while all final
+  Champion and Ultimate loadouts remained free of automatically equipped shared techniques;
+- both matrix databases and all focused verification databases were deleted by their cleanup traps.

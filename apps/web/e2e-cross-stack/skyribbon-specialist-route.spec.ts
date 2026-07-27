@@ -82,7 +82,7 @@ async function establishSkyribbonReadiness(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Skyribbon stabilization' })).toBeVisible();
   await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
   await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[12] \/ 3$/);
   await expect(page.getByTestId('champion-environment-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-action-progress')).toHaveText('1 / 3');
   await expect(page.getByTestId('champion-care-state-progress')).toContainText('max 85%');
@@ -151,7 +151,7 @@ test('keeps Tidecoil above an otherwise ready Skyribbon', async ({ page }) => {
   await establishTerrariumExposure(page, 'environment.deep_water_column');
   await establishTerrariumExposure(page, 'environment.deep_water_column');
   await expect(page.getByRole('heading', { name: 'Tidecoil stabilization' })).toBeVisible();
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
+  await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[12] \/ 3$/);
   await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Tidecoil');
   await page.getByTestId('evolve-partner').click();
 

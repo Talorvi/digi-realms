@@ -3,10 +3,12 @@ import type {
   CareCallResolutionKind,
   CareCallStatus,
   CareEvidenceKind,
+  CancelTeamBattleChallengeInput,
   ClaimTutorialCompanionEggInput,
   CinderlynResonanceState,
   CleanPartnerInput,
   CompleteTrainingInput,
+  CreateTeamBattleChallengeInput,
   CombatTechniqueCategory,
   ChooseStarterEggInput,
   DismissRandomEventInput,
@@ -45,6 +47,13 @@ import type {
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
+  MyRichPracticeBattle,
+  MyRichPracticeBattleEvent,
+  MyRichTechniqueCatalogEntry,
+  MyTeamBattle,
+  MyTeamBattleChallenge,
+  MyTeamBattleCombatant,
+  MyTeamBattleEvent,
   MyProgressionEvent,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
@@ -68,6 +77,16 @@ import type {
   PracticeBattleId,
   PracticeBattleReason,
   PracticeBattleWinnerSide,
+  RichPracticeBattleEventKind,
+  RichPracticeBattleId,
+  TeamBattleChallengeDirection,
+  TeamBattleChallengeStatus,
+  TeamBattleController,
+  TeamBattleEventKind,
+  TeamBattleId,
+  TeamBattleMode,
+  TeamBattleReason,
+  TeamBattleSide,
   PutPartnerToSleepInput,
   RandomEventInstanceId,
   RandomEventInstanceShape,
@@ -77,10 +96,13 @@ import type {
   RookieRouteResonanceState,
   RegisterPlayerInput,
   RemoveTerrariumDecorationInput,
+  RespondTeamBattleChallengeInput,
   ResolveRandomEventInput,
   SelectPartnerInput,
   SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
+  StartRichPracticeBattleInput,
+  StartTeamPracticeBattleInput,
   StartHealthTreatmentInput,
   TerrariumComfortState,
   StartTrainingInput,
@@ -150,6 +172,13 @@ export interface FoundationClientSnapshot {
   readonly randomEventOutcomes: readonly MyRandomEventOutcome[];
   readonly practiceBattles: readonly MyPracticeBattle[];
   readonly practiceBattleEvents: readonly MyPracticeBattleEvent[];
+  readonly richPracticeBattles: readonly MyRichPracticeBattle[];
+  readonly richPracticeBattleEvents: readonly MyRichPracticeBattleEvent[];
+  readonly richTechniqueCatalog: readonly MyRichTechniqueCatalogEntry[];
+  readonly teamBattles: readonly MyTeamBattle[];
+  readonly teamBattleChallenges: readonly MyTeamBattleChallenge[];
+  readonly teamBattleCombatants: readonly MyTeamBattleCombatant[];
+  readonly teamBattleEvents: readonly MyTeamBattleEvent[];
   readonly practiceEncounters: readonly MyPracticeEncounter[];
   readonly knownTechniques: readonly MyKnownTechnique[];
   readonly techniqueLibrary: readonly MyTechniqueLibraryEntry[];
@@ -617,6 +646,136 @@ interface MyPracticeBattleEventRowLike {
   readonly occurredAt: { toISOString(): string };
 }
 
+interface MyRichPracticeBattleRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly techniqueKey: string;
+  readonly techniqueDisplayName: string;
+  readonly playerSpeciesKey: string;
+  readonly playerDisplayName: string;
+  readonly opponentDisplayName: string;
+  readonly status: string;
+  readonly winnerSide: string | undefined;
+  readonly reason: string;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly randomRollsConsumed: number;
+  readonly playerMaximumHealth: number;
+  readonly playerFinalHealth: number;
+  readonly playerFinalEnergy: number;
+  readonly playerFinalBarrier: number;
+  readonly opponentMaximumHealth: number;
+  readonly opponentFinalHealth: number;
+  readonly opponentFinalEnergy: number;
+  readonly opponentFinalBarrier: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: { toISOString(): string };
+}
+
+interface MyRichPracticeBattleEventRowLike {
+  readonly id: string;
+  readonly battleId: string;
+  readonly sequence: number;
+  readonly kind: string;
+  readonly round: number | undefined;
+  readonly eventJson: string;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyTeamBattleRowLike {
+  readonly id: string;
+  readonly mode: string;
+  readonly encounterKey: string;
+  readonly encounterDisplayName: string;
+  readonly status: string;
+  readonly winnerSide: string | undefined;
+  readonly reason: string;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly randomRollsConsumed: number;
+  readonly alphaController: string;
+  readonly alphaOwnerId: string;
+  readonly betaController: string;
+  readonly betaOwnerId: string;
+  readonly alphaCombatantCount: number;
+  readonly betaCombatantCount: number;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly createdAt: { toISOString(): string };
+}
+
+interface MyTeamBattleCombatantRowLike {
+  readonly id: string;
+  readonly battleId: string;
+  readonly side: string;
+  readonly controller: string;
+  readonly ownerId: string;
+  readonly combatantId: string;
+  readonly petId: { toString(): string } | undefined;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly ordinal: number;
+  readonly maximumHealth: number;
+  readonly finalHealth: number;
+  readonly finalEnergy: number;
+  readonly finalBarrier: number;
+  readonly defeated: boolean;
+}
+
+interface MyTeamBattleEventRowLike {
+  readonly id: string;
+  readonly battleId: string;
+  readonly sequence: number;
+  readonly kind: string;
+  readonly round: number | undefined;
+  readonly eventJson: string;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyTeamBattleChallengeRowLike {
+  readonly id: string;
+  readonly direction: string;
+  readonly challengerUsername: string;
+  readonly challengerDisplayName: string;
+  readonly opponentUsername: string;
+  readonly opponentDisplayName: string;
+  readonly status: string;
+  readonly challengerCombatantCount: number;
+  readonly opponentCombatantCount: number;
+  readonly battleId: string | undefined;
+  readonly createdAt: { toISOString(): string };
+  readonly expiresAt: { toISOString(): string };
+  readonly respondedAt: { toISOString(): string } | undefined;
+  readonly canAccept: boolean;
+  readonly canDecline: boolean;
+  readonly canCancel: boolean;
+}
+
+interface MyRichTechniqueCatalogRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly techniqueKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly school: string;
+  readonly category: string;
+  readonly targetPattern: string;
+  readonly energyCost: number;
+  readonly accuracyBasisPoints: number;
+  readonly cooldownRounds: number;
+  readonly power: number | undefined;
+  readonly barrierAmount: number | undefined;
+  readonly statusKey: string | undefined;
+  readonly statusDisplayName: string | undefined;
+  readonly statusChanceBasisPoints: number | undefined;
+  readonly contactReactionStatusKey: string | undefined;
+  readonly contactReactionStatusDisplayName: string | undefined;
+  readonly contactReactionChanceBasisPoints: number | undefined;
+  readonly compatible: boolean;
+  readonly known: boolean;
+}
+
 interface MyPracticeEncounterRowLike {
   readonly encounterKey: string;
   readonly displayName: string;
@@ -895,6 +1054,13 @@ export class FoundationSpacetimeClient {
   #randomEventOutcomes: readonly MyRandomEventOutcome[] = Object.freeze([]);
   #practiceBattles: readonly MyPracticeBattle[] = Object.freeze([]);
   #practiceBattleEvents: readonly MyPracticeBattleEvent[] = Object.freeze([]);
+  #richPracticeBattles: readonly MyRichPracticeBattle[] = Object.freeze([]);
+  #richPracticeBattleEvents: readonly MyRichPracticeBattleEvent[] = Object.freeze([]);
+  #richTechniqueCatalog: readonly MyRichTechniqueCatalogEntry[] = Object.freeze([]);
+  #teamBattles: readonly MyTeamBattle[] = Object.freeze([]);
+  #teamBattleChallenges: readonly MyTeamBattleChallenge[] = Object.freeze([]);
+  #teamBattleCombatants: readonly MyTeamBattleCombatant[] = Object.freeze([]);
+  #teamBattleEvents: readonly MyTeamBattleEvent[] = Object.freeze([]);
   #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
   #knownTechniques: readonly MyKnownTechnique[] = Object.freeze([]);
   #techniqueLibrary: readonly MyTechniqueLibraryEntry[] = Object.freeze([]);
@@ -1170,6 +1336,63 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.startPracticeBattle({
       commandId: input.commandId,
       encounterKey: input.encounterKey,
+    });
+  }
+
+  public async startRichPracticeBattle(input: StartRichPracticeBattleInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startRichPracticeBattle({
+      commandId: input.commandId,
+      techniqueKey: input.techniqueKey,
+    });
+  }
+
+  public async startTeamPracticeBattle(input: StartTeamPracticeBattleInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startTeamPracticeBattle({
+      commandId: input.commandId,
+      petIds: input.petIds.map((petId) => Uuid.parse(petId)),
+      targetPreferences: [...input.targetPreferences],
+      computerCount: input.computerCount,
+    });
+  }
+
+  public async createTeamBattleChallenge(input: CreateTeamBattleChallengeInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.createTeamBattleChallenge({
+      commandId: input.commandId,
+      opponentUsername: input.opponentUsername,
+      petIds: input.petIds.map((petId) => Uuid.parse(petId)),
+      targetPreferences: [...input.targetPreferences],
+    });
+  }
+
+  public async respondTeamBattleChallenge(input: RespondTeamBattleChallengeInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.respondTeamBattleChallenge({
+      commandId: input.commandId,
+      challengeId: input.challengeId,
+      accept: input.accept,
+      petIds: input.petIds.map((petId) => Uuid.parse(petId)),
+      targetPreferences: [...input.targetPreferences],
+    });
+  }
+
+  public async cancelTeamBattleChallenge(input: CancelTeamBattleChallengeInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.cancelTeamBattleChallenge({
+      commandId: input.commandId,
+      challengeId: input.challengeId,
     });
   }
 
@@ -1492,6 +1715,82 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myRichPracticeBattles.onInsert((_context, row) =>
+      this.#upsertRichPracticeBattle(row),
+    );
+    connection.db.myRichPracticeBattles.onUpdate((_context, _oldRow, row) =>
+      this.#upsertRichPracticeBattle(row),
+    );
+    connection.db.myRichPracticeBattles.onDelete((_context, row) => {
+      this.#richPracticeBattles = Object.freeze(
+        this.#richPracticeBattles.filter((battle) => battle.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myRichPracticeBattleEvents.onInsert((_context, row) =>
+      this.#upsertRichPracticeBattleEvent(row),
+    );
+    connection.db.myRichPracticeBattleEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertRichPracticeBattleEvent(row),
+    );
+    connection.db.myRichPracticeBattleEvents.onDelete((_context, row) => {
+      this.#richPracticeBattleEvents = Object.freeze(
+        this.#richPracticeBattleEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myRichTechniqueCatalog.onInsert((_context, row) =>
+      this.#upsertRichTechniqueCatalogEntry(row),
+    );
+    connection.db.myRichTechniqueCatalog.onUpdate((_context, _oldRow, row) =>
+      this.#upsertRichTechniqueCatalogEntry(row),
+    );
+    connection.db.myRichTechniqueCatalog.onDelete((_context, row) => {
+      this.#richTechniqueCatalog = Object.freeze(
+        this.#richTechniqueCatalog.filter((technique) => technique.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myTeamBattles.onInsert((_context, row) => this.#upsertTeamBattle(row));
+    connection.db.myTeamBattles.onUpdate((_context, _oldRow, row) => this.#upsertTeamBattle(row));
+    connection.db.myTeamBattles.onDelete((_context, row) => {
+      this.#teamBattles = Object.freeze(this.#teamBattles.filter((battle) => battle.id !== row.id));
+      this.#emitSnapshot();
+    });
+    connection.db.myTeamBattleChallenges.onInsert((_context, row) =>
+      this.#upsertTeamBattleChallenge(row),
+    );
+    connection.db.myTeamBattleChallenges.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTeamBattleChallenge(row),
+    );
+    connection.db.myTeamBattleChallenges.onDelete((_context, row) => {
+      this.#teamBattleChallenges = Object.freeze(
+        this.#teamBattleChallenges.filter((challenge) => challenge.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myTeamBattleCombatants.onInsert((_context, row) =>
+      this.#upsertTeamBattleCombatant(row),
+    );
+    connection.db.myTeamBattleCombatants.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTeamBattleCombatant(row),
+    );
+    connection.db.myTeamBattleCombatants.onDelete((_context, row) => {
+      this.#teamBattleCombatants = Object.freeze(
+        this.#teamBattleCombatants.filter((combatant) => combatant.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myTeamBattleEvents.onInsert((_context, row) => this.#upsertTeamBattleEvent(row));
+    connection.db.myTeamBattleEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertTeamBattleEvent(row),
+    );
+    connection.db.myTeamBattleEvents.onDelete((_context, row) => {
+      this.#teamBattleEvents = Object.freeze(
+        this.#teamBattleEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myPracticeEncounters.onInsert((_context, row) =>
       this.#upsertPracticeEncounter(row),
     );
@@ -1745,6 +2044,53 @@ export class FoundationSpacetimeClient {
                 left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
             ),
         );
+        this.#richPracticeBattles = Object.freeze(
+          Array.from(connection.db.myRichPracticeBattles.iter())
+            .map((battle) => this.#mapRichPracticeBattle(battle))
+            .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+        );
+        this.#richPracticeBattleEvents = Object.freeze(
+          Array.from(connection.db.myRichPracticeBattleEvents.iter())
+            .map((event) => this.#mapRichPracticeBattleEvent(event))
+            .sort(
+              (left, right) =>
+                left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+            ),
+        );
+        this.#richTechniqueCatalog = Object.freeze(
+          Array.from(connection.db.myRichTechniqueCatalog.iter())
+            .map((technique) => this.#mapRichTechniqueCatalogEntry(technique))
+            .sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
+        );
+        this.#teamBattles = Object.freeze(
+          Array.from(connection.db.myTeamBattles.iter())
+            .map((battle) => this.#mapTeamBattle(battle))
+            .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+        );
+        this.#teamBattleChallenges = Object.freeze(
+          Array.from(connection.db.myTeamBattleChallenges.iter())
+            .map((challenge) => this.#mapTeamBattleChallenge(challenge))
+            .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+        );
+        this.#teamBattleCombatants = Object.freeze(
+          Array.from(connection.db.myTeamBattleCombatants.iter())
+            .map((combatant) => this.#mapTeamBattleCombatant(combatant))
+            .sort(
+              (left, right) =>
+                left.battleId.localeCompare(right.battleId) ||
+                left.side.localeCompare(right.side) ||
+                left.ordinal - right.ordinal ||
+                left.combatantId.localeCompare(right.combatantId),
+            ),
+        );
+        this.#teamBattleEvents = Object.freeze(
+          Array.from(connection.db.myTeamBattleEvents.iter())
+            .map((event) => this.#mapTeamBattleEvent(event))
+            .sort(
+              (left, right) =>
+                left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+            ),
+        );
         this.#practiceEncounters = Object.freeze(
           Array.from(connection.db.myPracticeEncounters.iter())
             .map((encounter) => this.#mapPracticeEncounter(encounter))
@@ -1862,6 +2208,13 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_random_event_outcomes',
         'SELECT * FROM my_practice_battles',
         'SELECT * FROM my_practice_battle_events',
+        'SELECT * FROM my_rich_practice_battles',
+        'SELECT * FROM my_rich_practice_battle_events',
+        'SELECT * FROM my_rich_technique_catalog',
+        'SELECT * FROM my_team_battles',
+        'SELECT * FROM my_team_battle_challenges',
+        'SELECT * FROM my_team_battle_combatants',
+        'SELECT * FROM my_team_battle_events',
         'SELECT * FROM my_practice_encounters',
         'SELECT * FROM my_known_techniques',
         'SELECT * FROM my_technique_library',
@@ -2552,6 +2905,362 @@ export class FoundationSpacetimeClient {
         (left, right) =>
           left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
       ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapRichPracticeBattle(row: MyRichPracticeBattleRowLike): MyRichPracticeBattle {
+    const winnerSides: readonly PracticeBattleWinnerSide[] = ['player', 'opponent'];
+    const reasons: readonly PracticeBattleReason[] = ['combatant_defeated', 'maximum_rounds'];
+    if (row.status !== 'completed') {
+      throw new Error(`Unsupported rich practice battle status: ${row.status}`);
+    }
+    if (row.winnerSide && !winnerSides.includes(row.winnerSide as PracticeBattleWinnerSide)) {
+      throw new Error(`Unsupported rich practice battle winner side: ${row.winnerSide}`);
+    }
+    if (!reasons.includes(row.reason as PracticeBattleReason)) {
+      throw new Error(`Unsupported rich practice battle reason: ${row.reason}`);
+    }
+    return Object.freeze({
+      id: row.id as RichPracticeBattleId,
+      petId: row.petId.toString() as PetId,
+      techniqueKey: row.techniqueKey,
+      techniqueDisplayName: row.techniqueDisplayName,
+      playerSpeciesKey: row.playerSpeciesKey,
+      playerDisplayName: row.playerDisplayName,
+      opponentDisplayName: row.opponentDisplayName,
+      status: 'completed',
+      winnerSide: (row.winnerSide as PracticeBattleWinnerSide | undefined) ?? null,
+      reason: row.reason as PracticeBattleReason,
+      roundsCompleted: row.roundsCompleted,
+      eventCount: row.eventCount,
+      randomRollsConsumed: row.randomRollsConsumed,
+      playerMaximumHealth: row.playerMaximumHealth,
+      playerFinalHealth: row.playerFinalHealth,
+      playerFinalEnergy: row.playerFinalEnergy,
+      playerFinalBarrier: row.playerFinalBarrier,
+      opponentMaximumHealth: row.opponentMaximumHealth,
+      opponentFinalHealth: row.opponentFinalHealth,
+      opponentFinalEnergy: row.opponentFinalEnergy,
+      opponentFinalBarrier: row.opponentFinalBarrier,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+      createdAt: row.createdAt.toISOString(),
+    });
+  }
+
+  #upsertRichPracticeBattle(row: MyRichPracticeBattleRowLike): void {
+    const battle = this.#mapRichPracticeBattle(row);
+    this.#richPracticeBattles = Object.freeze(
+      [...this.#richPracticeBattles.filter((candidate) => candidate.id !== battle.id), battle].sort(
+        (left, right) => right.createdAt.localeCompare(left.createdAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapRichPracticeBattleEvent(row: MyRichPracticeBattleEventRowLike): MyRichPracticeBattleEvent {
+    const kinds: readonly RichPracticeBattleEventKind[] = [
+      'battle_started',
+      'round_started',
+      'energy_changed',
+      'technique_used',
+      'combatant_waited',
+      'damage_applied',
+      'barrier_changed',
+      'health_changed',
+      'status_changed',
+      'effect_roll',
+      'conditional_checked',
+      'modifier_changed',
+      'reaction_triggered',
+      'reaction_suppressed',
+      'battle_finished',
+    ];
+    if (!kinds.includes(row.kind as RichPracticeBattleEventKind)) {
+      throw new Error(`Unsupported rich practice battle event kind: ${row.kind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      battleId: row.battleId as RichPracticeBattleId,
+      sequence: row.sequence,
+      kind: row.kind as RichPracticeBattleEventKind,
+      round: row.round ?? null,
+      eventJson: row.eventJson,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertRichPracticeBattleEvent(row: MyRichPracticeBattleEventRowLike): void {
+    const event = this.#mapRichPracticeBattleEvent(row);
+    this.#richPracticeBattleEvents = Object.freeze(
+      [
+        ...this.#richPracticeBattleEvents.filter((candidate) => candidate.id !== event.id),
+        event,
+      ].sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTeamBattle(row: MyTeamBattleRowLike): MyTeamBattle {
+    const modes: readonly TeamBattleMode[] = ['pvp', 'pve'];
+    const sides: readonly TeamBattleSide[] = ['alpha', 'beta'];
+    const controllers: readonly TeamBattleController[] = ['player', 'computer'];
+    const reasons: readonly TeamBattleReason[] = ['team_defeated', 'maximum_rounds'];
+    if (!modes.includes(row.mode as TeamBattleMode)) {
+      throw new Error(`Unsupported team battle mode: ${row.mode}`);
+    }
+    if (row.status !== 'completed') {
+      throw new Error(`Unsupported team battle status: ${row.status}`);
+    }
+    if (row.winnerSide && !sides.includes(row.winnerSide as TeamBattleSide)) {
+      throw new Error(`Unsupported team battle winner side: ${row.winnerSide}`);
+    }
+    if (!reasons.includes(row.reason as TeamBattleReason)) {
+      throw new Error(`Unsupported team battle reason: ${row.reason}`);
+    }
+    if (
+      !controllers.includes(row.alphaController as TeamBattleController) ||
+      !controllers.includes(row.betaController as TeamBattleController)
+    ) {
+      throw new Error('Unsupported team battle controller');
+    }
+    return Object.freeze({
+      id: row.id as TeamBattleId,
+      mode: row.mode as TeamBattleMode,
+      encounterKey: row.encounterKey,
+      encounterDisplayName: row.encounterDisplayName,
+      status: 'completed',
+      winnerSide: (row.winnerSide as TeamBattleSide | undefined) ?? null,
+      reason: row.reason as TeamBattleReason,
+      roundsCompleted: row.roundsCompleted,
+      eventCount: row.eventCount,
+      randomRollsConsumed: row.randomRollsConsumed,
+      alphaController: row.alphaController as TeamBattleController,
+      alphaOwnerId: row.alphaOwnerId,
+      betaController: row.betaController as TeamBattleController,
+      betaOwnerId: row.betaOwnerId,
+      alphaCombatantCount: row.alphaCombatantCount,
+      betaCombatantCount: row.betaCombatantCount,
+      contentRelease: row.contentRelease,
+      rulesetVersion: row.rulesetVersion,
+      createdAt: row.createdAt.toISOString(),
+    });
+  }
+
+  #upsertTeamBattle(row: MyTeamBattleRowLike): void {
+    const battle = this.#mapTeamBattle(row);
+    this.#teamBattles = Object.freeze(
+      [...this.#teamBattles.filter((candidate) => candidate.id !== battle.id), battle].sort(
+        (left, right) => right.createdAt.localeCompare(left.createdAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTeamBattleChallenge(row: MyTeamBattleChallengeRowLike): MyTeamBattleChallenge {
+    const directions: readonly TeamBattleChallengeDirection[] = ['incoming', 'outgoing'];
+    const statuses: readonly TeamBattleChallengeStatus[] = [
+      'offered',
+      'declined',
+      'cancelled',
+      'resolved',
+      'expired',
+    ];
+    if (!directions.includes(row.direction as TeamBattleChallengeDirection)) {
+      throw new Error(`Unsupported team challenge direction: ${row.direction}`);
+    }
+    if (!statuses.includes(row.status as TeamBattleChallengeStatus)) {
+      throw new Error(`Unsupported team challenge status: ${row.status}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      direction: row.direction as TeamBattleChallengeDirection,
+      challengerUsername: row.challengerUsername,
+      challengerDisplayName: row.challengerDisplayName,
+      opponentUsername: row.opponentUsername,
+      opponentDisplayName: row.opponentDisplayName,
+      status: row.status as TeamBattleChallengeStatus,
+      challengerCombatantCount: row.challengerCombatantCount,
+      opponentCombatantCount: row.opponentCombatantCount,
+      battleId: row.battleId ? (row.battleId as TeamBattleId) : null,
+      createdAt: row.createdAt.toISOString(),
+      expiresAt: row.expiresAt.toISOString(),
+      respondedAt: row.respondedAt?.toISOString() ?? null,
+      canAccept: row.canAccept,
+      canDecline: row.canDecline,
+      canCancel: row.canCancel,
+    });
+  }
+
+  #upsertTeamBattleChallenge(row: MyTeamBattleChallengeRowLike): void {
+    const challenge = this.#mapTeamBattleChallenge(row);
+    this.#teamBattleChallenges = Object.freeze(
+      [
+        ...this.#teamBattleChallenges.filter((candidate) => candidate.id !== challenge.id),
+        challenge,
+      ].sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTeamBattleCombatant(row: MyTeamBattleCombatantRowLike): MyTeamBattleCombatant {
+    const sides: readonly TeamBattleSide[] = ['alpha', 'beta'];
+    const controllers: readonly TeamBattleController[] = ['player', 'computer'];
+    if (!sides.includes(row.side as TeamBattleSide)) {
+      throw new Error(`Unsupported team battle side: ${row.side}`);
+    }
+    if (!controllers.includes(row.controller as TeamBattleController)) {
+      throw new Error(`Unsupported team battle controller: ${row.controller}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      battleId: row.battleId as TeamBattleId,
+      side: row.side as TeamBattleSide,
+      controller: row.controller as TeamBattleController,
+      ownerId: row.ownerId,
+      combatantId: row.combatantId,
+      petId: row.petId ? (row.petId.toString() as PetId) : null,
+      speciesKey: row.speciesKey,
+      displayName: row.displayName,
+      ordinal: row.ordinal,
+      maximumHealth: row.maximumHealth,
+      finalHealth: row.finalHealth,
+      finalEnergy: row.finalEnergy,
+      finalBarrier: row.finalBarrier,
+      defeated: row.defeated,
+    });
+  }
+
+  #upsertTeamBattleCombatant(row: MyTeamBattleCombatantRowLike): void {
+    const combatant = this.#mapTeamBattleCombatant(row);
+    this.#teamBattleCombatants = Object.freeze(
+      [
+        ...this.#teamBattleCombatants.filter((candidate) => candidate.id !== combatant.id),
+        combatant,
+      ].sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) ||
+          left.side.localeCompare(right.side) ||
+          left.ordinal - right.ordinal ||
+          left.combatantId.localeCompare(right.combatantId),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapTeamBattleEvent(row: MyTeamBattleEventRowLike): MyTeamBattleEvent {
+    const kinds: readonly TeamBattleEventKind[] = [
+      'battle_started',
+      'round_started',
+      'energy_changed',
+      'combatant_waited',
+      'technique_used',
+      'target_roll',
+      'status_roll',
+      'damage_applied',
+      'health_changed',
+      'barrier_changed',
+      'status_changed',
+      'combatant_defeated',
+      'battle_finished',
+    ];
+    if (!kinds.includes(row.kind as TeamBattleEventKind)) {
+      throw new Error(`Unsupported team battle event kind: ${row.kind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      battleId: row.battleId as TeamBattleId,
+      sequence: row.sequence,
+      kind: row.kind as TeamBattleEventKind,
+      round: row.round ?? null,
+      eventJson: row.eventJson,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertTeamBattleEvent(row: MyTeamBattleEventRowLike): void {
+    const event = this.#mapTeamBattleEvent(row);
+    this.#teamBattleEvents = Object.freeze(
+      [...this.#teamBattleEvents.filter((candidate) => candidate.id !== event.id), event].sort(
+        (left, right) =>
+          left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapRichTechniqueCatalogEntry(row: MyRichTechniqueCatalogRowLike): MyRichTechniqueCatalogEntry {
+    const categories: readonly MyRichTechniqueCatalogEntry['category'][] = [
+      'attack',
+      'defence',
+      'support',
+      'control',
+    ];
+    const schools: readonly MyRichTechniqueCatalogEntry['school'][] = [
+      'body',
+      'ember',
+      'current',
+      'gale',
+      'stone',
+      'bloom',
+      'venom',
+      'resonance',
+    ];
+    const targets: readonly MyRichTechniqueCatalogEntry['targetPattern'][] = [
+      'self',
+      'single_enemy',
+      'single_ally',
+      'all_enemies',
+      'all_allies',
+      'all_combatants',
+      'all_other_combatants',
+      'battlefield',
+    ];
+    if (!categories.includes(row.category as MyRichTechniqueCatalogEntry['category'])) {
+      throw new Error(`Unsupported rich technique category: ${row.category}`);
+    }
+    if (!schools.includes(row.school as MyRichTechniqueCatalogEntry['school'])) {
+      throw new Error(`Unsupported rich technique school: ${row.school}`);
+    }
+    if (!targets.includes(row.targetPattern as MyRichTechniqueCatalogEntry['targetPattern'])) {
+      throw new Error(`Unsupported rich technique target: ${row.targetPattern}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      techniqueKey: row.techniqueKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      school: row.school as MyRichTechniqueCatalogEntry['school'],
+      category: row.category as MyRichTechniqueCatalogEntry['category'],
+      targetPattern: row.targetPattern as MyRichTechniqueCatalogEntry['targetPattern'],
+      energyCost: row.energyCost,
+      accuracyBasisPoints: row.accuracyBasisPoints,
+      cooldownRounds: row.cooldownRounds,
+      power: row.power ?? null,
+      barrierAmount: row.barrierAmount ?? null,
+      statusKey: row.statusKey ?? null,
+      statusDisplayName: row.statusDisplayName ?? null,
+      statusChanceBasisPoints: row.statusChanceBasisPoints ?? null,
+      contactReactionStatusKey: row.contactReactionStatusKey ?? null,
+      contactReactionStatusDisplayName: row.contactReactionStatusDisplayName ?? null,
+      contactReactionChanceBasisPoints: row.contactReactionChanceBasisPoints ?? null,
+      compatible: row.compatible,
+      known: row.known,
+    });
+  }
+
+  #upsertRichTechniqueCatalogEntry(row: MyRichTechniqueCatalogRowLike): void {
+    const technique = this.#mapRichTechniqueCatalogEntry(row);
+    this.#richTechniqueCatalog = Object.freeze(
+      [
+        ...this.#richTechniqueCatalog.filter((candidate) => candidate.id !== technique.id),
+        technique,
+      ].sort((left, right) => left.techniqueKey.localeCompare(right.techniqueKey)),
     );
     this.#emitSnapshot();
   }
@@ -3373,6 +4082,13 @@ export class FoundationSpacetimeClient {
         randomEventOutcomes: this.#randomEventOutcomes,
         practiceBattles: this.#practiceBattles,
         practiceBattleEvents: this.#practiceBattleEvents,
+        richPracticeBattles: this.#richPracticeBattles,
+        richPracticeBattleEvents: this.#richPracticeBattleEvents,
+        richTechniqueCatalog: this.#richTechniqueCatalog,
+        teamBattles: this.#teamBattles,
+        teamBattleChallenges: this.#teamBattleChallenges,
+        teamBattleCombatants: this.#teamBattleCombatants,
+        teamBattleEvents: this.#teamBattleEvents,
         practiceEncounters: this.#practiceEncounters,
         knownTechniques: this.#knownTechniques,
         techniqueLibrary: this.#techniqueLibrary,

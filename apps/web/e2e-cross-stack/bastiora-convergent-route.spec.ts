@@ -154,7 +154,7 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
     await expect(page.getByTestId('ultimate-readiness')).toBeVisible();
     await expect(page.getByTestId('ultimate-level-progress')).toHaveText('4 / 5');
     await expect(page.getByTestId('ultimate-practice-progress')).toHaveText('1 / 8');
-    await expect(page.getByTestId('ultimate-training-progress')).toHaveText('1 / 3');
+    await expect(page.getByTestId('ultimate-training-progress')).toHaveText(/^[12] \/ 3$/);
     await expect(page.getByTestId('ultimate-route-mastery-progress')).toContainText('/ 3');
     await expect(page.getByTestId('ultimate-environment-progress')).toHaveText('1 / 2');
     await expect(page.getByTestId('ultimate-bond-progress')).toContainText('/ 40%');

@@ -227,9 +227,9 @@ events.
 
 ## Delivery sequence
 
-### Phase 18 — Shared library and compatibility foundation
+### Phase 19 — Shared library and compatibility foundation
 
-Gate: **G19 — First shared technique library**.
+Gate: **G20 — First shared technique library**.
 
 Keep battle resolution one-versus-one. Add machine-readable shared content, species capabilities,
 account ownership, dormant availability, and six pilot techniques that fit the current effect DSL.
@@ -257,9 +257,9 @@ Required outcomes:
 Detailed tasks are defined in
 [`agent-implementation-roadmap-phase-19.md`](agent-implementation-roadmap-phase-19.md).
 
-### Phase 19 — Rich effect and status interpreter
+### Phase 20 — Rich effect and status interpreter
 
-Provisional gate: **G20 — First rich shared technique effects**.
+Gate: **G21 — First rich shared technique effects**.
 
 Keep V2 in one-versus-one mode while adding healing, cleanse, periodic effects, status chance,
 generic modifiers, conditional effects, and contact reactions. Migrate current signature definitions to
@@ -284,13 +284,14 @@ Required proof:
 - no status or trigger loop can exceed configured depth;
 - UI presents power, accuracy, cost, cooldown, target, status chance, and compatibility state.
 
-### Phase 20 — Generic teams and multi-target resolution
+### Phase 21 — Generic teams and multi-target resolution
 
-Provisional gate: **G21 — First deterministic two-versus-two battle**.
+Provisional gate: **G22 — First bounded team battle**.
 
-Replace fixed player/opponent combatants with two teams, introduce target selectors and strategy target
-preferences, create generic battle persistence, and deliver one reward-free deterministic 2v2 practice
-encounter.
+Replace fixed player/opponent combatants with two bounded teams, introduce target selectors and
+strategy target preferences, create generic battle persistence, and deliver reward-free deterministic
+PvE encounters with one to four partners against one to sixteen computer opponents. The same format
+supports consent-gated player-owned teams up to 4v4 through frozen challenge and acceptance rosters.
 
 Activate compatible team and area techniques:
 
@@ -313,10 +314,11 @@ Required proof:
 - all-enemy and all-ally effects produce one outcome per legal target;
 - strategy target fallback uses stable IDs and never depends on client ordering;
 - the V2 event stream can be replayed on desktop and mobile.
+- 4v4 player-team shape and asymmetric PvE rosters preserve stable order and bounded roll counts;
 
-### Phase 21 — Fields, global effects, and Pulseglass catalog completion
+### Phase 22 — Fields, global effects, and Pulseglass catalog completion
 
-Provisional gate: **G22 — First field and global shared techniques**.
+Provisional gate: **G23 — First field and global shared techniques**.
 
 Add battle-owned field effects, replacement rules, friendly fire, global selectors, and final current
 Pulseglass compatibility. Activate the remaining shared techniques supported by implemented anatomy,
@@ -409,8 +411,8 @@ accepted evolution contract requires it. Shared techniques are excluded from tha
 
 1. Add a Technique Library page showing account unlocks and discovery sources.
 2. Extend the partner loadout editor with target, cost, cooldown, compatibility, and dormant states.
-3. Keep the four active slots and ordered fallback strategy in Phase 18.
-4. Add per-technique target preferences in Phase 20.
+3. Keep the four active slots and ordered fallback strategy in Phase 19.
+4. Add per-technique target preferences in Phase 21.
 5. Replace the two fixed result cards with a participant list for V2 battles.
 6. Group replay events by action and show per-target outcomes for area techniques.
 7. Keep the V1 replay presentation available for legacy practice battles.
@@ -434,7 +436,7 @@ Every phase must run the normal repository verification plus focused checks:
 
 ## Explicitly deferred
 
-- live synchronous PvP;
+- synchronous turn-by-turn PvP after the current consent-gated deterministic resolution;
 - spatial grids, rows, adjacency, cones, and movement tiles;
 - more than two teams;
 - real-time manual target selection during asynchronous resolution;

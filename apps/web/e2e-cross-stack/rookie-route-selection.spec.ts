@@ -74,11 +74,11 @@ test('selects and preserves the positive Mirebit route without missed care', asy
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
-  await expect(page.getByTestId('technique-library')).toContainText('1 unlocked');
+  await expect(page.getByTestId('technique-library')).toContainText('3 unlocked');
   await expect(
     page.getByTestId('library-technique-technique.shared.current.undertow_grip'),
   ).toContainText('Undertow Grip');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
   await expect(
     page.getByTestId('known-technique-technique.shared.current.undertow_grip'),
   ).toContainText('known');
@@ -107,7 +107,7 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
   await expect(page.getByTestId('practice-technique-unlock')).toContainText('Silt Echo');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(4);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
   await expect(page.getByTestId('practice-battle-replay')).toContainText('Undertow Grip');
   await page.getByTestId('toggle-technique-technique.mirebit.silt_echo').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 5');
@@ -165,8 +165,8 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 6');
-  await expect(page.getByTestId('technique-library')).toContainText('2 unlocked');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect(page.getByTestId('technique-library')).toContainText('4 unlocked');
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(8);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Scrap Bloom');
   await expect(
     page.getByTestId('known-technique-technique.shared.current.undertow_grip'),

@@ -1002,22 +1002,48 @@ def validate_shared_technique_catalogs(
     capability_schema_path = (
         technique_root / "_schema/species-technique-capabilities.schema.json"
     )
+    rich_status_schema_path = technique_root / "_schema/shared-status-catalog.schema.json"
+    team_effect_schema_path = (
+        technique_root / "_schema/shared-team-effect-catalog.schema.json"
+    )
     if not technique_root.exists():
         report.error(f"{technique_root}: shared technique directory is missing")
         return
     catalog_schema = load_json(catalog_schema_path, report)
     capability_schema = load_json(capability_schema_path, report)
-    if not isinstance(catalog_schema, dict) or not isinstance(capability_schema, dict):
+    rich_status_schema = load_json(rich_status_schema_path, report)
+    team_effect_schema = load_json(team_effect_schema_path, report)
+    if (
+        not isinstance(catalog_schema, dict)
+        or not isinstance(capability_schema, dict)
+        or not isinstance(rich_status_schema, dict)
+        or not isinstance(team_effect_schema, dict)
+    ):
         return
 
     catalog_path = technique_root / "shared-foundation-1.json"
     capability_path = technique_root / "pulseglass-capabilities-1.json"
+    rich_status_path = technique_root / "shared-statuses-1.json"
+    team_effect_path = technique_root / "shared-team-effects-1.json"
     catalog = load_json(catalog_path, report)
     capabilities = load_json(capability_path, report)
-    if not isinstance(catalog, dict) or not isinstance(capabilities, dict):
+    rich_status_catalog = load_json(rich_status_path, report)
+    team_effect_catalog = load_json(team_effect_path, report)
+    if (
+        not isinstance(catalog, dict)
+        or not isinstance(capabilities, dict)
+        or not isinstance(rich_status_catalog, dict)
+        or not isinstance(team_effect_catalog, dict)
+    ):
         return
     validate_against_schema(catalog, catalog_schema, str(catalog_path), report)
     validate_against_schema(capabilities, capability_schema, str(capability_path), report)
+    validate_against_schema(
+        rich_status_catalog, rich_status_schema, str(rich_status_path), report
+    )
+    validate_against_schema(
+        team_effect_catalog, team_effect_schema, str(team_effect_path), report
+    )
 
     if catalog.get("contentRelease") != capabilities.get("contentRelease"):
         report.error(f"{technique_root}: technique and capability content releases differ")
@@ -1045,7 +1071,7 @@ def validate_shared_technique_catalogs(
             pilot_keys.add(technique_key)
             if target_pattern not in {"self", "single_enemy"}:
                 report.error(
-                    f"{catalog_path}: pilot technique {technique_key!r} uses unsupported Phase 18 target {target_pattern!r}"
+                    f"{catalog_path}: pilot technique {technique_key!r} uses unsupported Phase 19 target {target_pattern!r}"
                 )
         effects = [item for item in technique.get("effects", []) if isinstance(item, dict)]
         for effect in effects:
@@ -1061,7 +1087,181 @@ def validate_shared_technique_catalogs(
                         f"{catalog_path}: technique {technique_key!r} references unknown catalog status {status_key!r}"
                     )
     if len(pilot_keys) != 6:
-        report.error(f"{catalog_path}: expected exactly six Phase 18 pilot techniques")
+        report.error(f"{catalog_path}: expected exactly six Phase 19 pilot techniques")
+
+    expected_rich_technique_keys = {
+        "technique.shared.body.quick_claw",
+        "technique.shared.body.crushing_bite",
+        "technique.shared.ember.cinder_spit",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.ember.thermal_shell",
+        "technique.shared.resonance.echo_bolt",
+    }
+    activated_rich_technique_keys = {
+        value
+        for value in rich_status_catalog.get("activatedTechniqueKeys", [])
+        if isinstance(value, str)
+    }
+    if activated_rich_technique_keys != expected_rich_technique_keys:
+        report.error(
+            f"{rich_status_path}: expected the reviewed eight-technique Phase 20 activation set"
+        )
+    technique_by_key = {
+        item["key"]: item
+        for item in techniques
+        if isinstance(item.get("key"), str)
+    }
+    rich_statuses = [
+        item
+        for item in rich_status_catalog.get("statuses", [])
+        if isinstance(item, dict)
+    ]
+    rich_status_keys = [
+        item["key"] for item in rich_statuses if isinstance(item.get("key"), str)
+    ]
+    for duplicate in sorted(find_duplicate(rich_status_keys)):
+        report.error(f"{rich_status_path}: duplicate rich status key {duplicate!r}")
+    if len(rich_status_keys) != 7:
+        report.error(f"{rich_status_path}: expected exactly seven rich statuses")
+    known_rich_statuses = set(rich_status_keys)
+    for technique_key in activated_rich_technique_keys:
+        technique = technique_by_key.get(technique_key)
+        if technique is None:
+            report.error(
+                f"{rich_status_path}: activates unknown shared technique {technique_key!r}"
+            )
+            continue
+        if technique.get("activationState") != "approved":
+            report.error(
+                f"{rich_status_path}: {technique_key!r} must remain approved until V2 runtime release"
+            )
+        if technique.get("targetPattern") not in {"self", "single_enemy"}:
+            report.error(
+                f"{rich_status_path}: {technique_key!r} uses unsupported Phase 20 target"
+            )
+        for effect in technique.get("effects", []):
+            if not isinstance(effect, dict) or effect.get("kind") != "apply_status":
+                continue
+            if effect.get("statusKey") not in known_rich_statuses:
+                report.error(
+                    f"{rich_status_path}: {technique_key!r} references undefined rich status {effect.get('statusKey')!r}"
+                )
+    for status in rich_statuses:
+        status_key = status.get("key")
+        for periodic_index, effect in enumerate(status.get("periodicEffects", [])):
+            if not isinstance(effect, dict):
+                continue
+            amount = effect.get("amount")
+            if effect.get("kind") == "modify_energy":
+                if amount == 0:
+                    report.error(
+                        f"{rich_status_path}: {status_key!r} periodic effect {periodic_index} requires non-zero energy amount"
+                    )
+            elif not isinstance(amount, int) or amount <= 0:
+                report.error(
+                    f"{rich_status_path}: {status_key!r} periodic effect {periodic_index} requires positive amount"
+                )
+        for reaction_index, reaction in enumerate(status.get("contactReactions", [])):
+            if not isinstance(reaction, dict):
+                continue
+            for effect_index, effect in enumerate(reaction.get("effects", [])):
+                if not isinstance(effect, dict):
+                    continue
+                if effect.get("kind") != "apply_status":
+                    report.error(
+                        f"{rich_status_path}: {status_key!r} reaction {reaction_index}:{effect_index} uses unsupported effect"
+                    )
+                if effect.get("statusKey") not in known_rich_statuses:
+                    report.error(
+                        f"{rich_status_path}: {status_key!r} reaction references unknown status {effect.get('statusKey')!r}"
+                    )
+
+    expected_team_technique_keys = {
+        "technique.shared.body.tail_sweep",
+        "technique.shared.body.rallying_roar",
+        "technique.shared.ember.cinder_fan",
+        "technique.shared.current.riptide_arc",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.resonance.harmonic_lattice",
+    }
+    activated_team_technique_keys = {
+        value
+        for value in team_effect_catalog.get("activatedTechniqueKeys", [])
+        if isinstance(value, str)
+    }
+    if activated_team_technique_keys != expected_team_technique_keys:
+        report.error(
+            f"{team_effect_path}: expected the reviewed ten-technique bounded-team activation set"
+        )
+    team_rules = team_effect_catalog.get("teamRules", {})
+    expected_team_limits = {
+        "maximumPlayerCombatantsPerTeam": 4,
+        "maximumComputerCombatantsPerTeam": 16,
+        "maximumTotalCombatants": 20,
+    }
+    for key, expected in expected_team_limits.items():
+        if team_rules.get(key) != expected:
+            report.error(
+                f"{team_effect_path}: {key} must equal {expected} for the bounded PvP/PvE contract"
+            )
+    required_shared_team_statuses = {
+        value
+        for value in team_effect_catalog.get("requiredSharedStatusKeys", [])
+        if isinstance(value, str)
+    }
+    if required_shared_team_statuses != {"status.burning", "status.soaked"}:
+        report.error(
+            f"{team_effect_path}: team effects must reuse exactly Burning and Soaked from Phase 20"
+        )
+    if not required_shared_team_statuses.issubset(known_rich_statuses):
+        report.error(
+            f"{team_effect_path}: required shared team statuses are missing from the rich-status catalog"
+        )
+    team_statuses = [
+        item
+        for item in team_effect_catalog.get("statuses", [])
+        if isinstance(item, dict)
+    ]
+    team_status_keys = [
+        item["key"] for item in team_statuses if isinstance(item.get("key"), str)
+    ]
+    for duplicate in sorted(find_duplicate(team_status_keys)):
+        report.error(f"{team_effect_path}: duplicate team status key {duplicate!r}")
+    if len(team_status_keys) != 6:
+        report.error(f"{team_effect_path}: expected exactly six team-owned statuses")
+    if set(team_status_keys) & known_rich_statuses:
+        report.error(
+            f"{team_effect_path}: team-owned statuses must not duplicate Phase 20 status definitions"
+        )
+    known_team_statuses = set(team_status_keys) | required_shared_team_statuses
+    for technique_key in activated_team_technique_keys:
+        technique = technique_by_key.get(technique_key)
+        if technique is None:
+            report.error(
+                f"{team_effect_path}: activates unknown shared technique {technique_key!r}"
+            )
+            continue
+        if technique.get("activationState") != "approved":
+            report.error(
+                f"{team_effect_path}: {technique_key!r} must remain approved until team runtime release"
+            )
+        if technique.get("targetPattern") not in {"all_enemies", "all_allies"}:
+            report.error(
+                f"{team_effect_path}: {technique_key!r} must use a bounded team target"
+            )
+        for effect in technique.get("effects", []):
+            if not isinstance(effect, dict) or effect.get("kind") != "apply_status":
+                continue
+            if effect.get("statusKey") not in known_team_statuses:
+                report.error(
+                    f"{team_effect_path}: {technique_key!r} references undefined team status {effect.get('statusKey')!r}"
+                )
 
     stage_order = {
         "Egg": 0,
@@ -1172,7 +1372,7 @@ def validate_shared_technique_catalogs(
             )
         if pilot_key not in pilot_keys:
             report.error(
-                f"{capability_path}: pilot grant {pilot_key!r} is not an active Phase 18 pilot"
+                f"{capability_path}: pilot grant {pilot_key!r} is not an active Phase 19 pilot"
             )
 
     for school in ("bloom", "venom"):

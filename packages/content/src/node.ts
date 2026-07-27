@@ -14,6 +14,8 @@ import { parseRandomEventCatalog } from './random-events.js';
 import { parseEvolutionRequirementSet } from './requirements.js';
 import { parseStarterCatalog } from './starters.js';
 import {
+  parseSharedRichStatusCatalog,
+  parseSharedTeamEffectCatalog,
   parseSharedTechniqueCatalog,
   parseSpeciesTechniqueCapabilitiesCatalog,
 } from './techniques.js';
@@ -31,6 +33,8 @@ import type {
   RandomEventCatalog,
   StarterCatalog,
   PersonalityRuleset,
+  SharedRichStatusCatalog,
+  SharedTeamEffectCatalog,
   SharedTechniqueCatalog,
   SpeciesTechniqueCapabilitiesCatalog,
 } from './types.js';
@@ -98,6 +102,18 @@ export async function loadSharedTechniqueCatalogFile(
   path: string,
 ): Promise<SharedTechniqueCatalog> {
   return parseSharedTechniqueCatalog(await loadJson(path), path);
+}
+
+export async function loadSharedRichStatusCatalogFile(
+  path: string,
+): Promise<SharedRichStatusCatalog> {
+  return parseSharedRichStatusCatalog(await loadJson(path), path);
+}
+
+export async function loadSharedTeamEffectCatalogFile(
+  path: string,
+): Promise<SharedTeamEffectCatalog> {
+  return parseSharedTeamEffectCatalog(await loadJson(path), path);
 }
 
 export async function loadSpeciesTechniqueCapabilitiesCatalogFile(

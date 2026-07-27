@@ -109,6 +109,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G18 second convergent Ultimate](docs/gates/G18-second-convergent-ultimate.md)
 - [G19 recovery sanctuary Ultimate](docs/gates/G19-recovery-sanctuary-ultimate.md)
 - [G20 first shared technique library](docs/gates/G20-first-shared-technique-library.md)
+- [G21 first rich shared technique effects](docs/gates/G21-first-rich-shared-technique-effects.md)
+- [G22 first bounded team battle](docs/gates/G22-first-bounded-team-battle.md)
 
 ## Status
 
@@ -210,3 +212,13 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-29 recovery sanctuary Ultimate verified on isolated Maincloud desktop and mobile
 - [x] G19 recovery sanctuary Ultimate verified and deployed
 - [x] Personal four-slot terrariums implemented locally for every raised partner
+- [x] Phase 19 shared-technique foundation scope and G20 gate defined
+- [x] Schema-32 shared-technique ownership and compatibility verified locally
+- [x] All eleven shared-technique species routes verified on isolated Maincloud desktop and mobile
+- [x] G20 first shared technique library verified
+- [x] Phase 20 rich-effect interpreter and status-content foundation started
+- [x] G21 first rich shared technique effects verified
+- [x] Phase 21 generic team-combat domain and content foundation started
+- [x] Schema-36 consent-based team PvP and editable target preferences verified
+- [x] 1–4 vs 1–16 PvE and player-owned teams up to 4v4 implemented
+- [x] G22 first bounded team battle verified on isolated Maincloud desktop and mobile

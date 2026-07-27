@@ -107,6 +107,13 @@ for table_name in (
     "partner_evolution_evidence_event",
     "practice_battle",
     "practice_battle_event",
+    "rich_practice_battle",
+    "rich_practice_battle_event",
+    "team_battle",
+    "team_battle_participant",
+    "team_battle_combatant",
+    "team_battle_event",
+    "team_battle_challenge",
     "partner_technique_knowledge",
     "player_technique_unlock",
     "partner_combat_loadout",
@@ -148,6 +155,11 @@ for reducer_name in (
     "resolve_random_event",
     "dismiss_random_event",
     "start_practice_battle",
+    "start_rich_practice_battle",
+    "start_team_practice_battle",
+    "create_team_battle_challenge",
+    "respond_team_battle_challenge",
+    "cancel_team_battle_challenge",
     "update_combat_loadout",
     "start_health_treatment",
     "claim_tutorial_companion_egg",
@@ -176,6 +188,13 @@ for view_name in (
     "my_random_event_outcomes",
     "my_practice_battles",
     "my_practice_battle_events",
+    "my_rich_practice_battles",
+    "my_rich_practice_battle_events",
+    "my_rich_technique_catalog",
+    "my_team_battles",
+    "my_team_battle_challenges",
+    "my_team_battle_combatants",
+    "my_team_battle_events",
     "my_practice_encounters",
     "my_known_techniques",
     "my_technique_library",
@@ -212,7 +231,10 @@ if errors:
         print(f"ERROR: {error}", file=sys.stderr)
     raise SystemExit(1)
 
-print("Published staging schema contains Hearthloom, shared techniques, terrariums, and moving training.")
+print(
+    "Published staging schema contains Hearthloom, shared techniques, rich combat, "
+    "bounded team combat, PvP challenges, terrariums, and moving training."
+)
 PYSCHEMA
 
 if ! diff -ru --exclude=COMPATIBILITY.md apps/web/src/generated "$TEMP_DIR/generated"; then
@@ -236,7 +258,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.32.0-moving-training-targets' <<<"$RESULT"
-grep -Eq '[|[:space:]]32[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.36.1-team-target-preferences' <<<"$RESULT"
+grep -Eq '[|[:space:]]36[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

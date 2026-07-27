@@ -813,6 +813,97 @@ export interface SharedTechniqueCatalog {
   readonly techniques: readonly SharedTechniqueDefinition[];
 }
 
+export interface SharedRichCombatInterpreterRules {
+  readonly statScale: 1000;
+  readonly accuracyScale: 10000;
+  readonly maximumEnergy: number;
+  readonly maximumBarrier: number;
+  readonly maximumStatusesPerCombatant: number;
+  readonly maximumModifiersPerCombatant: number;
+  readonly maximumEffectsPerAction: number;
+  readonly maximumEffectDepth: number;
+  readonly maximumReactionDepth: number;
+  readonly maximumTriggeredEffects: number;
+}
+
+export interface SharedRichPeriodicEffectDefinition {
+  readonly kind: 'damage' | 'restore_health' | 'modify_energy';
+  readonly amount: number;
+  readonly chanceBasisPoints: number;
+}
+
+export interface SharedRichContactReactionDefinition {
+  readonly chanceBasisPoints: number;
+  readonly effects: readonly SharedTechniqueEffectDefinition[];
+}
+
+export interface SharedRichStatusDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly classification: 'beneficial' | 'harmful' | 'neutral';
+  readonly durationRounds: number;
+  readonly maximumStacks: number;
+  readonly stackingMode: 'refresh' | 'stack';
+  readonly attackDelta: number;
+  readonly defenceDelta: number;
+  readonly speedDelta: number;
+  readonly periodicEffects: readonly SharedRichPeriodicEffectDefinition[];
+  readonly contactReactions: readonly SharedRichContactReactionDefinition[];
+}
+
+export interface SharedRichStatusCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly catalogVersion: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly interpreterRules: SharedRichCombatInterpreterRules;
+  readonly activatedTechniqueKeys: readonly string[];
+  readonly statuses: readonly SharedRichStatusDefinition[];
+}
+
+export interface SharedTeamCombatRules {
+  readonly statScale: 1000;
+  readonly accuracyScale: 10000;
+  readonly maximumEnergy: number;
+  readonly maximumBarrier: number;
+  readonly maximumRounds: number;
+  readonly energyPerRound: number;
+  readonly maximumPlayerCombatantsPerTeam: number;
+  readonly maximumComputerCombatantsPerTeam: number;
+  readonly maximumTotalCombatants: number;
+}
+
+export interface SharedTeamStatusDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly durationRounds: number;
+  readonly maximumStacks: number;
+  readonly stackingMode: 'refresh' | 'stack';
+  readonly attackDelta: number;
+  readonly defenceDelta: number;
+  readonly speedDelta: number;
+  readonly accuracyDeltaBasisPoints: number;
+  readonly periodicDamage: number;
+  readonly periodicHealing: number;
+}
+
+export interface SharedTeamEffectCatalog {
+  readonly schemaVersion: string;
+  readonly catalogKey: string;
+  readonly catalogVersion: string;
+  readonly contentRelease: string;
+  readonly rulesetVersion: string;
+  readonly status: ContentStatus;
+  readonly teamRules: SharedTeamCombatRules;
+  readonly activatedTechniqueKeys: readonly string[];
+  readonly requiredSharedStatusKeys: readonly string[];
+  readonly statuses: readonly SharedTeamStatusDefinition[];
+}
+
 export interface SpeciesTechniqueCapabilityProfile {
   readonly speciesKey: string;
   readonly stage: EvolutionStage;

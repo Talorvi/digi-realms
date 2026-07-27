@@ -1,0 +1,147 @@
+{
+  "$schema": "./_schema/shared-status-catalog.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "status_catalog.shared.rich_effects",
+  "catalogVersion": "shared-rich-effects-1",
+  "contentRelease": "shared-rich-effects-1",
+  "rulesetVersion": "combat-rich-effects-1",
+  "status": "approved",
+  "interpreterRules": {
+    "statScale": 1000,
+    "accuracyScale": 10000,
+    "maximumEnergy": 1000,
+    "maximumBarrier": 1000,
+    "maximumStatusesPerCombatant": 8,
+    "maximumModifiersPerCombatant": 8,
+    "maximumEffectsPerAction": 16,
+    "maximumEffectDepth": 4,
+    "maximumReactionDepth": 2,
+    "maximumTriggeredEffects": 32
+  },
+  "activatedTechniqueKeys": [
+    "technique.shared.body.quick_claw",
+    "technique.shared.body.crushing_bite",
+    "technique.shared.ember.cinder_spit",
+    "technique.shared.current.pressure_jet",
+    "technique.shared.gale.dive_breaker",
+    "technique.shared.stone.quarry_slam",
+    "technique.shared.ember.thermal_shell",
+    "technique.shared.resonance.echo_bolt"
+  ],
+  "statuses": [
+    {
+      "key": "status.armor_break",
+      "displayName": "Armor Break",
+      "summary": "A precisely directed impact exposes structural weak points for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -120,
+      "speedDelta": 0,
+      "periodicEffects": [],
+      "contactReactions": []
+    },
+    {
+      "key": "status.bleeding",
+      "displayName": "Bleeding",
+      "summary": "Repeated natural-weapon cuts cause bounded damage at the end of each round.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 3,
+      "stackingMode": "stack",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": 0,
+      "periodicEffects": [
+        { "kind": "damage", "amount": 70, "chanceBasisPoints": 10000 }
+      ],
+      "contactReactions": []
+    },
+    {
+      "key": "status.burning",
+      "displayName": "Burning",
+      "summary": "Lingering heat causes bounded end-of-round damage and can stack twice.",
+      "classification": "harmful",
+      "durationRounds": 3,
+      "maximumStacks": 2,
+      "stackingMode": "stack",
+      "attackDelta": 0,
+      "defenceDelta": -20,
+      "speedDelta": -20,
+      "periodicEffects": [
+        { "kind": "damage", "amount": 90, "chanceBasisPoints": 10000 }
+      ],
+      "contactReactions": []
+    },
+    {
+      "key": "status.exposed",
+      "displayName": "Exposed",
+      "summary": "A readable opening lowers defence until the status expires or is refreshed.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": -90,
+      "speedDelta": 0,
+      "periodicEffects": [],
+      "contactReactions": []
+    },
+    {
+      "key": "status.heat_guard",
+      "displayName": "Heat Guard",
+      "summary": "A stable thermal shell reinforces defence and can scorch a creature that makes contact.",
+      "classification": "beneficial",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 110,
+      "speedDelta": -20,
+      "periodicEffects": [],
+      "contactReactions": [
+        {
+          "chanceBasisPoints": 3500,
+          "effects": [
+            {
+              "kind": "apply_status",
+              "targetPattern": "single_enemy",
+              "statusKey": "status.burning",
+              "chanceBasisPoints": 10000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "status.signal_drag",
+      "displayName": "Signal Drag",
+      "summary": "A terrain-reading pulse slows the target's next movements for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -110,
+      "periodicEffects": [],
+      "contactReactions": []
+    },
+    {
+      "key": "status.soaked",
+      "displayName": "Soaked",
+      "summary": "Compressed fluid disrupts traction and slightly slows the target for a bounded duration.",
+      "classification": "harmful",
+      "durationRounds": 2,
+      "maximumStacks": 1,
+      "stackingMode": "refresh",
+      "attackDelta": 0,
+      "defenceDelta": 0,
+      "speedDelta": -70,
+      "periodicEffects": [],
+      "contactReactions": []
+    }
+  ]
+}

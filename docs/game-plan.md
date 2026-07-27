@@ -283,7 +283,8 @@ The first complete combat version should support:
 
 Later formats can add:
 
-- two-versus-two tag battles;
+- player-versus-player team battles up to four-versus-four;
+- asymmetric computer encounters with larger bounded enemy rosters;
 - three-creature teams;
 - cooperative bosses;
 - live turn selection;
