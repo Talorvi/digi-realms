@@ -8,7 +8,7 @@ primaryRole: "Sustainer"
 secondaryRoles: ["Defender"]
 previousForms: ["species.hyphlet"]
 nextForms: ["species.bracketusk", "species.lichenback", "species.sporehorn", "species.rotward"]
-assetDirectory: null
+assetDirectory: assets/mosscap
 ---
 
 # Mosscap

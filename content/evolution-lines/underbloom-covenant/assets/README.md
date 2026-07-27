@@ -45,7 +45,8 @@ Current review atlases:
 
 - `underbloom-egg/underbloom-egg__spritesheet-preview__core-animation-set__v01.png`;
 - `sporeling/sporeling__spritesheet-preview__core-animation-set__v01.png`;
-- `hyphlet/hyphlet__spritesheet-preview__core-animation-set__v01.png`.
+- `hyphlet/hyphlet__spritesheet-preview__core-animation-set__v01.png`;
+- `mosscap/mosscap__spritesheet-preview__core-animation-set__v01.png`.
 
 ## Required metadata
 
