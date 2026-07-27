@@ -1,0 +1,44 @@
+assetId: rootkin__spritesheet-preview__core-animation-set__v01
+creatureSlug: rootkin
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:d6043ff
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: 8f86c35c6b68267492c778e4a22e8c3074d5b2888ea5288d13995298b4e197b4
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1341x1173
+  extraction: projection-based row and frame segmentation followed by exact 64x64 cell reassembly
+  loopClosure: generated seven-phase rows use their neutral first phase as the eighth loop-closing frame
+  resizeFilter: nearest-neighbor
+  alphaMethod: magenta chroma-key removal with despill, fringe rejection, and binary alpha
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Rootkin all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes Mutual Draw through a
+  consent pause, natural root contact, nodule compression, physical moisture or
+  nutrient transfer, and release. This atlas is for fast visual validation only;
+  regenerate approved rows one-at-a-time from the row prompts before runtime integration.
