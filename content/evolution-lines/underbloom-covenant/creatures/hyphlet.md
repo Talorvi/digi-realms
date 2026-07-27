@@ -8,7 +8,7 @@ primaryRole: null
 secondaryRoles: []
 previousForms: ["species.sporeling"]
 nextForms: ["species.mosscap", "species.rootkin", "species.puffskip", "species.plasmire"]
-assetDirectory: null
+assetDirectory: assets/hyphlet
 ---
 
 # Hyphlet

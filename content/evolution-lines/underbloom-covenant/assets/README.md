@@ -41,6 +41,12 @@ The current core contract is fixed at eight native `64x64` frames in one horizon
 
 The complete Underbloom prompt inventory is listed in [64px spritesheet prompt index](spritesheet-prompts-64px.md).
 
+Current review atlases:
+
+- `underbloom-egg/underbloom-egg__spritesheet-preview__core-animation-set__v01.png`;
+- `sporeling/sporeling__spritesheet-preview__core-animation-set__v01.png`;
+- `hyphlet/hyphlet__spritesheet-preview__core-animation-set__v01.png`.
+
 ## Required metadata
 
 Every reviewed prompt or asset must record:
