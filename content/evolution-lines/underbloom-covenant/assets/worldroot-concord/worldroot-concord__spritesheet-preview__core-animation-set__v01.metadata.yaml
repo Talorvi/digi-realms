@@ -23,9 +23,9 @@ normalization:
   targetCellSize: 64x64
   targetLayout: 8x7
   sourceCanvas: 1536x1024
-  extraction: connected-component row and frame segmentation followed by exact 64x64 cell reassembly
-  resizeFilter: nearest-neighbor
-  alphaMethod: connected magenta chroma-key removal with despill, fringe rejection, and binary alpha
+  extraction: background-color separation, detected row-band segmentation, fixed frame slicing, and exact 64x64 cell reassembly
+  resizeFilter: Lanczos
+  alphaMethod: green-only chroma-key removal with selective fringe suppression and binary alpha; subject magenta and violet are preserved
   safePadding: 4px minimum per cell
   palette: source truecolor
   colorMode: RGBA
@@ -38,5 +38,5 @@ notes: >
   Review-oriented atlas generated from the Worldroot Concord all-animation specification and
   the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
   fighting, happy, and angry. The fighting row visualizes Common Ground through physical contact nodes, temporary exchange roots, measured reserve transfer, and clearly voluntary disengagement.
-  The generator supplied 7 distinct source phases per row; the remaining cell closes each loop by revisiting the opening phase without interpolation. This atlas is for fast visual validation only; regenerate approved
+  The transparency pass was rebuilt from a green-key source to restore the magenta-violet heart core and branching internal energy that the original magenta-key pass removed. The generator supplied 7 distinct source phases per row; the remaining cell closes each loop by revisiting the opening phase without interpolation. This atlas is for fast visual validation only; regenerate approved
   rows one-at-a-time from the row prompts before runtime integration.
