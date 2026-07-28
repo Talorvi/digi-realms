@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Controller", "Sustainer"]
 previousForms: ["species.canopyweaver", "species.orchid_pact", "species.labyrinth_sage"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/worldroot-concord
 ---
 
 # Worldroot Concord

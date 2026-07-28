@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Scout", "Support"]
 previousForms: ["species.canopyweaver", "species.labyrinth_sage"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/thousandpath-oracle
 ---
 
 # Thousandpath Oracle

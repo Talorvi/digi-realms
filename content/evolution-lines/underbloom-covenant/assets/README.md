@@ -65,7 +65,13 @@ Current review atlases:
 - `labyrinth-sage/labyrinth-sage__spritesheet-preview__core-animation-set__v01.png`;
 - `molder-regent/molder-regent__spritesheet-preview__core-animation-set__v01.png`;
 - `mycoforger/mycoforger__spritesheet-preview__core-animation-set__v01.png`;
-- `hollow-nursery/hollow-nursery__spritesheet-preview__core-animation-set__v01.png`.
+- `hollow-nursery/hollow-nursery__spritesheet-preview__core-animation-set__v01.png`;
+- `worldroot-concord/worldroot-concord__spritesheet-preview__core-animation-set__v01.png`;
+- `walking-biome/walking-biome__spritesheet-preview__core-animation-set__v01.png`;
+- `thousandpath-oracle/thousandpath-oracle__spritesheet-preview__core-animation-set__v01.png`;
+- `pale-renewal/pale-renewal__spritesheet-preview__core-animation-set__v01.png`;
+- `storm-of-seeds/storm-of-seeds__spritesheet-preview__core-animation-set__v01.png`;
+- `crown-beneath-soil/crown-beneath-soil__spritesheet-preview__core-animation-set__v01.png`.
 
 ## Required metadata
 
