@@ -92,6 +92,7 @@ for table_name in (
     "partner_environment_event",
     "partner_terrarium_state",
     "partner_terrarium_event",
+    "partner_terrarium_appearance_event",
     "partner_provenance",
     "random_event_selection",
     "random_event_selection_candidate",
@@ -145,6 +146,7 @@ for reducer_name in (
     "interact_with_environment",
     "place_terrarium_decoration",
     "remove_terrarium_decoration",
+    "set_terrarium_background",
     "feed_partner",
     "train_partner",
     "start_training",
@@ -258,7 +260,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.36.1-team-target-preferences' <<<"$RESULT"
-grep -Eq '[|[:space:]]36[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.37.0-terrarium-backgrounds' <<<"$RESULT"
+grep -Eq '[|[:space:]]37[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"
