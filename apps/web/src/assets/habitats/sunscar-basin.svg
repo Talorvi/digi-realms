@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Sunscar basin terrarium background</title>
+  <desc id="desc">A warm sandstone basin with distant cliffs and hardy desert plants.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#583a3f"/><stop offset=".48" stop-color="#bd7050"/><stop offset="1" stop-color="#efb66e"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fff4bd" stop-opacity=".8"/><stop offset="1" stop-color="#ffc36b" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1190" cy="188" r="250" fill="url(#sun)"/>
+  <path d="M0 480l238-153 194 93 180-174 244 203 178-97 245 118 321-158v588H0z" fill="#7a4436" opacity=".72"/>
+  <path d="M0 590l277-121 265 136 233-129 248 139 247-121 330 121v285H0z" fill="#9a5d42"/>
+  <path d="M0 698c254-71 478-55 672 49 199 107 404 105 615-6 107-56 211-67 313-33v192H0z" fill="#c47d4b"/>
+  <path d="M0 780c309-51 552-24 730 82 153-66 315-76 486-28 143-58 271-65 384-22v88H0z" fill="#e2a45e"/>
+  <g fill="#344d34">
+    <path d="M185 790c14-89 30-137 49-144 16 25 21 66 16 122 20-47 39-68 57-65 3 39-5 73-24 101z"/>
+    <path d="M1325 818c11-101 28-158 51-170 17 29 21 73 12 132 25-49 48-70 69-62-2 45-16 83-43 114z"/>
+  </g>
+  <g fill="#ffd19a" opacity=".42"><circle cx="420" cy="244" r="5"/><circle cx="701" cy="335" r="4"/><circle cx="1011" cy="270" r="6"/></g>
+</svg>
