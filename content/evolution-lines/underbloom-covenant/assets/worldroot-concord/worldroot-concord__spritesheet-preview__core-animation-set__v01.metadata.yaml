@@ -1,0 +1,42 @@
+assetId: worldroot-concord__spritesheet-preview__core-animation-set__v01
+creatureSlug: worldroot-concord
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:5a89f25
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: 578f299616731d9b7981754120e79bd10712be1d175f87425795a0d8207a36f3
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1536x1024
+  extraction: background-color separation, detected row-band segmentation, per-row 7/8/8/8/7/7/7 frame-count detection, silhouette-center boundary reconstruction, and exact 64x64 cell reassembly
+  resizeFilter: Lanczos
+  alphaMethod: green-only chroma-key removal with selective fringe suppression and binary alpha; subject magenta and violet are preserved
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Worldroot Concord all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes Common Ground through physical contact nodes, temporary exchange roots, measured reserve transfer, and clearly voluntary disengagement.
+  The transparency pass was rebuilt from a green-key source to restore the magenta-violet heart core and branching internal energy that the original magenta-key pass removed. Source rows contain 7, 8, 8, 8, 7, 7, and 7 distinct phases respectively; seven-phase rows close their loops by revisiting the opening phase without interpolation. Frame boundaries are reconstructed from each silhouette's actual center rather than an assumed uniform grid. This atlas is for fast visual validation only; regenerate approved
+  rows one-at-a-time from the row prompts before runtime integration.

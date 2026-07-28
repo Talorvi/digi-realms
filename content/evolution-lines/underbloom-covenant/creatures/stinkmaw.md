@@ -8,7 +8,7 @@ primaryRole: "Disruptor"
 secondaryRoles: ["Controller"]
 previousForms: ["species.puffskip", "species.plasmire"]
 nextForms: ["species.spore_tempest", "species.molder_regent"]
-assetDirectory: null
+assetDirectory: assets/stinkmaw
 ---
 
 # Stinkmaw

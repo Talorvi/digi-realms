@@ -8,7 +8,7 @@ primaryRole: "Defender"
 secondaryRoles: ["Sustainer", "Support"]
 previousForms: ["species.lichen_citadel", "species.hollow_nursery"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/walking-biome
 ---
 
 # Walking Biome

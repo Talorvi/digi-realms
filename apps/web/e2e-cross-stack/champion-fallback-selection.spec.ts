@@ -110,7 +110,13 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 3');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(10);
+  await expect(
+    page.getByTestId('known-technique-technique.shared.resonance.dissonant_snap'),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId('known-technique-technique.shared.resonance.echo_bolt'),
+  ).toBeVisible();
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Scrap Bloom');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
     'Scrap Bloom',

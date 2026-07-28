@@ -8,7 +8,7 @@ primaryRole: "Scout"
 secondaryRoles: ["Striker"]
 previousForms: ["species.mosscap", "species.puffskip"]
 nextForms: ["species.spore_tempest", "species.mycoforger"]
-assetDirectory: null
+assetDirectory: assets/sporehorn
 ---
 
 # Sporehorn

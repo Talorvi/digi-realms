@@ -8,7 +8,7 @@ primaryRole: "Sustainer"
 secondaryRoles: ["Support", "Controller"]
 previousForms: ["species.orchid_pact", "species.spore_tempest", "species.molder_regent", "species.hollow_nursery"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/pale-renewal
 ---
 
 # Pale Renewal

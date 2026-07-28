@@ -1,0 +1,44 @@
+assetId: lichen-citadel__spritesheet-preview__core-animation-set__v01
+creatureSlug: lichen-citadel
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:08db19b
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: 9fc836c6d08e8a04adfc8caf001d9228d4530ba7e8707e58abb3b9e73bd4978b
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1341x1173
+  extraction: connected-component row and frame segmentation followed by exact 64x64 cell reassembly
+  resizeFilter: nearest-neighbor
+  alphaMethod: connected magenta chroma-key removal with despill, fringe rejection, and binary alpha
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Lichen Citadel all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes Pioneer Rampart while retaining
+  a readable full creature in every frame. The generator supplied 7 distinct source phases
+  per row; the remaining cell closes each loop by revisiting the opening phase without
+  interpolation. This atlas is for fast visual validation only; regenerate approved rows
+  one-at-a-time from the row prompts before runtime integration.

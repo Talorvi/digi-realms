@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Scout"]
 previousForms: ["species.hyphlet"]
 nextForms: ["species.lichenback", "species.orchidwisp", "species.stinkmaw", "species.mazeplasmod", "species.rotward"]
-assetDirectory: null
+assetDirectory: assets/plasmire
 ---
 
 # Plasmire

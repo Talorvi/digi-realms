@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Sustainer", "Defender"]
 previousForms: ["species.lichenback", "species.orchidwisp", "species.rotward"]
 nextForms: ["species.walking_biome", "species.pale_renewal"]
-assetDirectory: null
+assetDirectory: assets/hollow-nursery
 ---
 
 # Hollow Nursery

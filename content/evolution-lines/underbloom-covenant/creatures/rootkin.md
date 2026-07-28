@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Controller"]
 previousForms: ["species.hyphlet"]
 nextForms: ["species.bracketusk", "species.rhizohart", "species.orchidwisp", "species.mazeplasmod", "species.rotward"]
-assetDirectory: null
+assetDirectory: assets/rootkin
 ---
 
 # Rootkin

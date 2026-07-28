@@ -8,7 +8,7 @@ primaryRole: "Defender"
 secondaryRoles: ["Sustainer", "Controller"]
 previousForms: ["species.lichen_citadel", "species.molder_regent", "species.mycoforger"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/crown-beneath-soil
 ---
 
 # Crown Beneath Soil

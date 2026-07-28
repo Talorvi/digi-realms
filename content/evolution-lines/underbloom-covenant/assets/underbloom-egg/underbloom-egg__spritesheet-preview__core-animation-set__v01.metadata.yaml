@@ -1,0 +1,32 @@
+assetId: asset.underbloom_covenant.first_spore.spritesheet_preview.core_animation_set.v1
+creatureStableKey: egg.underbloom_covenant.first_spore
+lineKey: line.underbloom_covenant
+purpose: animation-preview
+viewOrState: core-animation-set
+revision: 1
+status: draft
+provenance: generated
+creator: OpenAI Image Generation
+createdAt: 2026-07-27
+sourceRevision: git:28707ed
+usageRights: internal-review
+intendedScreens:
+  - asset-review
+  - habitat
+resolution: "512x448 atlas preview; 8 columns x 7 rows; 64x64 per cell"
+spoilerVisibility: internal
+file: underbloom-egg__spritesheet-preview__core-animation-set__v01.png
+derivedFrom:
+  - ../../manifest.json
+  - ../../creatures/underbloom-egg.md
+  - ../spritesheet-prompts-64px.md
+  - ../../../_templates/creature-spritesheet-prompt.md
+approval:
+  approvedBy: null
+  approvedAt: null
+notes:
+  - "Rows are ordered: idle, walking runtime locomotion, sleeping, eating, fighting, happy, angry."
+  - The combined atlas is retained for visual review and is not a runtime-ready animation strip.
+  - Runtime integration requires seven separately reviewed 512x64 strips with eight frames each.
+  - Dimensional, grid, and transparency checks passed; canonical anatomy and pixel-art approval remain pending.
+  - The Egg must not literally walk; its walking row uses canonical restrained lobe-driven locomotion.

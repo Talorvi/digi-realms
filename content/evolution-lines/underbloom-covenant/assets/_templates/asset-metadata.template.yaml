@@ -1,0 +1,22 @@
+# Copy this file beside every reviewed Underbloom asset and replace placeholders.
+assetId: asset.example
+creatureStableKey: species.example
+lineKey: line.underbloom_covenant
+purpose: animation-prompt
+viewOrState: idle
+revision: 1
+status: draft
+provenance: generated
+creator: null
+createdAt: null
+sourceRevision: null
+usageRights: internal-review
+intendedScreens: []
+resolution: null
+spoilerVisibility: internal
+file: null
+derivedFrom: []
+approval:
+  approvedBy: null
+  approvedAt: null
+notes: []

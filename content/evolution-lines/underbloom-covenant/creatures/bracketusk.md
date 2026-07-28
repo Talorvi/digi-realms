@@ -8,7 +8,7 @@ primaryRole: "Defender"
 secondaryRoles: ["Striker"]
 previousForms: ["species.mosscap", "species.rootkin"]
 nextForms: ["species.canopyweaver", "species.lichen_citadel", "species.mycoforger"]
-assetDirectory: null
+assetDirectory: assets/bracketusk
 ---
 
 # Bracketusk

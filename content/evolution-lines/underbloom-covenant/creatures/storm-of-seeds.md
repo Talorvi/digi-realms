@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Scout", "Disruptor"]
 previousForms: ["species.spore_tempest", "species.mycoforger"]
 nextForms: []
-assetDirectory: null
+assetDirectory: assets/storm-of-seeds
 ---
 
 # Storm of Seeds

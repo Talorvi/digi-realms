@@ -1,0 +1,43 @@
+assetId: rotward__spritesheet-preview__core-animation-set__v01
+creatureSlug: rotward
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:ae31482
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: 2a6f2408a4740cc56fb93bd7555d3163abb65c4dfea5495b187a9d550330cf08
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1672x941
+  extraction: connected-component row and frame segmentation followed by exact 64x64 cell reassembly
+  resizeFilter: nearest-neighbor
+  alphaMethod: connected magenta chroma-key removal with despill, fringe rejection, and binary alpha
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Rotward all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes Salvage Mantle with documented
+  biological anatomy and restrained physical effects. All eight source phases are distinct in every row after normalization.
+  This atlas is for fast visual validation only; regenerate approved rows one-at-a-time
+  from the row prompts before runtime integration.

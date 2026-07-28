@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Scout"]
 previousForms: ["species.rootkin", "species.puffskip", "species.plasmire"]
 nextForms: ["species.orchid_pact", "species.labyrinth_sage", "species.hollow_nursery"]
-assetDirectory: null
+assetDirectory: assets/orchidwisp
 ---
 
 # Orchidwisp

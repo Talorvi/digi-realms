@@ -8,7 +8,7 @@ primaryRole: "Sustainer"
 secondaryRoles: ["Defender"]
 previousForms: ["species.mosscap", "species.plasmire"]
 nextForms: ["species.lichen_citadel", "species.hollow_nursery"]
-assetDirectory: null
+assetDirectory: assets/lichenback
 ---
 
 # Lichenback

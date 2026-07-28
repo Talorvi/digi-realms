@@ -8,7 +8,7 @@ primaryRole: "Defender"
 secondaryRoles: ["Support", "Striker"]
 previousForms: ["species.bracketusk", "species.sporehorn", "species.rotward"]
 nextForms: ["species.storm_of_seeds", "species.crown_beneath_soil"]
-assetDirectory: null
+assetDirectory: assets/mycoforger
 ---
 
 # Mycoforger
