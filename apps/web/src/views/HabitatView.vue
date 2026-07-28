@@ -4,9 +4,10 @@ import {
   pulseglassCareRuleset,
   pulseglassEnvironmentRuleset,
 } from '@digital-realms/content/generated';
-import type { TerrariumSlotKey } from '@digital-realms/contracts';
+import type { PetId, TerrariumSlotKey } from '@digital-realms/contracts';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
+import TerrariumStage from '../components/habitat/TerrariumStage.vue';
 import { evaluateTrainingMotionPlan } from '../features/training/training-motion';
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
@@ -15,6 +16,7 @@ const now = ref(Date.now());
 const careError = ref<string | null>(null);
 const evolutionError = ref<string | null>(null);
 const environmentError = ref<string | null>(null);
+const partnerSelectionError = ref<string | null>(null);
 const randomEventError = ref<string | null>(null);
 const healthError = ref<string | null>(null);
 const expiryRequestInstanceId = ref<string | null>(null);
@@ -311,6 +313,18 @@ const partnerTerrarium = computed(() => {
     ? (session.partnerTerrariums.find((terrarium) => terrarium.petId === petId) ?? null)
     : null;
 });
+const raisingPartners = computed(() =>
+  session.partnerLibrary
+    .filter((entry) => entry.status === 'active')
+    .map((entry) => ({
+      petId: entry.petId,
+      displayName: entry.displayName,
+      nickname: entry.nickname,
+      stage: entry.stage,
+      selected: entry.selected,
+      level: entry.level,
+    })),
+);
 const randomEvent = computed(() => {
   const current = session.randomEvent;
   return current?.petId === partner.value?.petId ? current : null;
@@ -565,6 +579,16 @@ async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<voi
   }
 }
 
+async function selectTerrariumPartner(petId: PetId): Promise<void> {
+  partnerSelectionError.value = null;
+  try {
+    await session.selectPartner(petId);
+  } catch (error) {
+    partnerSelectionError.value =
+      error instanceof Error ? error.message : 'The selected terrarium could not be opened';
+  }
+}
+
 async function resolveEvent(choiceKey: string): Promise<void> {
   randomEventError.value = null;
   try {
@@ -589,64 +613,85 @@ async function dismissEvent(): Promise<void> {
 
 <template>
   <section aria-labelledby="habitat-heading">
-    <p class="text-sm font-semibold text-cyan-700">Active partner</p>
-    <h1 id="habitat-heading" class="mt-2 text-3xl font-semibold tracking-tight text-stone-950">
-      Habitat
-    </h1>
-    <p v-if="!partner" class="mt-3 max-w-2xl text-base leading-7 text-stone-600">
-      Your first signal is stabilizing. The server owns readiness; this countdown is an estimate
-      derived from the authoritative ready-at timestamp.
-    </p>
+    <div v-if="!partner">
+      <p class="text-sm font-semibold text-cyan-300">Active partner</p>
+      <h1 id="habitat-heading" class="mt-2 text-3xl font-semibold tracking-tight text-stone-100">
+        Habitat
+      </h1>
+      <p class="mt-3 max-w-2xl text-base leading-7 text-stone-400">
+        Your first signal is stabilizing. The server owns readiness; this countdown is an estimate
+        derived from the authoritative ready-at timestamp.
+      </p>
+    </div>
+    <h1 v-else id="habitat-heading" class="sr-only">Habitat</h1>
 
-    <article
-      v-if="partner"
-      class="mt-8 rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
-      data-testid="active-partner"
-    >
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700">
-        {{ partner.stage }} partner
-      </p>
-      <h2 class="mt-2 text-3xl font-semibold" data-testid="partner-display-name">
-        {{ partnerDisplayName }}
-      </h2>
-      <p class="mt-2 font-mono text-xs text-stone-500" data-testid="pet-id">
-        {{ partner.petId }}
-      </p>
-      <p class="mt-4 max-w-2xl leading-7 text-stone-600">
-        {{ partnerDescription }} Every action is resolved by the server from the latest elapsed-time
-        snapshot.
-      </p>
-      <div class="mt-5 flex flex-wrap gap-3 text-sm">
-        <span
-          class="rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 font-semibold"
-          data-testid="partner-sleep-state"
-        >
+    <article v-if="partner" class="mt-8" data-testid="active-partner">
+      <TerrariumStage
+        v-if="partnerTerrarium"
+        :pet-id="partner.petId"
+        :display-name="partnerDisplayName"
+        :nickname="partner.nickname"
+        :species-key="partner.speciesKey"
+        :stage="partner.stage"
+        :description="partnerDescription"
+        :asleep="partner.asleep"
+        :state-revision="partner.stateRevision"
+        :last-state-at="partner.lastStateAt"
+        :metrics="partnerMetrics"
+        :comfort-display="terrariumComfortDisplay"
+        :comfort-state="partnerTerrarium.comfortState"
+        :comfort-milli="partnerTerrarium.comfortMilli"
+        :preference-display-name="partnerTerrarium.preferenceDisplayName"
+        :installed-decoration-count="partnerTerrarium.installedDecorationCount"
+        :biological-age-pace-display="terrariumAgePaceDisplay"
+        :conditions="terrariumConditions"
+        :slots="terrariumSlots"
+        :raising-partners="raisingPartners"
+        :selection-pending="session.libraryCommandPending"
+        :environment-pending="session.environmentCommandPending"
+        :environment-disabled="environmentDisabled"
+        :error-message="environmentError ?? partnerSelectionError"
+        @select-partner="selectTerrariumPartner"
+        @place-decoration="placeTerrariumDecoration"
+        @remove-decoration="removeTerrariumDecoration"
+      />
+
+      <section
+        v-else
+        class="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm"
+        aria-label="Partner summary"
+      >
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-700">
+          {{ partner.stage }} partner
+        </p>
+        <h2 class="mt-2 text-3xl font-semibold" data-testid="partner-display-name">
+          {{ partnerDisplayName }}
+        </h2>
+        <p class="mt-2 font-mono text-xs text-stone-500" data-testid="pet-id">
+          {{ partner.petId }}
+        </p>
+        <p class="sr-only" data-testid="partner-sleep-state">
           {{ partner.asleep ? 'Asleep' : 'Awake' }}
-        </span>
-        <span
-          class="rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 font-mono text-xs"
-        >
+        </p>
+        <p class="sr-only">
           Revision <span data-testid="partner-state-revision">{{ partner.stateRevision }}</span>
-        </span>
-        <span class="rounded-full border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs">
-          Reconciled {{ new Date(partner.lastStateAt).toLocaleTimeString() }}
-        </span>
-      </div>
-      <dl class="mt-6 grid gap-4 sm:grid-cols-4">
-        <div
-          v-for="metric in partnerMetrics"
-          :key="metric.label"
-          class="rounded-2xl bg-stone-50 p-4"
-        >
-          <dt class="text-xs uppercase tracking-wider text-stone-500">{{ metric.label }}</dt>
-          <dd
-            class="mt-2 text-xl font-semibold"
-            :data-testid="`partner-${metric.label.toLowerCase()}`"
+        </p>
+        <dl class="mt-6 grid gap-4 sm:grid-cols-4">
+          <div
+            v-for="metric in partnerMetrics"
+            :key="metric.label"
+            class="rounded-2xl bg-stone-50 p-4"
           >
-            {{ metric.value }}
-          </dd>
-        </div>
-      </dl>
+            <dt class="text-xs uppercase tracking-wider text-stone-500">{{ metric.label }}</dt>
+            <dd
+              class="mt-2 text-xl font-semibold"
+              :data-testid="`partner-${metric.label.toLowerCase()}`"
+            >
+              {{ metric.value }}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       <section
         v-if="partner.evolutionRouteKey && partner.evolutionReadyAt"
@@ -1724,7 +1769,10 @@ async function dismissEvent(): Promise<void> {
         </section>
       </div>
 
-      <div class="mt-8 flex flex-wrap gap-3 border-t border-stone-200 pt-6">
+      <div
+        id="partner-care-actions"
+        class="mt-8 flex flex-wrap gap-3 border-t border-stone-200 pt-6"
+      >
         <button
           type="button"
           class="rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
@@ -1861,193 +1909,56 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
-        v-if="partnerTerrarium"
+        v-if="partnerEnvironment"
         class="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-5"
-        aria-labelledby="terrarium-heading"
-        data-testid="partner-terrarium-summary"
+        data-testid="partner-environment-summary"
       >
-        <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-800">
-              Personal terrarium
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Environmental affinity evidence
             </p>
-            <h3 id="terrarium-heading" class="mt-2 text-xl font-semibold">
-              {{ partnerDisplayName }}'s environment
-            </h3>
-            <p class="mt-2 max-w-3xl text-sm leading-6 text-stone-700">
-              Every partner in a raising slot has a separate terrarium. Functional decorations
-              change its climate, comfort, evolution evidence, mood response, and biological-age
-              pace. Moving a partner to the library preserves this setup but pauses its effects.
+            <p class="mt-1 font-semibold" data-testid="environment-primary">
+              {{ partnerEnvironment.primaryDisplayName ?? 'No stable affinity yet' }}
+            </p>
+            <p class="mt-1 text-xs leading-5 text-stone-600">
+              Compatible equipment records bounded evolution evidence once per form. Reinstalling
+              the same object cannot be farmed indefinitely.
             </p>
           </div>
           <span
-            class="rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold"
-            data-testid="terrarium-comfort-state"
+            class="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-semibold"
+            data-testid="environment-state"
           >
-            {{ terrariumComfortDisplay }} · {{ partnerTerrarium.comfortMilli }}/1000
+            {{ environmentStateDisplay }}
           </span>
         </div>
-
-        <dl class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div
-            v-for="condition in terrariumConditions"
-            :key="condition.key"
-            class="rounded-xl border border-emerald-200 bg-white p-3"
-            :data-testid="`terrarium-condition-${condition.key}`"
-          >
-            <dt class="text-xs uppercase tracking-wider text-stone-500">{{ condition.label }}</dt>
-            <dd class="mt-1 font-semibold">{{ condition.value }}/1000</dd>
-            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100" aria-hidden="true">
-              <div
-                class="h-full rounded-full bg-emerald-500"
-                :style="{ width: `${condition.value / 10}%` }"
-              ></div>
-            </div>
-          </div>
-        </dl>
-
-        <dl class="mt-3 grid gap-3 sm:grid-cols-3">
-          <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Species preference</dt>
-            <dd class="mt-1 font-semibold" data-testid="terrarium-preference">
-              {{ partnerTerrarium.preferenceDisplayName }}
+        <dl class="mt-3 grid gap-2 sm:grid-cols-3">
+          <div class="rounded-xl bg-white p-3">
+            <dt class="text-xs text-stone-500">Secondary</dt>
+            <dd class="mt-1 text-sm font-semibold" data-testid="environment-secondary">
+              {{ partnerEnvironment.secondaryDisplayName ?? 'Not stable yet' }}
             </dd>
           </div>
-          <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Functional objects</dt>
-            <dd class="mt-1 font-semibold" data-testid="terrarium-decoration-count">
-              {{ partnerTerrarium.installedDecorationCount }} / 4
+          <div class="rounded-xl bg-white p-3">
+            <dt class="text-xs text-stone-500">Recorded exposures</dt>
+            <dd class="mt-1 text-sm font-semibold" data-testid="environment-event-count">
+              {{ partnerEnvironment.eventCount }}
             </dd>
           </div>
-          <div class="rounded-xl border border-emerald-200 bg-white p-3">
-            <dt class="text-xs uppercase tracking-wider text-stone-500">Longevity influence</dt>
-            <dd class="mt-1 font-semibold" data-testid="terrarium-age-rate">
-              {{ terrariumAgePaceDisplay }}
+          <div class="rounded-xl bg-white p-3">
+            <dt class="text-xs text-stone-500">Affinity revision</dt>
+            <dd class="mt-1 text-sm font-semibold" data-testid="environment-revision">
+              {{ partnerEnvironment.stateRevision }}
             </dd>
           </div>
         </dl>
-
-        <div class="mt-5 grid gap-4 lg:grid-cols-2">
-          <article
-            v-for="slot in terrariumSlots"
-            :key="slot.key"
-            class="rounded-2xl border border-emerald-200 bg-white p-4"
-            :data-testid="`terrarium-slot-${slot.key}`"
-          >
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">
-                  {{ slot.displayName }}
-                </p>
-                <p class="mt-1 text-sm leading-6 text-stone-600">{{ slot.summary }}</p>
-              </div>
-              <button
-                v-if="slot.installedKey"
-                type="button"
-                class="shrink-0 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50"
-                :disabled="environmentDisabled"
-                :data-testid="`terrarium-remove-${slot.key}`"
-                @click="removeTerrariumDecoration(slot.key)"
-              >
-                Hide
-              </button>
-            </div>
-
-            <p class="mt-3 text-sm">
-              Installed:
-              <span class="font-semibold" :data-testid="`terrarium-installed-${slot.key}`">
-                {{ slot.installedDisplayName ?? 'Nothing' }}
-              </span>
-            </p>
-
-            <div class="mt-3 grid gap-2 sm:grid-cols-2">
-              <button
-                v-for="decoration in slot.decorations"
-                :key="decoration.key"
-                type="button"
-                class="rounded-xl border p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50"
-                :class="
-                  slot.installedKey === decoration.key
-                    ? 'border-emerald-600 bg-emerald-50'
-                    : 'border-stone-200 bg-stone-50 hover:border-emerald-500'
-                "
-                :disabled="environmentDisabled || slot.installedKey === decoration.key"
-                :data-testid="`terrarium-place-${decoration.key}`"
-                @click="placeTerrariumDecoration(slot.key, decoration.key)"
-              >
-                <span class="block text-sm font-semibold">{{ decoration.displayName }}</span>
-                <span class="mt-1 block text-xs leading-5 text-stone-600">
-                  {{ decoration.summary }}
-                </span>
-              </button>
-            </div>
-          </article>
-        </div>
-
-        <div
-          v-if="partnerEnvironment"
-          class="mt-5 rounded-2xl border border-emerald-200 bg-white p-4"
-          data-testid="partner-environment-summary"
-        >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">
-                Environmental affinity evidence
-              </p>
-              <p class="mt-1 font-semibold" data-testid="environment-primary">
-                {{ partnerEnvironment.primaryDisplayName ?? 'No stable affinity yet' }}
-              </p>
-              <p class="mt-1 text-xs leading-5 text-stone-600">
-                Installing a compatible object can record bounded evolution evidence once per form.
-                Reinstalling it cannot be farmed indefinitely.
-              </p>
-            </div>
-            <span
-              class="rounded-full border border-emerald-200 px-3 py-1 text-xs font-semibold"
-              data-testid="environment-state"
-            >
-              {{ environmentStateDisplay }}
-            </span>
-          </div>
-          <dl class="mt-3 grid gap-2 sm:grid-cols-3">
-            <div class="rounded-xl bg-stone-50 p-3">
-              <dt class="text-xs text-stone-500">Secondary</dt>
-              <dd class="mt-1 text-sm font-semibold" data-testid="environment-secondary">
-                {{ partnerEnvironment.secondaryDisplayName ?? 'Not stable yet' }}
-              </dd>
-            </div>
-            <div class="rounded-xl bg-stone-50 p-3">
-              <dt class="text-xs text-stone-500">Recorded exposures</dt>
-              <dd class="mt-1 text-sm font-semibold" data-testid="environment-event-count">
-                {{ partnerEnvironment.eventCount }}
-              </dd>
-            </div>
-            <div class="rounded-xl bg-stone-50 p-3">
-              <dt class="text-xs text-stone-500">Affinity revision</dt>
-              <dd class="mt-1 text-sm font-semibold" data-testid="environment-revision">
-                {{ partnerEnvironment.stateRevision }}
-              </dd>
-            </div>
-          </dl>
-          <p v-if="partnerEnvironment.lastExposureAt" class="mt-3 text-xs text-stone-600">
-            Latest evidence:
-            <span class="font-semibold text-stone-800" data-testid="environment-last-exposure">
-              {{ partnerEnvironment.lastExposureDisplayName ?? partnerEnvironment.lastExposureKey }}
-            </span>
-            · {{ new Date(partnerEnvironment.lastExposureAt).toLocaleString() }}
-          </p>
-        </div>
-
-        <p
-          v-if="environmentError"
-          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-          data-testid="environment-error"
-        >
-          {{ environmentError }}
-        </p>
-        <p v-if="session.environmentCommandPending" class="mt-4 text-sm text-emerald-800">
-          Saving the terrarium configuration on the server…
+        <p v-if="partnerEnvironment.lastExposureAt" class="mt-3 text-xs text-stone-600">
+          Latest evidence:
+          <span class="font-semibold text-stone-800" data-testid="environment-last-exposure">
+            {{ partnerEnvironment.lastExposureDisplayName ?? partnerEnvironment.lastExposureKey }}
+          </span>
+          · {{ new Date(partnerEnvironment.lastExposureAt).toLocaleString() }}
         </p>
       </section>
 
