@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Controller", "Scout"]
 previousForms: ["species.rhizohart", "species.orchidwisp"]
 nextForms: ["species.worldroot_concord", "species.pale_renewal"]
-assetDirectory: null
+assetDirectory: assets/orchid-pact
 ---
 
 # Orchid Pact

@@ -1,0 +1,43 @@
+assetId: labyrinth-sage__spritesheet-preview__core-animation-set__v01
+creatureSlug: labyrinth-sage
+evolutionLineSlug: underbloom-covenant
+assetFamily: spritesheet-preview
+variant: core-animation-set
+version: v01
+status: review
+sourcePrompt:
+  path: content/evolution-lines/underbloom-covenant/assets/spritesheet-prompts-64px.md
+  revision: git:28707ed
+sourceCanonicalRevision: git:08db19b
+sourceConceptReference:
+  kind: project-owner-supplied-concept-sheet
+  location: ChatGPT conversation attachment
+  sha256: 5c16e2eb9d89c0a6c361f11a62c5c1d41d60d5a27deb1afe8a8082f624494543
+  rightsConfirmation: supplied by the project owner for Digital Realms production use
+sourceFormat:
+  cellSize: 64x64
+  layout: 8x7
+  totalFrames: 56
+  transparency: true
+normalization:
+  targetCellSize: 64x64
+  targetLayout: 8x7
+  sourceCanvas: 1341x1173
+  extraction: connected-component row and frame segmentation followed by exact 64x64 cell reassembly
+  resizeFilter: nearest-neighbor
+  alphaMethod: connected magenta chroma-key removal with despill, fringe rejection, and binary alpha
+  safePadding: 4px minimum per cell
+  palette: source truecolor
+  colorMode: RGBA
+generator:
+  kind: OpenAI image generation with deterministic post-processing
+provenance:
+  creator: OpenAI image generation directed by ChatGPT from the project prompt and supplied concept sheet
+  usageRights: project-owned generated development reference
+notes: >
+  Review-oriented atlas generated from the Labyrinth Sage all-animation specification and
+  the supplied canonical concept artwork. Rows are idle, walking, sleeping, eating,
+  fighting, happy, and angry. The fighting row visualizes The Way Already Tried with physical
+  weighted and shelter trails while preserving the folded central mantle. The generator
+  supplied 8 distinct source phases per row. This atlas is for fast visual validation only;
+  regenerate approved rows one-at-a-time from the row prompts before runtime integration.

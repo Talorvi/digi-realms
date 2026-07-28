@@ -8,7 +8,7 @@ primaryRole: "Sustainer"
 secondaryRoles: ["Disruptor", "Controller"]
 previousForms: ["species.stinkmaw", "species.rotward"]
 nextForms: ["species.pale_renewal", "species.crown_beneath_soil"]
-assetDirectory: null
+assetDirectory: assets/molder-regent
 ---
 
 # Molder Regent

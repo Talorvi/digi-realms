@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Support", "Scout"]
 previousForms: ["species.mazeplasmod", "species.orchidwisp"]
 nextForms: ["species.worldroot_concord", "species.thousandpath_oracle"]
-assetDirectory: null
+assetDirectory: assets/labyrinth-sage
 ---
 
 # Labyrinth Sage

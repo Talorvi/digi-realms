@@ -8,7 +8,7 @@ primaryRole: "Defender"
 secondaryRoles: ["Sustainer"]
 previousForms: ["species.lichenback", "species.bracketusk"]
 nextForms: ["species.walking_biome", "species.crown_beneath_soil"]
-assetDirectory: null
+assetDirectory: assets/lichen-citadel
 ---
 
 # Lichen Citadel

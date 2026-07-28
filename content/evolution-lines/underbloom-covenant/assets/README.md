@@ -57,7 +57,15 @@ Current review atlases:
 - `sporehorn/sporehorn__spritesheet-preview__core-animation-set__v01.png`;
 - `stinkmaw/stinkmaw__spritesheet-preview__core-animation-set__v01.png`;
 - `mazeplasmod/mazeplasmod__spritesheet-preview__core-animation-set__v01.png`;
-- `rotward/rotward__spritesheet-preview__core-animation-set__v01.png`.
+- `rotward/rotward__spritesheet-preview__core-animation-set__v01.png`;
+- `canopyweaver/canopyweaver__spritesheet-preview__core-animation-set__v01.png`;
+- `lichen-citadel/lichen-citadel__spritesheet-preview__core-animation-set__v01.png`;
+- `orchid-pact/orchid-pact__spritesheet-preview__core-animation-set__v01.png`;
+- `spore-tempest/spore-tempest__spritesheet-preview__core-animation-set__v01.png`;
+- `labyrinth-sage/labyrinth-sage__spritesheet-preview__core-animation-set__v01.png`;
+- `molder-regent/molder-regent__spritesheet-preview__core-animation-set__v01.png`;
+- `mycoforger/mycoforger__spritesheet-preview__core-animation-set__v01.png`;
+- `hollow-nursery/hollow-nursery__spritesheet-preview__core-animation-set__v01.png`.
 
 ## Required metadata
 

@@ -8,7 +8,7 @@ primaryRole: "Support"
 secondaryRoles: ["Controller", "Sustainer"]
 previousForms: ["species.bracketusk", "species.rhizohart", "species.mazeplasmod"]
 nextForms: ["species.worldroot_concord", "species.thousandpath_oracle"]
-assetDirectory: null
+assetDirectory: assets/canopyweaver
 ---
 
 # Canopyweaver

@@ -8,7 +8,7 @@ primaryRole: "Controller"
 secondaryRoles: ["Disruptor", "Scout"]
 previousForms: ["species.sporehorn", "species.stinkmaw"]
 nextForms: ["species.pale_renewal", "species.storm_of_seeds"]
-assetDirectory: null
+assetDirectory: assets/spore-tempest
 ---
 
 # Spore Tempest
