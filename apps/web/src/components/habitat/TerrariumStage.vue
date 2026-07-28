@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { PetId, TerrariumSlotKey } from '@digital-realms/contracts';
+import type { PetId, TerrariumBackgroundKey, TerrariumSlotKey } from '@digital-realms/contracts';
 import { computed, ref } from 'vue';
 
-import crystalHollowUrl from '../../assets/habitats/crystal-hollow.svg?url';
-import frostCanopyUrl from '../../assets/habitats/frost-canopy.svg?url';
-import sunscarBasinUrl from '../../assets/habitats/sunscar-basin.svg?url';
-import wetlandGrottoUrl from '../../assets/habitats/wetland-grotto.svg?url';
+import crystalHollowUrl from '../../assets/habitats/crystal-hollow.webp?url';
+import frostCanopyUrl from '../../assets/habitats/frost-canopy.webp?url';
+import sunscarBasinUrl from '../../assets/habitats/sunscar-basin.webp?url';
+import wetlandGrottoUrl from '../../assets/habitats/wetland-grotto.webp?url';
 
 interface PartnerMetric {
   readonly label: string;
@@ -51,6 +51,7 @@ const props = defineProps<{
   readonly description: string;
   readonly asleep: boolean;
   readonly stateRevision: number;
+  readonly backgroundKey: TerrariumBackgroundKey;
   readonly lastStateAt: string;
   readonly metrics: readonly PartnerMetric[];
   readonly comfortDisplay: string;
@@ -72,22 +73,36 @@ const emit = defineEmits<{
   (event: 'select-partner', petId: PetId): void;
   (event: 'place-decoration', slotKey: TerrariumSlotKey, decorationKey: string): void;
   (event: 'remove-decoration', slotKey: TerrariumSlotKey): void;
+  (event: 'set-background', backgroundKey: TerrariumBackgroundKey): void;
 }>();
 
 const activePanel = ref<'equipment' | 'backgrounds' | 'conditions'>('equipment');
-const selectedBackgroundKey = ref('wetland');
 
 const backgrounds = [
-  { key: 'wetland', label: 'Wetland grotto', url: wetlandGrottoUrl },
-  { key: 'crystal', label: 'Crystal hollow', url: crystalHollowUrl },
-  { key: 'sunscar', label: 'Sunscar basin', url: sunscarBasinUrl },
-  { key: 'frost', label: 'Frost canopy', url: frostCanopyUrl },
+  {
+    key: 'background.wetland_grotto',
+    label: 'Wetland grotto',
+    url: wetlandGrottoUrl,
+  },
+  {
+    key: 'background.crystal_hollow',
+    label: 'Crystal hollow',
+    url: crystalHollowUrl,
+  },
+  {
+    key: 'background.sunscar_basin',
+    label: 'Sunscar basin',
+    url: sunscarBasinUrl,
+  },
+  {
+    key: 'background.frost_canopy',
+    label: 'Frost canopy',
+    url: frostCanopyUrl,
+  },
 ] as const;
 
 const selectedBackground = computed(
-  () =>
-    backgrounds.find((background) => background.key === selectedBackgroundKey.value) ??
-    backgrounds[0],
+  () => backgrounds.find((background) => background.key === props.backgroundKey) ?? backgrounds[0],
 );
 const installedKeys = computed(() =>
   props.slots.flatMap((slot) => (slot.installedKey ? [slot.installedKey] : [])),
@@ -330,7 +345,7 @@ const slotIcon: Readonly<Record<TerrariumSlotKey, string>> = Object.freeze({
     <div class="terrarium-dock">
       <div class="dock-tabs" role="tablist" aria-label="Terrarium tools">
         <button type="button" :class="{ 'is-active': activePanel === 'equipment' }" @click="activePanel = 'equipment'">⚙ <span>Equipment</span></button>
-        <button type="button" :class="{ 'is-active': activePanel === 'backgrounds' }" @click="activePanel = 'backgrounds'">▧ <span>Background</span></button>
+        <button type="button" :class="{ 'is-active': activePanel === 'backgrounds' }" data-testid="terrarium-tab-backgrounds" @click="activePanel = 'backgrounds'">▧ <span>Background</span></button>
         <button type="button" :class="{ 'is-active': activePanel === 'conditions' }" @click="activePanel = 'conditions'">◎ <span>Conditions</span></button>
       </div>
       <div v-if="activePanel === 'backgrounds'" class="background-picker">
@@ -338,8 +353,11 @@ const slotIcon: Readonly<Record<TerrariumSlotKey, string>> = Object.freeze({
           v-for="background in backgrounds"
           :key="background.key"
           type="button"
-          :class="['background-card', selectedBackgroundKey === background.key ? 'is-selected' : '']"
-          @click="selectedBackgroundKey = background.key"
+          :class="['background-card', backgroundKey === background.key ? 'is-selected' : '']"
+          :disabled="environmentDisabled || backgroundKey === background.key"
+          :data-testid="`terrarium-background-${background.key}`"
+          :aria-pressed="backgroundKey === background.key"
+          @click="emit('set-background', background.key)"
         >
           <img :src="background.url" alt="" />
           <span>{{ background.label }}</span>

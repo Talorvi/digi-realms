@@ -108,12 +108,12 @@ done
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.config.ts \
-  --grep='connects through generated bindings|registers a private player|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
+  --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
 
 PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
   bash tools/playwright/run-e2e.sh \
   --config=playwright.cross-stack.mobile.config.ts \
-  --grep='registers a private player|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
+  --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
 
 RESULT="$(spacetime sql \
   --no-config \
@@ -975,8 +975,8 @@ GLOBAL_PROGRESSION_STATE="$(spacetime sql --no-config --server "$DB_SERVER" "$DA
 GLOBAL_PROGRESSION_EVENTS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT reward_key, experience_delta, experience_before, experience_after, level_before, level_after FROM partner_progression_event')"
 printf '%s\n%s\n' "$GLOBAL_PROGRESSION_STATE" "$GLOBAL_PROGRESSION_EVENTS"
-if [[ "$(grep -cE '^[[:space:]]*[012][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 13 ]]; then
-  printf '%s\n' 'Expected one progression snapshot for each of thirteen partners.' >&2
+if [[ "$(grep -cE '^[[:space:]]*[012][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 15 ]]; then
+  printf '%s\n' 'Expected one progression snapshot for each of fifteen partners.' >&2
   exit 1
 fi
 if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]300[[:space:]]*\|[[:space:]]3[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 7 ]]; then
@@ -1017,7 +1017,7 @@ printf '%s\n%s\n%s\n%s\n' \
   "$HEALTH_EVENT_RESULT" \
   "$HEALTH_CALL_RESULT" \
   "$HEALTH_COMMAND_RESULT"
-if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 13 ]]; then
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 15 ]]; then
   printf '%s\n' 'Every verified library partner did not finish with a healthy persistent state.' >&2
   exit 1
 fi
@@ -1050,7 +1050,7 @@ if [[ "$(grep -c '"tutorial_companion_hatch"' <<<"$LIBRARY_PROVENANCE_RESULT")" 
   printf '%s\n' 'Expected strict provenance for exactly four tutorial companion hatches.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 13 ]]; then
+if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 15 ]]; then
   printf '%s\n' 'All partner clocks were not resumed at the end of the library flow.' >&2
   exit 1
 fi

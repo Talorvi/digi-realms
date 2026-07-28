@@ -27,6 +27,7 @@ import ResolveRandomEventReducer from "../resolve_random_event_reducer";
 import RespondTeamBattleChallengeReducer from "../respond_team_battle_challenge_reducer";
 import SelectPartnerReducer from "../select_partner_reducer";
 import SetPartnerLibraryStateReducer from "../set_partner_library_state_reducer";
+import SetTerrariumBackgroundReducer from "../set_terrarium_background_reducer";
 import StartHealthTreatmentReducer from "../start_health_treatment_reducer";
 import StartPracticeBattleReducer from "../start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "../start_rich_practice_battle_reducer";
@@ -58,6 +59,7 @@ export type ResolveRandomEventParams = __Infer<typeof ResolveRandomEventReducer>
 export type RespondTeamBattleChallengeParams = __Infer<typeof RespondTeamBattleChallengeReducer>;
 export type SelectPartnerParams = __Infer<typeof SelectPartnerReducer>;
 export type SetPartnerLibraryStateParams = __Infer<typeof SetPartnerLibraryStateReducer>;
+export type SetTerrariumBackgroundParams = __Infer<typeof SetTerrariumBackgroundReducer>;
 export type StartHealthTreatmentParams = __Infer<typeof StartHealthTreatmentReducer>;
 export type StartPracticeBattleParams = __Infer<typeof StartPracticeBattleReducer>;
 export type StartRichPracticeBattleParams = __Infer<typeof StartRichPracticeBattleReducer>;

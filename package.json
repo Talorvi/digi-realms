@@ -64,6 +64,7 @@
     "smoke:rich-combat": "bash tools/spacetime/smoke-rich-combat-foundation.sh",
     "smoke:team-combat": "bash tools/spacetime/smoke-team-combat-foundation.sh",
     "smoke:migration:team-combat": "bash tools/spacetime/smoke-team-combat-migration.sh",
+    "smoke:migration:terrarium-backgrounds": "bash tools/spacetime/smoke-terrarium-background-migration.sh",
     "smoke:shared-techniques:g20-matrix": "bash tools/spacetime/smoke-shared-technique-g20-matrix.sh",
     "smoke:shared-techniques:g19-matrix": "corepack pnpm smoke:shared-techniques:g20-matrix",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",

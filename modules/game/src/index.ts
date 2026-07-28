@@ -177,8 +177,15 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.36.1-team-target-preferences';
-const SCHEMA_VERSION = 36;
+const MODULE_VERSION = '0.37.0-terrarium-backgrounds';
+const SCHEMA_VERSION = 37;
+const DEFAULT_TERRARIUM_BACKGROUND_KEY = 'background.wetland_grotto';
+const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
+  DEFAULT_TERRARIUM_BACKGROUND_KEY,
+  'background.crystal_hollow',
+  'background.sunscar_basin',
+  'background.frost_canopy',
+]);
 const MINIMUM_TRAINING_INTERACTION_MILLISECONDS = 250;
 const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;
 const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;
@@ -1034,6 +1041,24 @@ const partnerTerrariumState = table(
     updatedAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
+    backgroundKey: t.option(t.string()).default(undefined),
+  },
+);
+
+const partnerTerrariumAppearanceEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    commandId: t.string(),
+    backgroundKeyBefore: t.string(),
+    backgroundKeyAfter: t.string(),
+    stateRevisionBefore: t.u32(),
+    stateRevisionAfter: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -1609,6 +1634,7 @@ const myPartnerTerrariumRow = t.row('MyPartnerTerrariumRow', {
   partnerStatus: t.string(),
   selected: t.bool(),
   stateRevision: t.u32(),
+  backgroundKey: t.string(),
   preferenceKey: t.option(t.string()),
   preferenceDisplayName: t.string(),
   climateDecorationKey: t.option(t.string()),
@@ -2142,6 +2168,7 @@ const spacetimedb = schema({
   partnerEnvironmentEvent,
   partnerTerrariumState,
   partnerTerrariumEvent,
+  partnerTerrariumAppearanceEvent,
   partnerProvenance,
   randomEventSelection,
   randomEventSelectionCandidate,
@@ -4801,6 +4828,7 @@ function ensurePartnerTerrariumState(
     petId: currentPet.id,
     playerId: currentPlayer.id,
     stateRevision: 0,
+    backgroundKey: DEFAULT_TERRARIUM_BACKGROUND_KEY,
     climateDecorationKey: undefined,
     humidityDecorationKey: undefined,
     lightingDecorationKey: undefined,
@@ -4809,6 +4837,17 @@ function ensurePartnerTerrariumState(
     contentRelease: pulseglassEnvironmentRuleset.contentRelease,
     rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
   });
+}
+
+function resolveTerrariumBackgroundKey(backgroundKey: string): string {
+  const normalized = backgroundKey.trim().toLowerCase();
+  if (!TERRARIUM_BACKGROUND_KEYS.includes(normalized)) {
+    reducerError(
+      'terrarium.background_unknown',
+      'The requested terrarium background is unavailable',
+    );
+  }
+  return normalized;
 }
 
 function updateTerrariumSlot(
@@ -9097,6 +9136,7 @@ export const myPartnerTerrariums = spacetimedb.view(
           partnerStatus: currentPet.status,
           selected: selection?.petId.toString() === currentPet.id.toString(),
           stateRevision: state?.stateRevision ?? 0,
+          backgroundKey: state?.backgroundKey ?? DEFAULT_TERRARIUM_BACKGROUND_KEY,
           preferenceKey: snapshot.preferenceKey ?? undefined,
           preferenceDisplayName: snapshot.preferenceDisplayName,
           climateDecorationKey: climate?.key,
@@ -12159,6 +12199,60 @@ export const removeTerrariumDecoration = spacetimedb.reducer(
       command.key,
       commandId,
       'remove_terrarium_decoration',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const setTerrariumBackground = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), backgroundKey: t.string() },
+  (ctx, { commandId, petId, backgroundKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'set_terrarium_background',
+    );
+    if (command.duplicate) return;
+    const currentPet = requireOwnedRaisingPet(ctx, currentPlayer, petId);
+    const nextBackgroundKey = resolveTerrariumBackgroundKey(backgroundKey);
+    const currentState = ensurePartnerTerrariumState(ctx, currentPlayer, currentPet);
+    const currentBackgroundKey = currentState.backgroundKey ?? DEFAULT_TERRARIUM_BACKGROUND_KEY;
+    if (currentBackgroundKey === nextBackgroundKey) {
+      reducerError(
+        'terrarium.background_already_selected',
+        'This terrarium background is already selected',
+      );
+    }
+    const nextRevision = currentState.stateRevision + 1;
+    ctx.db.partnerTerrariumState.petId.update({
+      ...currentState,
+      stateRevision: nextRevision,
+      backgroundKey: nextBackgroundKey,
+      updatedAt: ctx.timestamp,
+      contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+      rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+    });
+    ctx.db.partnerTerrariumAppearanceEvent.insert({
+      id: `${command.key}:terrarium-appearance`,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      commandId: commandId.trim().toLowerCase(),
+      backgroundKeyBefore: currentBackgroundKey,
+      backgroundKeyAfter: nextBackgroundKey,
+      stateRevisionBefore: currentState.stateRevision,
+      stateRevisionAfter: nextRevision,
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassEnvironmentRuleset.contentRelease,
+      rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
+    });
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'set_terrarium_background',
       currentPet.id.toString(),
     );
   },

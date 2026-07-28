@@ -4,7 +4,7 @@ import {
   pulseglassCareRuleset,
   pulseglassEnvironmentRuleset,
 } from '@digital-realms/content/generated';
-import type { PetId, TerrariumSlotKey } from '@digital-realms/contracts';
+import type { PetId, TerrariumBackgroundKey, TerrariumSlotKey } from '@digital-realms/contracts';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import TerrariumStage from '../components/habitat/TerrariumStage.vue';
@@ -579,6 +579,16 @@ async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<voi
   }
 }
 
+async function setTerrariumBackground(backgroundKey: TerrariumBackgroundKey): Promise<void> {
+  environmentError.value = null;
+  try {
+    await session.setTerrariumBackground(backgroundKey);
+  } catch (error) {
+    environmentError.value =
+      error instanceof Error ? error.message : 'Terrarium background could not be changed';
+  }
+}
+
 async function selectTerrariumPartner(petId: PetId): Promise<void> {
   partnerSelectionError.value = null;
   try {
@@ -636,6 +646,7 @@ async function dismissEvent(): Promise<void> {
         :description="partnerDescription"
         :asleep="partner.asleep"
         :state-revision="partner.stateRevision"
+        :background-key="partnerTerrarium.backgroundKey"
         :last-state-at="partner.lastStateAt"
         :metrics="partnerMetrics"
         :comfort-display="terrariumComfortDisplay"
@@ -654,6 +665,7 @@ async function dismissEvent(): Promise<void> {
         @select-partner="selectTerrariumPartner"
         @place-decoration="placeTerrariumDecoration"
         @remove-decoration="removeTerrariumDecoration"
+        @set-background="setTerrariumBackground"
       />
 
       <section

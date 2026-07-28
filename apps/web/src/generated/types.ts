@@ -557,6 +557,7 @@ export const MyPartnerTerrariumRow = __t.object("MyPartnerTerrariumRow", {
   partnerStatus: __t.string(),
   selected: __t.bool(),
   stateRevision: __t.u32(),
+  backgroundKey: __t.string(),
   preferenceKey: __t.option(__t.string()),
   preferenceDisplayName: __t.string(),
   climateDecorationKey: __t.option(__t.string()),
@@ -1460,6 +1461,21 @@ export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge",
 });
 export type PartnerTechniqueKnowledge = __Infer<typeof PartnerTechniqueKnowledge>;
 
+export const PartnerTerrariumAppearanceEvent = __t.object("PartnerTerrariumAppearanceEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  commandId: __t.string(),
+  backgroundKeyBefore: __t.string(),
+  backgroundKeyAfter: __t.string(),
+  stateRevisionBefore: __t.u32(),
+  stateRevisionAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerTerrariumAppearanceEvent = __Infer<typeof PartnerTerrariumAppearanceEvent>;
+
 export const PartnerTerrariumEvent = __t.object("PartnerTerrariumEvent", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -1500,6 +1516,7 @@ export const PartnerTerrariumState = __t.object("PartnerTerrariumState", {
   updatedAt: __t.timestamp(),
   contentRelease: __t.string(),
   rulesetVersion: __t.string(),
+  backgroundKey: __t.option(__t.string()),
 });
 export type PartnerTerrariumState = __Infer<typeof PartnerTerrariumState>;
 

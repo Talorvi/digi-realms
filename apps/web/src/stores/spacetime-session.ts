@@ -51,6 +51,7 @@ import type {
   MyPollenRookieRoute,
   RegisterPlayerInput,
   TeamBattleTargetPreference,
+  TerrariumBackgroundKey,
   TerrariumSlotKey,
   UpdatePlayerProfileInput,
 } from '@digital-realms/contracts';
@@ -502,6 +503,23 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function setTerrariumBackground(backgroundKey: TerrariumBackgroundKey): Promise<void> {
+    const partner = activePartner.value;
+    if (!client.value || !isReady.value || !partner || environmentCommandPending.value) {
+      return;
+    }
+    environmentCommandPending.value = true;
+    try {
+      await client.value.setTerrariumBackground({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        backgroundKey,
+      });
+    } finally {
+      environmentCommandPending.value = false;
+    }
+  }
+
   async function resolveRandomEvent(choiceKey: string): Promise<void> {
     const instance = randomEvent.value;
     if (
@@ -878,6 +896,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     interactWithEnvironment,
     placeTerrariumDecoration,
     removeTerrariumDecoration,
+    setTerrariumBackground,
     resolveRandomEvent,
     dismissRandomEvent,
     startPracticeBattle,

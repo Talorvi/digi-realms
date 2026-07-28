@@ -26,6 +26,19 @@ Every owned partner has a personal terrarium identified by the stable `pet_id`.
 - Moving a partner to the library preserves its terrarium configuration and pauses its active
   effects.
 - Returning the partner to a raising slot restores the preserved configuration.
+- The selected visual background is stored with the same personal terrarium, so changing partners or
+  devices restores that partner's last chosen environment presentation.
+
+The initial visual-background catalog uses four stable keys:
+
+- `background.wetland_grotto`;
+- `background.crystal_hollow`;
+- `background.sunscar_basin`;
+- `background.frost_canopy`.
+
+Backgrounds are cosmetic and do not change authoritative environmental conditions, affinity
+evidence, comfort, mood, evolution, or biological-age rate. Selection is still written through a
+server reducer, validated against the catalog, and recorded in an immutable appearance audit row.
 
 The first ruleset uses four mutually exclusive functional slots:
 

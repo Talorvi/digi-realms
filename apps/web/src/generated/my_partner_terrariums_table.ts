@@ -15,6 +15,7 @@ export default __t.row({
   partnerStatus: __t.string().name("partner_status"),
   selected: __t.bool(),
   stateRevision: __t.u32().name("state_revision"),
+  backgroundKey: __t.string().name("background_key"),
   preferenceKey: __t.option(__t.string()).name("preference_key"),
   preferenceDisplayName: __t.string().name("preference_display_name"),
   climateDecorationKey: __t.option(__t.string()).name("climate_decoration_key"),

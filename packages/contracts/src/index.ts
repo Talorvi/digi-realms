@@ -426,12 +426,20 @@ export interface MyPartnerEnvironment {
 
 export type TerrariumSlotKey = 'climate' | 'humidity' | 'lighting' | 'terrain';
 export type TerrariumComfortState = 'thriving' | 'comfortable' | 'unsettled' | 'distressed';
+export const TERRARIUM_BACKGROUND_KEYS = [
+  'background.wetland_grotto',
+  'background.crystal_hollow',
+  'background.sunscar_basin',
+  'background.frost_canopy',
+] as const;
+export type TerrariumBackgroundKey = (typeof TERRARIUM_BACKGROUND_KEYS)[number];
 
 export interface MyPartnerTerrarium {
   readonly petId: PetId;
   readonly partnerStatus: PartnerLibraryStatus;
   readonly selected: boolean;
   readonly stateRevision: number;
+  readonly backgroundKey: TerrariumBackgroundKey;
   readonly preferenceKey: string | null;
   readonly preferenceDisplayName: string;
   readonly climateDecorationKey: string | null;
@@ -1012,6 +1020,10 @@ export interface PlaceTerrariumDecorationInput extends PartnerCommandInput {
 
 export interface RemoveTerrariumDecorationInput extends PartnerCommandInput {
   readonly slotKey: TerrariumSlotKey;
+}
+
+export interface SetTerrariumBackgroundInput extends PartnerCommandInput {
+  readonly backgroundKey: TerrariumBackgroundKey;
 }
 
 export interface FeedPartnerInput extends PartnerCommandInput {

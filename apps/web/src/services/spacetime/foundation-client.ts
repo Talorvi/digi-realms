@@ -1,3 +1,4 @@
+import { TERRARIUM_BACKGROUND_KEYS } from '@digital-realms/contracts';
 import type {
   AcknowledgeEggInput,
   CareCallResolutionKind,
@@ -99,12 +100,14 @@ import type {
   RespondTeamBattleChallengeInput,
   ResolveRandomEventInput,
   SelectPartnerInput,
+  SetTerrariumBackgroundInput,
   SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
   StartRichPracticeBattleInput,
   StartTeamPracticeBattleInput,
   StartHealthTreatmentInput,
   TerrariumComfortState,
+  TerrariumBackgroundKey,
   StartTrainingInput,
   TrainingIntensity,
   TrainingMotionPattern,
@@ -544,6 +547,7 @@ interface MyPartnerTerrariumRowLike {
   readonly partnerStatus: string;
   readonly selected: boolean;
   readonly stateRevision: number;
+  readonly backgroundKey: string;
   readonly preferenceKey: string | undefined;
   readonly preferenceDisplayName: string;
   readonly climateDecorationKey: string | undefined;
@@ -1231,6 +1235,17 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       petId: Uuid.parse(input.petId),
       slotKey: input.slotKey,
+    });
+  }
+
+  public async setTerrariumBackground(input: SetTerrariumBackgroundInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.setTerrariumBackground({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      backgroundKey: input.backgroundKey,
     });
   }
 
@@ -3805,11 +3820,15 @@ export class FoundationSpacetimeClient {
     if (row.partnerStatus !== 'active' && row.partnerStatus !== 'resting') {
       throw new Error(`Unsupported terrarium partner status: ${row.partnerStatus}`);
     }
+    if (!TERRARIUM_BACKGROUND_KEYS.includes(row.backgroundKey as TerrariumBackgroundKey)) {
+      throw new Error(`Unsupported terrarium background: ${row.backgroundKey}`);
+    }
     return Object.freeze({
       petId: row.petId.toString() as PetId,
       partnerStatus: row.partnerStatus,
       selected: row.selected,
       stateRevision: row.stateRevision,
+      backgroundKey: row.backgroundKey as TerrariumBackgroundKey,
       preferenceKey: row.preferenceKey ?? null,
       preferenceDisplayName: row.preferenceDisplayName,
       climateDecorationKey: row.climateDecorationKey ?? null,

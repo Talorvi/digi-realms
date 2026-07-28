@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test';
+
+test('persists a terrarium background for the owned partner after reload', async ({ page }) => {
+  test.setTimeout(45_000);
+  const username = `habitat_${Date.now().toString(36)}`;
+
+  await page.goto('/habitat');
+  await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Display name').fill('Habitat Keeper');
+  await page.getByRole('button', { name: 'Create profile' }).click();
+
+  await expect(page).toHaveURL(/\/starter$/, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Choose Pulseglass Egg' }).click();
+  await expect(page).toHaveURL(/\/habitat$/, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
+  await expect(page.getByRole('button', { name: 'Hatch Blinkseed' })).toBeVisible({
+    timeout: 5_000,
+  });
+  await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
+
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
+  const petId = await page.getByTestId('pet-id').textContent();
+  expect(petId).toMatch(/^[0-9a-f-]{36}$/);
+
+  await page.getByTestId('terrarium-tab-backgrounds').click();
+  const crystalBackground = page.getByTestId('terrarium-background-background.crystal_hollow');
+  await expect(crystalBackground).toHaveAttribute('aria-pressed', 'false');
+  await crystalBackground.click();
+  await expect(crystalBackground).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload();
+  await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await page.getByTestId('terrarium-tab-backgrounds').click();
+  await expect(page.getByTestId('terrarium-background-background.crystal_hollow')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
