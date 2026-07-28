@@ -950,7 +950,12 @@ if [[ "$(grep -cE '^[[:space:]]*3[[:space:]]*\|' <<<"$GLOBAL_LOADOUT_RESULT")" -
   printf '%s\n' 'Desktop/mobile loadouts did not persist four revision-three and two shared-technique revision-six Champion snapshots.' >&2
   exit 1
 fi
-grep -Eq '^[[:space:]]*42[[:space:]]*$' <<<"$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT")"
+OBSERVED_GLOBAL_TECHNIQUE_COUNT="$(tail -n 1 <<<"$GLOBAL_TECHNIQUE_COUNT" | tr -d '[:space:]')"
+if [[ "$OBSERVED_GLOBAL_TECHNIQUE_COUNT" != '65' ]]; then
+  printf 'Expected exactly 65 partner technique knowledge records across the browser and CLI fixtures, observed %s.\n' \
+    "$OBSERVED_GLOBAL_TECHNIQUE_COUNT" >&2
+  exit 1
+fi
 if [[ "$(grep -c '"technique.rampartusk.citadel_charge"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]] || \
   [[ "$(grep -c '"technique.rampartusk.warning_bulwark"' <<<"$GLOBAL_LOADOUT_RESULT")" -ne 2 ]]; then
   printf '%s\n' 'Rampartusk loadouts do not contain both Champion techniques.' >&2

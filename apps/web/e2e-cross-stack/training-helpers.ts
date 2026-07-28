@@ -25,10 +25,12 @@ export async function performTraining(
   const programKey = programByLegacyTrainingKey[trainingKey];
   await page.getByTestId(`train-${programKey}`).click();
   await expect(page.getByTestId('training-minigame')).toBeVisible({ timeout: 10_000 });
-  await expect
-    .poll(
-      () =>
-        page.evaluate((grade) => {
+  await page.evaluate(
+    ({ grade, timeoutMilliseconds }) =>
+      new Promise<void>((resolve, reject) => {
+        const startedAt = performance.now();
+
+        const stopAtDesiredGrade = () => {
           const marker = document.querySelector<HTMLElement>('[data-testid="training-marker"]');
           const zone = document.querySelector<HTMLElement>(
             grade === 'excellent'
@@ -36,32 +38,39 @@ export async function performTraining(
               : '[data-testid="training-good-zone"]',
           );
           const stop = document.querySelector<HTMLButtonElement>('[data-testid="training-stop"]');
-          if (!marker || !zone || !stop || stop.disabled) return false;
 
-          const markerBox = marker.getBoundingClientRect();
-          const zoneBox = zone.getBoundingClientRect();
-          const markerCenter = markerBox.left + markerBox.width / 2;
-          const zoneCenter = zoneBox.left + zoneBox.width / 2;
-          const zoneRadius = zoneBox.width / 2;
-          const distance = Math.abs(markerCenter - zoneCenter);
-          const safelyInsideExcellent = distance <= Math.max(1, zoneRadius * 0.2);
-          const safelyOutsideGood = distance >= zoneRadius + Math.max(4, zoneRadius * 0.15);
+          if (marker && zone && stop && !stop.disabled) {
+            const markerBox = marker.getBoundingClientRect();
+            const zoneBox = zone.getBoundingClientRect();
+            const markerCenter = markerBox.left + markerBox.width / 2;
+            const zoneCenter = zoneBox.left + zoneBox.width / 2;
+            const zoneRadius = zoneBox.width / 2;
+            const distance = Math.abs(markerCenter - zoneCenter);
+            const safelyInsideExcellent = distance <= Math.max(1, zoneRadius * 0.2);
+            const safelyOutsideGood = distance >= zoneRadius + Math.max(4, zoneRadius * 0.15);
 
-          if (
-            (grade === 'excellent' && safelyInsideExcellent) ||
-            (grade === 'basic' && safelyOutsideGood)
-          ) {
-            stop.click();
-            return true;
+            if (
+              (grade === 'excellent' && safelyInsideExcellent) ||
+              (grade === 'basic' && safelyOutsideGood)
+            ) {
+              stop.click();
+              resolve();
+              return;
+            }
           }
-          return false;
-        }, desiredGrade),
-      {
-        timeout: 10_000,
-        intervals: [16, 16, 16, 32, 32, 50],
-      },
-    )
-    .toBe(true);
+
+          if (performance.now() - startedAt >= timeoutMilliseconds) {
+            reject(new Error(`Training marker did not reach the ${grade} target in time.`));
+            return;
+          }
+
+          requestAnimationFrame(stopAtDesiredGrade);
+        };
+
+        requestAnimationFrame(stopAtDesiredGrade);
+      }),
+    { grade: desiredGrade, timeoutMilliseconds: 10_000 },
+  );
   await expect(page.getByTestId('training-result')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('training-result-grade')).toContainText(
     desiredGrade === 'excellent' ? 'Excellent' : 'Basic',

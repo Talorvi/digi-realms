@@ -269,7 +269,17 @@ test('registers a private player and restores the same identity after reload', a
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect(
+    page.getByTestId('known-technique-technique.shared.ember.furnace_pounce'),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId('known-technique-technique.shared.body.crushing_bite'),
+  ).toBeVisible();
+  await expect(page.getByTestId('known-technique-technique.shared.body.quick_claw')).toBeVisible();
+  await expect(
+    page.getByTestId('known-technique-technique.shared.ember.cinder_spit'),
+  ).toBeVisible();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 0');
   await page.getByTestId('strategy-down-technique.cinderlyn.ember_relay').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
@@ -284,7 +294,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
   await expect(page.getByTestId('practice-technique-unlock')).toContainText('Relay Pounce');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(4);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
   await page.getByTestId('toggle-technique-technique.cinderlyn.relay_pounce').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
   await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Relay Pounce');
@@ -340,7 +350,11 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Rampartusk');
 
   await page.goto('/battle');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
+  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(11);
+  await expect(page.getByTestId('known-technique-technique.shared.stone.stonehide')).toBeVisible();
+  await expect(
+    page.getByTestId('known-technique-technique.shared.stone.quarry_slam'),
+  ).toBeVisible();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 3');
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Citadel Charge');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Warning Bulwark');
