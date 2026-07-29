@@ -20,6 +20,20 @@ test('persists a terrarium background for the owned partner after reload', async
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
 
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
+  const particles = page.getByTestId('terrarium-particles');
+  await expect(particles).toBeVisible();
+  await expect
+    .poll(async () =>
+      particles.evaluate((canvas: HTMLCanvasElement) => {
+        const context = canvas.getContext('2d');
+        if (!context || canvas.width === 0 || canvas.height === 0) return false;
+
+        return context
+          .getImageData(0, 0, canvas.width, canvas.height)
+          .data.some((value) => value > 0);
+      }),
+    )
+    .toBe(true);
   const petId = await page.getByTestId('pet-id').textContent();
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
 
