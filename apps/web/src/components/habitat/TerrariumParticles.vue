@@ -16,6 +16,8 @@ interface ParticleTheme {
   readonly twinkleSpeed: readonly [number, number];
   readonly densityMultiplier: number;
   readonly shapes: readonly (readonly [ParticleShape, number])[];
+  readonly outlineAlpha?: readonly [number, number];
+  readonly coreBoost?: number;
 }
 
 interface Particle {
@@ -35,6 +37,8 @@ interface Particle {
   lifetime: number;
   color: string;
   shape: ParticleShape;
+  outlineAlpha: number;
+  coreBoost: number;
 }
 
 const props = defineProps<{
@@ -99,20 +103,22 @@ const particleThemes: Partial<Record<TerrariumBackgroundKey, ParticleTheme>> = O
     ],
   }),
   'background.frost_canopy': defineTheme({
-    colors: ['188, 244, 255', '135, 211, 255', '235, 250, 255'],
-    radius: [1.35, 3.35],
-    alpha: [0.28, 0.76],
-    glow: [6.5, 10],
-    velocityX: [-2, 2],
-    velocityY: [3, 9],
-    drift: [0.8, 3.2],
-    lifetime: [14, 26],
-    twinkleSpeed: [0.45, 1.15],
-    densityMultiplier: 0.9,
+    colors: ['238, 252, 255', '185, 232, 255', '255, 255, 255'],
+    radius: [2.1, 5.2],
+    alpha: [0.52, 0.98],
+    glow: [9, 15],
+    velocityX: [-2.5, 2.5],
+    velocityY: [4, 10],
+    drift: [1.4, 4.8],
+    lifetime: [15, 28],
+    twinkleSpeed: [0.35, 0.9],
+    densityMultiplier: 1.28,
     shapes: [
-      ['flake', 0.72],
-      ['orb', 0.28],
+      ['flake', 0.86],
+      ['orb', 0.14],
     ],
+    outlineAlpha: [0.18, 0.34],
+    coreBoost: 0.22,
   }),
 });
 
@@ -170,6 +176,8 @@ function createParticle(initial: boolean): Particle {
     lifetime: randomBetween(...theme.lifetime),
     color: theme.colors[Math.floor(Math.random() * theme.colors.length)] ?? theme.colors[0]!,
     shape: chooseShape(theme),
+    outlineAlpha: theme.outlineAlpha ? randomBetween(...theme.outlineAlpha) : 0,
+    coreBoost: theme.coreBoost ?? 0,
   };
 }
 
@@ -280,21 +288,53 @@ function drawEmber(particle: Particle, alpha: number): void {
 function drawFlake(particle: Particle, alpha: number): void {
   if (!context) return;
 
-  const length = particle.radius * 1.65;
+  const length = particle.radius * 1.85;
+  const branchStart = length * 0.48;
+  const branchLength = particle.radius * 0.72;
+
+  function traceFlake(): void {
+    if (!context) return;
+
+    for (let index = 0; index < 3; index += 1) {
+      context.rotate(Math.PI / 3);
+      context.beginPath();
+      context.moveTo(-length, 0);
+      context.lineTo(length, 0);
+
+      for (const direction of [-1, 1]) {
+        const branchX = branchStart * direction;
+        context.moveTo(branchX, 0);
+        context.lineTo(branchX - branchLength * 0.7 * direction, -branchLength * 0.7);
+        context.moveTo(branchX, 0);
+        context.lineTo(branchX - branchLength * 0.7 * direction, branchLength * 0.7);
+      }
+
+      context.stroke();
+    }
+  }
+
   context.save();
   context.translate(particle.x, particle.y);
   context.rotate(particle.phase * 0.22);
-  context.strokeStyle = `rgba(${particle.color}, ${alpha})`;
-  context.lineWidth = Math.max(0.55, particle.radius * 0.3);
-  context.lineCap = 'round';
 
-  for (let index = 0; index < 3; index += 1) {
-    context.rotate(Math.PI / 3);
-    context.beginPath();
-    context.moveTo(-length, 0);
-    context.lineTo(length, 0);
-    context.stroke();
+  if (particle.outlineAlpha > 0) {
+    context.globalCompositeOperation = 'source-over';
+    context.strokeStyle = `rgba(18, 48, 72, ${particle.outlineAlpha * alpha})`;
+    context.lineWidth = Math.max(1.35, particle.radius * 0.52);
+    context.lineCap = 'round';
+    traceFlake();
   }
+
+  context.globalCompositeOperation = 'lighter';
+  context.strokeStyle = `rgba(${particle.color}, ${alpha})`;
+  context.lineWidth = Math.max(0.85, particle.radius * 0.34);
+  context.lineCap = 'round';
+  traceFlake();
+
+  context.beginPath();
+  context.arc(0, 0, Math.max(0.65, particle.radius * 0.24), 0, Math.PI * 2);
+  context.fillStyle = `rgba(255, 255, 255, ${Math.min(1, alpha + particle.coreBoost)})`;
+  context.fill();
 
   context.restore();
 }
@@ -429,6 +469,7 @@ onBeforeUnmount(() => {
   <canvas
     ref="canvas"
     class="terrarium-particles"
+    :class="{ 'terrarium-particles--frost': backgroundKey === 'background.frost_canopy' }"
     aria-hidden="true"
     data-testid="terrarium-particles"
     :data-particle-theme="backgroundKey"
@@ -447,5 +488,10 @@ onBeforeUnmount(() => {
   pointer-events: none;
   opacity: 0.76;
   mix-blend-mode: screen;
+}
+
+.terrarium-particles--frost {
+  opacity: 0.94;
+  mix-blend-mode: normal;
 }
 </style>

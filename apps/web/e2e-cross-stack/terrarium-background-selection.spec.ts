@@ -39,17 +39,18 @@ test('persists a terrarium background for the owned partner after reload', async
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
 
   await page.getByTestId('terrarium-tab-backgrounds').click();
-  const crystalBackground = page.getByTestId('terrarium-background-background.crystal_hollow');
-  await expect(crystalBackground).toHaveAttribute('aria-pressed', 'false');
-  await crystalBackground.click();
-  await expect(crystalBackground).toHaveAttribute('aria-pressed', 'true');
-  await expect(particles).toHaveAttribute('data-particle-theme', 'background.crystal_hollow');
+  const frostBackground = page.getByTestId('terrarium-background-background.frost_canopy');
+  await expect(frostBackground).toHaveAttribute('aria-pressed', 'false');
+  await frostBackground.click();
+  await expect(frostBackground).toHaveAttribute('aria-pressed', 'true');
+  await expect(particles).toHaveAttribute('data-particle-theme', 'background.frost_canopy');
+  await expect(particles).toHaveClass(/terrarium-particles--frost/);
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await page.getByTestId('terrarium-tab-backgrounds').click();
-  await expect(page.getByTestId('terrarium-background-background.crystal_hollow')).toHaveAttribute(
+  await expect(page.getByTestId('terrarium-background-background.frost_canopy')).toHaveAttribute(
     'aria-pressed',
     'true',
   );
