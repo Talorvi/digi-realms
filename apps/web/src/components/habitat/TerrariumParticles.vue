@@ -18,6 +18,7 @@ interface ParticleTheme {
   readonly shapes: readonly (readonly [ParticleShape, number])[];
   readonly outlineAlpha?: readonly [number, number];
   readonly coreBoost?: number;
+  readonly sceneSpawnRatio?: readonly [number, number];
 }
 
 interface Particle {
@@ -57,15 +58,16 @@ const wetlandTheme = defineTheme({
   alpha: [0.34, 0.82],
   glow: [5.5, 9],
   velocityX: [-1.5, 1.5],
-  velocityY: [-12, -4],
+  velocityY: [-8.5, -2.5],
   drift: [1.5, 5],
-  lifetime: [12, 24],
+  lifetime: [22, 38],
   twinkleSpeed: [0.65, 1.55],
   densityMultiplier: 1.08,
   shapes: [
     ['orb', 0.84],
     ['spark', 0.16],
   ],
+  sceneSpawnRatio: [0.08, 0.98],
 });
 
 const particleThemes: Partial<Record<TerrariumBackgroundKey, ParticleTheme>> = Object.freeze({
@@ -154,14 +156,17 @@ function createParticle(initial: boolean): Particle {
   const theme = activeTheme.value;
   const velocityY = randomBetween(...theme.velocityY);
   const margin = Math.max(16, height * 0.08);
+  const sceneSpawnRatio = theme.sceneSpawnRatio;
+  const spawnY =
+    !initial && sceneSpawnRatio
+      ? randomBetween(height * sceneSpawnRatio[0], height * sceneSpawnRatio[1])
+      : velocityY >= 0
+        ? randomBetween(-margin, -4)
+        : randomBetween(height + 4, height + margin);
 
   return {
     x: randomBetween(0, width),
-    y: initial
-      ? randomBetween(0, height)
-      : velocityY >= 0
-        ? randomBetween(-margin, -4)
-        : randomBetween(height + 4, height + margin),
+    y: initial ? randomBetween(0, height) : spawnY,
     radius: randomBetween(...theme.radius),
     velocityX: randomBetween(...theme.velocityX),
     velocityY,
@@ -469,7 +474,10 @@ onBeforeUnmount(() => {
   <canvas
     ref="canvas"
     class="terrarium-particles"
-    :class="{ 'terrarium-particles--frost': backgroundKey === 'background.frost_canopy' }"
+    :class="{
+      'terrarium-particles--wetland': backgroundKey === 'background.wetland_grotto',
+      'terrarium-particles--frost': backgroundKey === 'background.frost_canopy',
+    }"
     aria-hidden="true"
     data-testid="terrarium-particles"
     :data-particle-theme="backgroundKey"
@@ -488,6 +496,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
   opacity: 0.76;
   mix-blend-mode: screen;
+}
+
+.terrarium-particles--wetland {
+  top: 2%;
+  height: 94%;
 }
 
 .terrarium-particles--frost {

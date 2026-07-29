@@ -23,6 +23,7 @@ test('persists a terrarium background for the owned partner after reload', async
   const particles = page.getByTestId('terrarium-particles');
   await expect(particles).toBeVisible();
   await expect(particles).toHaveAttribute('data-particle-theme', 'background.wetland_grotto');
+  await expect(particles).toHaveClass(/terrarium-particles--wetland/);
   await expect
     .poll(async () =>
       particles.evaluate((canvas: HTMLCanvasElement) => {
