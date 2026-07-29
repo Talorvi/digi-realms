@@ -946,26 +946,22 @@ describe('content registry', () => {
     });
     expect(Object.isFrozen(ruleset.exposures[0]?.deltas)).toBe(true);
     expect(ruleset.terrarium.slots.map((slot) => slot.key)).toEqual([
-      'climate',
+      'temperature',
       'humidity',
       'lighting',
-      'terrain',
+      'water',
     ]);
     expect(ruleset.terrarium.decorations.map((decoration) => decoration.key)).toEqual([
       'terrarium.heat_lamp',
+      'terrarium.heating_stone',
       'terrarium.cooling_fan',
       'terrarium.humidifier',
       'terrarium.dehumidifier',
       'terrarium.dimming_canopy',
       'terrarium.daylight_panel',
       'terrarium.shallow_water_basin',
-      'terrarium.dry_stone_platform',
-      'terrarium.exploration_course',
       'terrarium.deep_water_column',
       'terrarium.pressure_bubbler',
-      'terrarium.thermal_rhythm_floor',
-      'terrarium.tri_core_calibration_platform',
-      'terrarium.settlement_evacuation_corridor',
     ]);
     expect(ruleset.terrarium.preferenceProfiles[2]).toMatchObject({
       key: 'terrarium.preference.moist_dim',

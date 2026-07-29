@@ -100,6 +100,7 @@ import type {
   RespondTeamBattleChallengeInput,
   ResolveRandomEventInput,
   SelectPartnerInput,
+  SetTerrariumControlInput,
   SetTerrariumBackgroundInput,
   SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
@@ -550,14 +551,14 @@ interface MyPartnerTerrariumRowLike {
   readonly backgroundKey: string;
   readonly preferenceKey: string | undefined;
   readonly preferenceDisplayName: string;
-  readonly climateDecorationKey: string | undefined;
-  readonly climateDecorationDisplayName: string | undefined;
-  readonly humidityDecorationKey: string | undefined;
-  readonly humidityDecorationDisplayName: string | undefined;
-  readonly lightingDecorationKey: string | undefined;
-  readonly lightingDecorationDisplayName: string | undefined;
-  readonly terrainDecorationKey: string | undefined;
-  readonly terrainDecorationDisplayName: string | undefined;
+  readonly temperatureControlKey: string | undefined;
+  readonly temperatureControlDisplayName: string | undefined;
+  readonly humidityControlKey: string | undefined;
+  readonly humidityControlDisplayName: string | undefined;
+  readonly lightingControlKey: string | undefined;
+  readonly lightingControlDisplayName: string | undefined;
+  readonly waterControlKey: string | undefined;
+  readonly waterControlDisplayName: string | undefined;
   readonly installedDecorationCount: number;
   readonly temperature: number;
   readonly humidity: number;
@@ -1212,6 +1213,18 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       petId: Uuid.parse(input.petId),
       exposureKey: input.exposureKey,
+    });
+  }
+
+  public async setTerrariumControl(input: SetTerrariumControlInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.setTerrariumControl({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      slotKey: input.slotKey,
+      controlKey: input.controlKey ?? undefined,
     });
   }
 
@@ -3831,14 +3844,14 @@ export class FoundationSpacetimeClient {
       backgroundKey: row.backgroundKey as TerrariumBackgroundKey,
       preferenceKey: row.preferenceKey ?? null,
       preferenceDisplayName: row.preferenceDisplayName,
-      climateDecorationKey: row.climateDecorationKey ?? null,
-      climateDecorationDisplayName: row.climateDecorationDisplayName ?? null,
-      humidityDecorationKey: row.humidityDecorationKey ?? null,
-      humidityDecorationDisplayName: row.humidityDecorationDisplayName ?? null,
-      lightingDecorationKey: row.lightingDecorationKey ?? null,
-      lightingDecorationDisplayName: row.lightingDecorationDisplayName ?? null,
-      terrainDecorationKey: row.terrainDecorationKey ?? null,
-      terrainDecorationDisplayName: row.terrainDecorationDisplayName ?? null,
+      temperatureControlKey: row.temperatureControlKey ?? null,
+      temperatureControlDisplayName: row.temperatureControlDisplayName ?? null,
+      humidityControlKey: row.humidityControlKey ?? null,
+      humidityControlDisplayName: row.humidityControlDisplayName ?? null,
+      lightingControlKey: row.lightingControlKey ?? null,
+      lightingControlDisplayName: row.lightingControlDisplayName ?? null,
+      waterControlKey: row.waterControlKey ?? null,
+      waterControlDisplayName: row.waterControlDisplayName ?? null,
       installedDecorationCount: row.installedDecorationCount,
       temperature: row.temperature,
       humidity: row.humidity,

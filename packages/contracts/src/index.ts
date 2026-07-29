@@ -424,7 +424,7 @@ export interface MyPartnerEnvironment {
   readonly rulesetVersion: string;
 }
 
-export type TerrariumSlotKey = 'climate' | 'humidity' | 'lighting' | 'terrain';
+export type TerrariumSlotKey = 'temperature' | 'humidity' | 'lighting' | 'water';
 export type TerrariumComfortState = 'thriving' | 'comfortable' | 'unsettled' | 'distressed';
 export const TERRARIUM_BACKGROUND_KEYS = [
   'background.wetland_grotto',
@@ -442,14 +442,14 @@ export interface MyPartnerTerrarium {
   readonly backgroundKey: TerrariumBackgroundKey;
   readonly preferenceKey: string | null;
   readonly preferenceDisplayName: string;
-  readonly climateDecorationKey: string | null;
-  readonly climateDecorationDisplayName: string | null;
-  readonly humidityDecorationKey: string | null;
-  readonly humidityDecorationDisplayName: string | null;
-  readonly lightingDecorationKey: string | null;
-  readonly lightingDecorationDisplayName: string | null;
-  readonly terrainDecorationKey: string | null;
-  readonly terrainDecorationDisplayName: string | null;
+  readonly temperatureControlKey: string | null;
+  readonly temperatureControlDisplayName: string | null;
+  readonly humidityControlKey: string | null;
+  readonly humidityControlDisplayName: string | null;
+  readonly lightingControlKey: string | null;
+  readonly lightingControlDisplayName: string | null;
+  readonly waterControlKey: string | null;
+  readonly waterControlDisplayName: string | null;
   readonly installedDecorationCount: number;
   readonly temperature: number;
   readonly humidity: number;
@@ -1020,6 +1020,11 @@ export interface PlaceTerrariumDecorationInput extends PartnerCommandInput {
 
 export interface RemoveTerrariumDecorationInput extends PartnerCommandInput {
   readonly slotKey: TerrariumSlotKey;
+}
+
+export interface SetTerrariumControlInput extends PartnerCommandInput {
+  readonly slotKey: TerrariumSlotKey;
+  readonly controlKey: string | null;
 }
 
 export interface SetTerrariumBackgroundInput extends PartnerCommandInput {

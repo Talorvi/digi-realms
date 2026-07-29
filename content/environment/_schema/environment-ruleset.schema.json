@@ -168,7 +168,7 @@
             "properties": {
               "key": {
                 "type": "string",
-                "enum": ["climate", "humidity", "lighting", "terrain"]
+                "enum": ["temperature", "humidity", "lighting", "water"]
               },
               "displayName": { "type": "string", "minLength": 1 },
               "summary": { "type": "string", "minLength": 1 }
@@ -188,7 +188,7 @@
               "summary": { "type": "string", "minLength": 1 },
               "slot": {
                 "type": "string",
-                "enum": ["climate", "humidity", "lighting", "terrain"]
+                "enum": ["temperature", "humidity", "lighting", "water"]
               },
               "effects": { "$ref": "#/$defs/terrariumConditionValues" },
               "exposureKeys": {

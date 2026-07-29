@@ -40,18 +40,19 @@ Backgrounds are cosmetic and do not change authoritative environmental condition
 evidence, comfort, mood, evolution, or biological-age rate. Selection is still written through a
 server reducer, validated against the catalog, and recorded in an immutable appearance audit row.
 
-The first ruleset uses four mutually exclusive functional slots:
+The functional ruleset uses four mutually exclusive environmental-control slots:
 
-- climate;
+- temperature;
 - humidity;
 - lighting;
-- terrain and water.
+- water.
 
-Each slot accepts at most one functional decoration. The initial catalog includes everyday climate
-equipment such as a heat lamp, cooling fan, humidifier, dehumidifier, dimming canopy, daylight panel,
-shallow-water basin, and dry stone platform, plus route-specific research and practice equipment.
-Cosmetic placement remains a later, separate layer and does not consume these functional slots unless
-a content definition explicitly says so.
+Each slot accepts at most one environmental control. The catalog is deliberately limited to believable
+habitat equipment: a basking lamp, warming stone, leafwheel cooler, wick humidifier, drying vessel,
+shade canopy, daylight diffuser, shallow-water basin, deep-water well, and current pool. Training
+courses, calibration platforms, and evacuation models belong to the training system rather than the
+permanent living-space configuration. Cosmetic placement remains a later, separate layer and does not
+consume these functional slots.
 
 Functional decorations modify four bounded conditions on the integer range `0..1000`:
 
@@ -76,6 +77,19 @@ hiding and reinstalling the same object cannot be used to farm evolution progres
 
 All writes are reducers. Internal condition sources, state, and immutable audit rows remain private;
 the caller receives one purpose-built terrarium projection per owned partner.
+
+Schema 38 renames the public slot vocabulary from `climate` and `terrain` to `temperature` and
+`water`. The private SpaceTimeDB columns keep their original names during the compatibility window so
+the migration does not rewrite or discard existing terrarium rows. Public projections and generated
+client contracts expose only the new vocabulary.
+
+Existing schema-37 rows that stored `terrarium.pressure_bubbler` in the humidity column are projected
+as a water control when no dedicated water object is installed. The next successful terrarium write
+canonicalizes the row by moving that object to the private terrain/water column. The legacy placement
+and removal reducers, old slot names, and retired training-object keys remain temporary server-side
+adapters so already deployed clients and recorded evolution routes can complete safely. New clients
+write through `set_terrarium_control`, and retired training equipment is not included in the visible
+living-space catalog.
 
 ## Consequences
 

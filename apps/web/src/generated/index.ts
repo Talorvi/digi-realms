@@ -56,6 +56,7 @@ import RespondTeamBattleChallengeReducer from "./respond_team_battle_challenge_r
 import SelectPartnerReducer from "./select_partner_reducer";
 import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import SetTerrariumBackgroundReducer from "./set_terrarium_background_reducer";
+import SetTerrariumControlReducer from "./set_terrarium_control_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "./start_rich_practice_battle_reducer";
@@ -480,6 +481,7 @@ const reducersSchema = __reducers(
   __reducerSchema("select_partner", SelectPartnerReducer),
   __reducerSchema("set_partner_library_state", SetPartnerLibraryStateReducer),
   __reducerSchema("set_terrarium_background", SetTerrariumBackgroundReducer),
+  __reducerSchema("set_terrarium_control", SetTerrariumControlReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("start_rich_practice_battle", StartRichPracticeBattleReducer),

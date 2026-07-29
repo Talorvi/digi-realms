@@ -177,8 +177,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.37.0-terrarium-backgrounds';
-const SCHEMA_VERSION = 37;
+const MODULE_VERSION = '0.38.0-organic-terrarium-controls';
+const SCHEMA_VERSION = 38;
 const DEFAULT_TERRARIUM_BACKGROUND_KEY = 'background.wetland_grotto';
 const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
   DEFAULT_TERRARIUM_BACKGROUND_KEY,
@@ -186,6 +186,32 @@ const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
   'background.sunscar_basin',
   'background.frost_canopy',
 ]);
+const LEGACY_TERRARIUM_SLOT_ALIASES = Object.freeze({
+  climate: 'temperature',
+  terrain: 'water',
+} as const);
+const LEGACY_TERRARIUM_CONTROL_REPLACEMENTS = Object.freeze({
+  'terrarium.dry_stone_platform': Object.freeze({
+    key: 'terrarium.heating_stone',
+    slot: 'temperature',
+  }),
+  'terrarium.exploration_course': Object.freeze({
+    key: 'terrarium.daylight_panel',
+    slot: 'lighting',
+  }),
+  'terrarium.thermal_rhythm_floor': Object.freeze({
+    key: 'terrarium.heating_stone',
+    slot: 'temperature',
+  }),
+  'terrarium.tri_core_calibration_platform': Object.freeze({
+    key: 'terrarium.pressure_bubbler',
+    slot: 'water',
+  }),
+  'terrarium.settlement_evacuation_corridor': Object.freeze({
+    key: 'terrarium.daylight_panel',
+    slot: 'lighting',
+  }),
+} as const);
 const MINIMUM_TRAINING_INTERACTION_MILLISECONDS = 250;
 const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;
 const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;
@@ -1637,14 +1663,14 @@ const myPartnerTerrariumRow = t.row('MyPartnerTerrariumRow', {
   backgroundKey: t.string(),
   preferenceKey: t.option(t.string()),
   preferenceDisplayName: t.string(),
-  climateDecorationKey: t.option(t.string()),
-  climateDecorationDisplayName: t.option(t.string()),
-  humidityDecorationKey: t.option(t.string()),
-  humidityDecorationDisplayName: t.option(t.string()),
-  lightingDecorationKey: t.option(t.string()),
-  lightingDecorationDisplayName: t.option(t.string()),
-  terrainDecorationKey: t.option(t.string()),
-  terrainDecorationDisplayName: t.option(t.string()),
+  temperatureControlKey: t.option(t.string()),
+  temperatureControlDisplayName: t.option(t.string()),
+  humidityControlKey: t.option(t.string()),
+  humidityControlDisplayName: t.option(t.string()),
+  lightingControlKey: t.option(t.string()),
+  lightingControlDisplayName: t.option(t.string()),
+  waterControlKey: t.option(t.string()),
+  waterControlDisplayName: t.option(t.string()),
   installedDecorationCount: t.u8(),
   temperature: t.u16(),
   humidity: t.u16(),
@@ -4748,20 +4774,65 @@ interface PartnerTerrariumSnapshot {
   readonly preferenceDisplayName: string;
 }
 
-function terrariumDecorationKeyForSlot(
+function resolveTerrariumSlotKey(slotKey: string): TerrariumSlotKey | undefined {
+  const normalized = slotKey.trim().toLowerCase();
+  const aliased =
+    LEGACY_TERRARIUM_SLOT_ALIASES[normalized as keyof typeof LEGACY_TERRARIUM_SLOT_ALIASES] ??
+    normalized;
+  return pulseglassEnvironmentRuleset.terrarium.slots.some((slot) => slot.key === aliased)
+    ? (aliased as TerrariumSlotKey)
+    : undefined;
+}
+
+function rawTerrariumDecorationKeyForSlot(
   state: StoredPartnerTerrariumState | undefined,
   slot: TerrariumSlotKey,
 ): string | undefined {
   switch (slot) {
-    case 'climate':
+    case 'temperature':
       return state?.climateDecorationKey;
     case 'humidity':
       return state?.humidityDecorationKey;
     case 'lighting':
       return state?.lightingDecorationKey;
-    case 'terrain':
+    case 'water':
       return state?.terrainDecorationKey;
   }
+}
+
+function terrariumDecorationDefinition(key: string | undefined) {
+  return key
+    ? pulseglassEnvironmentRuleset.terrarium.decorations.find(
+        (decoration) => decoration.key === key,
+      )
+    : undefined;
+}
+
+function terrariumDecorationKeyForSlot(
+  state: StoredPartnerTerrariumState | undefined,
+  slot: TerrariumSlotKey,
+): string | undefined {
+  if (!state) return undefined;
+  const directKey = rawTerrariumDecorationKeyForSlot(state, slot);
+  const directDefinition = terrariumDecorationDefinition(directKey);
+  if (directDefinition?.slot === slot) return directDefinition.key;
+
+  if (slot === 'water' && state.humidityDecorationKey === 'terrarium.pressure_bubbler') {
+    return 'terrarium.pressure_bubbler';
+  }
+  return undefined;
+}
+
+function canonicalizeTerrariumState(
+  state: StoredPartnerTerrariumState,
+): StoredPartnerTerrariumState {
+  return {
+    ...state,
+    climateDecorationKey: terrariumDecorationKeyForSlot(state, 'temperature'),
+    humidityDecorationKey: terrariumDecorationKeyForSlot(state, 'humidity'),
+    lightingDecorationKey: terrariumDecorationKeyForSlot(state, 'lighting'),
+    terrainDecorationKey: terrariumDecorationKeyForSlot(state, 'water'),
+  };
 }
 
 function terrariumDecorationForSlot(
@@ -4769,11 +4840,8 @@ function terrariumDecorationForSlot(
   slot: TerrariumSlotKey,
 ) {
   const key = terrariumDecorationKeyForSlot(state, slot);
-  return key
-    ? pulseglassEnvironmentRuleset.terrarium.decorations.find(
-        (decoration) => decoration.key === key && decoration.slot === slot,
-      )
-    : undefined;
+  const decoration = terrariumDecorationDefinition(key);
+  return decoration?.slot === slot ? decoration : undefined;
 }
 
 function installedTerrariumDecorations(state: StoredPartnerTerrariumState | undefined) {
@@ -4823,7 +4891,7 @@ function ensurePartnerTerrariumState(
   currentPet: StoredPet,
 ): StoredPartnerTerrariumState {
   const existing = ctx.db.partnerTerrariumState.petId.find(currentPet.id);
-  if (existing) return existing;
+  if (existing) return canonicalizeTerrariumState(existing);
   return ctx.db.partnerTerrariumState.insert({
     petId: currentPet.id,
     playerId: currentPlayer.id,
@@ -4855,15 +4923,16 @@ function updateTerrariumSlot(
   slot: TerrariumSlotKey,
   decorationKey: string | undefined,
 ): StoredPartnerTerrariumState {
+  const canonical = canonicalizeTerrariumState(state);
   switch (slot) {
-    case 'climate':
-      return { ...state, climateDecorationKey: decorationKey };
+    case 'temperature':
+      return { ...canonical, climateDecorationKey: decorationKey };
     case 'humidity':
-      return { ...state, humidityDecorationKey: decorationKey };
+      return { ...canonical, humidityDecorationKey: decorationKey };
     case 'lighting':
-      return { ...state, lightingDecorationKey: decorationKey };
-    case 'terrain':
-      return { ...state, terrainDecorationKey: decorationKey };
+      return { ...canonical, lightingDecorationKey: decorationKey };
+    case 'water':
+      return { ...canonical, terrainDecorationKey: decorationKey };
   }
 }
 
@@ -9127,10 +9196,10 @@ export const myPartnerTerrariums = spacetimedb.view(
           currentPet as StoredPet,
           state as StoredPartnerTerrariumState | undefined,
         );
-        const climate = terrariumDecorationForSlot(state ?? undefined, 'climate');
+        const temperature = terrariumDecorationForSlot(state ?? undefined, 'temperature');
         const humidity = terrariumDecorationForSlot(state ?? undefined, 'humidity');
         const lighting = terrariumDecorationForSlot(state ?? undefined, 'lighting');
-        const terrain = terrariumDecorationForSlot(state ?? undefined, 'terrain');
+        const water = terrariumDecorationForSlot(state ?? undefined, 'water');
         return {
           petId: currentPet.id,
           partnerStatus: currentPet.status,
@@ -9139,15 +9208,15 @@ export const myPartnerTerrariums = spacetimedb.view(
           backgroundKey: state?.backgroundKey ?? DEFAULT_TERRARIUM_BACKGROUND_KEY,
           preferenceKey: snapshot.preferenceKey ?? undefined,
           preferenceDisplayName: snapshot.preferenceDisplayName,
-          climateDecorationKey: climate?.key,
-          climateDecorationDisplayName: climate?.displayName,
-          humidityDecorationKey: humidity?.key,
-          humidityDecorationDisplayName: humidity?.displayName,
-          lightingDecorationKey: lighting?.key,
-          lightingDecorationDisplayName: lighting?.displayName,
-          terrainDecorationKey: terrain?.key,
-          terrainDecorationDisplayName: terrain?.displayName,
-          installedDecorationCount: [climate, humidity, lighting, terrain].filter(Boolean).length,
+          temperatureControlKey: temperature?.key,
+          temperatureControlDisplayName: temperature?.displayName,
+          humidityControlKey: humidity?.key,
+          humidityControlDisplayName: humidity?.displayName,
+          lightingControlKey: lighting?.key,
+          lightingControlDisplayName: lighting?.displayName,
+          waterControlKey: water?.key,
+          waterControlDisplayName: water?.displayName,
+          installedDecorationCount: [temperature, humidity, lighting, water].filter(Boolean).length,
           temperature: snapshot.conditions.temperature,
           humidity: snapshot.conditions.humidity,
           light: snapshot.conditions.light,
@@ -12073,6 +12142,104 @@ export const dismissRandomEvent = spacetimedb.reducer(
   },
 );
 
+export const setTerrariumControl = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    petId: t.uuid(),
+    slotKey: t.string(),
+    controlKey: t.option(t.string()),
+  },
+  (ctx, { commandId, petId, slotKey, controlKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'set_terrarium_control');
+    if (command.duplicate) return;
+    const currentPet = requireOwnedRaisingPet(ctx, currentPlayer, petId);
+    const resolvedSlotKey = resolveTerrariumSlotKey(slotKey);
+    const slot = pulseglassEnvironmentRuleset.terrarium.slots.find(
+      (candidate) => candidate.key === resolvedSlotKey,
+    );
+    if (!slot) {
+      reducerError('terrarium.slot_unknown', 'The requested terrarium control is unavailable');
+    }
+
+    const normalizedControlKey = controlKey?.trim().toLowerCase() || undefined;
+    const control = normalizedControlKey
+      ? pulseglassEnvironmentRuleset.terrarium.decorations.find(
+          (candidate) => candidate.key === normalizedControlKey,
+        )
+      : undefined;
+    if (normalizedControlKey && !control) {
+      reducerError(
+        'terrarium.decoration_unknown',
+        'The requested terrarium control is unavailable',
+      );
+    }
+    if (control && control.slot !== slot.key) {
+      reducerError(
+        'terrarium.slot_incompatible',
+        'This control cannot be installed in the requested environmental slot',
+      );
+    }
+
+    const currentState = ensurePartnerTerrariumState(ctx, currentPlayer, currentPet);
+    const currentControlKey = terrariumDecorationKeyForSlot(currentState, slot.key);
+    if (currentControlKey === normalizedControlKey) {
+      recordProcessedCommand(
+        ctx,
+        currentPlayer,
+        command.key,
+        commandId,
+        'set_terrarium_control',
+        currentPet.id.toString(),
+      );
+      return;
+    }
+
+    persistTerrariumConfiguration(
+      ctx,
+      currentPlayer,
+      currentPet,
+      currentState,
+      command.key,
+      commandId,
+      normalizedControlKey ? 'place' : 'remove',
+      slot.key,
+      normalizedControlKey,
+    );
+    if (control) {
+      const exposureKey = firstEligibleTerrariumExposureKey(currentPet, control.exposureKeys);
+      if (exposureKey) {
+        const evidenceKey = `${currentPet.id.toString()}:terrarium:${currentFormSequence(ctx, currentPet)}:${control.key}`;
+        recordEnvironmentExposure(
+          ctx,
+          currentPlayer,
+          currentPet,
+          evidenceKey,
+          commandId,
+          exposureKey,
+          'habitat_interaction',
+        );
+        resolvePollenCareCallForAction(
+          ctx,
+          currentPlayer,
+          currentPet,
+          commandId,
+          'environment',
+          exposureKey,
+        );
+      }
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'set_terrarium_control',
+      currentPet.id.toString(),
+    );
+  },
+);
+
 export const placeTerrariumDecoration = spacetimedb.reducer(
   {
     commandId: t.string(),
@@ -12090,13 +12257,20 @@ export const placeTerrariumDecoration = spacetimedb.reducer(
     );
     if (command.duplicate) return;
     const currentPet = requireOwnedRaisingPet(ctx, currentPlayer, petId);
+    const normalizedDecorationKey = decorationKey.trim().toLowerCase();
+    const legacyReplacement =
+      LEGACY_TERRARIUM_CONTROL_REPLACEMENTS[
+        normalizedDecorationKey as keyof typeof LEGACY_TERRARIUM_CONTROL_REPLACEMENTS
+      ];
+    const resolvedSlotKey = legacyReplacement?.slot ?? resolveTerrariumSlotKey(slotKey);
+    const resolvedDecorationKey = legacyReplacement?.key ?? normalizedDecorationKey;
     const slot = pulseglassEnvironmentRuleset.terrarium.slots.find(
-      (candidate) => candidate.key === slotKey,
+      (candidate) => candidate.key === resolvedSlotKey,
     );
     if (!slot)
       reducerError('terrarium.slot_unknown', 'The requested terrarium slot is unavailable');
     const decoration = pulseglassEnvironmentRuleset.terrarium.decorations.find(
-      (candidate) => candidate.key === decorationKey,
+      (candidate) => candidate.key === resolvedDecorationKey,
     );
     if (!decoration) {
       reducerError(
@@ -12173,8 +12347,9 @@ export const removeTerrariumDecoration = spacetimedb.reducer(
     );
     if (command.duplicate) return;
     const currentPet = requireOwnedRaisingPet(ctx, currentPlayer, petId);
+    const resolvedSlotKey = resolveTerrariumSlotKey(slotKey);
     const slot = pulseglassEnvironmentRuleset.terrarium.slots.find(
-      (candidate) => candidate.key === slotKey,
+      (candidate) => candidate.key === resolvedSlotKey,
     );
     if (!slot)
       reducerError('terrarium.slot_unknown', 'The requested terrarium slot is unavailable');

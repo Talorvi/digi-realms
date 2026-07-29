@@ -119,7 +119,7 @@ describe('terrarium conditions', () => {
           },
           {
             key: 'terrarium.shallow_water_basin',
-            slot: 'terrain',
+            slot: 'water',
             effects: { temperature: -20, humidity: 120, light: 0, water: 520 },
           },
         ],
@@ -170,12 +170,12 @@ describe('terrarium conditions', () => {
         installedDecorations: [
           {
             key: 'terrarium.heat_lamp',
-            slot: 'climate',
+            slot: 'temperature',
             effects: { temperature: 250, humidity: 0, light: 80, water: 0 },
           },
           {
             key: 'terrarium.cooling_fan',
-            slot: 'climate',
+            slot: 'temperature',
             effects: { temperature: -250, humidity: 0, light: 0, water: 0 },
           },
         ],

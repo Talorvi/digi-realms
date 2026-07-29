@@ -789,8 +789,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     },
     {
       "key": "environment.supervised_exploration",
-      "displayName": "Take a supervised walk",
-      "summary": "Guide Pollen through a short route filled with unfamiliar surfaces and signals.",
+      "displayName": "Study a gentle air current",
+      "summary": "Let Pollen investigate moving leaves, unfamiliar scents, and a safe stream of changing air.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.pollen"
@@ -841,8 +841,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     },
     {
       "key": "environment.thermal_rhythm_floor",
-      "displayName": "Practice on a thermal rhythm floor",
-      "summary": "Use a heat-safe floor to study how movement, stored energy, and cooling intervals form a stable rhythm.",
+      "displayName": "Practice on a warming stone",
+      "summary": "Use a broad warming stone to study how movement, stored heat, and cooling intervals form a stable rhythm.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.cinderlyn",
@@ -893,8 +893,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     },
     {
       "key": "environment.settlement_evacuation_corridor",
-      "displayName": "Coordinate a settlement evacuation corridor",
-      "summary": "Give a defensive Champion a supervised route where it must keep travelers moving, redirect hazards, and preserve voluntary access instead of sealing the perimeter.",
+      "displayName": "Coordinate a clearly lit safe route",
+      "summary": "Use diffuse daylight and visible natural markers to help a defensive Champion guide movement without sealing the habitat.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.rampartusk",
@@ -912,8 +912,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     },
     {
       "key": "environment.tri_core_calibration_platform",
-      "displayName": "Calibrate a three-core workshop platform",
-      "summary": "Let a force-oriented Champion balance mass, heat, and pressure loads around a quiet central platform before any stored force is released.",
+      "displayName": "Calibrate against a controlled current",
+      "summary": "Let a force-oriented Champion balance mass, heat, and pressure against three repeating current patterns before releasing stored force.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.gravemaw",
@@ -957,9 +957,9 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     },
     "slots": [
       {
-        "key": "climate",
-        "displayName": "Climate",
-        "summary": "Controls the main heat or cooling source."
+        "key": "temperature",
+        "displayName": "Temperature",
+        "summary": "Controls the main source of warmth or cooling."
       },
       {
         "key": "humidity",
@@ -972,21 +972,36 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
         "summary": "Controls brightness, shade, and day-cycle exposure."
       },
       {
-        "key": "terrain",
-        "displayName": "Terrain and water",
-        "summary": "Controls standing water and the dominant resting surface."
+        "key": "water",
+        "displayName": "Water",
+        "summary": "Controls the amount, depth, and movement of available water."
       }
     ],
     "decorations": [
       {
         "key": "terrarium.heat_lamp",
-        "displayName": "Heat lamp",
-        "summary": "Raises temperature and adds a focused pool of warm light.",
-        "slot": "climate",
+        "displayName": "Basking lamp",
+        "summary": "Raises temperature and creates a focused pool of warm light.",
+        "slot": "temperature",
         "effects": {
-          "temperature": 250,
-          "humidity": -30,
-          "light": 80,
+          "temperature": 180,
+          "humidity": 0,
+          "light": 60,
+          "water": 0
+        },
+        "exposureKeys": [
+          "environment.warm_lamp"
+        ]
+      },
+      {
+        "key": "terrarium.heating_stone",
+        "displayName": "Warming stone",
+        "summary": "Warms the resting surface without adding direct light.",
+        "slot": "temperature",
+        "effects": {
+          "temperature": 120,
+          "humidity": 0,
+          "light": 0,
           "water": 0
         },
         "exposureKeys": [
@@ -996,57 +1011,57 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
       },
       {
         "key": "terrarium.cooling_fan",
-        "displayName": "Cooling fan",
-        "summary": "Lowers temperature and creates a mild, readable air current.",
-        "slot": "climate",
+        "displayName": "Leafwheel cooler",
+        "summary": "Lowers temperature with a slow, gentle current of moving air.",
+        "slot": "temperature",
         "effects": {
-          "temperature": -250,
+          "temperature": -160,
           "humidity": -40,
           "light": 0,
           "water": 0
         },
         "exposureKeys": [
+          "environment.supervised_exploration",
           "environment.open_air_current"
         ]
       },
       {
         "key": "terrarium.humidifier",
-        "displayName": "Humidifier",
-        "summary": "Raises air humidity without flooding the resting surface.",
+        "displayName": "Wick humidifier",
+        "summary": "Raises air humidity through porous clay, moss, and plant-fibre wicks.",
         "slot": "humidity",
         "effects": {
-          "temperature": -20,
-          "humidity": 280,
+          "temperature": 0,
+          "humidity": 180,
           "light": 0,
-          "water": 40
+          "water": 0
         },
         "exposureKeys": [
-          "environment.shallow_water",
-          "environment.deep_water_column"
+          "environment.shallow_water"
         ]
       },
       {
         "key": "terrarium.dehumidifier",
-        "displayName": "Dehumidifier",
-        "summary": "Removes excess moisture and keeps dry surfaces stable.",
+        "displayName": "Drying vessel",
+        "summary": "Removes excess moisture with charcoal, mineral grains, and dry fibres.",
         "slot": "humidity",
         "effects": {
-          "temperature": 20,
-          "humidity": -280,
+          "temperature": 0,
+          "humidity": -180,
           "light": 0,
-          "water": -40
+          "water": 0
         },
         "exposureKeys": []
       },
       {
         "key": "terrarium.dimming_canopy",
-        "displayName": "Dimming canopy",
-        "summary": "Creates a shaded listening area and softens direct light.",
+        "displayName": "Shade canopy",
+        "summary": "Creates a shaded resting area and softens direct light.",
         "slot": "lighting",
         "effects": {
-          "temperature": -30,
-          "humidity": 20,
-          "light": -300,
+          "temperature": -20,
+          "humidity": 0,
+          "light": -200,
           "water": 0
         },
         "exposureKeys": [
@@ -1055,74 +1070,45 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
       },
       {
         "key": "terrarium.daylight_panel",
-        "displayName": "Daylight panel",
-        "summary": "Raises ambient brightness without adding strong heat.",
+        "displayName": "Daylight diffuser",
+        "summary": "Raises ambient brightness through pale plant fibre and natural mica.",
         "slot": "lighting",
         "effects": {
-          "temperature": 30,
-          "humidity": -10,
-          "light": 280,
+          "temperature": 10,
+          "humidity": 0,
+          "light": 180,
           "water": 0
         },
-        "exposureKeys": []
+        "exposureKeys": [
+          "environment.supervised_exploration",
+          "environment.settlement_evacuation_corridor"
+        ]
       },
       {
         "key": "terrarium.shallow_water_basin",
         "displayName": "Shallow water basin",
-        "summary": "Adds a safe water area for soaking, swimming, and ripple study.",
-        "slot": "terrain",
-        "effects": {
-          "temperature": -20,
-          "humidity": 120,
-          "light": 0,
-          "water": 520
-        },
-        "exposureKeys": [
-          "environment.shallow_water",
-          "environment.deep_water_column"
-        ]
-      },
-      {
-        "key": "terrarium.dry_stone_platform",
-        "displayName": "Dry stone platform",
-        "summary": "Creates a firm, dry resting and movement surface.",
-        "slot": "terrain",
-        "effects": {
-          "temperature": 40,
-          "humidity": -90,
-          "light": 20,
-          "water": -100
-        },
-        "exposureKeys": [
-          "environment.quarry_impact_zone",
-          "environment.warm_lamp"
-        ]
-      },
-      {
-        "key": "terrarium.exploration_course",
-        "displayName": "Exploration course",
-        "summary": "Adds a safe route of unfamiliar textures, signals, and small obstacles.",
-        "slot": "terrain",
+        "summary": "Adds a safe, gently sloped water area for soaking and ripple study.",
+        "slot": "water",
         "effects": {
           "temperature": 0,
-          "humidity": -20,
-          "light": 60,
-          "water": -20
+          "humidity": 40,
+          "light": 0,
+          "water": 300
         },
         "exposureKeys": [
-          "environment.supervised_exploration"
+          "environment.shallow_water"
         ]
       },
       {
         "key": "terrarium.deep_water_column",
-        "displayName": "Deep water column",
-        "summary": "Creates a protected vertical swimming area with stable depth cues.",
-        "slot": "terrain",
+        "displayName": "Deep-water well",
+        "summary": "Creates a protected swimming area with stable depth cues and resting ledges.",
+        "slot": "water",
         "effects": {
-          "temperature": -60,
-          "humidity": 180,
-          "light": -80,
-          "water": 820
+          "temperature": 0,
+          "humidity": 70,
+          "light": 0,
+          "water": 650
         },
         "exposureKeys": [
           "environment.deep_water_column"
@@ -1130,62 +1116,18 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
       },
       {
         "key": "terrarium.pressure_bubbler",
-        "displayName": "Pressure bubbler",
-        "summary": "Produces a second controlled deep-water pressure pattern without changing terrain.",
-        "slot": "humidity",
-        "effects": {
-          "temperature": -30,
-          "humidity": 250,
-          "light": 0,
-          "water": 250
-        },
-        "exposureKeys": [
-          "environment.deep_water_column"
-        ]
-      },
-      {
-        "key": "terrarium.thermal_rhythm_floor",
-        "displayName": "Thermal rhythm floor",
-        "summary": "Cycles gentle heat through a patterned floor for controlled rhythm practice.",
-        "slot": "terrain",
-        "effects": {
-          "temperature": 180,
-          "humidity": -70,
-          "light": 20,
-          "water": -80
-        },
-        "exposureKeys": [
-          "environment.thermal_rhythm_floor"
-        ]
-      },
-      {
-        "key": "terrarium.tri_core_calibration_platform",
-        "displayName": "Tri-core calibration platform",
-        "summary": "Provides three synchronized anchor points for precision calibration.",
-        "slot": "terrain",
-        "effects": {
-          "temperature": 60,
-          "humidity": -30,
-          "light": 80,
-          "water": -60
-        },
-        "exposureKeys": [
-          "environment.tri_core_calibration_platform"
-        ]
-      },
-      {
-        "key": "terrarium.settlement_evacuation_corridor",
-        "displayName": "Evacuation corridor model",
-        "summary": "Creates a miniature protected route for guardian movement and evacuation drills.",
-        "slot": "terrain",
+        "displayName": "Current pool",
+        "summary": "Provides gently moving water, fine bubbles, and repeatable pressure patterns.",
+        "slot": "water",
         "effects": {
           "temperature": 0,
-          "humidity": -30,
-          "light": 100,
-          "water": -50
+          "humidity": 50,
+          "light": 0,
+          "water": 500
         },
         "exposureKeys": [
-          "environment.settlement_evacuation_corridor"
+          "environment.deep_water_column",
+          "environment.tri_core_calibration_platform"
         ]
       }
     ],

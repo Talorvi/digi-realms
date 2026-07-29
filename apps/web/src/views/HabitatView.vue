@@ -349,28 +349,28 @@ function installedTerrariumDecorationKey(slot: TerrariumSlotKey): string | null 
   const terrarium = partnerTerrarium.value;
   if (!terrarium) return null;
   switch (slot) {
-    case 'climate':
-      return terrarium.climateDecorationKey;
+    case 'temperature':
+      return terrarium.temperatureControlKey;
     case 'humidity':
-      return terrarium.humidityDecorationKey;
+      return terrarium.humidityControlKey;
     case 'lighting':
-      return terrarium.lightingDecorationKey;
-    case 'terrain':
-      return terrarium.terrainDecorationKey;
+      return terrarium.lightingControlKey;
+    case 'water':
+      return terrarium.waterControlKey;
   }
 }
 function installedTerrariumDecorationDisplayName(slot: TerrariumSlotKey): string | null {
   const terrarium = partnerTerrarium.value;
   if (!terrarium) return null;
   switch (slot) {
-    case 'climate':
-      return terrarium.climateDecorationDisplayName;
+    case 'temperature':
+      return terrarium.temperatureControlDisplayName;
     case 'humidity':
-      return terrarium.humidityDecorationDisplayName;
+      return terrarium.humidityControlDisplayName;
     case 'lighting':
-      return terrarium.lightingDecorationDisplayName;
-    case 'terrain':
-      return terrarium.terrainDecorationDisplayName;
+      return terrarium.lightingControlDisplayName;
+    case 'water':
+      return terrarium.waterControlDisplayName;
   }
 }
 const terrariumSlots = computed(() =>

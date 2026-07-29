@@ -39,7 +39,12 @@ mkdir -p "$BASELINE_MODULE/src"
 git show "${BASELINE_COMMIT}:modules/game/package.json" >"$BASELINE_MODULE/package.json"
 git show "${BASELINE_COMMIT}:modules/game/tsconfig.json" >"$BASELINE_MODULE/tsconfig.json"
 git show "${BASELINE_COMMIT}:modules/game/src/index.ts" >"$BASELINE_MODULE/src/index.ts"
-ln -s "$(realpath modules/game/node_modules)" "$BASELINE_MODULE/node_modules"
+git archive "$BASELINE_COMMIT" packages/content packages/domain | tar -x -C "$TEMP_DIR"
+mkdir -p "$BASELINE_MODULE/node_modules/@digital-realms"
+ln -s "$TEMP_DIR/packages/content" "$BASELINE_MODULE/node_modules/@digital-realms/content"
+ln -s "$TEMP_DIR/packages/domain" "$BASELINE_MODULE/node_modules/@digital-realms/domain"
+ln -s "$(realpath modules/game/node_modules/spacetimedb)" "$BASELINE_MODULE/node_modules/spacetimedb"
+ln -s "$(realpath modules/game/node_modules/typescript)" "$BASELINE_MODULE/node_modules/typescript"
 
 python3 - "$BASELINE_MODULE/src/index.ts" <<'PYMODULE'
 from pathlib import Path
@@ -129,8 +134,8 @@ grep -q '"terrarium.heat_lamp"' <<<"$BACKGROUND_STATE"
 grep -Eq '[|[:space:]]2[[:space:]]*\|' <<<"$BACKGROUND_STATE"
 grep -q '"background.wetland_grotto"' <<<"$APPEARANCE_EVENT"
 grep -q '"background.crystal_hollow"' <<<"$APPEARANCE_EVENT"
-grep -q '"0.37.0-terrarium-backgrounds"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]37[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.38.0-organic-terrarium-controls"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]38[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
-  'Schema 36 to 37 preserved the functional terrarium setup, supplied the wetland default for the migrated row, and persisted an audited Crystal Hollow selection.'
+  'Schema 36 to 38 preserved the functional terrarium setup, supplied the wetland default for the migrated row, and persisted an audited Crystal Hollow selection.'

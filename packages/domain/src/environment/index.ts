@@ -2,7 +2,7 @@ import { DomainInvariantError } from '../common/errors.js';
 
 export const environmentAffinityKeys = ['warmth', 'moisture', 'exploration'] as const;
 export const terrariumConditionKeys = ['temperature', 'humidity', 'light', 'water'] as const;
-export const terrariumSlotKeys = ['climate', 'humidity', 'lighting', 'terrain'] as const;
+export const terrariumSlotKeys = ['temperature', 'humidity', 'lighting', 'water'] as const;
 
 export type EnvironmentAffinityKey = (typeof environmentAffinityKeys)[number];
 export type EnvironmentAffinityValues = Readonly<Record<EnvironmentAffinityKey, number>>;

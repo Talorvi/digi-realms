@@ -342,7 +342,7 @@ export type EnvironmentAffinityKey = (typeof environmentAffinityKeys)[number];
 export type EnvironmentAffinityValues = Readonly<Record<EnvironmentAffinityKey, number>>;
 
 export const terrariumConditionKeys = ['temperature', 'humidity', 'light', 'water'] as const;
-export const terrariumSlotKeys = ['climate', 'humidity', 'lighting', 'terrain'] as const;
+export const terrariumSlotKeys = ['temperature', 'humidity', 'lighting', 'water'] as const;
 
 export type TerrariumConditionKey = (typeof terrariumConditionKeys)[number];
 export type TerrariumConditionValues = Readonly<Record<TerrariumConditionKey, number>>;

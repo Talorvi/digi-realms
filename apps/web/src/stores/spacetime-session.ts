@@ -459,48 +459,37 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
-  async function placeTerrariumDecoration(
+  async function setTerrariumControl(
     slotKey: TerrariumSlotKey,
-    decorationKey: string,
+    controlKey: string | null,
   ): Promise<void> {
-    const partner = activePartner.value;
-    if (
-      !client.value ||
-      !isReady.value ||
-      !partner ||
-      environmentCommandPending.value ||
-      !decorationKey
-    ) {
-      return;
-    }
-    environmentCommandPending.value = true;
-    try {
-      await client.value.placeTerrariumDecoration({
-        commandId: crypto.randomUUID() as CommandId,
-        petId: partner.petId,
-        slotKey,
-        decorationKey,
-      });
-    } finally {
-      environmentCommandPending.value = false;
-    }
-  }
-
-  async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<void> {
     const partner = activePartner.value;
     if (!client.value || !isReady.value || !partner || environmentCommandPending.value) {
       return;
     }
     environmentCommandPending.value = true;
     try {
-      await client.value.removeTerrariumDecoration({
+      await client.value.setTerrariumControl({
         commandId: crypto.randomUUID() as CommandId,
         petId: partner.petId,
         slotKey,
+        controlKey,
       });
     } finally {
       environmentCommandPending.value = false;
     }
+  }
+
+  async function placeTerrariumDecoration(
+    slotKey: TerrariumSlotKey,
+    decorationKey: string,
+  ): Promise<void> {
+    if (!decorationKey) return;
+    await setTerrariumControl(slotKey, decorationKey);
+  }
+
+  async function removeTerrariumDecoration(slotKey: TerrariumSlotKey): Promise<void> {
+    await setTerrariumControl(slotKey, null);
   }
 
   async function setTerrariumBackground(backgroundKey: TerrariumBackgroundKey): Promise<void> {
@@ -896,6 +885,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     interactWithEnvironment,
     placeTerrariumDecoration,
     removeTerrariumDecoration,
+    setTerrariumControl,
     setTerrariumBackground,
     resolveRandomEvent,
     dismissRandomEvent,
