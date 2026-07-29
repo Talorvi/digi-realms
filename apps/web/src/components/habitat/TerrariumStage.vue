@@ -311,7 +311,7 @@ const slotIcon: Readonly<Record<TerrariumSlotKey, string>> = Object.freeze({
         <div class="terrarium-glass">
           <div class="terrarium-scene" :style="sceneStyle">
             <div class="scene-vignette" aria-hidden="true"></div>
-            <TerrariumParticles />
+            <TerrariumParticles :background-key="backgroundKey" />
             <img
               v-for="control in installedControls"
               :key="control.key"

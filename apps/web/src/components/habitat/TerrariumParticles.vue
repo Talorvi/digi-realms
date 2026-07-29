@@ -1,5 +1,22 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import type { TerrariumBackgroundKey } from '@digital-realms/contracts';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+
+type ParticleShape = 'orb' | 'spark' | 'ember' | 'flake';
+
+interface ParticleTheme {
+  readonly colors: readonly string[];
+  readonly radius: readonly [number, number];
+  readonly alpha: readonly [number, number];
+  readonly glow: readonly [number, number];
+  readonly velocityX: readonly [number, number];
+  readonly velocityY: readonly [number, number];
+  readonly drift: readonly [number, number];
+  readonly lifetime: readonly [number, number];
+  readonly twinkleSpeed: readonly [number, number];
+  readonly densityMultiplier: number;
+  readonly shapes: readonly (readonly [ParticleShape, number])[];
+}
 
 interface Particle {
   x: number;
@@ -10,12 +27,96 @@ interface Particle {
   baseAlpha: number;
   phase: number;
   twinkleSpeed: number;
+  driftAmplitude: number;
+  driftPhase: number;
+  driftSpeed: number;
+  glowMultiplier: number;
+  age: number;
+  lifetime: number;
   color: string;
+  shape: ParticleShape;
 }
+
+const props = defineProps<{
+  readonly backgroundKey: TerrariumBackgroundKey;
+}>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 
-const particleColors = ['131, 255, 220', '255, 233, 150', '174, 235, 212'] as const;
+function defineTheme(theme: ParticleTheme): ParticleTheme {
+  return Object.freeze(theme);
+}
+
+const wetlandTheme = defineTheme({
+  colors: ['125, 255, 205', '196, 244, 167', '255, 226, 128'],
+  radius: [1.15, 2.9],
+  alpha: [0.34, 0.82],
+  glow: [5.5, 9],
+  velocityX: [-1.5, 1.5],
+  velocityY: [-12, -4],
+  drift: [1.5, 5],
+  lifetime: [12, 24],
+  twinkleSpeed: [0.65, 1.55],
+  densityMultiplier: 1.08,
+  shapes: [
+    ['orb', 0.84],
+    ['spark', 0.16],
+  ],
+});
+
+const particleThemes: Partial<Record<TerrariumBackgroundKey, ParticleTheme>> = Object.freeze({
+  'background.wetland_grotto': wetlandTheme,
+  'background.crystal_hollow': defineTheme({
+    colors: ['116, 240, 255', '175, 142, 255', '213, 235, 255'],
+    radius: [1.2, 3.1],
+    alpha: [0.36, 0.86],
+    glow: [7.5, 12],
+    velocityX: [-1.2, 1.2],
+    velocityY: [-7, -2],
+    drift: [0.6, 2.6],
+    lifetime: [10, 20],
+    twinkleSpeed: [1.1, 2.3],
+    densityMultiplier: 0.95,
+    shapes: [
+      ['spark', 0.78],
+      ['orb', 0.22],
+    ],
+  }),
+  'background.sunscar_basin': defineTheme({
+    colors: ['255, 210, 105', '255, 150, 72', '255, 103, 61'],
+    radius: [1.25, 3.25],
+    alpha: [0.36, 0.9],
+    glow: [8, 14],
+    velocityX: [-2.5, 2.5],
+    velocityY: [-20, -8],
+    drift: [1, 4],
+    lifetime: [7, 15],
+    twinkleSpeed: [1.2, 2.5],
+    densityMultiplier: 0.82,
+    shapes: [
+      ['ember', 0.82],
+      ['orb', 0.18],
+    ],
+  }),
+  'background.frost_canopy': defineTheme({
+    colors: ['188, 244, 255', '135, 211, 255', '235, 250, 255'],
+    radius: [1.35, 3.35],
+    alpha: [0.28, 0.76],
+    glow: [6.5, 10],
+    velocityX: [-2, 2],
+    velocityY: [3, 9],
+    drift: [0.8, 3.2],
+    lifetime: [14, 26],
+    twinkleSpeed: [0.45, 1.15],
+    densityMultiplier: 0.9,
+    shapes: [
+      ['flake', 0.72],
+      ['orb', 0.28],
+    ],
+  }),
+});
+
+const activeTheme = computed(() => particleThemes[props.backgroundKey] ?? wetlandTheme);
 
 let particles: Particle[] = [];
 let animationFrame = 0;
@@ -31,33 +132,61 @@ function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
+function chooseShape(theme: ParticleTheme): ParticleShape {
+  const roll = Math.random();
+  let cursor = 0;
+
+  for (const [shape, weight] of theme.shapes) {
+    cursor += weight;
+    if (roll <= cursor) return shape;
+  }
+
+  return theme.shapes.at(-1)?.[0] ?? 'orb';
+}
+
 function createParticle(initial: boolean): Particle {
+  const theme = activeTheme.value;
+  const velocityY = randomBetween(...theme.velocityY);
+  const margin = Math.max(16, height * 0.08);
+
   return {
     x: randomBetween(0, width),
-    y: initial ? randomBetween(0, height) : height + randomBetween(4, Math.max(12, height * 0.16)),
-    radius: randomBetween(0.55, 1.65),
-    velocityX: randomBetween(-3.2, 3.2),
-    velocityY: randomBetween(5.5, 16),
-    baseAlpha: randomBetween(0.22, 0.72),
+    y: initial
+      ? randomBetween(0, height)
+      : velocityY >= 0
+        ? randomBetween(-margin, -4)
+        : randomBetween(height + 4, height + margin),
+    radius: randomBetween(...theme.radius),
+    velocityX: randomBetween(...theme.velocityX),
+    velocityY,
+    baseAlpha: randomBetween(...theme.alpha),
     phase: randomBetween(0, Math.PI * 2),
-    twinkleSpeed: randomBetween(0.7, 1.8),
-    color: particleColors[Math.floor(Math.random() * particleColors.length)] ?? particleColors[0],
+    twinkleSpeed: randomBetween(...theme.twinkleSpeed),
+    driftAmplitude: randomBetween(...theme.drift),
+    driftPhase: randomBetween(0, Math.PI * 2),
+    driftSpeed: randomBetween(0.35, 1.15),
+    glowMultiplier: randomBetween(...theme.glow),
+    age: initial ? randomBetween(0, theme.lifetime[1]) : 0,
+    lifetime: randomBetween(...theme.lifetime),
+    color: theme.colors[Math.floor(Math.random() * theme.colors.length)] ?? theme.colors[0]!,
+    shape: chooseShape(theme),
   };
 }
 
 function desiredParticleCount(): number {
-  return Math.round(Math.min(58, Math.max(24, (width * height) / 11_500)));
+  const baseCount = Math.min(62, Math.max(26, (width * height) / 10_500));
+  return Math.round(baseCount * activeTheme.value.densityMultiplier);
 }
 
-function rebuildParticles(): void {
+function reconcileParticleCount(initial: boolean): void {
   const desiredCount = desiredParticleCount();
 
-  if (particles.length > desiredCount) {
+  if (initial && particles.length > desiredCount) {
     particles = particles.slice(0, desiredCount);
   }
 
   while (particles.length < desiredCount) {
-    particles.push(createParticle(true));
+    particles.push(createParticle(initial));
   }
 }
 
@@ -65,9 +194,20 @@ function resizeCanvas(): void {
   const element = canvas.value;
   if (!element) return;
 
+  const previousWidth = width;
+  const previousHeight = height;
   const bounds = element.getBoundingClientRect();
   width = Math.max(1, bounds.width);
   height = Math.max(1, bounds.height);
+
+  if (previousWidth > 0 && previousHeight > 0) {
+    const scaleX = width / previousWidth;
+    const scaleY = height / previousHeight;
+    for (const particle of particles) {
+      particle.x *= scaleX;
+      particle.y *= scaleY;
+    }
+  }
 
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   element.width = Math.round(width * pixelRatio);
@@ -75,13 +215,88 @@ function resizeCanvas(): void {
   context = element.getContext('2d');
   context?.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
 
-  rebuildParticles();
+  reconcileParticleCount(true);
   draw();
 }
 
-function respawnParticle(particle: Particle): void {
-  const replacement = createParticle(false);
-  Object.assign(particle, replacement);
+function respawnParticle(index: number): void {
+  if (particles.length > desiredParticleCount()) {
+    particles.splice(index, 1);
+    return;
+  }
+
+  particles[index] = createParticle(false);
+}
+
+function lifeOpacity(particle: Particle): number {
+  const fadeIn = Math.min(1, particle.age / 1.2);
+  const fadeOut = Math.min(1, Math.max(0, particle.lifetime - particle.age) / 1.8);
+  return fadeIn * fadeOut;
+}
+
+function drawOrb(particle: Particle, alpha: number): void {
+  if (!context) return;
+
+  context.beginPath();
+  context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+  context.fillStyle = `rgba(${particle.color}, ${alpha})`;
+  context.fill();
+
+  context.beginPath();
+  context.arc(particle.x, particle.y, Math.max(0.45, particle.radius * 0.34), 0, Math.PI * 2);
+  context.fillStyle = `rgba(255, 255, 245, ${Math.min(0.92, alpha + 0.24)})`;
+  context.fill();
+}
+
+function drawSpark(particle: Particle, alpha: number): void {
+  if (!context) return;
+
+  const length = particle.radius * 2.25;
+  context.strokeStyle = `rgba(${particle.color}, ${alpha})`;
+  context.lineWidth = Math.max(0.65, particle.radius * 0.42);
+  context.lineCap = 'round';
+  context.beginPath();
+  context.moveTo(particle.x - length, particle.y);
+  context.lineTo(particle.x + length, particle.y);
+  context.moveTo(particle.x, particle.y - length);
+  context.lineTo(particle.x, particle.y + length);
+  context.stroke();
+  drawOrb({ ...particle, radius: particle.radius * 0.48 }, Math.min(0.95, alpha + 0.12));
+}
+
+function drawEmber(particle: Particle, alpha: number): void {
+  if (!context) return;
+
+  context.save();
+  context.translate(particle.x, particle.y);
+  context.rotate(Math.atan2(particle.velocityY, particle.velocityX) + Math.PI / 2);
+  context.beginPath();
+  context.ellipse(0, 0, particle.radius * 0.72, particle.radius * 1.55, 0, 0, Math.PI * 2);
+  context.fillStyle = `rgba(${particle.color}, ${alpha})`;
+  context.fill();
+  context.restore();
+}
+
+function drawFlake(particle: Particle, alpha: number): void {
+  if (!context) return;
+
+  const length = particle.radius * 1.65;
+  context.save();
+  context.translate(particle.x, particle.y);
+  context.rotate(particle.phase * 0.22);
+  context.strokeStyle = `rgba(${particle.color}, ${alpha})`;
+  context.lineWidth = Math.max(0.55, particle.radius * 0.3);
+  context.lineCap = 'round';
+
+  for (let index = 0; index < 3; index += 1) {
+    context.rotate(Math.PI / 3);
+    context.beginPath();
+    context.moveTo(-length, 0);
+    context.lineTo(length, 0);
+    context.stroke();
+  }
+
+  context.restore();
 }
 
 function draw(): void {
@@ -93,14 +308,21 @@ function draw(): void {
 
   for (const particle of particles) {
     const twinkle = 0.72 + Math.sin(particle.phase) * 0.28;
-    const alpha = particle.baseAlpha * twinkle;
+    const alpha = particle.baseAlpha * twinkle * lifeOpacity(particle);
+    if (alpha <= 0.01) continue;
 
-    context.beginPath();
-    context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
-    context.fillStyle = `rgba(${particle.color}, ${alpha})`;
-    context.shadowColor = `rgba(${particle.color}, ${Math.min(0.9, alpha + 0.18)})`;
-    context.shadowBlur = particle.radius * 5;
-    context.fill();
+    context.shadowColor = `rgba(${particle.color}, ${Math.min(0.98, alpha + 0.24)})`;
+    context.shadowBlur = particle.radius * particle.glowMultiplier;
+
+    if (particle.shape === 'spark') {
+      drawSpark(particle, alpha);
+    } else if (particle.shape === 'ember') {
+      drawEmber(particle, alpha);
+    } else if (particle.shape === 'flake') {
+      drawFlake(particle, alpha);
+    } else {
+      drawOrb(particle, alpha);
+    }
   }
 
   context.restore();
@@ -110,16 +332,26 @@ function animate(now: number): void {
   const deltaSeconds = Math.min(0.05, Math.max(0, (now - lastFrameAt) / 1000));
   lastFrameAt = now;
 
-  for (const particle of particles) {
-    particle.phase += deltaSeconds * particle.twinkleSpeed;
-    particle.x += particle.velocityX * deltaSeconds;
-    particle.y -= particle.velocityY * deltaSeconds;
+  for (let index = particles.length - 1; index >= 0; index -= 1) {
+    const particle = particles[index];
+    if (!particle) continue;
 
-    if (particle.y < -12 || particle.x < -16 || particle.x > width + 16) {
-      respawnParticle(particle);
+    particle.age += deltaSeconds;
+    particle.phase += deltaSeconds * particle.twinkleSpeed;
+    particle.driftPhase += deltaSeconds * particle.driftSpeed;
+    particle.x +=
+      (particle.velocityX + Math.sin(particle.driftPhase) * particle.driftAmplitude) * deltaSeconds;
+    particle.y += particle.velocityY * deltaSeconds;
+
+    const outsideScene =
+      particle.y < -24 || particle.y > height + 24 || particle.x < -24 || particle.x > width + 24;
+
+    if (outsideScene || particle.age >= particle.lifetime) {
+      respawnParticle(index);
     }
   }
 
+  reconcileParticleCount(false);
   draw();
   animationFrame = window.requestAnimationFrame(animate);
 }
@@ -152,6 +384,23 @@ function handleVisibilityChange(): void {
   startAnimation();
 }
 
+watch(
+  () => props.backgroundKey,
+  () => {
+    if (reducedMotion) {
+      particles = [];
+      reconcileParticleCount(true);
+      draw();
+      return;
+    }
+
+    for (const particle of particles) {
+      particle.lifetime = Math.min(particle.lifetime, particle.age + randomBetween(2.5, 6));
+    }
+    reconcileParticleCount(false);
+  },
+);
+
 onMounted(() => {
   const element = canvas.value;
   if (!element) return;
@@ -182,6 +431,7 @@ onBeforeUnmount(() => {
     class="terrarium-particles"
     aria-hidden="true"
     data-testid="terrarium-particles"
+    :data-particle-theme="backgroundKey"
   ></canvas>
 </template>
 
@@ -189,13 +439,13 @@ onBeforeUnmount(() => {
 .terrarium-particles {
   position: absolute;
   z-index: 2;
-  top: 8%;
-  left: 10%;
+  top: 6%;
+  left: 7%;
   display: block;
-  width: 80%;
-  height: 84%;
+  width: 86%;
+  height: 88%;
   pointer-events: none;
-  opacity: 0.62;
+  opacity: 0.76;
   mix-blend-mode: screen;
 }
 </style>

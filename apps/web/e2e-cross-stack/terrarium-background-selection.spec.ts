@@ -22,6 +22,7 @@ test('persists a terrarium background for the owned partner after reload', async
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
   const particles = page.getByTestId('terrarium-particles');
   await expect(particles).toBeVisible();
+  await expect(particles).toHaveAttribute('data-particle-theme', 'background.wetland_grotto');
   await expect
     .poll(async () =>
       particles.evaluate((canvas: HTMLCanvasElement) => {
@@ -42,6 +43,7 @@ test('persists a terrarium background for the owned partner after reload', async
   await expect(crystalBackground).toHaveAttribute('aria-pressed', 'false');
   await crystalBackground.click();
   await expect(crystalBackground).toHaveAttribute('aria-pressed', 'true');
+  await expect(particles).toHaveAttribute('data-particle-theme', 'background.crystal_hollow');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
