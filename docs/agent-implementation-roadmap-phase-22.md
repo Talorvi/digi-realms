@@ -127,6 +127,10 @@ corepack pnpm smoke:web:spacetime
   grace-protected unresolved higher-stage clock.
 - The repository verification suite, focused G27 desktop/mobile matrix, terminal failure scenario,
   full local cross-stack smoke, and migration smokes are green.
+- Permanent Maincloud staging `digital-realms-staging-talorvi` runs module
+  `0.43.0-automatic-mega-evolution`, schema 43, after a non-destructive schema-38-to-43 rollout.
+- The production Vercel deployment connects through the committed schema-43 bindings and passed the
+  live reducer diagnostic.
 - Phase 22 is closed for every currently released Pulseglass automatic-evolution route.
 
 ## Deferred follow-up outside Phase 22
@@ -137,6 +141,4 @@ These are separate cleanup or content-release tasks, not missing G23–G27 accep
   after no supported non-automatic form depends on it;
 - replace target-bearing legacy readiness projections with target-neutral public progress contracts;
 - activate Hearthloom-to-Havenwake only after the canonical route changes from `future` and receives
-  its own accepted content and implementation gate;
-- perform the durable staging rollout and release smoke for schema 43 independently from the completed
-  local and isolated-database implementation gates.
+  its own accepted content and implementation gate.

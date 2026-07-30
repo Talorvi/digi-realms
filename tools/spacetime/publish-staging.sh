@@ -126,6 +126,9 @@ for table_name in (
     "player_library_milestone_grant",
     "player_library_reward_claim",
     "partner_time_freeze",
+    "partner_evolution_clock",
+    "partner_evolution_schedule",
+    "partner_evolution_window_result",
     "partner_evolution_decision",
     "active_partner",
     "processed_command",
@@ -218,6 +221,7 @@ for view_name in (
     "my_ultimate_readiness",
     "my_kernox_readiness",
     "my_hearthloom_readiness",
+    "my_partner_evolution_clocks",
     "my_evolution_decisions",
 ):
     view = views.get(view_name)
@@ -235,8 +239,9 @@ if errors:
     raise SystemExit(1)
 
 print(
-    "Published staging schema contains Hearthloom, shared techniques, rich combat, "
-    "bounded team combat, PvP challenges, terrariums, and moving training."
+    "Published staging schema contains automatic Fresh-to-Mega evolution clocks, "
+    "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
+    "terrariums, and moving training."
 )
 PYSCHEMA
 
@@ -261,7 +266,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.38.0-organic-terrarium-controls' <<<"$RESULT"
-grep -Eq '[|[:space:]]38[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.43.0-automatic-mega-evolution' <<<"$RESULT"
+grep -Eq '[|[:space:]]43[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

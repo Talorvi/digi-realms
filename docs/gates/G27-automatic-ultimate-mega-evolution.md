@@ -66,3 +66,10 @@ corepack pnpm smoke:web:spacetime
   Maincloud. Its post-test SQL audit was unavailable because Maincloud removed the temporary
   database early with HTTP 404; the equivalent local cross-stack and schema-43 persistence
   audits passed.
+- Permanent Maincloud staging `digital-realms-staging-talorvi` was migrated non-destructively from
+  schema 38 to schema 43 with `--delete-data=never`:
+  - module `0.43.0-automatic-mega-evolution` and schema `43` were confirmed remotely;
+  - the existing `17` players, `15` pets, `26` form-history rows, and `256` processed commands were
+    preserved;
+  - the committed generated bindings matched the published schema;
+  - the production Vercel deployment passed the live generated-binding diagnostic and reducer ping.

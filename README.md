@@ -234,5 +234,5 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G23 automatic Fresh, In-Training, and Rookie evolution windows verified locally
 - [x] G24 Condition Hearts, Care Mistakes, and Effort Hearts verified locally
 - [x] G25 shared partner battle record and higher-evolution bands verified locally
-- [x] Schema-42 automatic Champion-to-Ultimate resolution implemented locally
-- [x] Schema-43 automatic Bastiora/Kernox-to-Mega resolution implemented locally
+- [x] Schema-42 automatic Champion-to-Ultimate resolution verified
+- [x] Schema-43 automatic Bastiora/Kernox-to-Mega resolution deployed to permanent staging
