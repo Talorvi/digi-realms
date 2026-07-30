@@ -793,6 +793,24 @@ grep -q '"battle_finished"' <<<"$PRACTICE_EVENT_RESULT"
 grep -q '"technique_used"' <<<"$PRACTICE_EVENT_RESULT"
 grep -q '"damage_applied"' <<<"$PRACTICE_EVENT_RESULT"
 
+PRACTICE_BATTLE_RECORD_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_battle_record.form_sequence, partner_battle_record.current_form_battles, partner_battle_record.current_form_wins, partner_battle_record.current_form_losses, partner_battle_record.current_form_draws, partner_battle_record.lifetime_battles FROM partner_battle_record JOIN player ON partner_battle_record.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+PRACTICE_BATTLE_RECORD_EVENT_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  "SELECT partner_battle_record_event.battle_kind, partner_battle_record_event.outcome, partner_battle_record_event.form_sequence FROM partner_battle_record_event JOIN player ON partner_battle_record_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
+printf '%s\n%s\n' "$PRACTICE_BATTLE_RECORD_RESULT" "$PRACTICE_BATTLE_RECORD_EVENT_RESULT"
+grep -Eq '^[[:space:]]*2[[:space:]]*\|[[:space:]]*1[[:space:]]*\|' <<<"$PRACTICE_BATTLE_RECORD_RESULT"
+grep -Eq '\|[[:space:]]*1[[:space:]]*$' <<<"$PRACTICE_BATTLE_RECORD_RESULT"
+if [[ "$(grep -c '"practice"' <<<"$PRACTICE_BATTLE_RECORD_EVENT_RESULT")" -ne 1 ]]; then
+  printf '%s\n' 'The duplicate practice command did not create exactly one immutable partner battle-record event.' >&2
+  exit 1
+fi
+
 BOND_STATE_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
@@ -893,6 +911,30 @@ fi
 POLLEN_FORM_COUNT="$(grep -c '"species.pollen"' <<<"$FORM_HISTORY_RESULT" || true)"
 ROOKIE_FORM_COUNT="$(grep -Ec '"species\.(cinderlyn|mirebit)"' <<<"$FORM_HISTORY_RESULT" || true)"
 CHAMPION_FORM_COUNT="$(grep -Ec '"species\.(rampartusk|patchmire)"' <<<"$FORM_HISTORY_RESULT" || true)"
+
+GLOBAL_BATTLE_RECORD_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT partner_battle_record.current_form_battles, partner_battle_record.lifetime_battles, pet.species_key, pet.stage FROM partner_battle_record JOIN pet ON partner_battle_record.pet_id = pet.id')"
+GLOBAL_BATTLE_LIFETIME_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT lifetime_battles FROM partner_battle_record')"
+GLOBAL_BATTLE_EVENT_COUNT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS event_count FROM partner_battle_record_event')"
+printf '%s\n%s\n%s\n' \
+  "$GLOBAL_BATTLE_RECORD_RESULT" \
+  "$GLOBAL_BATTLE_LIFETIME_RESULT" \
+  "$GLOBAL_BATTLE_EVENT_COUNT"
+GLOBAL_BATTLE_LIFETIME_TOTAL="$(awk '/^[[:space:]]*[0-9]+[[:space:]]*$/ { total += $1 } END { print total + 0 }' <<<"$GLOBAL_BATTLE_LIFETIME_RESULT")"
+GLOBAL_BATTLE_EVENT_TOTAL="$(tail -n 1 <<<"$GLOBAL_BATTLE_EVENT_COUNT" | tr -d '[:space:]')"
+if [[ "$GLOBAL_BATTLE_LIFETIME_TOTAL" -ne "$GLOBAL_BATTLE_EVENT_TOTAL" ]]; then
+  printf 'Partner battle lifetime total (%s) does not match immutable event count (%s).\n' \
+    "$GLOBAL_BATTLE_LIFETIME_TOTAL" \
+    "$GLOBAL_BATTLE_EVENT_TOTAL" >&2
+  exit 1
+fi
+if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" != "1" ]] && \
+  [[ "$(grep -Ec '^[[:space:]]*0[[:space:]]*\|[[:space:]]*1[[:space:]]*\|[[:space:]]*"species\.(rampartusk|patchmire)"[[:space:]]*\|[[:space:]]*"Champion"' <<<"$GLOBAL_BATTLE_RECORD_RESULT")" -lt 4 ]]; then
+  printf '%s\n' 'Expected at least four Champion partners with reset current-form battles and one preserved lifetime battle.' >&2
+  exit 1
+fi
 
 EVOLUTION_LEDGER_RESULT="$(spacetime sql \
   --no-config \

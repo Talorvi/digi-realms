@@ -219,6 +219,31 @@ const partnerVPetStatus = computed(() => {
   const current = session.partnerVPetStatus;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const partnerBattleRecord = computed(() => {
+  const current = session.partnerBattleRecord;
+  return current?.petId === partner.value?.petId ? current : null;
+});
+const partnerLifetimeWinRatio = computed(() =>
+  partnerBattleRecord.value
+    ? `${(partnerBattleRecord.value.lifetimeWinRatioPermille / 10).toFixed(1)}%`
+    : '0.0%',
+);
+const higherEvolutionBattleSummary = computed(() => {
+  const record = partnerBattleRecord.value;
+  if (!record) return '';
+  switch (record.higherEvolutionBand) {
+    case 'insufficient_battles':
+      return `${Math.max(0, record.minimumCurrentFormBattles - record.currentFormBattles)} more battles are needed in this form before the higher-stage battle check.`;
+    case 'blocked':
+      return 'The battle condition is blocked because lifetime wins are below 40%.';
+    case 'possible':
+      return 'The battle record qualifies for the 40% higher-stage evolution roll.';
+    case 'elevated':
+      return 'The battle record qualifies for the 70% higher-stage evolution roll.';
+    case 'guaranteed':
+      return 'The battle record fully satisfies the higher-stage battle condition.';
+  }
+});
 const partnerHealth = computed(() => {
   const current = session.partnerHealth;
   return current?.petId === partner.value?.petId ? current : null;
@@ -782,6 +807,67 @@ async function dismissEvent(): Promise<void> {
             <template v-else> · maximum effort reached </template>
           </p>
         </article>
+      </section>
+
+      <section
+        v-if="partnerBattleRecord"
+        class="mt-6 rounded-2xl border border-sky-200 bg-sky-50 p-5"
+        aria-label="Partner battle record"
+        data-testid="partner-battle-record"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-sky-800">
+              Battle record
+            </p>
+            <p class="mt-2 text-sm leading-6 text-stone-700">
+              Higher-stage growth checks battles from the current form and the win ratio across the
+              partner's whole life.
+            </p>
+          </div>
+          <p
+            class="rounded-full border border-sky-200 bg-white px-3 py-1 text-xs font-semibold text-sky-900"
+            data-testid="battle-evolution-band"
+          >
+            {{ Math.round(partnerBattleRecord.higherEvolutionChancePermille / 10) }}% battle tier
+          </p>
+        </div>
+
+        <div class="mt-5 grid gap-3 sm:grid-cols-3">
+          <div class="rounded-xl border border-sky-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">This form</p>
+            <p class="mt-2 text-2xl font-bold text-stone-900" data-testid="current-form-battles">
+              {{ partnerBattleRecord.currentFormBattles }} /
+              {{ partnerBattleRecord.minimumCurrentFormBattles }}
+            </p>
+            <p class="mt-1 text-xs text-stone-600">
+              {{ partnerBattleRecord.currentFormWins }}W ·
+              {{ partnerBattleRecord.currentFormLosses }}L ·
+              {{ partnerBattleRecord.currentFormDraws }}D
+            </p>
+          </div>
+          <div class="rounded-xl border border-sky-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Lifetime</p>
+            <p class="mt-2 text-2xl font-bold text-stone-900" data-testid="lifetime-battles">
+              {{ partnerBattleRecord.lifetimeBattles }} battles
+            </p>
+            <p class="mt-1 text-xs text-stone-600">
+              {{ partnerBattleRecord.lifetimeWins }}W · {{ partnerBattleRecord.lifetimeLosses }}L ·
+              {{ partnerBattleRecord.lifetimeDraws }}D
+            </p>
+          </div>
+          <div class="rounded-xl border border-sky-100 bg-white p-4">
+            <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Win ratio</p>
+            <p class="mt-2 text-2xl font-bold text-stone-900" data-testid="lifetime-win-ratio">
+              {{ partnerLifetimeWinRatio }}
+            </p>
+            <p class="mt-1 text-xs text-stone-600">Draws count as completed battles, not wins.</p>
+          </div>
+        </div>
+
+        <p class="mt-4 text-sm font-medium text-sky-950" data-testid="battle-tier-summary">
+          {{ higherEvolutionBattleSummary }}
+        </p>
       </section>
 
       <section

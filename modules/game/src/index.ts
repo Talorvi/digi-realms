@@ -66,6 +66,12 @@ import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond
 import {
   compileTeamTechniqueSlice,
   compileRichSharedTechniqueSlice,
+  assessHigherEvolutionBattleRecord,
+  createPartnerBattleRecord,
+  enterBattleRecordForm,
+  higherEvolutionMinimumCurrentFormBattles,
+  partnerLifetimeWinRatioPermille,
+  recordPartnerBattleOutcome,
   resolveDeterministicBattle,
   resolveDeterministicTeamBattle,
   resolveRichDeterministicBattle,
@@ -73,6 +79,9 @@ import {
   validateSharedTechniqueGrant,
   validateCombatLoadout,
   type BattleEvent,
+  type HigherEvolutionBattleAssessment,
+  type PartnerBattleOutcome,
+  type PartnerBattleRecordSnapshot,
   type CombatantSnapshot,
   type RichBattleCombatantState,
   type RichCombatEvent,
@@ -191,8 +200,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.40.0-vpet-form-care';
-const SCHEMA_VERSION = 40;
+const MODULE_VERSION = '0.41.0-battle-record-foundation';
+const SCHEMA_VERSION = 41;
 const DEFAULT_TERRARIUM_BACKGROUND_KEY = 'background.wetland_grotto';
 const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
   DEFAULT_TERRARIUM_BACKGROUND_KEY,
@@ -573,6 +582,43 @@ const teamBattleEvent = table(
     round: t.option(t.u16()),
     eventJson: t.string(),
     occurredAt: t.timestamp(),
+  },
+);
+
+const partnerBattleRecord = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    currentFormBattles: t.u32(),
+    currentFormWins: t.u32(),
+    currentFormLosses: t.u32(),
+    currentFormDraws: t.u32(),
+    lifetimeBattles: t.u32(),
+    lifetimeWins: t.u32(),
+    lifetimeLosses: t.u32(),
+    lifetimeDraws: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerBattleRecordEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    battleKind: t.string(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    outcome: t.string(),
+    winnerSide: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -1723,6 +1769,25 @@ const myPartnerVPetStatusRow = t.row('MyPartnerVPetStatusRow', {
   updatedAt: t.timestamp(),
 });
 
+const myPartnerBattleRecordRow = t.row('MyPartnerBattleRecordRow', {
+  petId: t.uuid().primaryKey(),
+  formSequence: t.u16(),
+  currentFormBattles: t.u32(),
+  currentFormWins: t.u32(),
+  currentFormLosses: t.u32(),
+  currentFormDraws: t.u32(),
+  lifetimeBattles: t.u32(),
+  lifetimeWins: t.u32(),
+  lifetimeLosses: t.u32(),
+  lifetimeDraws: t.u32(),
+  lifetimeWinRatioPermille: t.u16(),
+  minimumCurrentFormBattles: t.u16(),
+  currentFormBattlesReady: t.bool(),
+  higherEvolutionBand: t.string(),
+  higherEvolutionChancePermille: t.u16(),
+  updatedAt: t.timestamp(),
+});
+
 const myPollenCinderlynReadinessRow = t.row('MyPollenCinderlynReadinessRow', {
   petId: t.uuid().primaryKey(),
   routeKey: t.string(),
@@ -2372,6 +2437,8 @@ const spacetimedb = schema({
   teamBattleParticipant,
   teamBattleCombatant,
   teamBattleEvent,
+  partnerBattleRecord,
+  partnerBattleRecordEvent,
   teamBattleChallenge,
   partnerTechniqueKnowledge,
   playerTechniqueUnlock,
@@ -2437,6 +2504,9 @@ type StoredPartnerCareCallSchedule = NonNullable<
 >;
 type StoredPartnerVPetState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerVPetState']['petId']['find']>
+>;
+type StoredPartnerBattleRecord = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerBattleRecord']['petId']['find']>
 >;
 type StoredPartnerBondState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerBondState']['petId']['find']>
@@ -3902,6 +3972,257 @@ function parseTeamPetIds(json: string): readonly StoredPet['id'][] {
   }
 }
 
+function battleRecordSnapshotFromRow(row: StoredPartnerBattleRecord): PartnerBattleRecordSnapshot {
+  return Object.freeze({
+    formSequence: row.formSequence,
+    currentFormBattles: row.currentFormBattles,
+    currentFormWins: row.currentFormWins,
+    currentFormLosses: row.currentFormLosses,
+    currentFormDraws: row.currentFormDraws,
+    lifetimeBattles: row.lifetimeBattles,
+    lifetimeWins: row.lifetimeWins,
+    lifetimeLosses: row.lifetimeLosses,
+    lifetimeDraws: row.lifetimeDraws,
+  });
+}
+
+function battleRecordOutcomeForSide(
+  winnerSide: string | undefined,
+  participantSide: string,
+): PartnerBattleOutcome {
+  if (!winnerSide) return 'draw';
+  return winnerSide === participantSide ? 'win' : 'loss';
+}
+
+function formSequenceAt(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  occurredAt: Timestamp,
+): number {
+  const occurredAtMilliseconds = Number(occurredAt.toMillis());
+  const matching = Array.from(ctx.db.petFormHistory.petId.filter(currentPet.id))
+    .filter(
+      (history) =>
+        Number(history.enteredAt.toMillis()) <= occurredAtMilliseconds &&
+        (!history.exitedAt || Number(history.exitedAt.toMillis()) > occurredAtMilliseconds),
+    )
+    .sort((left, right) => right.sequence - left.sequence)[0];
+  return matching?.sequence ?? currentFormSequence(ctx, currentPet);
+}
+
+function persistPartnerBattleRecordSnapshot(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  snapshot: PartnerBattleRecordSnapshot,
+  existing: StoredPartnerBattleRecord | null | undefined,
+): StoredPartnerBattleRecord {
+  const next = {
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    formSequence: snapshot.formSequence,
+    currentFormBattles: snapshot.currentFormBattles,
+    currentFormWins: snapshot.currentFormWins,
+    currentFormLosses: snapshot.currentFormLosses,
+    currentFormDraws: snapshot.currentFormDraws,
+    lifetimeBattles: snapshot.lifetimeBattles,
+    lifetimeWins: snapshot.lifetimeWins,
+    lifetimeLosses: snapshot.lifetimeLosses,
+    lifetimeDraws: snapshot.lifetimeDraws,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassCombatRuleset.contentRelease,
+    rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+  };
+  return existing
+    ? ctx.db.partnerBattleRecord.petId.update(next)
+    : ctx.db.partnerBattleRecord.insert(next);
+}
+
+function applyPartnerBattleRecordEvent(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  input: {
+    readonly eventId: string;
+    readonly battleId: string;
+    readonly battleKind: string;
+    readonly formSequence: number;
+    readonly outcome: PartnerBattleOutcome;
+    readonly winnerSide: string | undefined;
+    readonly occurredAt: Timestamp;
+    readonly contentRelease: string;
+    readonly rulesetVersion: string;
+  },
+): StoredPartnerBattleRecord {
+  const existingEvent = ctx.db.partnerBattleRecordEvent.id.find(input.eventId);
+  const existingState = ctx.db.partnerBattleRecord.petId.find(currentPet.id);
+  if (existingEvent && existingState) return existingState;
+  const base = existingState
+    ? battleRecordSnapshotFromRow(existingState)
+    : createPartnerBattleRecord(input.formSequence);
+  const currentForm = enterBattleRecordForm(base, input.formSequence);
+  const updated = recordPartnerBattleOutcome(currentForm, input.outcome);
+  const stored = persistPartnerBattleRecordSnapshot(
+    ctx,
+    currentPlayer,
+    currentPet,
+    updated,
+    existingState,
+  );
+  if (!existingEvent) {
+    ctx.db.partnerBattleRecordEvent.insert({
+      id: input.eventId,
+      battleId: input.battleId,
+      battleKind: input.battleKind,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      formSequence: input.formSequence,
+      outcome: input.outcome,
+      winnerSide: input.winnerSide,
+      occurredAt: input.occurredAt,
+      contentRelease: input.contentRelease,
+      rulesetVersion: input.rulesetVersion,
+    });
+  }
+  return stored;
+}
+
+function partnerBattleRecordEventId(
+  battleKind: string,
+  battleId: string,
+  currentPet: StoredPet,
+): string {
+  return `battle-record:${battleKind}:${battleId}:${currentPet.id.toString()}`;
+}
+
+function recordResolvedPartnerBattle(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  input: {
+    readonly battleId: string;
+    readonly battleKind: string;
+    readonly participantSide: string;
+    readonly winnerSide: string | undefined;
+    readonly occurredAt: Timestamp;
+    readonly contentRelease: string;
+    readonly rulesetVersion: string;
+  },
+): StoredPartnerBattleRecord {
+  ensurePartnerBattleRecord(ctx, currentPlayer, currentPet);
+  return applyPartnerBattleRecordEvent(ctx, currentPlayer, currentPet, {
+    eventId: partnerBattleRecordEventId(input.battleKind, input.battleId, currentPet),
+    battleId: input.battleId,
+    battleKind: input.battleKind,
+    formSequence: formSequenceAt(ctx, currentPet, input.occurredAt),
+    outcome: battleRecordOutcomeForSide(input.winnerSide, input.participantSide),
+    winnerSide: input.winnerSide,
+    occurredAt: input.occurredAt,
+    contentRelease: input.contentRelease,
+    rulesetVersion: input.rulesetVersion,
+  });
+}
+
+function backfillPartnerBattleRecord(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const historicalEvents: {
+    readonly eventId: string;
+    readonly battleId: string;
+    readonly battleKind: string;
+    readonly participantSide: string;
+    readonly winnerSide: string | undefined;
+    readonly occurredAt: Timestamp;
+    readonly contentRelease: string;
+    readonly rulesetVersion: string;
+  }[] = [];
+  for (const battle of ctx.db.practiceBattle.petId.filter(currentPet.id)) {
+    if (battle.status !== 'completed') continue;
+    historicalEvents.push({
+      eventId: partnerBattleRecordEventId('practice', battle.id, currentPet),
+      battleId: battle.id,
+      battleKind: 'practice',
+      participantSide: 'player',
+      winnerSide: battle.winnerSide,
+      occurredAt: battle.createdAt,
+      contentRelease: battle.contentRelease,
+      rulesetVersion: battle.rulesetVersion,
+    });
+  }
+  for (const battle of ctx.db.richPracticeBattle.petId.filter(currentPet.id)) {
+    if (battle.status !== 'completed') continue;
+    historicalEvents.push({
+      eventId: partnerBattleRecordEventId('rich_practice', battle.id, currentPet),
+      battleId: battle.id,
+      battleKind: 'rich_practice',
+      participantSide: 'player',
+      winnerSide: battle.winnerSide,
+      occurredAt: battle.createdAt,
+      contentRelease: battle.contentRelease,
+      rulesetVersion: battle.rulesetVersion,
+    });
+  }
+  for (const combatant of ctx.db.teamBattleCombatant.iter()) {
+    if (!combatant.petId || combatant.petId.toString() !== currentPet.id.toString()) continue;
+    const battle = ctx.db.teamBattle.id.find(combatant.battleId);
+    if (!battle || battle.status !== 'completed') continue;
+    const battleKind = battle.mode === 'pvp' ? 'team_pvp' : 'team_pve';
+    historicalEvents.push({
+      eventId: partnerBattleRecordEventId(battleKind, battle.id, currentPet),
+      battleId: battle.id,
+      battleKind,
+      participantSide: combatant.side,
+      winnerSide: battle.winnerSide,
+      occurredAt: battle.createdAt,
+      contentRelease: battle.contentRelease,
+      rulesetVersion: battle.rulesetVersion,
+    });
+  }
+  historicalEvents
+    .sort(
+      (left, right) =>
+        Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()) ||
+        left.eventId.localeCompare(right.eventId),
+    )
+    .forEach((event) => {
+      if (ctx.db.partnerBattleRecordEvent.id.find(event.eventId)) return;
+      applyPartnerBattleRecordEvent(ctx, currentPlayer, currentPet, {
+        ...event,
+        formSequence: formSequenceAt(ctx, currentPet, event.occurredAt),
+        outcome: battleRecordOutcomeForSide(event.winnerSide, event.participantSide),
+      });
+    });
+}
+
+function ensurePartnerBattleRecord(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerBattleRecord {
+  backfillPartnerBattleRecord(ctx, currentPlayer, currentPet);
+  const formSequence = currentFormSequence(ctx, currentPet);
+  const existing = ctx.db.partnerBattleRecord.petId.find(currentPet.id);
+  if (!existing) {
+    return persistPartnerBattleRecordSnapshot(
+      ctx,
+      currentPlayer,
+      currentPet,
+      createPartnerBattleRecord(formSequence),
+      undefined,
+    );
+  }
+  if (existing.formSequence === formSequence) return existing;
+  return persistPartnerBattleRecordSnapshot(
+    ctx,
+    currentPlayer,
+    currentPet,
+    enterBattleRecordForm(battleRecordSnapshotFromRow(existing), formSequence),
+    existing,
+  );
+}
+
 interface PersistedTeamCombatantInput {
   readonly snapshot: TeamCombatantInput;
   readonly petId?: StoredPet['id'];
@@ -4017,6 +4338,26 @@ function persistResolvedTeamBattle(
       round: teamEventRound(event),
       eventJson: JSON.stringify(event),
       occurredAt: ctx.timestamp,
+    });
+  }
+  for (const entry of input.roster) {
+    if (!entry.petId) continue;
+    const currentPet = ctx.db.pet.id.find(entry.petId);
+    if (!currentPet) {
+      reducerError('combat.team.pet_missing', 'A team battle partner is missing');
+    }
+    const currentPlayer = ctx.db.player.id.find(currentPet.playerId);
+    if (!currentPlayer) {
+      reducerError('combat.team.player_missing', 'A team battle player is missing');
+    }
+    recordResolvedPartnerBattle(ctx, currentPlayer, currentPet, {
+      battleId: input.battleId,
+      battleKind: input.mode === 'pvp' ? 'team_pvp' : 'team_pve',
+      participantSide: entry.snapshot.side,
+      winnerSide: input.result.winnerSide ?? undefined,
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
     });
   }
 }
@@ -8815,6 +9156,7 @@ function applyAutomaticEvolutionTransition(
     'bond.memory.evolution',
   );
   ensurePartnerVPetState(ctx, currentPlayer, evolvedPet, 'evolution');
+  ensurePartnerBattleRecord(ctx, currentPlayer, evolvedPet);
   preparePartnerCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
   ensurePartnerCombatState(ctx, currentPlayer, evolvedPet, 'evolution', input.policy.routeKey);
   ensurePartnerProgressionState(ctx, currentPlayer, evolvedPet);
@@ -8956,6 +9298,7 @@ function applyAutomaticBlinkseedTransition(
     'bond.memory.evolution',
   );
   ensurePartnerVPetState(ctx, currentPlayer, evolvedPet, 'evolution');
+  ensurePartnerBattleRecord(ctx, currentPlayer, evolvedPet);
   preparePartnerCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
   ensurePartnerCombatState(
     ctx,
@@ -9630,6 +9973,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   });
   ensurePartnerTimeFreeze(ctx, currentPlayer, insertedPet);
   ensurePartnerVPetState(ctx, currentPlayer, insertedPet, 'hatch');
+  ensurePartnerBattleRecord(ctx, currentPlayer, insertedPet);
   preparePartnerCareCalls(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerEvolutionClock(ctx, currentPlayer, insertedPet, 'hatch');
   if (!ctx.db.activePartner.playerId.find(currentPlayer.id)) {
@@ -10254,6 +10598,42 @@ export const myPartnerVPetStatus = spacetimedb.view(
           ? 0
           : vpetTrainingsPerEffortHeart - remainder,
       updatedAt: status.updatedAt,
+    };
+  },
+);
+
+export const myPartnerBattleRecord = spacetimedb.view(
+  { name: 'my_partner_battle_record', public: true },
+  t.option(myPartnerBattleRecordRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return undefined;
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return undefined;
+    const record = ctx.db.partnerBattleRecord.petId.find(currentPet.id);
+    const formSequence = currentFormSequence(ctx as unknown as GameReducerContext, currentPet);
+    if (!record || record.formSequence !== formSequence) return undefined;
+    const snapshot = battleRecordSnapshotFromRow(record);
+    const assessment = assessHigherEvolutionBattleRecord(snapshot);
+    return {
+      petId: currentPet.id,
+      formSequence: record.formSequence,
+      currentFormBattles: record.currentFormBattles,
+      currentFormWins: record.currentFormWins,
+      currentFormLosses: record.currentFormLosses,
+      currentFormDraws: record.currentFormDraws,
+      lifetimeBattles: record.lifetimeBattles,
+      lifetimeWins: record.lifetimeWins,
+      lifetimeLosses: record.lifetimeLosses,
+      lifetimeDraws: record.lifetimeDraws,
+      lifetimeWinRatioPermille: Math.min(1_000, partnerLifetimeWinRatioPermille(snapshot)),
+      minimumCurrentFormBattles: assessment.minimumCurrentFormBattles,
+      currentFormBattlesReady: assessment.currentFormBattlesReady,
+      higherEvolutionBand: assessment.band,
+      higherEvolutionChancePermille: assessment.chancePermille,
+      updatedAt: record.updatedAt,
     };
   },
 );
@@ -11952,6 +12332,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   for (const currentPet of pets) {
     ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
     ensurePartnerEvolutionClock(ctx, currentPlayer, currentPet, 'migration_backfill');
+    ensurePartnerBattleRecord(ctx, currentPlayer, currentPet);
     if (sharedTechniqueCompatibilityForSpecies(currentPet.speciesKey)) {
       ensurePilotSharedTechniqueGrant(ctx, currentPlayer, currentPet);
     }
@@ -12308,6 +12689,16 @@ export const startPracticeBattle = spacetimedb.reducer(
       });
     }
 
+    recordResolvedPartnerBattle(ctx, currentPlayer, currentPet, {
+      battleId,
+      battleKind: 'practice',
+      participantSide: 'player',
+      winnerSide: result.winnerSide ?? undefined,
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassCombatRuleset.contentRelease,
+      rulesetVersion: pulseglassCombatRuleset.rulesetVersion,
+    });
+
     awardPracticeBattleProgression(ctx, currentPlayer, currentPet, battleId, encounter.key);
 
     recordProcessedCommand(
@@ -12464,6 +12855,16 @@ export const startRichPracticeBattle = spacetimedb.reducer(
         occurredAt: ctx.timestamp,
       });
     }
+
+    recordResolvedPartnerBattle(ctx, currentPlayer, currentPet, {
+      battleId,
+      battleKind: 'rich_practice',
+      participantSide: 'player',
+      winnerSide: result.winnerSide ?? undefined,
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassSharedRichStatusCatalog.contentRelease,
+      rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
+    });
 
     recordProcessedCommand(
       ctx,
@@ -12670,6 +13071,18 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
         round: teamEventRound(event),
         eventJson: JSON.stringify(event),
         occurredAt: ctx.timestamp,
+      });
+    }
+
+    for (const entry of playerEntries) {
+      recordResolvedPartnerBattle(ctx, currentPlayer, entry.currentPet, {
+        battleId,
+        battleKind: 'team_pve',
+        participantSide: 'alpha',
+        winnerSide: result.winnerSide ?? undefined,
+        occurredAt: ctx.timestamp,
+        contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
+        rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
       });
     }
 
@@ -13390,6 +13803,7 @@ export const evolvePartner = spacetimedb.reducer(
     ensureAutomaticLibraryMilestones(ctx, updatedPlayer);
     recordBondEvent(ctx, currentPlayer, currentPet, commandId, 'bond.memory.evolution');
     ensurePartnerVPetState(ctx, currentPlayer, evolvedPet, 'evolution');
+    ensurePartnerBattleRecord(ctx, currentPlayer, evolvedPet);
     preparePartnerCareCalls(ctx, currentPlayer, evolvedPet, 'evolution');
     ensurePartnerCombatState(ctx, currentPlayer, evolvedPet, 'evolution', policy.routeKey);
     selectRandomEventForFormTransition(

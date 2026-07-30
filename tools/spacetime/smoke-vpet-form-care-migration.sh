@@ -112,10 +112,10 @@ VPET_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 EVENT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT event_kind, form_sequence FROM partner_v_pet_event WHERE pet_id = '$PET_ID'")"
 printf '%s\n%s\n%s\n' "$MODULE_RESULT" "$VPET_RESULT" "$EVENT_RESULT"
-grep -q '"0.40.0-vpet-form-care"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]40[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.41.0-battle-record-foundation"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]41[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]0[[:space:]]*\|[[:space:]]*4[[:space:]]*\|[[:space:]]*0[[:space:]]*\|[[:space:]]*5[[:space:]]*\|[[:space:]]*1[[:space:]]*$' <<<"$VPET_RESULT"
 grep -q '"form_backfilled"' <<<"$EVENT_RESULT"
 
 printf '%s\n' \
-  'Schema 39 to 40 preserved the partner and backfilled current-form V-Pet counters from the existing training ledger.'
+  'Schema 39 to 41 preserved the partner and backfilled current-form V-Pet counters from the existing training ledger.'

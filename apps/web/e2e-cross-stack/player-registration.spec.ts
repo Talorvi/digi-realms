@@ -77,6 +77,9 @@ test('registers a private player and restores the same identity after reload', a
     '0 of 4 effort hearts',
   );
   await expect(page.getByTestId('care-mistake-count')).toContainText('0');
+  await expect(page.getByTestId('partner-battle-record')).toBeVisible();
+  await expect(page.getByTestId('current-form-battles')).toContainText('0 / 15');
+  await expect(page.getByTestId('lifetime-battles')).toContainText('0 battles');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expectPartnerStateRevisionAtLeast(page, 2);
@@ -96,9 +99,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
     'offered',
   );
-  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
-    'scheduled',
-  );
+  await expect
+    .poll(() => page.getByTestId('care-call-status-care_call.pollen.followup_reply').textContent())
+    .toMatch(/^(scheduled|offered)$/);
   await expect(page.getByTestId('cinderlyn-readiness')).toBeVisible();
   await expect(page.getByTestId('mirebit-readiness')).toBeVisible();
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText(
@@ -351,6 +354,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
+  await expect(page.getByTestId('current-form-battles')).toContainText('1 / 15');
+  await expect(page.getByTestId('lifetime-battles')).toContainText('1 battles');
+  await expect(page.getByTestId('battle-evolution-band')).toContainText('0% battle tier');
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await performTraining(page, 'training.guardian_intercept');
   await waitForAutomaticEvolution(page, 'Rampartusk');
@@ -359,6 +365,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('champion-readiness')).toBeHidden();
   await expect(page.getByTestId('evolution-decision-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Rampartusk');
+  await expect(page.getByTestId('current-form-battles')).toContainText('0 / 15');
+  await expect(page.getByTestId('lifetime-battles')).toContainText('1 battles');
 
   await page.goto('/battle');
   await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(11);

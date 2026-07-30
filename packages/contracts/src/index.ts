@@ -365,6 +365,28 @@ export interface MyPartnerVPetStatus {
   readonly updatedAt: string;
 }
 
+export type HigherEvolutionBattleBand =
+  'insufficient_battles' | 'blocked' | 'possible' | 'elevated' | 'guaranteed';
+
+export interface MyPartnerBattleRecord {
+  readonly petId: PetId;
+  readonly formSequence: number;
+  readonly currentFormBattles: number;
+  readonly currentFormWins: number;
+  readonly currentFormLosses: number;
+  readonly currentFormDraws: number;
+  readonly lifetimeBattles: number;
+  readonly lifetimeWins: number;
+  readonly lifetimeLosses: number;
+  readonly lifetimeDraws: number;
+  readonly lifetimeWinRatioPermille: number;
+  readonly minimumCurrentFormBattles: number;
+  readonly currentFormBattlesReady: boolean;
+  readonly higherEvolutionBand: HigherEvolutionBattleBand;
+  readonly higherEvolutionChancePermille: number;
+  readonly updatedAt: string;
+}
+
 export type CinderlynResonanceState = 'forming' | 'responding' | 'ready';
 
 export interface MyPollenCinderlynReadiness {

@@ -46,6 +46,7 @@ import type {
   MyPartnerArchiveEntry,
   MyPartnerTerrarium,
   MyPartnerPersonality,
+  MyPartnerBattleRecord,
   MyPartnerVPetStatus,
   MyPracticeBattle,
   MyPracticeBattleEvent,
@@ -168,6 +169,7 @@ export interface FoundationClientSnapshot {
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly trainingSessions: readonly MyTrainingSession[];
   readonly careCalls: readonly MyCareCall[];
+  readonly partnerBattleRecord: MyPartnerBattleRecord | null;
   readonly partnerVPetStatus: MyPartnerVPetStatus | null;
   readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
   readonly pollenRookieRoutes: readonly MyPollenRookieRoute[];
@@ -490,6 +492,25 @@ interface MyPartnerVPetStatusRowLike {
   readonly maximumEffortHearts: number;
   readonly trainingsPerEffortHeart: number;
   readonly trainingsUntilNextEffortHeart: number;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyPartnerBattleRecordRowLike {
+  readonly petId: { toString(): string };
+  readonly formSequence: number;
+  readonly currentFormBattles: number;
+  readonly currentFormWins: number;
+  readonly currentFormLosses: number;
+  readonly currentFormDraws: number;
+  readonly lifetimeBattles: number;
+  readonly lifetimeWins: number;
+  readonly lifetimeLosses: number;
+  readonly lifetimeDraws: number;
+  readonly lifetimeWinRatioPermille: number;
+  readonly minimumCurrentFormBattles: number;
+  readonly currentFormBattlesReady: boolean;
+  readonly higherEvolutionBand: string;
+  readonly higherEvolutionChancePermille: number;
   readonly updatedAt: { toISOString(): string };
 }
 
@@ -1081,6 +1102,7 @@ export class FoundationSpacetimeClient {
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #trainingSessions: readonly MyTrainingSession[] = Object.freeze([]);
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
+  #partnerBattleRecord: MyPartnerBattleRecord | null = null;
   #partnerVPetStatus: MyPartnerVPetStatus | null = null;
   #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
   #pollenRookieRoutes: readonly MyPollenRookieRoute[] = Object.freeze([]);
@@ -1676,6 +1698,16 @@ export class FoundationSpacetimeClient {
       this.#careCalls = Object.freeze(this.#careCalls.filter((call) => call.id !== row.id));
       this.#emitSnapshot();
     });
+    connection.db.myPartnerBattleRecord.onInsert((_context, row) =>
+      this.#acceptPartnerBattleRecord(row),
+    );
+    connection.db.myPartnerBattleRecord.onUpdate((_context, _oldRow, row) =>
+      this.#acceptPartnerBattleRecord(row),
+    );
+    connection.db.myPartnerBattleRecord.onDelete(() => {
+      this.#partnerBattleRecord = null;
+      this.#emitSnapshot();
+    });
     connection.db.myPartnerVPetStatus.onInsert((_context, row) =>
       this.#acceptPartnerVPetStatus(row),
     );
@@ -2082,6 +2114,10 @@ export class FoundationSpacetimeClient {
             .map((call) => this.#mapCareCall(call))
             .sort((left, right) => left.availableAt.localeCompare(right.availableAt)),
         );
+        const partnerBattleRecord = connection.db.myPartnerBattleRecord.iter().next().value;
+        this.#partnerBattleRecord = partnerBattleRecord
+          ? this.#mapPartnerBattleRecord(partnerBattleRecord)
+          : null;
         const partnerVPetStatus = connection.db.myPartnerVPetStatus.iter().next().value;
         this.#partnerVPetStatus = partnerVPetStatus
           ? this.#mapPartnerVPetStatus(partnerVPetStatus)
@@ -2291,6 +2327,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_training_sessions',
         'SELECT * FROM my_care_calls',
+        'SELECT * FROM my_partner_battle_record',
         'SELECT * FROM my_partner_vpet_status',
         'SELECT * FROM my_pollen_cinderlyn_readiness',
         'SELECT * FROM my_pollen_rookie_routes',
@@ -3773,6 +3810,46 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapPartnerBattleRecord(row: MyPartnerBattleRecordRowLike): MyPartnerBattleRecord {
+    const allowedBands: readonly MyPartnerBattleRecord['higherEvolutionBand'][] = [
+      'insufficient_battles',
+      'blocked',
+      'possible',
+      'elevated',
+      'guaranteed',
+    ];
+    if (
+      !allowedBands.includes(
+        row.higherEvolutionBand as MyPartnerBattleRecord['higherEvolutionBand'],
+      )
+    ) {
+      throw new Error(`Unsupported higher-evolution battle band: ${row.higherEvolutionBand}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      formSequence: row.formSequence,
+      currentFormBattles: row.currentFormBattles,
+      currentFormWins: row.currentFormWins,
+      currentFormLosses: row.currentFormLosses,
+      currentFormDraws: row.currentFormDraws,
+      lifetimeBattles: row.lifetimeBattles,
+      lifetimeWins: row.lifetimeWins,
+      lifetimeLosses: row.lifetimeLosses,
+      lifetimeDraws: row.lifetimeDraws,
+      lifetimeWinRatioPermille: row.lifetimeWinRatioPermille,
+      minimumCurrentFormBattles: row.minimumCurrentFormBattles,
+      currentFormBattlesReady: row.currentFormBattlesReady,
+      higherEvolutionBand: row.higherEvolutionBand as MyPartnerBattleRecord['higherEvolutionBand'],
+      higherEvolutionChancePermille: row.higherEvolutionChancePermille,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #acceptPartnerBattleRecord(row: MyPartnerBattleRecordRowLike): void {
+    this.#partnerBattleRecord = this.#mapPartnerBattleRecord(row);
+    this.#emitSnapshot();
+  }
+
   #mapPartnerVPetStatus(row: MyPartnerVPetStatusRowLike): MyPartnerVPetStatus {
     return Object.freeze({
       petId: row.petId.toString() as PetId,
@@ -4218,6 +4295,7 @@ export class FoundationSpacetimeClient {
         careEvidenceSummary: this.#careEvidenceSummary,
         trainingSessions: this.#trainingSessions,
         careCalls: this.#careCalls,
+        partnerBattleRecord: this.#partnerBattleRecord,
         partnerVPetStatus: this.#partnerVPetStatus,
         pollenCinderlynReadiness: this.#pollenCinderlynReadiness,
         pollenRookieRoutes: this.#pollenRookieRoutes,

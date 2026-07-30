@@ -85,6 +85,7 @@ import MyHearthloomReadinessRow from "./my_hearthloom_readiness_table";
 import MyKernoxReadinessRow from "./my_kernox_readiness_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyPartnerArchiveRow from "./my_partner_archive_table";
+import MyPartnerBattleRecordRow from "./my_partner_battle_record_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerEvolutionClocksRow from "./my_partner_evolution_clocks_table";
@@ -233,6 +234,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerArchiveRow),
+  myPartnerBattleRecord: __table({
+    name: 'my_partner_battle_record',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerBattleRecordRow),
   myPartnerBond: __table({
     name: 'my_partner_bond',
     indexes: [

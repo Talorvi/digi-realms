@@ -364,6 +364,29 @@ export const MyPartnerArchiveRow = __t.object("MyPartnerArchiveRow", {
 });
 export type MyPartnerArchiveRow = __Infer<typeof MyPartnerArchiveRow>;
 
+export const MyPartnerBattleRecord = __t.object("MyPartnerBattleRecord", {});
+export type MyPartnerBattleRecord = __Infer<typeof MyPartnerBattleRecord>;
+
+export const MyPartnerBattleRecordRow = __t.object("MyPartnerBattleRecordRow", {
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  currentFormBattles: __t.u32(),
+  currentFormWins: __t.u32(),
+  currentFormLosses: __t.u32(),
+  currentFormDraws: __t.u32(),
+  lifetimeBattles: __t.u32(),
+  lifetimeWins: __t.u32(),
+  lifetimeLosses: __t.u32(),
+  lifetimeDraws: __t.u32(),
+  lifetimeWinRatioPermille: __t.u16(),
+  minimumCurrentFormBattles: __t.u16(),
+  currentFormBattlesReady: __t.bool(),
+  higherEvolutionBand: __t.string(),
+  higherEvolutionChancePermille: __t.u16(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerBattleRecordRow = __Infer<typeof MyPartnerBattleRecordRow>;
+
 export const MyPartnerBond = __t.object("MyPartnerBond", {});
 export type MyPartnerBond = __Infer<typeof MyPartnerBond>;
 
@@ -1100,6 +1123,39 @@ export const OwnedEgg = __t.object("OwnedEgg", {
   hatchedAt: __t.option(__t.timestamp()),
 });
 export type OwnedEgg = __Infer<typeof OwnedEgg>;
+
+export const PartnerBattleRecord = __t.object("PartnerBattleRecord", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  currentFormBattles: __t.u32(),
+  currentFormWins: __t.u32(),
+  currentFormLosses: __t.u32(),
+  currentFormDraws: __t.u32(),
+  lifetimeBattles: __t.u32(),
+  lifetimeWins: __t.u32(),
+  lifetimeLosses: __t.u32(),
+  lifetimeDraws: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerBattleRecord = __Infer<typeof PartnerBattleRecord>;
+
+export const PartnerBattleRecordEvent = __t.object("PartnerBattleRecordEvent", {
+  id: __t.string(),
+  battleId: __t.string(),
+  battleKind: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  outcome: __t.string(),
+  winnerSide: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerBattleRecordEvent = __Infer<typeof PartnerBattleRecordEvent>;
 
 export const PartnerBondEvent = __t.object("PartnerBondEvent", {
   id: __t.string(),

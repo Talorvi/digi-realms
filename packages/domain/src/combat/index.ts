@@ -1,3 +1,5 @@
+export * from './battle-record.js';
+
 import { DomainInvariantError } from '../common/errors.js';
 import { createSeededRandomSource } from '../common/random.js';
 
