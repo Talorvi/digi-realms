@@ -75,6 +75,29 @@ describe('care-call lifecycle', () => {
     expect(result.calls.filter((call) => call.status === 'resolved')).toHaveLength(1);
   });
 
+  it('prioritizes a care-mistake call over older informational calls', () => {
+    const calls = [
+      createCareCallLifecycle(firstCall, 1, 1_000),
+      createCareCallLifecycle(
+        {
+          ...firstCall,
+          key: 'care_call.universal.hunger',
+          canGenerateCareMistake: true,
+        },
+        1,
+        2_000,
+      ),
+    ];
+    const result = resolveOldestCareCall(calls, {
+      now: 3_000,
+      commandId: 'command-urgent',
+      kind: 'feed',
+      actionKey: 'food.balanced_meal',
+    });
+
+    expect(result.resolvedCall?.callKey).toBe('care_call.universal.hunger');
+  });
+
   it('does not resolve a late or incompatible call', () => {
     const offered = createCareCallLifecycle(firstCall, 1, 1_000);
     const incompatible = resolveOldestCareCall([offered], {

@@ -26,6 +26,7 @@ import type {
   MyPartnerTechniqueAvailability,
   MyPartnerArchiveEntry,
   MyPartnerPersonality,
+  MyPartnerVPetStatus,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
@@ -91,6 +92,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const trainingSessions = ref<readonly MyTrainingSession[]>(Object.freeze([]));
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
+  const partnerVPetStatus = ref<MyPartnerVPetStatus | null>(null);
   const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
   const pollenRookieRoutes = ref<readonly MyPollenRookieRoute[]>(Object.freeze([]));
   const partnerBond = ref<MyPartnerBond | null>(null);
@@ -169,6 +171,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     trainingSessions.value = snapshot.trainingSessions;
     careCalls.value = snapshot.careCalls;
+    partnerVPetStatus.value = snapshot.partnerVPetStatus;
     pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
     pollenRookieRoutes.value = snapshot.pollenRookieRoutes;
     partnerBond.value = snapshot.partnerBond;
@@ -824,6 +827,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary,
     trainingSessions,
     careCalls,
+    partnerVPetStatus,
     pollenCinderlynReadiness,
     pollenRookieRoutes,
     partnerBond,

@@ -325,6 +325,7 @@ export const pulseglassCareCallRuleset = deepFreeze({
       "key": "care_call.pollen.first_reply",
       "displayName": "Pollen is waiting for an answer",
       "summary": "Its six membranes open toward the Habitat, listening for one clear response.",
+      "scope": "species",
       "eligibleSpeciesKeys": [
         "species.pollen"
       ],
@@ -332,6 +333,7 @@ export const pulseglassCareCallRuleset = deepFreeze({
         "In-Training"
       ],
       "trigger": "form_entered",
+      "triggerStat": null,
       "availableAfterSeconds": 0,
       "graceSeconds": 300,
       "severity": "gentle",
@@ -350,6 +352,7 @@ export const pulseglassCareCallRuleset = deepFreeze({
       "key": "care_call.pollen.followup_reply",
       "displayName": "Pollen repeats the signal",
       "summary": "A second short-short-long rhythm asks whether the earlier reply was reliable.",
+      "scope": "species",
       "eligibleSpeciesKeys": [
         "species.pollen"
       ],
@@ -357,6 +360,7 @@ export const pulseglassCareCallRuleset = deepFreeze({
         "In-Training"
       ],
       "trigger": "form_entered",
+      "triggerStat": null,
       "availableAfterSeconds": 300,
       "graceSeconds": 300,
       "severity": "gentle",
@@ -370,6 +374,56 @@ export const pulseglassCareCallRuleset = deepFreeze({
       ],
       "bondEventKey": "bond.care_call.timely_response",
       "canGenerateCareMistake": false
+    },
+    {
+      "key": "care_call.universal.hunger",
+      "displayName": "Hunger is empty",
+      "summary": "The partner has no satiety left and needs a meal before the call window closes.",
+      "scope": "universal",
+      "eligibleSpeciesKeys": [],
+      "eligibleStages": [
+        "Fresh",
+        "In-Training",
+        "Rookie",
+        "Champion",
+        "Ultimate",
+        "Mega"
+      ],
+      "trigger": "stat_depleted",
+      "triggerStat": "satiety",
+      "availableAfterSeconds": 0,
+      "graceSeconds": 600,
+      "severity": "urgent",
+      "resolutionKinds": [
+        "feed"
+      ],
+      "bondEventKey": "bond.care_call.timely_response",
+      "canGenerateCareMistake": true
+    },
+    {
+      "key": "care_call.universal.strength",
+      "displayName": "Strength is empty",
+      "summary": "The partner has exhausted its usable energy and needs restorative food before the call window closes.",
+      "scope": "universal",
+      "eligibleSpeciesKeys": [],
+      "eligibleStages": [
+        "Fresh",
+        "In-Training",
+        "Rookie",
+        "Champion",
+        "Ultimate",
+        "Mega"
+      ],
+      "trigger": "stat_depleted",
+      "triggerStat": "energy",
+      "availableAfterSeconds": 0,
+      "graceSeconds": 600,
+      "severity": "urgent",
+      "resolutionKinds": [
+        "feed"
+      ],
+      "bondEventKey": "bond.care_call.timely_response",
+      "canGenerateCareMistake": true
     }
   ]
 } as const) satisfies CareCallRuleset;

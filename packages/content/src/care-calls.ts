@@ -30,6 +30,9 @@ const evolutionStages = [
 ] as const;
 const resolutionKinds = ['feed', 'train', 'clean', 'sleep', 'wake', 'environment'] as const;
 const severities = ['gentle', 'normal', 'urgent'] as const;
+const scopes = ['species', 'universal'] as const;
+const triggers = ['form_entered', 'stat_depleted'] as const;
+const triggerStats = ['satiety', 'energy'] as const;
 
 function parseCareCall(value: unknown, path: string, context: ParseContext): CareCallDefinition {
   const source = record(value, path, context);
@@ -55,13 +58,18 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
     key: stringValue(source.key, `${path}.key`, context),
     displayName: stringValue(source.displayName, `${path}.displayName`, context),
     summary: stringValue(source.summary, `${path}.summary`, context),
+    scope: enumValue(source.scope, scopes, `${path}.scope`, context),
     eligibleSpeciesKeys: stringArray(
       source.eligibleSpeciesKeys,
       `${path}.eligibleSpeciesKeys`,
       context,
     ),
     eligibleStages,
-    trigger: enumValue(source.trigger, ['form_entered'] as const, `${path}.trigger`, context),
+    trigger: enumValue(source.trigger, triggers, `${path}.trigger`, context),
+    triggerStat:
+      source.triggerStat === null
+        ? null
+        : enumValue(source.triggerStat, triggerStats, `${path}.triggerStat`, context),
     availableAfterSeconds: integerValue(
       source.availableAfterSeconds,
       `${path}.availableAfterSeconds`,
@@ -87,8 +95,14 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
   if (result.graceSeconds < 60 || result.graceSeconds > 86_400) {
     context.issue(`${path}.graceSeconds`, 'must be between 60 and 86400');
   }
-  if (result.eligibleSpeciesKeys.length === 0) {
-    context.issue(`${path}.eligibleSpeciesKeys`, 'must contain at least one species');
+  if (result.scope === 'species' && result.eligibleSpeciesKeys.length === 0) {
+    context.issue(
+      `${path}.eligibleSpeciesKeys`,
+      'must contain at least one species for species scope',
+    );
+  }
+  if (result.scope === 'universal' && result.eligibleSpeciesKeys.length > 0) {
+    context.issue(`${path}.eligibleSpeciesKeys`, 'must be empty for universal scope');
   }
   if (result.eligibleStages.length === 0) {
     context.issue(`${path}.eligibleStages`, 'must contain at least one stage');
@@ -98,6 +112,15 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
   }
   if (!/^bond\.[a-z0-9_.-]+$/.test(result.bondEventKey)) {
     context.issue(`${path}.bondEventKey`, 'must reference a stable bond.* key');
+  }
+  if (result.trigger === 'form_entered' && result.triggerStat !== null) {
+    context.issue(`${path}.triggerStat`, 'must be null for form_entered calls');
+  }
+  if (result.trigger === 'stat_depleted' && result.triggerStat === null) {
+    context.issue(`${path}.triggerStat`, 'must identify the depleted stat');
+  }
+  if (result.trigger === 'stat_depleted' && result.availableAfterSeconds !== 0) {
+    context.issue(`${path}.availableAfterSeconds`, 'must be zero for stat_depleted calls');
   }
   return result;
 }

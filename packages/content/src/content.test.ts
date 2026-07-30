@@ -337,14 +337,27 @@ describe('content registry', () => {
     expect(ruleset.calls.map((call) => call.key)).toEqual([
       'care_call.pollen.first_reply',
       'care_call.pollen.followup_reply',
+      'care_call.universal.hunger',
+      'care_call.universal.strength',
     ]);
     expect(ruleset.calls[0]).toMatchObject({
+      scope: 'species',
+      trigger: 'form_entered',
+      triggerStat: null,
       availableAfterSeconds: 0,
       graceSeconds: 300,
       canGenerateCareMistake: false,
       bondEventKey: 'bond.care_call.timely_response',
     });
     expect(ruleset.calls[1]).toMatchObject({ availableAfterSeconds: 300 });
+    expect(ruleset.calls[2]).toMatchObject({
+      scope: 'universal',
+      trigger: 'stat_depleted',
+      triggerStat: 'satiety',
+      graceSeconds: 600,
+      canGenerateCareMistake: true,
+    });
+    expect(ruleset.calls[3]).toMatchObject({ triggerStat: 'energy' });
     expect(Object.isFrozen(ruleset.calls)).toBe(true);
   });
 

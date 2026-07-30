@@ -215,6 +215,10 @@ const careCalls = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.careCalls.filter((call) => call.petId === petId) : [];
 });
+const partnerVPetStatus = computed(() => {
+  const current = session.partnerVPetStatus;
+  return current?.petId === partner.value?.petId ? current : null;
+});
 const partnerHealth = computed(() => {
   const current = session.partnerHealth;
   return current?.petId === partner.value?.petId ? current : null;
@@ -715,6 +719,69 @@ async function dismissEvent(): Promise<void> {
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section
+        v-if="partnerVPetStatus"
+        class="mt-6 grid gap-4 lg:grid-cols-2"
+        aria-label="Current form V-Pet status"
+        data-testid="vpet-form-status"
+      >
+        <article class="rounded-2xl border border-rose-200 bg-rose-50 p-5">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-800">Condition</p>
+          <div
+            class="mt-3 flex gap-2 text-2xl"
+            :aria-label="`${partnerVPetStatus.conditionHearts} of ${partnerVPetStatus.maximumConditionHearts} condition hearts`"
+            data-testid="condition-hearts"
+          >
+            <span
+              v-for="heart in partnerVPetStatus.maximumConditionHearts"
+              :key="`condition-${heart}`"
+              :class="
+                heart <= partnerVPetStatus.conditionHearts ? 'text-rose-600' : 'text-stone-300'
+              "
+              aria-hidden="true"
+            >
+              ♥
+            </span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-stone-700">
+            Missed urgent care removes one heart for the rest of this form. Hearts return only after
+            evolution.
+          </p>
+          <p class="mt-2 text-xs font-medium text-stone-600" data-testid="care-mistake-count">
+            Care mistakes this form: {{ partnerVPetStatus.careMistakes }}
+          </p>
+        </article>
+
+        <article class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">Effort</p>
+          <div
+            class="mt-3 flex gap-2 text-2xl"
+            :aria-label="`${partnerVPetStatus.effortHearts} of ${partnerVPetStatus.maximumEffortHearts} effort hearts`"
+            data-testid="effort-hearts"
+          >
+            <span
+              v-for="heart in partnerVPetStatus.maximumEffortHearts"
+              :key="`effort-${heart}`"
+              :class="heart <= partnerVPetStatus.effortHearts ? 'text-amber-600' : 'text-stone-300'"
+              aria-hidden="true"
+            >
+              ◆
+            </span>
+          </div>
+          <p class="mt-3 text-sm leading-6 text-stone-700">
+            Every {{ partnerVPetStatus.trainingsPerEffortHeart }} completed trainings grants one
+            Effort Heart, regardless of the minigame grade.
+          </p>
+          <p class="mt-2 text-xs font-medium text-stone-600" data-testid="effort-progress">
+            {{ partnerVPetStatus.completedTrainings }} trainings completed
+            <template v-if="partnerVPetStatus.trainingsUntilNextEffortHeart > 0">
+              · {{ partnerVPetStatus.trainingsUntilNextEffortHeart }} until the next heart
+            </template>
+            <template v-else> · maximum effort reached </template>
+          </p>
+        </article>
       </section>
 
       <section

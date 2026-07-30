@@ -46,6 +46,7 @@ import type {
   MyPartnerArchiveEntry,
   MyPartnerTerrarium,
   MyPartnerPersonality,
+  MyPartnerVPetStatus,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
@@ -167,6 +168,7 @@ export interface FoundationClientSnapshot {
   readonly careEvidenceSummary: MyCareEvidenceSummary | null;
   readonly trainingSessions: readonly MyTrainingSession[];
   readonly careCalls: readonly MyCareCall[];
+  readonly partnerVPetStatus: MyPartnerVPetStatus | null;
   readonly pollenCinderlynReadiness: MyPollenCinderlynReadiness | null;
   readonly pollenRookieRoutes: readonly MyPollenRookieRoute[];
   readonly partnerBond: MyPartnerBond | null;
@@ -475,6 +477,20 @@ interface MyCareCallRowLike {
   readonly graceDeadline: { toISOString(): string };
   readonly resolvedAt: { toISOString(): string } | undefined;
   readonly resolutionKind: string | undefined;
+}
+
+interface MyPartnerVPetStatusRowLike {
+  readonly petId: { toString(): string };
+  readonly formSequence: number;
+  readonly conditionHearts: number;
+  readonly maximumConditionHearts: number;
+  readonly careMistakes: number;
+  readonly completedTrainings: number;
+  readonly effortHearts: number;
+  readonly maximumEffortHearts: number;
+  readonly trainingsPerEffortHeart: number;
+  readonly trainingsUntilNextEffortHeart: number;
+  readonly updatedAt: { toISOString(): string };
 }
 
 interface MyPollenCinderlynReadinessRowLike {
@@ -1065,6 +1081,7 @@ export class FoundationSpacetimeClient {
   #careEvidenceSummary: MyCareEvidenceSummary | null = null;
   #trainingSessions: readonly MyTrainingSession[] = Object.freeze([]);
   #careCalls: readonly MyCareCall[] = Object.freeze([]);
+  #partnerVPetStatus: MyPartnerVPetStatus | null = null;
   #pollenCinderlynReadiness: MyPollenCinderlynReadiness | null = null;
   #pollenRookieRoutes: readonly MyPollenRookieRoute[] = Object.freeze([]);
   #partnerBond: MyPartnerBond | null = null;
@@ -1659,6 +1676,16 @@ export class FoundationSpacetimeClient {
       this.#careCalls = Object.freeze(this.#careCalls.filter((call) => call.id !== row.id));
       this.#emitSnapshot();
     });
+    connection.db.myPartnerVPetStatus.onInsert((_context, row) =>
+      this.#acceptPartnerVPetStatus(row),
+    );
+    connection.db.myPartnerVPetStatus.onUpdate((_context, _oldRow, row) =>
+      this.#acceptPartnerVPetStatus(row),
+    );
+    connection.db.myPartnerVPetStatus.onDelete(() => {
+      this.#partnerVPetStatus = null;
+      this.#emitSnapshot();
+    });
     connection.db.myPollenCinderlynReadiness.onInsert((_context, row) =>
       this.#acceptPollenCinderlynReadiness(row),
     );
@@ -2055,6 +2082,10 @@ export class FoundationSpacetimeClient {
             .map((call) => this.#mapCareCall(call))
             .sort((left, right) => left.availableAt.localeCompare(right.availableAt)),
         );
+        const partnerVPetStatus = connection.db.myPartnerVPetStatus.iter().next().value;
+        this.#partnerVPetStatus = partnerVPetStatus
+          ? this.#mapPartnerVPetStatus(partnerVPetStatus)
+          : null;
         const pollenCinderlynReadiness = connection.db.myPollenCinderlynReadiness
           .iter()
           .next().value;
@@ -2260,6 +2291,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_care_evidence_summary',
         'SELECT * FROM my_training_sessions',
         'SELECT * FROM my_care_calls',
+        'SELECT * FROM my_partner_vpet_status',
         'SELECT * FROM my_pollen_cinderlyn_readiness',
         'SELECT * FROM my_pollen_rookie_routes',
         'SELECT * FROM my_partner_bond',
@@ -3741,6 +3773,27 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapPartnerVPetStatus(row: MyPartnerVPetStatusRowLike): MyPartnerVPetStatus {
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      formSequence: row.formSequence,
+      conditionHearts: row.conditionHearts,
+      maximumConditionHearts: row.maximumConditionHearts,
+      careMistakes: row.careMistakes,
+      completedTrainings: row.completedTrainings,
+      effortHearts: row.effortHearts,
+      maximumEffortHearts: row.maximumEffortHearts,
+      trainingsPerEffortHeart: row.trainingsPerEffortHeart,
+      trainingsUntilNextEffortHeart: row.trainingsUntilNextEffortHeart,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #acceptPartnerVPetStatus(row: MyPartnerVPetStatusRowLike): void {
+    this.#partnerVPetStatus = this.#mapPartnerVPetStatus(row);
+    this.#emitSnapshot();
+  }
+
   #mapPollenCinderlynReadiness(row: MyPollenCinderlynReadinessRowLike): MyPollenCinderlynReadiness {
     const allowedStates: readonly CinderlynResonanceState[] = ['forming', 'responding', 'ready'];
     if (!allowedStates.includes(row.resonanceState as CinderlynResonanceState)) {
@@ -4165,6 +4218,7 @@ export class FoundationSpacetimeClient {
         careEvidenceSummary: this.#careEvidenceSummary,
         trainingSessions: this.#trainingSessions,
         careCalls: this.#careCalls,
+        partnerVPetStatus: this.#partnerVPetStatus,
         pollenCinderlynReadiness: this.#pollenCinderlynReadiness,
         pollenRookieRoutes: this.#pollenRookieRoutes,
         partnerBond: this.#partnerBond,

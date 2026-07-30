@@ -604,6 +604,24 @@ export type MyPartnerTerrariumRow = __Infer<typeof MyPartnerTerrariumRow>;
 export const MyPartnerTerrariums = __t.object("MyPartnerTerrariums", {});
 export type MyPartnerTerrariums = __Infer<typeof MyPartnerTerrariums>;
 
+export const MyPartnerVPetStatus = __t.object("MyPartnerVPetStatus", {});
+export type MyPartnerVPetStatus = __Infer<typeof MyPartnerVPetStatus>;
+
+export const MyPartnerVPetStatusRow = __t.object("MyPartnerVPetStatusRow", {
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  conditionHearts: __t.u8(),
+  maximumConditionHearts: __t.u8(),
+  careMistakes: __t.u32(),
+  completedTrainings: __t.u32(),
+  effortHearts: __t.u8(),
+  maximumEffortHearts: __t.u8(),
+  trainingsPerEffortHeart: __t.u8(),
+  trainingsUntilNextEffortHeart: __t.u8(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerVPetStatusRow = __Infer<typeof MyPartnerVPetStatusRow>;
+
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
 
@@ -1142,6 +1160,18 @@ export const PartnerCareCall = __t.object("PartnerCareCall", {
 });
 export type PartnerCareCall = __Infer<typeof PartnerCareCall>;
 
+export const PartnerCareCallSchedule = __t.object("PartnerCareCallSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  callId: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  graceDeadline: __t.timestamp(),
+});
+export type PartnerCareCallSchedule = __Infer<typeof PartnerCareCallSchedule>;
+
 export const PartnerCombatLoadout = __t.object("PartnerCombatLoadout", {
   petId: __t.uuid(),
   playerId: __t.uuid(),
@@ -1599,6 +1629,41 @@ export const PartnerTimeFreeze = __t.object("PartnerTimeFreeze", {
   rulesetVersion: __t.string(),
 });
 export type PartnerTimeFreeze = __Infer<typeof PartnerTimeFreeze>;
+
+export const PartnerVPetEvent = __t.object("PartnerVPetEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  eventKind: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  conditionHeartsBefore: __t.u8(),
+  conditionHeartsAfter: __t.u8(),
+  careMistakesBefore: __t.u32(),
+  careMistakesAfter: __t.u32(),
+  completedTrainingsBefore: __t.u32(),
+  completedTrainingsAfter: __t.u32(),
+  effortHeartsBefore: __t.u8(),
+  effortHeartsAfter: __t.u8(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerVPetEvent = __Infer<typeof PartnerVPetEvent>;
+
+export const PartnerVPetState = __t.object("PartnerVPetState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  conditionHearts: __t.u8(),
+  careMistakes: __t.u32(),
+  completedTrainings: __t.u32(),
+  effortHearts: __t.u8(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerVPetState = __Infer<typeof PartnerVPetState>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),

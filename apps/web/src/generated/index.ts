@@ -96,6 +96,7 @@ import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPartnerProgressionRow from "./my_partner_progression_table";
 import MyPartnerTechniqueAvailabilityRow from "./my_partner_technique_availability_table";
 import MyPartnerTerrariumsRow from "./my_partner_terrariums_table";
+import MyPartnerVPetStatusRow from "./my_partner_v_pet_status_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
@@ -309,6 +310,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerTerrariumsRow),
+  myPartnerVPetStatus: __table({
+    name: 'my_partner_vpet_status',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerVPetStatusRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [

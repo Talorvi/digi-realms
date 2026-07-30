@@ -5,7 +5,7 @@ export PATH="$HOME/.local/bin:$PATH"
 PORT="${SPACETIME_AUTOMATIC_EVOLUTION_MIGRATION_PORT:-3140}"
 SERVER="http://127.0.0.1:${PORT}"
 DATABASE="digital-realms-automatic-evolution-migration-$(date +%s)-$$"
-BASELINE_COMMIT="${SPACETIME_AUTOMATIC_EVOLUTION_BASELINE_COMMIT:-HEAD}"
+BASELINE_COMMIT="${SPACETIME_AUTOMATIC_EVOLUTION_BASELINE_COMMIT:-49ed511}"
 TEMP_DIR="$(mktemp -d)"
 BASELINE_MODULE="$TEMP_DIR/modules/game"
 SERVER_LOG="$TEMP_DIR/spacetimedb.log"
@@ -138,8 +138,8 @@ if grep -q '"evolved"' <<<"$WINDOW_RESULT"; then
   printf '%s\n' 'Schema-38 partner evolved immediately during migration.' >&2
   exit 1
 fi
-grep -q '"0.39.0-automatic-evolution-foundation"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]39[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.40.0-vpet-form-care"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]40[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
-  'Schema 38 to 39 preserved Blinkseed and its form history, then backfilled a guarded 24-hour migration window.'
+  'Schema 38 to 40 preserved Blinkseed and its form history, then backfilled guarded automatic-growth and V-Pet state.'

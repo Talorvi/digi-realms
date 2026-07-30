@@ -270,14 +270,19 @@ export interface CareRuleset {
 }
 
 export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
+export type CareCallScope = 'species' | 'universal';
+export type CareCallTrigger = 'form_entered' | 'stat_depleted';
+export type CareCallTriggerStat = 'satiety' | 'energy';
 
 export interface CareCallDefinition {
   readonly key: string;
   readonly displayName: string;
   readonly summary: string;
+  readonly scope: CareCallScope;
   readonly eligibleSpeciesKeys: readonly string[];
   readonly eligibleStages: readonly EvolutionStage[];
-  readonly trigger: 'form_entered';
+  readonly trigger: CareCallTrigger;
+  readonly triggerStat: CareCallTriggerStat | null;
   readonly availableAfterSeconds: number;
   readonly graceSeconds: number;
   readonly severity: 'gentle' | 'normal' | 'urgent';

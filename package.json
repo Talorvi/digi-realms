@@ -69,6 +69,8 @@
     "smoke:automatic-evolution": "bash tools/spacetime/smoke-automatic-evolution-foundation.sh",
     "smoke:migration:automatic-evolution": "bash tools/spacetime/smoke-automatic-evolution-migration.sh",
     "smoke:automatic-evolution:pause": "bash tools/spacetime/smoke-automatic-evolution-pause.sh",
+    "smoke:vpet-form-care": "bash tools/spacetime/smoke-vpet-form-care.sh",
+    "smoke:migration:vpet-form-care": "bash tools/spacetime/smoke-vpet-form-care-migration.sh",
     "smoke:shared-techniques:g20-matrix": "bash tools/spacetime/smoke-shared-technique-g20-matrix.sh",
     "smoke:shared-techniques:g19-matrix": "corepack pnpm smoke:shared-techniques:g20-matrix",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",

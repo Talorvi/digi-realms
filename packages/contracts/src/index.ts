@@ -351,6 +351,20 @@ export interface MyCareCall {
   readonly resolutionKind: CareCallResolutionKind | null;
 }
 
+export interface MyPartnerVPetStatus {
+  readonly petId: PetId;
+  readonly formSequence: number;
+  readonly conditionHearts: number;
+  readonly maximumConditionHearts: number;
+  readonly careMistakes: number;
+  readonly completedTrainings: number;
+  readonly effortHearts: number;
+  readonly maximumEffortHearts: number;
+  readonly trainingsPerEffortHeart: number;
+  readonly trainingsUntilNextEffortHeart: number;
+  readonly updatedAt: string;
+}
+
 export type CinderlynResonanceState = 'forming' | 'responding' | 'ready';
 
 export interface MyPollenCinderlynReadiness {

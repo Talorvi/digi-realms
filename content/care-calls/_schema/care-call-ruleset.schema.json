@@ -38,9 +38,11 @@
         "key",
         "displayName",
         "summary",
+        "scope",
         "eligibleSpeciesKeys",
         "eligibleStages",
         "trigger",
+        "triggerStat",
         "availableAfterSeconds",
         "graceSeconds",
         "severity",
@@ -52,9 +54,10 @@
         "key": { "type": "string", "pattern": "^care_call\\.[a-z0-9_.-]+$" },
         "displayName": { "type": "string", "minLength": 1 },
         "summary": { "type": "string", "minLength": 1 },
+        "scope": { "enum": ["species", "universal"] },
         "eligibleSpeciesKeys": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^species\\.[a-z0-9_]+$" }
         },
@@ -66,7 +69,10 @@
             "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
           }
         },
-        "trigger": { "const": "form_entered" },
+        "trigger": { "enum": ["form_entered", "stat_depleted"] },
+        "triggerStat": {
+          "oneOf": [{ "type": "null" }, { "enum": ["satiety", "energy"] }]
+        },
         "availableAfterSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
         "graceSeconds": { "type": "integer", "minimum": 60, "maximum": 86400 },
         "severity": { "enum": ["gentle", "normal", "urgent"] },
@@ -78,7 +84,30 @@
         },
         "bondEventKey": { "type": "string", "pattern": "^bond\\.[a-z0-9_.-]+$" },
         "canGenerateCareMistake": { "type": "boolean" }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "scope": { "const": "species" } } },
+          "then": { "properties": { "eligibleSpeciesKeys": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "universal" } } },
+          "then": { "properties": { "eligibleSpeciesKeys": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "trigger": { "const": "form_entered" } } },
+          "then": { "properties": { "triggerStat": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "trigger": { "const": "stat_depleted" } } },
+          "then": {
+            "properties": {
+              "triggerStat": { "enum": ["satiety", "energy"] },
+              "availableAfterSeconds": { "const": 0 }
+            }
+          }
+        }
+      ]
     }
   }
 }

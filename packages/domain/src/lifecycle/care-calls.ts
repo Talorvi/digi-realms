@@ -69,10 +69,10 @@ function validateDefinition(definition: CareCallScheduleDefinition): void {
       'Care-call availability must be a non-negative number of seconds',
     );
   }
-  if (!Number.isSafeInteger(definition.graceSeconds) || definition.graceSeconds < 60) {
+  if (!Number.isSafeInteger(definition.graceSeconds) || definition.graceSeconds < 1) {
     throw new DomainInvariantError(
       'care_call.invalid_grace',
-      'Care-call grace must be at least 60 seconds',
+      'Care-call grace must be at least one second',
     );
   }
   if (
@@ -159,7 +159,9 @@ export function resolveOldestCareCall(
     )
     .sort(
       (left, right) =>
-        left.availableAt - right.availableAt || left.callKey.localeCompare(right.callKey),
+        Number(right.canGenerateCareMistake) - Number(left.canGenerateCareMistake) ||
+        left.availableAt - right.availableAt ||
+        left.callKey.localeCompare(right.callKey),
     )[0];
   if (!candidate) {
     return Object.freeze({ calls: Object.freeze(reconciled), resolvedCall: null });

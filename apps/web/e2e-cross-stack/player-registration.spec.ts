@@ -67,6 +67,16 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-event-count')).toHaveText('0');
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('vpet-form-status')).toBeVisible();
+  await expect(page.getByTestId('condition-hearts')).toHaveAttribute(
+    'aria-label',
+    '4 of 4 condition hearts',
+  );
+  await expect(page.getByTestId('effort-hearts')).toHaveAttribute(
+    'aria-label',
+    '0 of 4 effort hearts',
+  );
+  await expect(page.getByTestId('care-mistake-count')).toContainText('0');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expectPartnerStateRevisionAtLeast(page, 2);
@@ -76,6 +86,11 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('100 bond experience');
   await expect(page.getByTestId('partner-bond-next')).toContainText('100 / 250 toward Trusted');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText('bond.memory.evolution');
+  await expect(page.getByTestId('condition-hearts')).toHaveAttribute(
+    'aria-label',
+    '4 of 4 condition hearts',
+  );
+  await expect(page.getByTestId('effort-progress')).toContainText('0 trainings completed');
   await expect(page.getByTestId('care-call-card')).toBeVisible();
   await expect(page.locator('[data-testid^="care-call-care_call."]')).toHaveCount(2);
   await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
@@ -184,6 +199,11 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-event-count')).toHaveText('1');
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
   await performTraining(page, 'training.pulse_focus');
+  await expect(page.getByTestId('effort-hearts')).toHaveAttribute(
+    'aria-label',
+    '0 of 4 effort hearts',
+  );
+  await expect(page.getByTestId('effort-progress')).toContainText('2 trainings completed');
   await expectPartnerStateRevisionAtLeast(page, 7);
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect
