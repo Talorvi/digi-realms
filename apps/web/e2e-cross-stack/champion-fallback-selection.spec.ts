@@ -164,4 +164,7 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
   await page.goto('/habitat');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Patchmire');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+  await expect(page.getByTestId('evolution-window-result')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('evolution-readiness')).toHaveText('Natural evolution closed');
+  await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
 });

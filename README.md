@@ -65,6 +65,10 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Architecture and implementation plan](docs/architecture-plan.md)
 - [Platform decision](docs/decisions/0001-spacetimedb-and-vercel.md)
 - [Shared technique library decision](docs/decisions/0033-shared-technique-library-and-multi-targeting.md)
+- [Automatic evolution windows decision](docs/decisions/0036-automatic-evolution-windows.md)
+- [V-Pet form care decision](docs/decisions/0037-vpet-form-care.md)
+- [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
+- [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
 - [Phase 1 vertical-slice roadmap](docs/agent-implementation-roadmap-phase-1.md)
 - [Phase 2 growth and evolution roadmap](docs/agent-implementation-roadmap-phase-2.md)
@@ -111,6 +115,10 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G20 first shared technique library](docs/gates/G20-first-shared-technique-library.md)
 - [G21 first rich shared technique effects](docs/gates/G21-first-rich-shared-technique-effects.md)
 - [G22 first bounded team battle](docs/gates/G22-first-bounded-team-battle.md)
+- [G23 automatic evolution cycle](docs/gates/G23-automatic-evolution-cycle.md)
+- [G24 V-Pet form care](docs/gates/G24-vpet-form-care.md)
+- [G25 partner battle record](docs/gates/G25-partner-battle-record.md)
+- [G26 automatic Champion-to-Ultimate evolution](docs/gates/G26-automatic-champion-ultimate-evolution.md)
 
 ## Status
 
@@ -222,3 +230,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-36 consent-based team PvP and editable target preferences verified
 - [x] 1–4 vs 1–16 PvE and player-owned teams up to 4v4 implemented
 - [x] G22 first bounded team battle verified on isolated Maincloud desktop and mobile
+- [x] G23 automatic Fresh, In-Training, and Rookie evolution windows verified locally
+- [x] G24 Condition Hearts, Care Mistakes, and Effort Hearts verified locally
+- [x] G25 shared partner battle record and higher-evolution bands verified locally
+- [x] Schema-42 automatic Champion-to-Ultimate resolution implemented locally

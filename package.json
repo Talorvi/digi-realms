@@ -73,6 +73,7 @@
     "smoke:migration:vpet-form-care": "bash tools/spacetime/smoke-vpet-form-care-migration.sh",
     "smoke:partner-battle-record": "bash tools/spacetime/smoke-partner-battle-record.sh",
     "smoke:migration:partner-battle-record": "bash tools/spacetime/smoke-partner-battle-record-migration.sh",
+    "smoke:migration:automatic-ultimate-evolution": "bash tools/spacetime/smoke-automatic-ultimate-evolution-migration.sh",
     "smoke:shared-techniques:g20-matrix": "bash tools/spacetime/smoke-shared-technique-g20-matrix.sh",
     "smoke:shared-techniques:g19-matrix": "corepack pnpm smoke:shared-techniques:g20-matrix",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",

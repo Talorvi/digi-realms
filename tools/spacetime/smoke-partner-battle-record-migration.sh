@@ -141,11 +141,11 @@ RECORD_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 EVENT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT battle_kind, outcome, form_sequence FROM partner_battle_record_event WHERE pet_id = '$PET_ID'")"
 printf '%s\n%s\n%s\n' "$MODULE_RESULT" "$RECORD_RESULT" "$EVENT_RESULT"
-grep -q '"0.41.0-battle-record-foundation"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]41[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.42.0-automatic-ultimate-evolution"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]42[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]2[[:space:]]*\|[[:space:]]*1[[:space:]]*\|[[:space:]]*1[[:space:]]*$' <<<"$RECORD_RESULT"
 [[ "$(grep -c '"practice"' <<<"$EVENT_RESULT")" -eq 1 ]]
 [[ "$(grep -cE '"win"|"loss"|"draw"' <<<"$EVENT_RESULT")" -eq 1 ]]
 
 printf '%s\n' \
-  'Schema 40 to 41 preserved the partner and reconstructed its current-form and lifetime battle record from the immutable practice battle.'
+  'Schema 40 to 42 preserved the partner and reconstructed its current-form and lifetime battle record from the immutable practice battle.'

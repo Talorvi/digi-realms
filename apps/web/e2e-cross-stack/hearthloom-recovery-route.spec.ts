@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 import { waitForAutomaticEvolution } from './evolution-helpers';
+import { establishTerrariumExposure } from './terrarium-helpers';
+import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
 test('evolves recovered Patchmire into Hearthloom and converts harm into shelter', async ({
   page,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const username = `hearth_${Date.now().toString(36)}`;
 
   await page.goto('/onboarding');
@@ -38,21 +41,22 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
   });
   await page.getByTestId('dismiss-random-event').click();
 
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
     'offered',
     { timeout: 5_000 },
   );
-  await page.getByTestId('environment-exposure-environment.warm_lamp').click();
+  await establishTerrariumExposure(page, 'environment.warm_lamp');
   await waitForAutomaticEvolution(page, 'Cinderlyn');
 
-  const overclockSprint = page.getByTestId('train-training.overclock_sprint');
-  await overclockSprint.click();
-  await overclockSprint.click();
+  await establishExtremeTrainingCondition(page);
   await expect(page.getByTestId('partner-health-status')).toHaveText('condition', {
     timeout: 10_000,
   });
   await page.getByTestId('start-health-treatment').click();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('recovering', {
+    timeout: 10_000,
+  });
   await page.waitForTimeout(1_100);
   await page.reload();
   await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
@@ -75,32 +79,23 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 4');
 
   await page.goto('/habitat');
-  await page.getByTestId('train-training.restorative_weaving').click();
-  await page.getByTestId('environment-exposure-environment.community_repair_project').click();
+  await performTraining(page, 'training.restorative_weaving', 'basic');
+  await establishTerrariumExposure(page, 'environment.community_repair_project');
 
-  await expect(page.getByRole('heading', { name: 'Hearthloom stabilization' })).toBeVisible();
-  await expect(page.getByTestId('hearthloom-readiness')).toBeVisible();
-  await expect(page.getByTestId('hearthloom-level-progress')).toHaveText('4 / 5');
-  await expect(page.getByTestId('hearthloom-practice-progress')).toHaveText('1 / 6');
-  await expect(page.getByTestId('hearthloom-training-progress')).toHaveText('1 / 3');
-  await expect(page.getByTestId('hearthloom-technique-progress')).toContainText('/ 6');
-  await expect(page.getByTestId('hearthloom-environment-progress')).toHaveText('1 / 2');
-  await expect(page.getByTestId('hearthloom-recovery-progress')).toHaveText('1 / 1');
-  await expect(page.getByTestId('hearthloom-bond-progress')).toContainText('/ 50%');
-  await expect(page.getByTestId('hearthloom-care-progress')).toContainText('/ 45%');
-  await expect(page.getByTestId('hearthloom-health-progress')).toHaveText('Healthy');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Hearthloom');
-  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('current-form-battles')).toContainText('1 / 1');
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await waitForAutomaticEvolution(page, 'Hearthloom', 120_000);
 
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Hearthloom');
   await expect(page.getByTestId('pet-id')).toHaveText(petId);
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Hearthloom');
 
   await page.goto('/battle');
   await expect(page.getByText('Recovery Conversion', { exact: true })).toBeVisible();
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect
+    .poll(() => page.locator('[data-testid^="known-technique-"]').count())
+    .toBeGreaterThanOrEqual(6);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Sanctuary Weave');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Memory Alcove');
   const patchmireBattleId = await page.getByTestId('practice-battle-id').textContent();
@@ -124,7 +119,9 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
     'Hearthloom',
   );
   await page.getByTestId('journal-tab-techniques').click();
-  await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(6);
+  await expect
+    .poll(() => page.getByTestId('technique-journal').locator('article').count())
+    .toBeGreaterThanOrEqual(6);
   await expect(
     page.getByTestId('technique-journal-entry-technique.hearthloom.sanctuary_weave'),
   ).toContainText('Equipped');

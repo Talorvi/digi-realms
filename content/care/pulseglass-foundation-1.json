@@ -248,6 +248,11 @@
       "speciesKeys": ["species.gravemaw", "species.kilnkin", "species.tidecoil"],
       "programKey": "training_program.extreme",
       "drillKeys": ["training.precision_release"]
+    },
+    {
+      "speciesKeys": ["species.patchmire"],
+      "programKey": "training_program.normal",
+      "drillKeys": ["training.restorative_weaving"]
     }
   ],
   "trainingActivities": [

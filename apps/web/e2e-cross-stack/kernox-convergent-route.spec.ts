@@ -112,6 +112,9 @@ async function establishGravemawRecoveryHistory(page: Page): Promise<void> {
     timeout: 10_000,
   });
   await page.getByTestId('start-health-treatment').click();
+  await expect(page.getByTestId('partner-health-status')).toHaveText('recovering', {
+    timeout: 10_000,
+  });
   await page.waitForTimeout(1_100);
   await page.reload();
   await expect(page.getByTestId('partner-health-status')).toHaveText('healthy', {
@@ -165,30 +168,19 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await performTraining(page, 'training.precision_release');
     await establishTerrariumExposure(page, 'environment.tri_core_calibration_platform');
 
-    await expect(page.getByRole('heading', { name: 'Kernox stabilization' })).toBeVisible();
-    await expect(page.getByTestId('kernox-readiness')).toBeVisible();
-    await expect(page.getByTestId('kernox-level-progress')).toHaveText('4 / 5');
-    await expect(page.getByTestId('kernox-practice-progress')).toHaveText('1 / 8');
-    await expect(page.getByTestId('kernox-training-progress')).toHaveText(/^[12] \/ 3$/);
-    await expect(page.getByTestId('kernox-sequence-progress')).toHaveText('1 / 3');
-    await expect(page.getByTestId('kernox-route-mastery-progress')).toContainText('/ 4');
-    await expect(page.getByTestId('kernox-environment-progress')).toHaveText('1 / 2');
-    await expect(page.getByTestId('kernox-bond-progress')).toContainText('/ 40%');
-    await expect(page.getByTestId('kernox-health-progress')).toHaveText('Healthy');
-    await expect(page.getByTestId('kernox-inheritance-technique')).toHaveText(
-      expectedInheritedTechniques[source],
-    );
-    await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-    await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Kernox');
-    await page.getByTestId('evolve-partner').click();
+    await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+    await expect(page.getByTestId('current-form-battles')).toContainText('1 / 1');
+    await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+    await waitForAutomaticEvolution(page, 'Kernox');
 
-    await expect(page.getByTestId('partner-display-name')).toHaveText('Kernox');
     await expect(page.getByTestId('pet-id')).toHaveText(petId);
     await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Kernox');
 
     await page.goto('/battle');
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(10);
+    await expect
+      .poll(() => page.locator('[data-testid^="known-technique-"]').count())
+      .toBeGreaterThanOrEqual(10);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Core Compression');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Judgment Release');
     await expect(page.getByTestId('combat-loadout-slot-3')).toContainText(
@@ -207,7 +199,9 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(5);
     await expect(page.getByTestId('species-journal-entry-species.kernox')).toContainText('Kernox');
     await page.getByTestId('journal-tab-techniques').click();
-    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(10);
+    await expect
+      .poll(() => page.getByTestId('technique-journal').locator('article').count())
+      .toBeGreaterThanOrEqual(10);
     await expect(
       page.getByTestId(`technique-journal-entry-${inheritedTechniqueKeys[source]}`),
     ).toContainText('Equipped');

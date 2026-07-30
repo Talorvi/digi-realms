@@ -6,6 +6,7 @@ import {
   enterBattleRecordForm,
   partnerLifetimeWinRatioPermille,
   recordPartnerBattleOutcome,
+  resolveHigherEvolutionBattleRoll,
 } from './battle-record.js';
 
 function recordMany(outcomes: readonly ('win' | 'loss' | 'draw')[], formSequence = 0) {
@@ -77,5 +78,50 @@ describe('partner battle records', () => {
     ]);
     expect(partnerLifetimeWinRatioPermille(snapshot)).toBe(800);
     expect(assessHigherEvolutionBattleRecord(snapshot).band).toBe('guaranteed');
+  });
+
+  it('does not consume random rolls for blocked or guaranteed bands', () => {
+    const blocked = assessHigherEvolutionBattleRecord(
+      recordMany(Array.from({ length: 15 }, () => 'loss' as const)),
+    );
+    expect(resolveHigherEvolutionBattleRoll(blocked, null)).toEqual({
+      outcome: 'blocked',
+      chancePermille: 0,
+      rollPermille: null,
+      succeeded: false,
+    });
+
+    const guaranteed = assessHigherEvolutionBattleRecord(
+      recordMany(Array.from({ length: 15 }, () => 'win' as const)),
+    );
+    expect(resolveHigherEvolutionBattleRoll(guaranteed, null)).toEqual({
+      outcome: 'succeeded',
+      chancePermille: 1_000,
+      rollPermille: null,
+      succeeded: true,
+    });
+  });
+
+  it('resolves probabilistic bands at the strict permille boundary', () => {
+    const possible = assessHigherEvolutionBattleRecord(
+      recordMany([
+        ...Array.from({ length: 6 }, () => 'win' as const),
+        ...Array.from({ length: 9 }, () => 'loss' as const),
+      ]),
+    );
+    expect(resolveHigherEvolutionBattleRoll(possible, 399).succeeded).toBe(true);
+    expect(resolveHigherEvolutionBattleRoll(possible, 400).succeeded).toBe(false);
+  });
+
+  it('rejects missing rolls for probabilistic bands', () => {
+    const possible = assessHigherEvolutionBattleRecord(
+      recordMany([
+        ...Array.from({ length: 6 }, () => 'win' as const),
+        ...Array.from({ length: 9 }, () => 'loss' as const),
+      ]),
+    );
+    expect(() => resolveHigherEvolutionBattleRoll(possible, null)).toThrow(
+      'A probabilistic higher-evolution band requires a roll between 0 and 999',
+    );
   });
 });

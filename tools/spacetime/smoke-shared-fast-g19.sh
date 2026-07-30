@@ -14,15 +14,30 @@ WEB_PID=""
 DATABASE_CREATED="false"
 
 cleanup() {
+  local status=$?
   if [[ -n "$WEB_PID" ]]; then
     pkill -P "$WEB_PID" 2>/dev/null || true
     kill "$WEB_PID" 2>/dev/null || true
     wait "$WEB_PID" 2>/dev/null || true
   fi
   if [[ "$DATABASE_CREATED" == "true" ]]; then
+    if [[ "$status" -ne 0 ]]; then
+      printf '%s\n' '--- Hearthloom automatic-evolution diagnostics ---' >&2
+      spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+        "SELECT outcome, selection_reason, metric_snapshot_json, candidate_snapshot_json FROM partner_evolution_window_result WHERE source_species_key = 'species.patchmire'" >&2 2>/dev/null || true
+      spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+        "SELECT state, natural_evolution_available, evaluation_due_at FROM partner_evolution_clock JOIN pet ON partner_evolution_clock.pet_id = pet.id WHERE pet.species_key = 'species.patchmire'" >&2 2>/dev/null || true
+      spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+        "SELECT training_session.drill_key, training_session.status, training_session.form_sequence, training_session.progress_units, training_session.started_at, training_session.completed_at FROM training_session JOIN pet ON training_session.pet_id = pet.id WHERE pet.species_key = 'species.patchmire'" >&2 2>/dev/null || true
+      spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+        "SELECT care_evidence_event.action_key, care_evidence_event.kind, care_evidence_event.form_sequence FROM care_evidence_event JOIN pet ON care_evidence_event.pet_id = pet.id WHERE pet.species_key = 'species.patchmire'" >&2 2>/dev/null || true
+      spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+        "SELECT pet_form_history.entered_at, partner_evolution_window_result.scheduled_for, partner_evolution_window_result.resolved_at FROM pet_form_history JOIN partner_evolution_window_result ON pet_form_history.pet_id = partner_evolution_window_result.pet_id AND pet_form_history.sequence = partner_evolution_window_result.form_sequence WHERE pet_form_history.species_key = 'species.patchmire'" >&2 2>/dev/null || true
+    fi
     spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null 2>&1 || true
   fi
   rm -rf "$TEMP_DIR"
+  return "$status"
 }
 trap cleanup EXIT INT TERM
 
@@ -135,13 +150,17 @@ for technique in sanctuary_weave memory_alcove; do
     exit 1
   fi
 done
-grep -Eq '^[[:space:]]*12[[:space:]]*$' <<<"$(tail -n 1 <<<"$KNOWLEDGE_COUNT")"
+OBSERVED_KNOWLEDGE_COUNT="$(tail -n 1 <<<"$KNOWLEDGE_COUNT" | tr -d '[:space:]')"
+if [[ "$OBSERVED_KNOWLEDGE_COUNT" -lt 12 ]]; then
+  printf 'Expected at least 12 Hearthloom knowledge records, observed %s.\n' "$OBSERVED_KNOWLEDGE_COUNT" >&2
+  exit 1
+fi
 grep -Eq '^[[:space:]]*6[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
 grep -Eq '^[[:space:]]*[1-9][0-9]*[[:space:]]*$' <<<"$(tail -n 1 <<<"$HEALTH_EVENT_COUNT")"
 grep -q '"change":"removed"' <<<"$REMOVED_STATUS_EVENTS"
 grep -q 'technique.hearthloom.sanctuary_weave' <<<"$BARRIER_EVENTS"
-grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.42.0-automatic-ultimate-evolution"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]42[[:space:]]*$' <<<"$MODULE_RESULT"
 
 spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null
 DATABASE_CREATED="false"

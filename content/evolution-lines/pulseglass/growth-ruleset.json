@@ -46,7 +46,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.veilwing",
@@ -54,7 +54,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.skyribbon",
@@ -62,7 +62,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.gravemaw",
@@ -70,7 +70,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.kilnkin",
@@ -78,7 +78,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.tidecoil",
@@ -86,7 +86,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.patchmire",
@@ -94,7 +94,7 @@
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.bastiora",

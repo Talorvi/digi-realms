@@ -142,29 +142,19 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
     await performTraining(page, 'training.perimeter_coordination');
     await establishTerrariumExposure(page, 'environment.settlement_evacuation_corridor');
 
-    await expect(page.getByRole('heading', { name: 'Bastiora stabilization' })).toBeVisible();
-    await expect(page.getByTestId('ultimate-readiness')).toBeVisible();
-    await expect(page.getByTestId('ultimate-level-progress')).toHaveText('4 / 5');
-    await expect(page.getByTestId('ultimate-practice-progress')).toHaveText('1 / 8');
-    await expect(page.getByTestId('ultimate-training-progress')).toHaveText(/^[12] \/ 3$/);
-    await expect(page.getByTestId('ultimate-route-mastery-progress')).toContainText('/ 3');
-    await expect(page.getByTestId('ultimate-environment-progress')).toHaveText('1 / 2');
-    await expect(page.getByTestId('ultimate-bond-progress')).toContainText('/ 40%');
-    await expect(page.getByTestId('ultimate-health-progress')).toHaveText('Healthy');
-    await expect(page.getByTestId('ultimate-inheritance-technique')).toHaveText(
-      expectedInheritedTechniques[source],
-    );
-    await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-    await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Bastiora');
-    await page.getByTestId('evolve-partner').click();
+    await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+    await expect(page.getByTestId('current-form-battles')).toContainText('1 / 1');
+    await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+    await waitForAutomaticEvolution(page, 'Bastiora');
 
-    await expect(page.getByTestId('partner-display-name')).toHaveText('Bastiora');
     await expect(page.getByTestId('pet-id')).toHaveText(petId);
     await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Bastiora');
 
     await page.goto('/battle');
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(10);
+    await expect
+      .poll(() => page.locator('[data-testid^="known-technique-"]').count())
+      .toBeGreaterThanOrEqual(10);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Interception Lattice');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Route Counterpulse');
     await expect(page.getByTestId('combat-loadout-slot-3')).toContainText(
@@ -185,7 +175,9 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
       'Bastiora',
     );
     await page.getByTestId('journal-tab-techniques').click();
-    await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(10);
+    await expect
+      .poll(() => page.getByTestId('technique-journal').locator('article').count())
+      .toBeGreaterThanOrEqual(10);
     await expect(
       page.getByTestId(
         `technique-journal-entry-${

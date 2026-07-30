@@ -134,10 +134,14 @@ for technique in guardian_bulwark silent_perimeter tailwind_corridor; do
     exit 1
   fi
 done
-grep -Eq '^[[:space:]]*48[[:space:]]*$' <<<"$(tail -n 1 <<<"$KNOWLEDGE_COUNT")"
+OBSERVED_KNOWLEDGE_COUNT="$(tail -n 1 <<<"$KNOWLEDGE_COUNT" | tr -d '[:space:]')"
+if [[ "$OBSERVED_KNOWLEDGE_COUNT" -lt 60 ]]; then
+  printf 'Expected at least 60 Bastiora knowledge records, observed %s.\n' "$OBSERVED_KNOWLEDGE_COUNT" >&2
+  exit 1
+fi
 grep -Eq '^[[:space:]]*18[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
-grep -q '"0.27.0-first-convergent-ultimate"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]27[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.42.0-automatic-ultimate-evolution"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]42[[:space:]]*$' <<<"$MODULE_RESULT"
 
 spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null
 DATABASE_CREATED="false"

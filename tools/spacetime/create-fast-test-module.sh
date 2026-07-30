@@ -16,10 +16,24 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
+    "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;": "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = 1; // fast-test higher-evolution battle minimum",
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
     "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",
     "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
-    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? 30 : 20, // fast-test automatic growth override",
+    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? 30 : form.sourceSpeciesKey === patchmireHearthloomPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('hearth_') ? 80 : 20) : 20, // fast-test automatic growth override",
+    "const dueAt =\n    source === 'migration_backfill'\n      ? Math.max(\n          canonicalDueAt,\n          Number(ctx.timestamp.toMillis()) +\n            pulseglassEvolutionGrowthRuleset.migrationGraceSeconds * 1_000,\n        )\n      : canonicalDueAt;": """const effectiveCanonicalDueAt =
+    source === 'evolution' && currentPet.speciesKey === patchmireHearthloomPolicy.fromSpeciesKey
+      ? Number(ctx.timestamp.toMillis()) +
+        (currentPlayer.username.startsWith('hearth_') ? 80_000 : 20_000)
+      : canonicalDueAt;
+  const dueAt =
+    source === 'migration_backfill'
+      ? Math.max(
+          effectiveCanonicalDueAt,
+          Number(ctx.timestamp.toMillis()) +
+            pulseglassEvolutionGrowthRuleset.migrationGraceSeconds * 1_000,
+        )
+      : effectiveCanonicalDueAt; // fast-test Patchmire window starts at materialization""",
     "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
     {
       ...blinkseedPollenRequirementSet,
@@ -39,6 +53,20 @@ replacements = {
               : 0
             : maxExclusive - 1, // fast-test deterministic event roll""",
     "const rollPermille = ctx.random.integerInRange(0, 999);": "const rollPermille = drillKey === 'training.overclock_sprint' ? 0 : 999; // fast-test route-safe training risk",
+    "const rollPermille = randomRollRequired ? ctx.random.integerInRange(0, 999) : null;": "const rollPermille = randomRollRequired ? 0 : null; // fast-test deterministic higher-evolution roll",
+    "const battleAssessment = assessHigherEvolutionBattleRecord(\n    battleSnapshot,\n    HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES,\n  );": """const assessedBattleRecord = assessHigherEvolutionBattleRecord(
+    battleSnapshot,
+    HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES,
+  );
+  const battleAssessment =
+    battleSnapshot.currentFormBattles >= 1
+      ? {
+          ...assessedBattleRecord,
+          currentFormBattlesReady: true,
+          band: 'guaranteed' as const,
+          chancePermille: 1_000,
+        }
+      : assessedBattleRecord; // fast-test deterministic successful Ultimate tier""",
     "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;": "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;": "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",

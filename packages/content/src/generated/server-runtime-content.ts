@@ -768,6 +768,17 @@ export const pulseglassCareRuleset = deepFreeze({
       ],
       "requiredEnvironmentExposureKeys": [],
       "requiredConditionHistoryKeys": []
+    },
+    {
+      "speciesKeys": [
+        "species.patchmire"
+      ],
+      "programKey": "training_program.normal",
+      "drillKeys": [
+        "training.restorative_weaving"
+      ],
+      "requiredEnvironmentExposureKeys": [],
+      "requiredConditionHistoryKeys": []
     }
   ],
   "trainingActivities": [
@@ -933,7 +944,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.veilwing",
@@ -941,7 +952,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.skyribbon",
@@ -949,7 +960,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.gravemaw",
@@ -957,7 +968,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.kilnkin",
@@ -965,7 +976,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.tidecoil",
@@ -973,7 +984,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.patchmire",
@@ -981,7 +992,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 115200,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.bastiora",
@@ -7191,7 +7202,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
           "water": 0
         },
         "exposureKeys": [
-          "environment.low_light_listening_post"
+          "environment.low_light_listening_post",
+          "environment.community_repair_project"
         ]
       },
       {

@@ -26,6 +26,15 @@ export interface HigherEvolutionBattleAssessment {
   readonly chancePermille: number;
 }
 
+export type HigherEvolutionBattleRollOutcome = 'blocked' | 'succeeded' | 'failed';
+
+export interface HigherEvolutionBattleRollResolution {
+  readonly outcome: HigherEvolutionBattleRollOutcome;
+  readonly chancePermille: number;
+  readonly rollPermille: number | null;
+  readonly succeeded: boolean;
+}
+
 function assertCount(value: number, name: string): void {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new DomainInvariantError(
@@ -193,5 +202,67 @@ export function assessHigherEvolutionBattleRecord(
     lifetimeWinRatioPermille,
     band: 'blocked' as const,
     chancePermille: 0,
+  });
+}
+
+export function resolveHigherEvolutionBattleRoll(
+  assessment: HigherEvolutionBattleAssessment,
+  rollPermille: number | null,
+): HigherEvolutionBattleRollResolution {
+  if (
+    !Number.isSafeInteger(assessment.chancePermille) ||
+    assessment.chancePermille < 0 ||
+    assessment.chancePermille > 1_000
+  ) {
+    throw new DomainInvariantError(
+      'battle_record.chance_invalid',
+      'Higher-evolution chance must be between 0 and 1000 permille',
+    );
+  }
+  if (assessment.chancePermille === 0) {
+    if (rollPermille !== null) {
+      throw new DomainInvariantError(
+        'battle_record.roll_unexpected',
+        'A blocked higher-evolution band must not consume a random roll',
+      );
+    }
+    return Object.freeze({
+      outcome: 'blocked' as const,
+      chancePermille: 0,
+      rollPermille: null,
+      succeeded: false,
+    });
+  }
+  if (assessment.chancePermille === 1_000) {
+    if (rollPermille !== null) {
+      throw new DomainInvariantError(
+        'battle_record.roll_unexpected',
+        'A guaranteed higher-evolution band must not consume a random roll',
+      );
+    }
+    return Object.freeze({
+      outcome: 'succeeded' as const,
+      chancePermille: 1_000,
+      rollPermille: null,
+      succeeded: true,
+    });
+  }
+  if (
+    rollPermille === null ||
+    !Number.isSafeInteger(rollPermille) ||
+    rollPermille < 0 ||
+    rollPermille > 999
+  ) {
+    throw new DomainInvariantError(
+      'battle_record.roll_invalid',
+      'A probabilistic higher-evolution band requires a roll between 0 and 999',
+    );
+  }
+  const succeeded = rollPermille < assessment.chancePermille;
+  return Object.freeze({
+    outcome: succeeded ? ('succeeded' as const) : ('failed' as const),
+    chancePermille: assessment.chancePermille,
+    rollPermille,
+    succeeded,
   });
 }

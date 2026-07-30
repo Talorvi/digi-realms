@@ -9,6 +9,7 @@ const programByLegacyTrainingKey = Object.freeze({
   'training.rhythm_vent': 'training_program.normal',
   'training.crosswind_balance': 'training_program.normal',
   'training.perimeter_coordination': 'training_program.normal',
+  'training.restorative_weaving': 'training_program.normal',
   'training.overclock_sprint': 'training_program.extreme',
   'training.controlled_impact': 'training_program.extreme',
   'training.precision_release': 'training_program.extreme',

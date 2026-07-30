@@ -111,6 +111,7 @@ const automaticEvolutionClock = computed(() => {
   const clock = session.activePartnerEvolutionClock;
   return clock?.automatic ? clock : null;
 });
+const automaticEvolutionFailed = computed(() => automaticEvolutionClock.value?.state === 'failed');
 const automaticEvolutionRemainingSeconds = computed(() => {
   const clock = automaticEvolutionClock.value;
   if (!clock) return null;
@@ -882,7 +883,11 @@ async function dismissEvent(): Promise<void> {
               Automatic growth
             </p>
             <h3 id="automatic-growth-heading" class="mt-2 text-xl font-semibold text-stone-950">
-              This form is developing on its own
+              {{
+                automaticEvolutionFailed
+                  ? 'This form has reached a stable limit'
+                  : 'This form is developing on its own'
+              }}
             </h3>
             <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
               {{
@@ -895,10 +900,16 @@ async function dismissEvent(): Promise<void> {
             class="rounded-full border border-cyan-300 bg-white px-3 py-1.5 text-xs font-semibold"
             data-testid="evolution-readiness"
           >
-            {{ automaticEvolutionClock.paused ? 'Growth paused' : 'Growing automatically' }}
+            {{
+              automaticEvolutionFailed
+                ? 'Natural evolution closed'
+                : automaticEvolutionClock.paused
+                  ? 'Growth paused'
+                  : 'Growing automatically'
+            }}
           </span>
         </div>
-        <div class="mt-4 flex flex-wrap items-center gap-4">
+        <div v-if="!automaticEvolutionFailed" class="mt-4 flex flex-wrap items-center gap-4">
           <span class="font-mono text-sm" data-testid="evolution-countdown">
             {{ automaticEvolutionRemainingSeconds }}s remaining
           </span>
@@ -907,6 +918,10 @@ async function dismissEvent(): Promise<void> {
             closes.
           </span>
         </div>
+        <p v-else class="mt-4 text-sm text-stone-600" data-testid="evolution-window-result">
+          The automatic attempt has been recorded. Additional care or battles will not reopen this
+          form's natural evolution window.
+        </p>
       </section>
 
       <section

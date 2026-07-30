@@ -1065,7 +1065,8 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
           "water": 0
         },
         "exposureKeys": [
-          "environment.low_light_listening_post"
+          "environment.low_light_listening_post",
+          "environment.community_repair_project"
         ]
       },
       {
