@@ -240,3 +240,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Phase 23 complete partner-lifecycle scope and G28 gate defined
 - [x] Schema-44 biological aging, mortality rescue, Memorial, and Legacy Egg verified
 - [x] G28 first complete partner lifecycle verified on isolated Maincloud desktop and mobile
+- [x] Schema-44 partner lifecycle deployed to permanent Maincloud staging and verified from Vercel

@@ -58,6 +58,11 @@ DR-2400 ADR, lifecycle content, and G28
 - Existing schema 43 partners migrate to stable, grace-protected lifecycle rows with no retroactive death.
 - Isolated Maincloud desktop and mobile tests prove rescue, reconnect, death, capacity release, Memorial,
   Legacy Egg, and the immutable SQL audit.
+- Permanent Maincloud staging runs `0.44.0-partner-mortality` / schema 44 after a
+  `--delete-data=never` migration that preserved 17 players, 15 active partners, and 26 form-history
+  rows.
+- The public Vercel client built from commit `21a57b1` connects to schema 44 and completes the live
+  diagnostic reducer ping.
 
 ## Verification commands
 

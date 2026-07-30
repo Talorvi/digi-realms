@@ -45,5 +45,9 @@ bounded Legacy Egg.
   and deceased mobile;
 - SQL confirmed two stable rescued partners, two deceased partners, two `partner_rescued` events, two
   `partner_died` events, two eligible Remembered Pulse Legacy Eggs, and persisted rescue inputs;
+- permanent staging migrated from schema 43 to schema 44 with `--delete-data=never`, preserving 17
+  players, 15 active partners, and 26 form-history rows;
+- the public Vercel deployment for commit `21a57b1` observed schema 44 and completed an explicit live
+  reducer ping;
 - G28 is complete.
 
