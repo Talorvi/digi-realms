@@ -894,15 +894,17 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     {
       "key": "environment.settlement_evacuation_corridor",
       "displayName": "Coordinate a clearly lit safe route",
-      "summary": "Use diffuse daylight and visible natural markers to help a defensive Champion guide movement without sealing the habitat.",
+      "summary": "Use diffuse daylight and visible natural markers to help a defensive Champion or Ultimate guide movement without sealing the habitat.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.rampartusk",
         "species.veilwing",
-        "species.skyribbon"
+        "species.skyribbon",
+        "species.bastiora"
       ],
       "eligibleStages": [
-        "Champion"
+        "Champion",
+        "Ultimate"
       ],
       "deltas": {
         "warmth": 20,
@@ -913,15 +915,17 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     {
       "key": "environment.tri_core_calibration_platform",
       "displayName": "Calibrate against a controlled current",
-      "summary": "Let a force-oriented Champion balance mass, heat, and pressure against three repeating current patterns before releasing stored force.",
+      "summary": "Let a force-oriented Champion or Ultimate balance mass, heat, and pressure against three repeating current patterns before releasing stored force.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.gravemaw",
         "species.kilnkin",
-        "species.tidecoil"
+        "species.tidecoil",
+        "species.kernox"
       ],
       "eligibleStages": [
-        "Champion"
+        "Champion",
+        "Ultimate"
       ],
       "deltas": {
         "warmth": 60,

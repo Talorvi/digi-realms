@@ -8,6 +8,8 @@ import {
   pulseglassHatchPolicy,
 } from '@digital-realms/content/generated';
 import {
+  bastioraAuralithSovereignPolicy,
+  bastioraAuralithSovereignRequirementSet,
   cinderlynGravemawPolicy,
   cinderlynGravemawRequirementSet,
   cinderlynKilnkinPolicy,
@@ -22,6 +24,8 @@ import {
   gravemawKernoxRequirementSet,
   kilnkinKernoxPolicy,
   kilnkinKernoxRequirementSet,
+  kernoxKinetarchPolicy,
+  kernoxKinetarchRequirementSet,
   mirebitPatchmirePolicy,
   mirebitPatchmireRequirementSet,
   mirebitSkyribbonPolicy,
@@ -80,7 +84,6 @@ import {
   validateSharedTechniqueGrant,
   validateCombatLoadout,
   type BattleEvent,
-  type HigherEvolutionBattleAssessment,
   type PartnerBattleOutcome,
   type PartnerBattleRecordSnapshot,
   type CombatantSnapshot,
@@ -201,8 +204,8 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.42.0-automatic-ultimate-evolution';
-const SCHEMA_VERSION = 42;
+const MODULE_VERSION = '0.43.0-automatic-mega-evolution';
+const SCHEMA_VERSION = 43;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 const DEFAULT_TERRARIUM_BACKGROUND_KEY = 'background.wetland_grotto';
 const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
@@ -871,6 +874,8 @@ const partnerEvolutionClock = table(
 );
 
 const partnerEvolutionSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   { scheduled: (): any => resolveScheduledEvolution },
   {
     scheduledId: t.u64().primaryKey().autoInc(),
@@ -1044,6 +1049,8 @@ const partnerCareCall = table(
 );
 
 const partnerCareCallSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   { scheduled: (): any => resolveScheduledCareCall },
   {
     scheduledId: t.u64().primaryKey().autoInc(),
@@ -2735,15 +2742,6 @@ function ensurePartnerTimeFreeze(
   });
 }
 
-function currentFormFrozenMilliseconds(
-  ctx: GameReducerContext,
-  currentPlayer: StoredPlayer,
-  currentPet: StoredPet,
-): number {
-  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
-  return currentFormFrozenMillisecondsFromRow(freeze, Number(ctx.timestamp.toMillis()));
-}
-
 function currentFormFrozenMillisecondsFromRow(
   freeze: StoredPartnerTimeFreeze,
   nowMilliseconds: number,
@@ -2923,7 +2921,8 @@ function ensurePartnerEvolutionClock(
 ): StoredPartnerEvolutionClock {
   const formSequence = currentFormSequence(ctx, currentPet);
   const existing = ctx.db.partnerEvolutionClock.petId.find(currentPet.id);
-  const form = evolutionGrowthFormForSpecies(currentPet.speciesKey);
+  const configuredForm = evolutionGrowthFormForSpecies(currentPet.speciesKey);
+  const form = configuredForm;
   const activateNewlyEnabledWindow = existing?.state === 'not_applicable' && form?.enabled === true;
   if (
     existing &&
@@ -3560,6 +3559,12 @@ function speciesPublicDisplayName(speciesKey: string): string {
   }
   if (speciesKey === patchmireHearthloomPolicy.targetSpeciesKey) {
     return patchmireHearthloomPolicy.targetDisplayName;
+  }
+  if (speciesKey === bastioraAuralithSovereignPolicy.targetSpeciesKey) {
+    return bastioraAuralithSovereignPolicy.targetDisplayName;
+  }
+  if (speciesKey === kernoxKinetarchPolicy.targetSpeciesKey) {
+    return kernoxKinetarchPolicy.targetDisplayName;
   }
   return speciesKey.replace('species.', '');
 }
@@ -7263,11 +7268,16 @@ type HearthloomEvolutionPolicy = typeof patchmireHearthloomPolicy;
 type UltimateEvolutionPolicy =
   BastioraEvolutionPolicy | KernoxEvolutionPolicy | HearthloomEvolutionPolicy;
 
+type MegaEvolutionPolicy = typeof bastioraAuralithSovereignPolicy | typeof kernoxKinetarchPolicy;
+
+type HigherEvolutionPolicy = UltimateEvolutionPolicy | MegaEvolutionPolicy;
+
 type EvolutionTransitionPolicy =
   | typeof blinkseedPollenPolicy
   | PollenRookiePolicy
   | ChampionEvolutionPolicy
-  | UltimateEvolutionPolicy;
+  | UltimateEvolutionPolicy
+  | MegaEvolutionPolicy;
 
 type BastioraRequirementSet =
   | typeof rampartuskBastioraRequirementSet
@@ -7280,6 +7290,9 @@ type KernoxRequirementSet =
   | typeof tidecoilKernoxRequirementSet;
 
 type HearthloomRequirementSet = typeof patchmireHearthloomRequirementSet;
+
+type MegaRequirementSet =
+  typeof bastioraAuralithSovereignRequirementSet | typeof kernoxKinetarchRequirementSet;
 
 interface ChampionRouteEvaluationResult {
   readonly policy: ChampionEvolutionPolicy;
@@ -7361,6 +7374,24 @@ interface HearthloomRouteEvaluationResult {
   readonly recoveredMemoryCount: number;
   readonly bondMilli: number;
   readonly careStabilityMilli: number;
+  readonly healthReady: boolean;
+}
+
+interface MegaRouteEvaluationResult {
+  readonly policy: MegaEvolutionPolicy;
+  readonly requirementSet: MegaRequirementSet;
+  readonly evaluation: ReturnType<typeof evaluateEvolutionRequirements>;
+  readonly maturityReadyAt: Timestamp;
+  readonly metrics: EvolutionMetricSnapshot;
+  readonly currentLevel: number;
+  readonly practiceBattleCount: number;
+  readonly primaryTechniqueUseCount: number;
+  readonly secondaryTechniqueUseCount: number;
+  readonly trainingCount: number;
+  readonly environmentExposureCount: number;
+  readonly distinctBattleKindCount: number;
+  readonly bondMilli: number;
+  readonly careMistakeCount: number;
   readonly healthReady: boolean;
 }
 
@@ -8467,6 +8498,16 @@ function hearthloomRouteForRoute(routeKey: string): HearthloomEvolutionPolicy | 
   return patchmireHearthloomPolicy.routeKey === routeKey ? patchmireHearthloomPolicy : undefined;
 }
 
+function megaRouteForSource(speciesKey: string): MegaEvolutionPolicy | undefined {
+  if (bastioraAuralithSovereignPolicy.fromSpeciesKey === speciesKey) {
+    return bastioraAuralithSovereignPolicy;
+  }
+  if (kernoxKinetarchPolicy.fromSpeciesKey === speciesKey) {
+    return kernoxKinetarchPolicy;
+  }
+  return undefined;
+}
+
 function routeInheritedTechniqueKey(
   targetSpeciesKey: string,
   routeKey: string,
@@ -8659,9 +8700,9 @@ function bastioraEvaluation(
       : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
           growthSecondsDelta,
   );
-  const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const megaRequiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
   const maturityReadyAt = Timestamp.fromDate(
-    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+    new Date(Number(enteredAt.toMillis()) + megaRequiredSeconds * 1000 + frozenMilliseconds),
   );
   const currentFormCareEvidence = Array.from(
     db.careEvidenceEvent.petId.filter(currentPet.id),
@@ -8944,6 +8985,141 @@ function hearthloomEvaluation(
     recoveredMemoryCount,
     bondMilli: Math.round(normalizedBond * 1_000),
     careStabilityMilli: Math.round(careStability * 1_000),
+    healthReady,
+  });
+}
+
+function megaEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number | null,
+): MegaRouteEvaluationResult {
+  const policy = megaRouteForSource(currentPet.speciesKey);
+  if (!policy) throw new Error(`mega_route.source_unsupported: ${currentPet.speciesKey}`);
+  const requirementSet =
+    policy.routeKey === bastioraAuralithSovereignPolicy.routeKey
+      ? bastioraAuralithSovereignRequirementSet
+      : kernoxKinetarchRequirementSet;
+  const currentForm = openPetFormHistory(db.petFormHistory.petId.filter(currentPet.id));
+  const formSequence = currentForm?.sequence ?? 0;
+  const enteredAt = currentForm?.enteredAt ?? currentPet.bornAt;
+  const growthState = db.partnerGrowthState.id.find(growthStateId(currentPet, formSequence));
+  const growthSecondsDelta = growthState?.elapsedSecondsDelta ?? 0;
+  const freeze = db.partnerTimeFreeze.petId.find(currentPet.id);
+  const frozenMilliseconds =
+    freeze && nowMilliseconds !== null
+      ? currentFormFrozenMillisecondsFromRow(freeze, nowMilliseconds)
+      : freeze
+        ? Number(freeze.accumulatedFrozenMilliseconds - freeze.frozenMillisecondsAtFormStart)
+        : 0;
+  const elapsedSeconds = Math.max(
+    0,
+    nowMilliseconds === null
+      ? policy.minimumStageElapsedSeconds
+      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +
+          growthSecondsDelta,
+  );
+  const requiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);
+  const maturityReadyAt = Timestamp.fromDate(
+    new Date(Number(enteredAt.toMillis()) + requiredSeconds * 1000 + frozenMilliseconds),
+  );
+  const battleRecord = db.partnerBattleRecord.petId.find(currentPet.id);
+  const practiceBattleCount =
+    battleRecord?.formSequence === formSequence
+      ? battleRecord.currentFormBattles
+      : Array.from(db.practiceBattle.petId.filter(currentPet.id)).filter(
+          (battle) =>
+            battle.playerSpeciesKey === currentPet.speciesKey &&
+            battle.createdAt.toMillis() >= enteredAt.toMillis(),
+        ).length;
+  const currentFormBattleEvents = Array.from(
+    db.partnerBattleRecordEvent.petId.filter(currentPet.id),
+  ).filter((event) => event.formSequence === formSequence);
+  const distinctBattleKindCount = new Set(currentFormBattleEvents.map((event) => event.battleKind))
+    .size;
+  const primaryTechniqueUseCount = currentFormTechniqueUseCountByTag(
+    db,
+    currentPlayer,
+    currentPet,
+    enteredAt,
+    policy.routeKey === bastioraAuralithSovereignPolicy.routeKey ? 'protection' : 'compression',
+  );
+  const secondaryTechniqueUseCount =
+    policy.routeKey === kernoxKinetarchPolicy.routeKey
+      ? currentFormTechniqueUseCountByTag(db, currentPlayer, currentPet, enteredAt, 'release')
+      : currentFormTechniqueUseCountByTag(db, currentPlayer, currentPet, enteredAt, 'interception');
+  const trainingCount = trainingProgressUnitsForDrill(
+    db,
+    currentPet,
+    formSequence,
+    policy.routeKey === bastioraAuralithSovereignPolicy.routeKey
+      ? 'training.perimeter_coordination'
+      : 'training.precision_release',
+  );
+  const expectedEnvironmentExposureKey =
+    policy.routeKey === bastioraAuralithSovereignPolicy.routeKey
+      ? 'environment.settlement_evacuation_corridor'
+      : 'environment.tri_core_calibration_platform';
+  const environmentExposureCount = Array.from(
+    db.partnerEnvironmentEvent.petId.filter(currentPet.id),
+  ).filter(
+    (event) =>
+      event.formSequence === formSequence && event.exposureKey === expectedEnvironmentExposureKey,
+  ).length;
+  const progression = db.partnerProgressionState.petId.find(currentPet.id);
+  const currentLevel = progression?.level ?? 1;
+  const health = db.partnerHealthState.petId.find(currentPet.id);
+  const healthReady = health?.status === 'healthy';
+  const bond = db.partnerBondState.petId.find(currentPet.id);
+  const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
+  const vpet = db.partnerVPetState.petId.find(currentPet.id);
+  const careMistakeCount = vpet?.formSequence === formSequence ? vpet.careMistakes : 0;
+  const metrics = Object.freeze(
+    policy.routeKey === bastioraAuralithSovereignPolicy.routeKey
+      ? {
+          'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+          'lifecycle.is_active': currentPet.status === 'active',
+          'progression.level': currentLevel,
+          'combat.practice_battle_count': practiceBattleCount,
+          'combat.protection_technique_use_count': primaryTechniqueUseCount,
+          'training.perimeter_coordination_count': trainingCount,
+          'environment.settlement_corridor_exposure_count': environmentExposureCount,
+          'bond.experience_normalized': normalizedBond,
+          'care.form_mistake_count': careMistakeCount,
+          'health.is_healthy': healthReady,
+        }
+      : {
+          'lifecycle.stage_elapsed_seconds': elapsedSeconds,
+          'lifecycle.is_active': currentPet.status === 'active',
+          'progression.level': currentLevel,
+          'combat.practice_battle_count': practiceBattleCount,
+          'combat.compression_technique_use_count': primaryTechniqueUseCount,
+          'combat.release_technique_use_count': secondaryTechniqueUseCount,
+          'combat.distinct_battle_kind_count': distinctBattleKindCount,
+          'training.precision_release_count': trainingCount,
+          'environment.tri_core_calibration_exposure_count': environmentExposureCount,
+          'bond.experience_normalized': normalizedBond,
+          'care.form_mistake_count': careMistakeCount,
+          'health.is_healthy': healthReady,
+        },
+  ) satisfies EvolutionMetricSnapshot;
+  const effectiveMegaRequirementSet = requirementSet;
+  return Object.freeze({
+    policy,
+    requirementSet: effectiveMegaRequirementSet,
+    evaluation: evaluateEvolutionRequirements(effectiveMegaRequirementSet, metrics),
+    maturityReadyAt,
+    metrics,
+    currentLevel,
+    practiceBattleCount,
+    primaryTechniqueUseCount,
+    secondaryTechniqueUseCount,
+    trainingCount,
+    environmentExposureCount,
+    distinctBattleKindCount,
+    bondMilli: Math.round(normalizedBond * 1_000),
+    careMistakeCount,
     healthReady,
   });
 }
@@ -9467,13 +9643,24 @@ function automaticUltimateEvaluation(
   return null;
 }
 
+function automaticMegaEvaluation(
+  db: GameReducerContext['db'],
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number,
+): MegaRouteEvaluationResult | null {
+  return megaRouteForSource(currentPet.speciesKey)
+    ? megaEvaluation(db, currentPlayer, currentPet, nowMilliseconds)
+    : null;
+}
+
 function closeAutomaticEvolutionWindowAsFailed(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
   transitionAt: Timestamp,
   input: {
-    readonly policy: UltimateEvolutionPolicy;
+    readonly policy: HigherEvolutionPolicy;
     readonly metrics: EvolutionMetricSnapshot;
     readonly selectionReason: string;
     readonly candidateSnapshot: unknown;
@@ -9610,6 +9797,103 @@ function applyAutomaticChampionTransition(
   );
 }
 
+function applyAutomaticUltimateTransition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  transitionAt: Timestamp,
+  triggerRef: string,
+): StoredPet {
+  const evaluationResult = automaticMegaEvaluation(
+    ctx.db,
+    currentPlayer,
+    currentPet,
+    Number(transitionAt.toMillis()),
+  );
+  if (!evaluationResult) return currentPet;
+  const battleRecord = ensurePartnerBattleRecord(ctx, currentPlayer, currentPet);
+  const battleSnapshot = battleRecordSnapshotFromRow(battleRecord);
+  const megaBattleAssessment = assessHigherEvolutionBattleRecord(
+    battleSnapshot,
+    HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES,
+  );
+  const megaRandomRollRequired =
+    evaluationResult.evaluation.ready &&
+    megaBattleAssessment.chancePermille > 0 &&
+    megaBattleAssessment.chancePermille < 1_000;
+  const megaRollPermille = megaRandomRollRequired ? ctx.random.integerInRange(0, 999) : null;
+  const megaBattleRoll = evaluationResult.evaluation.ready
+    ? resolveHigherEvolutionBattleRoll(megaBattleAssessment, megaRollPermille)
+    : Object.freeze({
+        outcome: 'blocked' as const,
+        chancePermille: megaBattleAssessment.chancePermille,
+        rollPermille: null,
+        succeeded: false,
+      });
+  const metrics = Object.freeze({
+    ...evaluationResult.metrics,
+    'combat.current_form_battle_count': battleSnapshot.currentFormBattles,
+    'combat.lifetime_battle_count': battleSnapshot.lifetimeBattles,
+    'combat.lifetime_win_ratio': megaBattleAssessment.lifetimeWinRatioPermille / 1_000,
+    'evolution.battle_chance_permille': megaBattleAssessment.chancePermille,
+    'evolution.battle_roll_permille': megaBattleRoll.rollPermille,
+  } satisfies EvolutionMetricSnapshot);
+  const candidateSnapshot = Object.freeze({
+    routeKey: evaluationResult.policy.routeKey,
+    targetSpeciesKey: evaluationResult.policy.targetSpeciesKey,
+    ready: evaluationResult.evaluation.ready,
+    score: evaluationResult.evaluation.score,
+    blockers: evaluationResult.evaluation.blockers,
+    battleBand: megaBattleAssessment.band,
+    minimumCurrentFormBattles: megaBattleAssessment.minimumCurrentFormBattles,
+    currentFormBattles: battleSnapshot.currentFormBattles,
+    lifetimeWinRatioPermille: megaBattleAssessment.lifetimeWinRatioPermille,
+    chancePermille: megaBattleAssessment.chancePermille,
+    rollPermille: megaBattleRoll.rollPermille,
+  });
+  if (!evaluationResult.evaluation.ready) {
+    closeAutomaticEvolutionWindowAsFailed(ctx, currentPlayer, currentPet, transitionAt, {
+      policy: evaluationResult.policy,
+      metrics,
+      selectionReason: 'route_requirements_failed',
+      candidateSnapshot,
+    });
+    return currentPet;
+  }
+  if (!megaBattleRoll.succeeded) {
+    closeAutomaticEvolutionWindowAsFailed(ctx, currentPlayer, currentPet, transitionAt, {
+      policy: evaluationResult.policy,
+      metrics,
+      selectionReason:
+        megaBattleAssessment.band === 'insufficient_battles'
+          ? 'battle_minimum_incomplete'
+          : megaBattleAssessment.band === 'blocked'
+            ? 'battle_win_ratio_blocked'
+            : 'battle_roll_failed',
+      candidateSnapshot,
+    });
+    return currentPet;
+  }
+  return applyAutomaticEvolutionTransition(
+    ctx,
+    currentPlayer,
+    currentPet,
+    transitionAt,
+    triggerRef,
+    {
+      policy: evaluationResult.policy,
+      evaluation: evaluationResult.evaluation,
+      metrics,
+      selectionReason:
+        megaBattleAssessment.band === 'guaranteed'
+          ? 'battle_band_guaranteed'
+          : 'battle_roll_succeeded',
+      candidates: [candidateSnapshot],
+      recordDecision: true,
+    },
+  );
+}
+
 function resolveAutomaticEvolutionSchedule(
   ctx: GameReducerContext,
   row: StoredPartnerEvolutionSchedule,
@@ -9674,6 +9958,14 @@ function resolveAutomaticEvolutionSchedule(
     );
   } else if (currentPet.stage === 'Champion') {
     applyAutomaticChampionTransition(
+      ctx,
+      currentPlayer,
+      currentPet,
+      row.scheduledFor,
+      row.scheduleKey,
+    );
+  } else if (currentPet.stage === 'Ultimate') {
+    applyAutomaticUltimateTransition(
       ctx,
       currentPlayer,
       currentPet,
@@ -10348,9 +10640,11 @@ export const myPartnerEvolutionClocks = spacetimedb.view(
               ? 'This form did not complete its natural higher evolution. It will remain stable in its current stage.'
               : clock.sourceStage === 'Champion'
                 ? 'Route mastery, care, and at least fifteen battles shape one automatic higher-evolution attempt. Lifetime win ratio determines the final battle tier.'
-                : clock.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey
-                  ? blinkseedPollenRequirementSet.publicHints.recognized
-                  : undefined,
+                : clock.sourceStage === 'Ultimate'
+                  ? 'Ultimate mastery, stable care, and at least fifteen battles shape one automatic Mega attempt. Lifetime win ratio determines the final battle tier.'
+                  : clock.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey
+                    ? blinkseedPollenRequirementSet.publicHints.recognized
+                    : undefined,
         };
       });
   },

@@ -49,6 +49,7 @@ EVOLUTION_METRICS = {
     "care.balanced_meal_count",
     "care.dense_ration_count",
     "care.light_explorer_meal_count",
+    "care.form_mistake_count",
     "care.pulse_focus_count",
     "training.controlled_impact_count",
     "training.crosswind_balance_count",
@@ -67,6 +68,10 @@ EVOLUTION_METRICS = {
     "combat.route_mastery_technique_use_count",
     "combat.dual_technique_battle_count",
     "combat.recovery_technique_use_count",
+    "combat.protection_technique_use_count",
+    "combat.compression_technique_use_count",
+    "combat.release_technique_use_count",
+    "combat.distinct_battle_kind_count",
     "health.is_healthy",
     "health.signal_strain_count",
     "health.recovered_memory_count",
@@ -1316,8 +1321,8 @@ def validate_shared_technique_catalogs(
     ]
     for duplicate in sorted(find_duplicate(species_keys)):
         report.error(f"{capability_path}: duplicate species capability profile {duplicate!r}")
-    if len(species_keys) != 11:
-        report.error(f"{capability_path}: expected 11 implemented combat species profiles")
+    if len(species_keys) != 13:
+        report.error(f"{capability_path}: expected 13 implemented combat species profiles")
 
     for profile in profiles:
         species_key = profile.get("speciesKey")

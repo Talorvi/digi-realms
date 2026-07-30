@@ -240,12 +240,22 @@
       "drillKeys": ["training.overclock_sprint"]
     },
     {
-      "speciesKeys": ["species.rampartusk", "species.veilwing", "species.skyribbon"],
+      "speciesKeys": [
+        "species.rampartusk",
+        "species.veilwing",
+        "species.skyribbon",
+        "species.bastiora"
+      ],
       "programKey": "training_program.normal",
       "drillKeys": ["training.perimeter_coordination"]
     },
     {
-      "speciesKeys": ["species.gravemaw", "species.kilnkin", "species.tidecoil"],
+      "speciesKeys": [
+        "species.gravemaw",
+        "species.kilnkin",
+        "species.tidecoil",
+        "species.kernox"
+      ],
       "programKey": "training_program.extreme",
       "drillKeys": ["training.precision_release"]
     },

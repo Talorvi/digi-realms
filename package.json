@@ -74,6 +74,8 @@
     "smoke:partner-battle-record": "bash tools/spacetime/smoke-partner-battle-record.sh",
     "smoke:migration:partner-battle-record": "bash tools/spacetime/smoke-partner-battle-record-migration.sh",
     "smoke:migration:automatic-ultimate-evolution": "bash tools/spacetime/smoke-automatic-ultimate-evolution-migration.sh",
+    "smoke:automatic-mega-evolution": "bash tools/spacetime/smoke-shared-fast-g27.sh",
+    "smoke:migration:automatic-mega-evolution": "bash tools/spacetime/smoke-automatic-mega-evolution-migration.sh",
     "smoke:shared-techniques:g20-matrix": "bash tools/spacetime/smoke-shared-technique-g20-matrix.sh",
     "smoke:shared-techniques:g19-matrix": "corepack pnpm smoke:shared-techniques:g20-matrix",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",
@@ -104,7 +106,8 @@
     "smoke:shared-fast:g16": "bash tools/spacetime/smoke-shared-fast-g16.sh",
     "smoke:shared-fast:g17": "bash tools/spacetime/smoke-shared-fast-g17.sh",
     "smoke:shared-fast:g18": "bash tools/spacetime/smoke-shared-fast-g18.sh",
-    "smoke:shared-fast:g19": "bash tools/spacetime/smoke-shared-fast-g19.sh"
+    "smoke:shared-fast:g19": "bash tools/spacetime/smoke-shared-fast-g19.sh",
+    "smoke:shared-fast:g27": "bash tools/spacetime/smoke-shared-fast-g27.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

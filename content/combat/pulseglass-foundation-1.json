@@ -610,7 +610,7 @@
       "displayName": "Interception Lattice",
       "summary": "Bastiora unfolds its shield-wings into a route-wide barrier and converts a bounded share of prevented pressure into energy.",
       "category": "defence",
-      "tags": ["barrier", "interception", "field", "ultimate"],
+      "tags": ["barrier", "interception", "field", "protection", "ultimate"],
       "energyCost": 340,
       "cooldownRounds": 1,
       "priority": 40,
@@ -626,7 +626,7 @@
       "displayName": "Route Counterpulse",
       "summary": "A listening spire marks the most dangerous approach and returns a counter pulse while preserving part of the lattice.",
       "category": "control",
-      "tags": ["counter", "mark", "barrier", "ultimate"],
+      "tags": ["counter", "mark", "barrier", "protection", "ultimate"],
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 30,
@@ -799,6 +799,69 @@
         { "kind": "add_barrier", "target": "self", "amount": 420 },
         { "kind": "modify_energy", "target": "self", "amount": 100 },
         { "kind": "apply_status", "target": "self", "statusKey": "status.sanctuary_patch" }
+      ]
+    },
+    {
+      "key": "technique.auralith_sovereign.worldline_aegis",
+      "displayName": "Worldline Aegis",
+      "summary": "Auralith Sovereign distributes a protected field across its orbital segments, preserving local autonomy while redirecting incoming pressure.",
+      "category": "defence",
+      "tags": ["barrier", "interception", "field", "mega", "protection"],
+      "energyCost": 380,
+      "cooldownRounds": 1,
+      "priority": 55,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "add_barrier", "target": "self", "amount": 900 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.interception_lattice" },
+        { "kind": "modify_energy", "target": "self", "amount": 100 }
+      ]
+    },
+    {
+      "key": "technique.auralith_sovereign.orbital_counterpulse",
+      "displayName": "Orbital Counterpulse",
+      "summary": "One ring segment marks a hostile approach and returns a precise lightning pulse while the remaining network protects the route.",
+      "category": "control",
+      "tags": ["counter", "mark", "barrier", "mega", "protection"],
+      "energyCost": 340,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 720 },
+        { "kind": "apply_status", "target": "opponent", "statusKey": "status.route_mark" },
+        { "kind": "add_barrier", "target": "self", "amount": 300 }
+      ]
+    },
+    {
+      "key": "technique.kinetarch.judgment_ring",
+      "displayName": "Judgment Ring",
+      "summary": "Kinetarch arrests surrounding motion, aligns its three rings, and stores only the force required for a deliberate response.",
+      "category": "support",
+      "tags": ["compression", "energy", "setup", "mega", "restraint"],
+      "energyCost": 200,
+      "cooldownRounds": 1,
+      "priority": 60,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        { "kind": "apply_status", "target": "self", "statusKey": "status.core_compression" },
+        { "kind": "add_barrier", "target": "self", "amount": 260 },
+        { "kind": "modify_energy", "target": "self", "amount": 120 }
+      ]
+    },
+    {
+      "key": "technique.kinetarch.zero_momentum_verdict",
+      "displayName": "Zero-Momentum Verdict",
+      "summary": "Kinetarch cancels one incoming vector and releases the recorded force as a single measured judgment strike.",
+      "category": "attack",
+      "tags": ["compression", "release", "burst", "mega", "judgment"],
+      "energyCost": 400,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        { "kind": "deal_damage", "target": "opponent", "power": 980 },
+        { "kind": "apply_status", "target": "self", "statusKey": "status.release_recovery" }
       ]
     },
     {
@@ -1206,6 +1269,48 @@
       ]
     },
     {
+      "key": "combatant.species.auralith_sovereign.foundation",
+      "speciesKey": "species.auralith_sovereign",
+      "displayName": "Auralith Sovereign",
+      "maximumHealth": 4550,
+      "attack": 1050,
+      "defence": 720,
+      "speed": 330,
+      "initialTechniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ],
+      "techniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ]
+    },
+    {
+      "key": "combatant.species.kinetarch.foundation",
+      "speciesKey": "species.kinetarch",
+      "displayName": "Kinetarch",
+      "maximumHealth": 3850,
+      "attack": 1450,
+      "defence": 470,
+      "speed": 430,
+      "initialTechniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ],
+      "techniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ]
+    },
+    {
       "key": "combatant.practice.recovery_droid",
       "speciesKey": null,
       "displayName": "Recovery Training Droid",
@@ -1266,9 +1371,11 @@
         "species.skyribbon",
         "species.bastiora",
         "species.kernox",
-        "species.hearthloom"
+        "species.hearthloom",
+        "species.auralith_sovereign",
+        "species.kinetarch"
       ],
-      "eligibleStages": ["Rookie", "Champion", "Ultimate"],
+      "eligibleStages": ["Rookie", "Champion", "Ultimate", "Mega"],
       "rewardPolicy": "none"
     }
   ]

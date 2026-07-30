@@ -30,7 +30,7 @@ describe('shared technique catalog', () => {
     expect(
       catalog.techniques.filter((technique) => technique.activationState === 'pilot'),
     ).toHaveLength(6);
-    expect(capabilities.profiles).toHaveLength(11);
+    expect(capabilities.profiles).toHaveLength(13);
     expect(resolved.find((entry) => entry.speciesKey === 'species.cinderlyn')).toMatchObject({
       pilotGrantTechniqueKey: 'technique.shared.ember.furnace_pounce',
       techniqueKeys: expect.arrayContaining([
@@ -41,6 +41,14 @@ describe('shared technique catalog', () => {
     expect(
       resolved.find((entry) => entry.speciesKey === 'species.bastiora')?.techniqueKeys,
     ).toContain('technique.shared.resonance.overload_chorus');
+    expect(
+      resolved.find((entry) => entry.speciesKey === 'species.auralith_sovereign'),
+    ).toMatchObject({
+      pilotGrantTechniqueKey: 'technique.shared.stone.stonehide',
+    });
+    expect(resolved.find((entry) => entry.speciesKey === 'species.kinetarch')).toMatchObject({
+      pilotGrantTechniqueKey: 'technique.shared.resonance.dissonant_snap',
+    });
     expect(
       resolved.some((entry) =>
         entry.techniqueKeys.some(

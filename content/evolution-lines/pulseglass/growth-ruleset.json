@@ -102,7 +102,7 @@
       "evaluationAfterSeconds": 144000,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.kernox",
@@ -110,7 +110,7 @@
       "evaluationAfterSeconds": 144000,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.hearthloom",

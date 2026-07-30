@@ -15,8 +15,14 @@ const decorationKeysByExposure = Object.freeze({
   'environment.open_air_current': Object.freeze(['terrarium.cooling_fan']),
   'environment.low_light_listening_post': Object.freeze(['terrarium.dimming_canopy']),
   'environment.community_repair_project': Object.freeze(['terrarium.dimming_canopy']),
-  'environment.tri_core_calibration_platform': Object.freeze(['terrarium.pressure_bubbler']),
-  'environment.settlement_evacuation_corridor': Object.freeze(['terrarium.daylight_panel']),
+  'environment.tri_core_calibration_platform': Object.freeze([
+    'terrarium.pressure_bubbler',
+    'terrarium.pressure_bubbler',
+  ]),
+  'environment.settlement_evacuation_corridor': Object.freeze([
+    'terrarium.daylight_panel',
+    'terrarium.daylight_panel',
+  ]),
 } as const);
 
 const replacementControlByKey = Object.freeze({

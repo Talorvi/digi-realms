@@ -69,6 +69,8 @@ const partnerDisplayName = computed(() => {
   if (speciesKey === 'species.bastiora') return 'Bastiora';
   if (speciesKey === 'species.kernox') return 'Kernox';
   if (speciesKey === 'species.hearthloom') return 'Hearthloom';
+  if (speciesKey === 'species.auralith_sovereign') return 'Auralith Sovereign';
+  if (speciesKey === 'species.kinetarch') return 'Kinetarch';
   return speciesKey?.split('.').at(-1) ?? 'Partner';
 });
 const partnerDescription = computed(() => {
@@ -99,6 +101,10 @@ const partnerDescription = computed(() => {
       return 'Its former mass, heat, or pressure doctrine has condensed into three precise orbiting reserves, turning force into a decision rather than an impulse.';
     case 'species.hearthloom':
       return 'Its repaired history has become a walking sanctuary that heals, preserves old marks, and turns harmful conditions into shelter without erasing what happened.';
+    case 'species.auralith_sovereign':
+      return 'Its protective doctrine has become a distributed ring-citadel that keeps distant routes connected without claiming ownership of the voices it shelters.';
+    case 'species.kinetarch':
+      return 'Its three compressed cores have become judgment rings that stop, store, redirect, and release force only when the chosen result is worth the cost.';
     default:
       return 'The First Pulse has stabilized into its first living form and is learning how the world responds.';
   }
@@ -244,6 +250,7 @@ const higherEvolutionBattleSummary = computed(() => {
     case 'guaranteed':
       return 'The battle record fully satisfies the higher-stage battle condition.';
   }
+  return '';
 });
 const partnerHealth = computed(() => {
   const current = session.partnerHealth;

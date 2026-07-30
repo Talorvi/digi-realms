@@ -1,0 +1,281 @@
+{
+  "$schema": "../../_schema/evolution-requirements.schema.json",
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.bastiora.auralith_sovereign",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.bastiora.auralith_sovereign",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 14400
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "auralith.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": { "metric": "lifecycle.is_active", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "auralith.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": { "metric": "progression.level", "operator": "gte", "value": 5 },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "auralith.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "ultimate_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "auralith.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "protection_mastery",
+      "condition": {
+        "metric": "combat.protection_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "auralith.protection_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "perimeter_coordination",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "auralith.perimeter_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "settlement_protection",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "auralith.settlement_protection",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "protective_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "auralith.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "stable_care",
+      "condition": { "metric": "care.form_mistake_count", "operator": "lte", "value": 1 },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "auralith.stable_care",
+      "publicCategory": "care"
+    },
+    {
+      "id": "persistent_health",
+      "condition": { "metric": "health.is_healthy", "operator": "eq", "value": true },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "auralith.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "protection_doctrine",
+      "condition": {
+        "metric": "combat.protection_technique_use_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "auralith.protection_doctrine"
+    },
+    {
+      "id": "perimeter_mastery",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "training",
+      "evidenceKey": "auralith.perimeter_mastery"
+    },
+    {
+      "id": "settlement_network",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "auralith.settlement_network"
+    },
+    {
+      "id": "deep_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "bond",
+      "evidenceKey": "auralith.deep_bond"
+    },
+    {
+      "id": "care_without_instability",
+      "condition": { "metric": "care.form_mistake_count", "operator": "eq", "value": 0 },
+      "weight": 20,
+      "cap": 20,
+      "group": "care",
+      "evidenceKey": "auralith.care_without_instability"
+    }
+  ],
+  "resonanceThreshold": 70,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Bastiora's protected route is becoming a network that connects distant voices without owning them.",
+    "observed": "Protection mastery, settlement corridors, careful boundaries, bond, and stable care strengthen the distributed guardian doctrine.",
+    "researched": "Auralith Sovereign requires a mature, healthy Bastiora with extensive Ultimate practice, repeated protective technique use, perimeter training, settlement protection experience, strong bond, and very few severe care failures.",
+    "mastered": "Reach level 5 after 14400 active Ultimate seconds, complete ten Ultimate practices, use protection techniques six times, complete three Perimeter Coordination drills and two settlement-corridor exercises, maintain at least 60% normalized bond, no more than one care mistake, healthy state, and 70 Auralith resonance."
+  },
+  "evidence": [
+    {
+      "key": "auralith.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "auralith.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "auralith.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "auralith.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "auralith.protection_mastery",
+      "metric": "combat.protection_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.protection_mastery"
+    },
+    {
+      "key": "auralith.perimeter_training",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_coordination"
+    },
+    {
+      "key": "auralith.settlement_protection",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_corridor"
+    },
+    {
+      "key": "auralith.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "auralith.stable_care",
+      "metric": "care.form_mistake_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_mistakes"
+    },
+    {
+      "key": "auralith.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "auralith.protection_doctrine",
+      "metric": "combat.protection_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.protection_doctrine"
+    },
+    {
+      "key": "auralith.perimeter_mastery",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_mastery"
+    },
+    {
+      "key": "auralith.settlement_network",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_network"
+    },
+    {
+      "key": "auralith.deep_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.deep_bond"
+    },
+    {
+      "key": "auralith.care_without_instability",
+      "metric": "care.form_mistake_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_stability"
+    }
+  ]
+}

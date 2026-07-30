@@ -5,6 +5,7 @@ import { establishTerrariumExposure } from './terrarium-helpers';
 import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
 
 type KernoxSource = 'gravemaw' | 'kilnkin' | 'tidecoil';
+const continueToMega = process.env.DIGITAL_REALMS_E2E_MEGA === '1';
 
 const expectedSourceNames: Record<KernoxSource, string> = {
   gravemaw: 'Gravemaw',
@@ -151,8 +152,10 @@ async function completeChampionSequence(page: Page): Promise<void> {
 
 for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
   test(`evolves ${source} into Kernox with a distinct compression release`, async ({ page }) => {
-    test.setTimeout(150_000);
-    const username = `kern_${source}_${Date.now().toString(36)}`;
+    test.setTimeout(continueToMega ? 240_000 : 150_000);
+    const username = continueToMega
+      ? `mega_k_${source.slice(0, 3)}_${Date.now().toString(36).slice(-7)}`
+      : `kern_${source}_${Date.now().toString(36)}`;
     const petId = await registerAndReachPollen(page, username, source);
     await evolvePollenToRookie(page, source);
     if (source === 'gravemaw') {
@@ -177,6 +180,16 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
     await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Kernox');
 
+    if (continueToMega && source === 'gravemaw') {
+      const balancedMeal = page.getByTestId('feed-food.balanced_meal');
+      for (let index = 0; index < 4; index += 1) {
+        await balancedMeal.click();
+        await expect(balancedMeal).toBeEnabled({ timeout: 10_000 });
+      }
+      await performTraining(page, 'training.precision_release');
+      await establishTerrariumExposure(page, 'environment.tri_core_calibration_platform');
+    }
+
     await page.goto('/battle');
     await expect
       .poll(() => page.locator('[data-testid^="known-technique-"]').count())
@@ -195,15 +208,42 @@ for (const source of ['gravemaw', 'kilnkin', 'tidecoil'] as const) {
       timeout: 10_000,
     });
 
+    if (continueToMega && source === 'gravemaw') {
+      await page.goto('/habitat');
+      await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+      await expect(page.getByTestId('current-form-battles')).toContainText('1 / 1');
+      await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+      await waitForAutomaticEvolution(page, 'Kinetarch', 120_000);
+      await expect(page.getByTestId('pet-id')).toHaveText(petId);
+      await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(6);
+      await expect(page.getByTestId('evolution-decision-history')).toContainText('Kinetarch');
+      await page.goto('/battle');
+      await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Judgment Ring');
+      await expect(page.getByTestId('combat-loadout-slot-2')).toContainText(
+        'Zero-Momentum Verdict',
+      );
+      await page.getByTestId('start-practice-battle').click();
+      await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
+        timeout: 10_000,
+      });
+    }
+
     await page.goto('/journal');
-    await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(5);
+    await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(
+      continueToMega && source === 'gravemaw' ? 6 : 5,
+    );
     await expect(page.getByTestId('species-journal-entry-species.kernox')).toContainText('Kernox');
+    if (continueToMega && source === 'gravemaw') {
+      await expect(page.getByTestId('species-journal-entry-species.kinetarch')).toContainText(
+        'Kinetarch',
+      );
+    }
     await page.getByTestId('journal-tab-techniques').click();
     await expect
       .poll(() => page.getByTestId('technique-journal').locator('article').count())
       .toBeGreaterThanOrEqual(10);
     await expect(
       page.getByTestId(`technique-journal-entry-${inheritedTechniqueKeys[source]}`),
-    ).toContainText('Equipped');
+    ).toContainText(continueToMega && source === 'gravemaw' ? 'Known by 1 partner' : 'Equipped');
   });
 }

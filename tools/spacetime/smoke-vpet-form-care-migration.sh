@@ -112,8 +112,8 @@ VPET_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 EVENT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT event_kind, form_sequence FROM partner_v_pet_event WHERE pet_id = '$PET_ID'")"
 printf '%s\n%s\n%s\n' "$MODULE_RESULT" "$VPET_RESULT" "$EVENT_RESULT"
-grep -q '"0.42.0-automatic-ultimate-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]42[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]0[[:space:]]*\|[[:space:]]*4[[:space:]]*\|[[:space:]]*0[[:space:]]*\|[[:space:]]*5[[:space:]]*\|[[:space:]]*1[[:space:]]*$' <<<"$VPET_RESULT"
 grep -q '"form_backfilled"' <<<"$EVENT_RESULT"
 

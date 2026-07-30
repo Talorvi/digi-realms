@@ -20,11 +20,17 @@ replacements = {
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
     "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",
     "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
-    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? 30 : form.sourceSpeciesKey === patchmireHearthloomPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('hearth_') ? 80 : 20) : 20, // fast-test automatic growth override",
+    "const form = configuredForm;": """const form =
+    configuredForm && currentPet.stage === 'Ultimate' && !currentPlayer.username.startsWith('mega_')
+      ? { ...configuredForm, enabled: false }
+      : configuredForm; // fast-test isolates automatic Mega windows""",
+    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('bast_rampartusk_') || currentPlayer.username.startsWith('bast_veilwing_') ? 45 : 30) : currentPet.stage === 'Ultimate' ? 80 : form.sourceSpeciesKey === patchmireHearthloomPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('hearth_') ? 80 : 20) : 20, // fast-test automatic growth override",
     "const dueAt =\n    source === 'migration_backfill'\n      ? Math.max(\n          canonicalDueAt,\n          Number(ctx.timestamp.toMillis()) +\n            pulseglassEvolutionGrowthRuleset.migrationGraceSeconds * 1_000,\n        )\n      : canonicalDueAt;": """const effectiveCanonicalDueAt =
-    source === 'evolution' && currentPet.speciesKey === patchmireHearthloomPolicy.fromSpeciesKey
-      ? Number(ctx.timestamp.toMillis()) +
-        (currentPlayer.username.startsWith('hearth_') ? 80_000 : 20_000)
+    source === 'evolution' && currentPet.stage === 'Ultimate'
+      ? Number(ctx.timestamp.toMillis()) + 80_000
+      : source === 'evolution' && currentPet.speciesKey === patchmireHearthloomPolicy.fromSpeciesKey
+        ? Number(ctx.timestamp.toMillis()) +
+          (currentPlayer.username.startsWith('hearth_') ? 80_000 : 20_000)
       : canonicalDueAt;
   const dueAt =
     source === 'migration_backfill'
@@ -33,7 +39,7 @@ replacements = {
           Number(ctx.timestamp.toMillis()) +
             pulseglassEvolutionGrowthRuleset.migrationGraceSeconds * 1_000,
         )
-      : effectiveCanonicalDueAt; // fast-test Patchmire window starts at materialization""",
+      : effectiveCanonicalDueAt; // fast-test higher-stage windows start at materialization""",
     "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
     {
       ...blinkseedPollenRequirementSet,
@@ -341,6 +347,41 @@ replacements = {
     currentLevel,
     practiceBattleCount,
     restorativeWeavingCount,""",
+    "const megaRequiredSeconds = Math.max(0, policy.minimumStageElapsedSeconds - growthSecondsDelta);": "const megaRequiredSeconds = 1; // fast-test Mega readiness clock",
+    "const effectiveMegaRequirementSet = requirementSet;": """const effectiveMegaRequirementSet = (
+    currentPlayer.username.startsWith('mega_')
+      ? {
+          ...requirementSet,
+          hardGates: requirementSet.hardGates.map((gate) => {
+            if (gate.condition.operator === 'gte' && typeof gate.condition.value === 'number') {
+              return {
+                ...gate,
+                condition: {
+                  ...gate.condition,
+                  value: gate.condition.metric === 'bond.experience_normalized' ? 0.3 : 1,
+                },
+              };
+            }
+            return gate;
+          }),
+          weightedSignals: [],
+          resonanceThreshold: 0,
+        }
+      : requirementSet
+  ) as MegaRequirementSet; // fast-test deterministic Mega requirements""",
+    "const megaBattleAssessment = assessHigherEvolutionBattleRecord(\n    battleSnapshot,\n    HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES,\n  );": """const assessedMegaBattleRecord = assessHigherEvolutionBattleRecord(
+    battleSnapshot,
+    HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES,
+  );
+  const megaBattleAssessment =
+    battleSnapshot.currentFormBattles >= 1
+      ? {
+          ...assessedMegaBattleRecord,
+          currentFormBattlesReady: true,
+          band: 'guaranteed' as const,
+          chancePermille: 1_000,
+        }
+      : assessedMegaBattleRecord; // fast-test deterministic successful Mega tier""",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:

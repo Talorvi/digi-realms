@@ -84,6 +84,14 @@ const patchmireHearthloomRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/patchmire-hearthloom.json',
 );
+const bastioraAuralithSovereignRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/bastiora-auralith-sovereign.json',
+);
+const kernoxKinetarchRequirementPath = resolve(
+  root,
+  'content/evolution-lines/pulseglass/requirements/kernox-kinetarch.json',
+);
 const mirebitKilnkinRequirementPath = resolve(
   root,
   'content/evolution-lines/pulseglass/requirements/mirebit-kilnkin.json',
@@ -159,6 +167,10 @@ const tidecoilKernoxRequirement = withoutSchema(await readJson(tidecoilKernoxReq
 const patchmireHearthloomRequirement = withoutSchema(
   await readJson(patchmireHearthloomRequirementPath),
 );
+const bastioraAuralithSovereignRequirement = withoutSchema(
+  await readJson(bastioraAuralithSovereignRequirementPath),
+);
+const kernoxKinetarchRequirement = withoutSchema(await readJson(kernoxKinetarchRequirementPath));
 const manifest = withoutSchema(await readJson(manifestPath));
 const growthRuleset = withoutSchema(await readJson(growthRulesetPath));
 const careRuleset = withoutSchema(await readJson(carePath));
@@ -254,6 +266,14 @@ for (const [label, requirement] of [
 }
 if (patchmireHearthloomRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('Patchmire Hearthloom requirement and starter catalog use different ruleset versions');
+}
+if (bastioraAuralithSovereignRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail(
+    'Bastiora Auralith Sovereign requirement and starter catalog use different ruleset versions',
+  );
+}
+if (kernoxKinetarchRequirement.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('Kernox Kinetarch requirement and starter catalog use different ruleset versions');
 }
 for (const [label, requirement] of [
   ['Gravemaw Kernox', gravemawKernoxRequirement],
@@ -1645,6 +1665,165 @@ function buildHearthloomPolicy(requirement) {
 
 const patchmireHearthloomPolicy = buildHearthloomPolicy(patchmireHearthloomRequirement);
 
+function buildAuralithSovereignPolicy(requirement) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail('Bastiora Auralith Sovereign route is missing from the Pulseglass manifest');
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail('Bastiora Auralith Sovereign route and requirement set use different keys');
+  }
+  if (route.availability !== 'launch') {
+    fail('Bastiora Auralith Sovereign route must be launch-available before runtime activation');
+  }
+  const routeLabel = 'Bastiora Auralith Sovereign';
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      routeLabel,
+    ),
+    minimumLevel: requireNumericGate(requirement, 'progression.level', 'a level gate', routeLabel),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      routeLabel,
+    ),
+    minimumProtectionTechniqueUses: requireNumericGate(
+      requirement,
+      'combat.protection_technique_use_count',
+      'a protection-technique mastery gate',
+      routeLabel,
+    ),
+    minimumPerimeterCoordination: requireNumericGate(
+      requirement,
+      'training.perimeter_coordination_count',
+      'a Perimeter Coordination gate',
+      routeLabel,
+    ),
+    minimumSettlementCorridorExposures: requireNumericGate(
+      requirement,
+      'environment.settlement_corridor_exposure_count',
+      'a settlement-protection gate',
+      routeLabel,
+    ),
+    minimumBond: requireNumericGate(
+      requirement,
+      'bond.experience_normalized',
+      'a bond gate',
+      routeLabel,
+    ),
+    maximumCareMistakes: requireNumericGateWithOperator(
+      requirement,
+      'care.form_mistake_count',
+      'lte',
+      'a care-stability gate',
+      routeLabel,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || policy.targetStage !== 'Mega') {
+    fail('Bastiora Auralith Sovereign route species metadata is missing or not Mega');
+  }
+  return policy;
+}
+
+function buildKinetarchPolicy(requirement) {
+  const route = manifest.routes?.find((candidate) => candidate.key === requirement.routeKey);
+  if (!route) fail('Kernox Kinetarch route is missing from the Pulseglass manifest');
+  if (route.requirementSetKey !== requirement.requirementSetKey) {
+    fail('Kernox Kinetarch route and requirement set use different keys');
+  }
+  if (route.availability !== 'launch') {
+    fail('Kernox Kinetarch route must be launch-available before runtime activation');
+  }
+  const routeLabel = 'Kernox Kinetarch';
+  const policy = {
+    routeKey: route.key,
+    requirementSetKey: requirement.requirementSetKey,
+    fromSpeciesKey: route.from,
+    fromDisplayName: manifest.nodes?.find((node) => node.key === route.from)?.displayName,
+    targetSpeciesKey: route.to,
+    targetDisplayName: manifest.nodes?.find((node) => node.key === route.to)?.displayName,
+    targetStage: manifest.nodes?.find((node) => node.key === route.to)?.stage,
+    contentRelease: starterCatalog.contentRelease,
+    rulesetVersion: requirement.rulesetVersion,
+    minimumStageElapsedSeconds: requireNumericGate(
+      requirement,
+      'lifecycle.stage_elapsed_seconds',
+      'a maturity gate',
+      routeLabel,
+    ),
+    minimumLevel: requireNumericGate(requirement, 'progression.level', 'a level gate', routeLabel),
+    minimumPracticeBattles: requireNumericGate(
+      requirement,
+      'combat.practice_battle_count',
+      'a practice gate',
+      routeLabel,
+    ),
+    minimumCompressionTechniqueUses: requireNumericGate(
+      requirement,
+      'combat.compression_technique_use_count',
+      'a compression-technique mastery gate',
+      routeLabel,
+    ),
+    minimumReleaseTechniqueUses: requireNumericGate(
+      requirement,
+      'combat.release_technique_use_count',
+      'a release-technique mastery gate',
+      routeLabel,
+    ),
+    minimumPrecisionReleaseTraining: requireNumericGate(
+      requirement,
+      'training.precision_release_count',
+      'a Precision Release gate',
+      routeLabel,
+    ),
+    minimumTriCoreCalibrationExposures: requireNumericGate(
+      requirement,
+      'environment.tri_core_calibration_exposure_count',
+      'a three-core calibration gate',
+      routeLabel,
+    ),
+    minimumDistinctBattleKinds: requireNumericGate(
+      requirement,
+      'combat.distinct_battle_kind_count',
+      'a varied-battle gate',
+      routeLabel,
+    ),
+    minimumBond: requireNumericGate(
+      requirement,
+      'bond.experience_normalized',
+      'a bond gate',
+      routeLabel,
+    ),
+    maximumCareMistakes: requireNumericGateWithOperator(
+      requirement,
+      'care.form_mistake_count',
+      'lte',
+      'a care-stability gate',
+      routeLabel,
+    ),
+  };
+  if (!policy.fromDisplayName || !policy.targetDisplayName || policy.targetStage !== 'Mega') {
+    fail('Kernox Kinetarch route species metadata is missing or not Mega');
+  }
+  return policy;
+}
+
+const bastioraAuralithSovereignPolicy = buildAuralithSovereignPolicy(
+  bastioraAuralithSovereignRequirement,
+);
+const kernoxKinetarchPolicy = buildKinetarchPolicy(kernoxKinetarchRequirement);
+
 const publicBondRuleset = {
   ...bondRuleset,
   events: (bondRuleset.events ?? []).filter((event) => event.key === 'bond.memory.evolution'),
@@ -1808,6 +1987,14 @@ export const tidecoilKernoxPolicy = deepFreeze(${JSON.stringify(tidecoilKernoxPo
 export const patchmireHearthloomRequirementSet = deepFreeze(${JSON.stringify(patchmireHearthloomRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
 
 export const patchmireHearthloomPolicy = deepFreeze(${JSON.stringify(patchmireHearthloomPolicy, null, 2)} as const);
+
+export const bastioraAuralithSovereignRequirementSet = deepFreeze(${JSON.stringify(bastioraAuralithSovereignRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const bastioraAuralithSovereignPolicy = deepFreeze(${JSON.stringify(bastioraAuralithSovereignPolicy, null, 2)} as const);
+
+export const kernoxKinetarchRequirementSet = deepFreeze(${JSON.stringify(kernoxKinetarchRequirement, null, 2)} as const) satisfies EvolutionRequirementSet;
+
+export const kernoxKinetarchPolicy = deepFreeze(${JSON.stringify(kernoxKinetarchPolicy, null, 2)} as const);
 
 export const pulseglassBondRuleset = deepFreeze(${JSON.stringify(bondRuleset, null, 2)} as const) satisfies BondRuleset;
 

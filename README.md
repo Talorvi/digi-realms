@@ -119,6 +119,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G24 V-Pet form care](docs/gates/G24-vpet-form-care.md)
 - [G25 partner battle record](docs/gates/G25-partner-battle-record.md)
 - [G26 automatic Champion-to-Ultimate evolution](docs/gates/G26-automatic-champion-ultimate-evolution.md)
+- [G27 automatic Ultimate-to-Mega evolution](docs/gates/G27-automatic-ultimate-mega-evolution.md)
 
 ## Status
 
@@ -234,3 +235,4 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G24 Condition Hearts, Care Mistakes, and Effort Hearts verified locally
 - [x] G25 shared partner battle record and higher-evolution bands verified locally
 - [x] Schema-42 automatic Champion-to-Ultimate resolution implemented locally
+- [x] Schema-43 automatic Bastiora/Kernox-to-Mega resolution implemented locally

@@ -747,7 +747,8 @@ export const pulseglassCareRuleset = deepFreeze({
       "speciesKeys": [
         "species.rampartusk",
         "species.veilwing",
-        "species.skyribbon"
+        "species.skyribbon",
+        "species.bastiora"
       ],
       "programKey": "training_program.normal",
       "drillKeys": [
@@ -760,7 +761,8 @@ export const pulseglassCareRuleset = deepFreeze({
       "speciesKeys": [
         "species.gravemaw",
         "species.kilnkin",
-        "species.tidecoil"
+        "species.tidecoil",
+        "species.kernox"
       ],
       "programKey": "training_program.extreme",
       "drillKeys": [
@@ -1000,7 +1002,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 144000,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.kernox",
@@ -1008,7 +1010,7 @@ export const pulseglassEvolutionGrowthRuleset = deepFreeze({
       "evaluationAfterSeconds": 144000,
       "resolutionMode": "eligible_or_fail",
       "fallbackRouteKey": null,
-      "enabled": false
+      "enabled": true
     },
     {
       "sourceSpeciesKey": "species.hearthloom",
@@ -6498,6 +6500,724 @@ export const patchmireHearthloomPolicy = deepFreeze({
   "minimumCareStability": 0.45
 } as const);
 
+export const bastioraAuralithSovereignRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.bastiora.auralith_sovereign",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.bastiora.auralith_sovereign",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 14400
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "auralith.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "auralith.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "auralith.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "ultimate_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "auralith.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "protection_mastery",
+      "condition": {
+        "metric": "combat.protection_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "auralith.protection_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "perimeter_coordination",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "auralith.perimeter_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "settlement_protection",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "auralith.settlement_protection",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "protective_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "auralith.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "stable_care",
+      "condition": {
+        "metric": "care.form_mistake_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "auralith.stable_care",
+      "publicCategory": "care"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "auralith.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "protection_doctrine",
+      "condition": {
+        "metric": "combat.protection_technique_use_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "weight": 25,
+      "cap": 25,
+      "group": "combat",
+      "evidenceKey": "auralith.protection_doctrine"
+    },
+    {
+      "id": "perimeter_mastery",
+      "condition": {
+        "metric": "training.perimeter_coordination_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "training",
+      "evidenceKey": "auralith.perimeter_mastery"
+    },
+    {
+      "id": "settlement_network",
+      "condition": {
+        "metric": "environment.settlement_corridor_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "auralith.settlement_network"
+    },
+    {
+      "id": "deep_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.8
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "bond",
+      "evidenceKey": "auralith.deep_bond"
+    },
+    {
+      "id": "care_without_instability",
+      "condition": {
+        "metric": "care.form_mistake_count",
+        "operator": "eq",
+        "value": 0
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "care",
+      "evidenceKey": "auralith.care_without_instability"
+    }
+  ],
+  "resonanceThreshold": 70,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Bastiora's protected route is becoming a network that connects distant voices without owning them.",
+    "observed": "Protection mastery, settlement corridors, careful boundaries, bond, and stable care strengthen the distributed guardian doctrine.",
+    "researched": "Auralith Sovereign requires a mature, healthy Bastiora with extensive Ultimate practice, repeated protective technique use, perimeter training, settlement protection experience, strong bond, and very few severe care failures.",
+    "mastered": "Reach level 5 after 14400 active Ultimate seconds, complete ten Ultimate practices, use protection techniques six times, complete three Perimeter Coordination drills and two settlement-corridor exercises, maintain at least 60% normalized bond, no more than one care mistake, healthy state, and 70 Auralith resonance."
+  },
+  "evidence": [
+    {
+      "key": "auralith.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "auralith.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "auralith.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "auralith.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "auralith.protection_mastery",
+      "metric": "combat.protection_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.protection_mastery"
+    },
+    {
+      "key": "auralith.perimeter_training",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_coordination"
+    },
+    {
+      "key": "auralith.settlement_protection",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_corridor"
+    },
+    {
+      "key": "auralith.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "auralith.stable_care",
+      "metric": "care.form_mistake_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_mistakes"
+    },
+    {
+      "key": "auralith.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "auralith.protection_doctrine",
+      "metric": "combat.protection_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.protection_doctrine"
+    },
+    {
+      "key": "auralith.perimeter_mastery",
+      "metric": "training.perimeter_coordination_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.perimeter_mastery"
+    },
+    {
+      "key": "auralith.settlement_network",
+      "metric": "environment.settlement_corridor_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.settlement_network"
+    },
+    {
+      "key": "auralith.deep_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.deep_bond"
+    },
+    {
+      "key": "auralith.care_without_instability",
+      "metric": "care.form_mistake_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_stability"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const bastioraAuralithSovereignPolicy = deepFreeze({
+  "routeKey": "route.bastiora.auralith_sovereign",
+  "requirementSetKey": "requirements.bastiora.auralith_sovereign",
+  "fromSpeciesKey": "species.bastiora",
+  "fromDisplayName": "Bastiora",
+  "targetSpeciesKey": "species.auralith_sovereign",
+  "targetDisplayName": "Auralith Sovereign",
+  "targetStage": "Mega",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 14400,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 10,
+  "minimumProtectionTechniqueUses": 6,
+  "minimumPerimeterCoordination": 3,
+  "minimumSettlementCorridorExposures": 2,
+  "minimumBond": 0.6,
+  "maximumCareMistakes": 1
+} as const);
+
+export const kernoxKinetarchRequirementSet = deepFreeze({
+  "schemaVersion": "1.0.0",
+  "requirementSetKey": "requirements.kernox.kinetarch",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "routeKey": "route.kernox.kinetarch",
+  "evaluationVisibility": "server_private",
+  "hardGates": [
+    {
+      "id": "stage_maturity",
+      "condition": {
+        "metric": "lifecycle.stage_elapsed_seconds",
+        "operator": "gte",
+        "value": 14400
+      },
+      "failureCode": "evolution.route.not_mature",
+      "evidenceKey": "kinetarch.maturity",
+      "publicCategory": "maturity"
+    },
+    {
+      "id": "partner_active",
+      "condition": {
+        "metric": "lifecycle.is_active",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.partner_unavailable",
+      "evidenceKey": "kinetarch.active_state",
+      "publicCategory": null
+    },
+    {
+      "id": "development_level",
+      "condition": {
+        "metric": "progression.level",
+        "operator": "gte",
+        "value": 5
+      },
+      "failureCode": "evolution.route.level_incomplete",
+      "evidenceKey": "kinetarch.level",
+      "publicCategory": "development"
+    },
+    {
+      "id": "ultimate_practice",
+      "condition": {
+        "metric": "combat.practice_battle_count",
+        "operator": "gte",
+        "value": 10
+      },
+      "failureCode": "evolution.route.practice_incomplete",
+      "evidenceKey": "kinetarch.practice",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "compression_mastery",
+      "condition": {
+        "metric": "combat.compression_technique_use_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.combat_mastery_incomplete",
+      "evidenceKey": "kinetarch.compression_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "release_mastery",
+      "condition": {
+        "metric": "combat.release_technique_use_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.sequence_mastery_incomplete",
+      "evidenceKey": "kinetarch.release_mastery",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "precision_training",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "failureCode": "evolution.route.training_incomplete",
+      "evidenceKey": "kinetarch.precision_training",
+      "publicCategory": "training"
+    },
+    {
+      "id": "tri_core_calibration",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.environment_incomplete",
+      "evidenceKey": "kinetarch.calibration",
+      "publicCategory": "environment"
+    },
+    {
+      "id": "varied_opponents",
+      "condition": {
+        "metric": "combat.distinct_battle_kind_count",
+        "operator": "gte",
+        "value": 2
+      },
+      "failureCode": "evolution.route.variety_incomplete",
+      "evidenceKey": "kinetarch.varied_opponents",
+      "publicCategory": "combat"
+    },
+    {
+      "id": "judgment_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.6
+      },
+      "failureCode": "evolution.route.bond_incomplete",
+      "evidenceKey": "kinetarch.bond",
+      "publicCategory": "bond"
+    },
+    {
+      "id": "stable_care",
+      "condition": {
+        "metric": "care.form_mistake_count",
+        "operator": "lte",
+        "value": 1
+      },
+      "failureCode": "evolution.route.care_state_incomplete",
+      "evidenceKey": "kinetarch.stable_care",
+      "publicCategory": "care"
+    },
+    {
+      "id": "persistent_health",
+      "condition": {
+        "metric": "health.is_healthy",
+        "operator": "eq",
+        "value": true
+      },
+      "failureCode": "evolution.route.health_blocked",
+      "evidenceKey": "kinetarch.health",
+      "publicCategory": "health"
+    }
+  ],
+  "weightedSignals": [
+    {
+      "id": "compression_judgment",
+      "condition": {
+        "metric": "combat.compression_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "kinetarch.compression_judgment"
+    },
+    {
+      "id": "release_judgment",
+      "condition": {
+        "metric": "combat.release_technique_use_count",
+        "operator": "gte",
+        "value": 6
+      },
+      "weight": 20,
+      "cap": 20,
+      "group": "combat",
+      "evidenceKey": "kinetarch.release_judgment"
+    },
+    {
+      "id": "precision_mastery",
+      "condition": {
+        "metric": "training.precision_release_count",
+        "operator": "gte",
+        "value": 5
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "training",
+      "evidenceKey": "kinetarch.precision_mastery"
+    },
+    {
+      "id": "calibration_mastery",
+      "condition": {
+        "metric": "environment.tri_core_calibration_exposure_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 15,
+      "cap": 15,
+      "group": "environment",
+      "evidenceKey": "kinetarch.calibration_mastery"
+    },
+    {
+      "id": "varied_battle_mastery",
+      "condition": {
+        "metric": "combat.distinct_battle_kind_count",
+        "operator": "gte",
+        "value": 3
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "combat",
+      "evidenceKey": "kinetarch.varied_battle_mastery"
+    },
+    {
+      "id": "deep_bond",
+      "condition": {
+        "metric": "bond.experience_normalized",
+        "operator": "gte",
+        "value": 0.8
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "bond",
+      "evidenceKey": "kinetarch.deep_bond"
+    },
+    {
+      "id": "care_without_instability",
+      "condition": {
+        "metric": "care.form_mistake_count",
+        "operator": "eq",
+        "value": 0
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "kinetarch.care_without_instability"
+    }
+  ],
+  "resonanceThreshold": 70,
+  "tieBreak": {
+    "strategy": "route_priority",
+    "priority": 100,
+    "fallbackRouteKey": null
+  },
+  "publicHints": {
+    "recognized": "Kernox's three compressed cores are separating into judgment rings that choose when force should move.",
+    "observed": "Compression, deliberate release, varied battle contexts, precision training, calibration, bond, and stable care strengthen the Kinetarch doctrine.",
+    "researched": "Kinetarch requires a mature, healthy Kernox with extensive Ultimate practice, repeated compression and release mastery, precision training, three-core calibration, experience across different battle modes, strong bond, and very few severe care failures.",
+    "mastered": "Reach level 5 after 14400 active Ultimate seconds, complete ten Ultimate practices, use compression and release techniques three times each, complete three Precision Release drills and two calibration exercises, finish battles in two distinct modes, maintain at least 60% normalized bond, no more than one care mistake, healthy state, and 70 Kinetarch resonance."
+  },
+  "evidence": [
+    {
+      "key": "kinetarch.maturity",
+      "metric": "lifecycle.stage_elapsed_seconds",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.maturity"
+    },
+    {
+      "key": "kinetarch.active_state",
+      "metric": "lifecycle.is_active",
+      "visibility": "hidden",
+      "aggregation": "boolean",
+      "labelKey": null
+    },
+    {
+      "key": "kinetarch.level",
+      "metric": "progression.level",
+      "visibility": "exact",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.level"
+    },
+    {
+      "key": "kinetarch.practice",
+      "metric": "combat.practice_battle_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.practice"
+    },
+    {
+      "key": "kinetarch.compression_mastery",
+      "metric": "combat.compression_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.compression_mastery"
+    },
+    {
+      "key": "kinetarch.release_mastery",
+      "metric": "combat.release_technique_use_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.release_mastery"
+    },
+    {
+      "key": "kinetarch.precision_training",
+      "metric": "training.precision_release_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_release"
+    },
+    {
+      "key": "kinetarch.calibration",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.tri_core_calibration"
+    },
+    {
+      "key": "kinetarch.varied_opponents",
+      "metric": "combat.distinct_battle_kind_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.battle_variety"
+    },
+    {
+      "key": "kinetarch.bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.bond"
+    },
+    {
+      "key": "kinetarch.stable_care",
+      "metric": "care.form_mistake_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_mistakes"
+    },
+    {
+      "key": "kinetarch.health",
+      "metric": "health.is_healthy",
+      "visibility": "category",
+      "aggregation": "boolean",
+      "labelKey": "evolution.evidence.health"
+    },
+    {
+      "key": "kinetarch.compression_judgment",
+      "metric": "combat.compression_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.compression_judgment"
+    },
+    {
+      "key": "kinetarch.release_judgment",
+      "metric": "combat.release_technique_use_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.release_judgment"
+    },
+    {
+      "key": "kinetarch.precision_mastery",
+      "metric": "training.precision_release_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.precision_mastery"
+    },
+    {
+      "key": "kinetarch.calibration_mastery",
+      "metric": "environment.tri_core_calibration_exposure_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.calibration_mastery"
+    },
+    {
+      "key": "kinetarch.varied_battle_mastery",
+      "metric": "combat.distinct_battle_kind_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.battle_variety_mastery"
+    },
+    {
+      "key": "kinetarch.deep_bond",
+      "metric": "bond.experience_normalized",
+      "visibility": "category",
+      "aggregation": "latest",
+      "labelKey": "evolution.evidence.deep_bond"
+    },
+    {
+      "key": "kinetarch.care_without_instability",
+      "metric": "care.form_mistake_count",
+      "visibility": "approximate",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_stability"
+    }
+  ]
+} as const) satisfies EvolutionRequirementSet;
+
+export const kernoxKinetarchPolicy = deepFreeze({
+  "routeKey": "route.kernox.kinetarch",
+  "requirementSetKey": "requirements.kernox.kinetarch",
+  "fromSpeciesKey": "species.kernox",
+  "fromDisplayName": "Kernox",
+  "targetSpeciesKey": "species.kinetarch",
+  "targetDisplayName": "Kinetarch",
+  "targetStage": "Mega",
+  "contentRelease": "pulseglass-foundation-1",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "minimumStageElapsedSeconds": 14400,
+  "minimumLevel": 5,
+  "minimumPracticeBattles": 10,
+  "minimumCompressionTechniqueUses": 3,
+  "minimumReleaseTechniqueUses": 3,
+  "minimumPrecisionReleaseTraining": 3,
+  "minimumTriCoreCalibrationExposures": 2,
+  "minimumDistinctBattleKinds": 2,
+  "minimumBond": 0.6,
+  "maximumCareMistakes": 1
+} as const);
+
 export const pulseglassBondRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "bond.pulseglass.foundation",
@@ -7031,15 +7751,17 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     {
       "key": "environment.settlement_evacuation_corridor",
       "displayName": "Coordinate a clearly lit safe route",
-      "summary": "Use diffuse daylight and visible natural markers to help a defensive Champion guide movement without sealing the habitat.",
+      "summary": "Use diffuse daylight and visible natural markers to help a defensive Champion or Ultimate guide movement without sealing the habitat.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.rampartusk",
         "species.veilwing",
-        "species.skyribbon"
+        "species.skyribbon",
+        "species.bastiora"
       ],
       "eligibleStages": [
-        "Champion"
+        "Champion",
+        "Ultimate"
       ],
       "deltas": {
         "warmth": 20,
@@ -7050,15 +7772,17 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
     {
       "key": "environment.tri_core_calibration_platform",
       "displayName": "Calibrate against a controlled current",
-      "summary": "Let a force-oriented Champion balance mass, heat, and pressure against three repeating current patterns before releasing stored force.",
+      "summary": "Let a force-oriented Champion or Ultimate balance mass, heat, and pressure against three repeating current patterns before releasing stored force.",
       "sourceKind": "habitat_interaction",
       "eligibleSpeciesKeys": [
         "species.gravemaw",
         "species.kilnkin",
-        "species.tidecoil"
+        "species.tidecoil",
+        "species.kernox"
       ],
       "eligibleStages": [
-        "Champion"
+        "Champion",
+        "Ultimate"
       ],
       "deltas": {
         "warmth": 60,
@@ -8315,6 +9039,7 @@ export const pulseglassCombatRuleset = deepFreeze({
         "barrier",
         "interception",
         "field",
+        "protection",
         "ultimate"
       ],
       "energyCost": 340,
@@ -8348,6 +9073,7 @@ export const pulseglassCombatRuleset = deepFreeze({
         "counter",
         "mark",
         "barrier",
+        "protection",
         "ultimate"
       ],
       "energyCost": 300,
@@ -8691,6 +9417,137 @@ export const pulseglassCombatRuleset = deepFreeze({
           "kind": "apply_status",
           "target": "self",
           "statusKey": "status.sanctuary_patch"
+        }
+      ]
+    },
+    {
+      "key": "technique.auralith_sovereign.worldline_aegis",
+      "displayName": "Worldline Aegis",
+      "summary": "Auralith Sovereign distributes a protected field across its orbital segments, preserving local autonomy while redirecting incoming pressure.",
+      "category": "defence",
+      "tags": [
+        "barrier",
+        "interception",
+        "field",
+        "mega",
+        "protection"
+      ],
+      "energyCost": 380,
+      "cooldownRounds": 1,
+      "priority": 55,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 900
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.interception_lattice"
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "key": "technique.auralith_sovereign.orbital_counterpulse",
+      "displayName": "Orbital Counterpulse",
+      "summary": "One ring segment marks a hostile approach and returns a precise lightning pulse while the remaining network protects the route.",
+      "category": "control",
+      "tags": [
+        "counter",
+        "mark",
+        "barrier",
+        "mega",
+        "protection"
+      ],
+      "energyCost": 340,
+      "cooldownRounds": 1,
+      "priority": 40,
+      "accuracyBasisPoints": 9900,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 720
+        },
+        {
+          "kind": "apply_status",
+          "target": "opponent",
+          "statusKey": "status.route_mark"
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 300
+        }
+      ]
+    },
+    {
+      "key": "technique.kinetarch.judgment_ring",
+      "displayName": "Judgment Ring",
+      "summary": "Kinetarch arrests surrounding motion, aligns its three rings, and stores only the force required for a deliberate response.",
+      "category": "support",
+      "tags": [
+        "compression",
+        "energy",
+        "setup",
+        "mega",
+        "restraint"
+      ],
+      "energyCost": 200,
+      "cooldownRounds": 1,
+      "priority": 60,
+      "accuracyBasisPoints": 10000,
+      "effects": [
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.core_compression"
+        },
+        {
+          "kind": "add_barrier",
+          "target": "self",
+          "amount": 260
+        },
+        {
+          "kind": "modify_energy",
+          "target": "self",
+          "amount": 120
+        }
+      ]
+    },
+    {
+      "key": "technique.kinetarch.zero_momentum_verdict",
+      "displayName": "Zero-Momentum Verdict",
+      "summary": "Kinetarch cancels one incoming vector and releases the recorded force as a single measured judgment strike.",
+      "category": "attack",
+      "tags": [
+        "compression",
+        "release",
+        "burst",
+        "mega",
+        "judgment"
+      ],
+      "energyCost": 400,
+      "cooldownRounds": 1,
+      "priority": 35,
+      "accuracyBasisPoints": 9800,
+      "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 980
+        },
+        {
+          "kind": "apply_status",
+          "target": "self",
+          "statusKey": "status.release_recovery"
         }
       ]
     },
@@ -9222,6 +10079,48 @@ export const pulseglassCombatRuleset = deepFreeze({
       ]
     },
     {
+      "key": "combatant.species.auralith_sovereign.foundation",
+      "speciesKey": "species.auralith_sovereign",
+      "displayName": "Auralith Sovereign",
+      "maximumHealth": 4550,
+      "attack": 1050,
+      "defence": 720,
+      "speed": 330,
+      "initialTechniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ],
+      "techniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.auralith_sovereign.worldline_aegis",
+        "technique.auralith_sovereign.orbital_counterpulse"
+      ]
+    },
+    {
+      "key": "combatant.species.kinetarch.foundation",
+      "speciesKey": "species.kinetarch",
+      "displayName": "Kinetarch",
+      "maximumHealth": 3850,
+      "attack": 1450,
+      "defence": 470,
+      "speed": 430,
+      "initialTechniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ],
+      "techniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ],
+      "strategyTechniqueKeys": [
+        "technique.kinetarch.judgment_ring",
+        "technique.kinetarch.zero_momentum_verdict"
+      ]
+    },
+    {
       "key": "combatant.practice.recovery_droid",
       "speciesKey": null,
       "displayName": "Recovery Training Droid",
@@ -9292,12 +10191,15 @@ export const pulseglassCombatRuleset = deepFreeze({
         "species.skyribbon",
         "species.bastiora",
         "species.kernox",
-        "species.hearthloom"
+        "species.hearthloom",
+        "species.auralith_sovereign",
+        "species.kinetarch"
       ],
       "eligibleStages": [
         "Rookie",
         "Champion",
-        "Ultimate"
+        "Ultimate",
+        "Mega"
       ],
       "rewardPolicy": "none"
     }
@@ -11534,6 +12436,81 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
         "technique.shared.stone.unstable_ground"
       ],
       "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
+    },
+    {
+      "speciesKey": "species.auralith_sovereign",
+      "stage": "Mega",
+      "affinities": [
+        "affinity.gale",
+        "affinity.resonance",
+        "affinity.stone"
+      ],
+      "anatomy": [
+        "conductivity",
+        "heavy_frame",
+        "mineral_hide",
+        "resonance_organ",
+        "sensory_membrane",
+        "voice",
+        "wings"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.body.primal_challenge",
+        "technique.shared.body.rallying_roar",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+    },
+    {
+      "speciesKey": "species.kinetarch",
+      "stage": "Mega",
+      "affinities": [
+        "affinity.current",
+        "affinity.ember",
+        "affinity.resonance",
+        "affinity.stone"
+      ],
+      "anatomy": [
+        "conductivity",
+        "heat_gland",
+        "heat_resistance",
+        "heavy_frame",
+        "limbs",
+        "mineral_hide",
+        "pressure_organ",
+        "sensory_membrane"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.ember.cinder_fan",
+        "technique.shared.ember.cinder_spit",
+        "technique.shared.ember.furnace_pounce",
+        "technique.shared.ember.thermal_shell",
+        "technique.shared.ember.wildfire_front",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.dissonant_snap"
     }
   ]
 } as const) satisfies SpeciesTechniqueCapabilitiesCatalog;
@@ -11683,6 +12660,47 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
       "technique.shared.stone.unstable_ground"
     ],
     "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
+  },
+  {
+    "speciesKey": "species.auralith_sovereign",
+    "techniqueKeys": [
+      "technique.shared.body.primal_challenge",
+      "technique.shared.body.rallying_roar",
+      "technique.shared.gale.crosswind_barrage",
+      "technique.shared.gale.stormfront",
+      "technique.shared.gale.tailwind_path",
+      "technique.shared.gale.wind_slice",
+      "technique.shared.resonance.dissonant_snap",
+      "technique.shared.resonance.echo_bolt",
+      "technique.shared.resonance.harmonic_lattice",
+      "technique.shared.resonance.overload_chorus",
+      "technique.shared.resonance.resonant_wave",
+      "technique.shared.stone.faultline_wave",
+      "technique.shared.stone.shard_cast",
+      "technique.shared.stone.stonehide",
+      "technique.shared.stone.unstable_ground"
+    ],
+    "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+  },
+  {
+    "speciesKey": "species.kinetarch",
+    "techniqueKeys": [
+      "technique.shared.current.cooling_mist",
+      "technique.shared.current.pressure_jet",
+      "technique.shared.ember.cinder_fan",
+      "technique.shared.ember.cinder_spit",
+      "technique.shared.ember.furnace_pounce",
+      "technique.shared.ember.thermal_shell",
+      "technique.shared.ember.wildfire_front",
+      "technique.shared.resonance.dissonant_snap",
+      "technique.shared.resonance.echo_bolt",
+      "technique.shared.stone.faultline_wave",
+      "technique.shared.stone.quarry_slam",
+      "technique.shared.stone.shard_cast",
+      "technique.shared.stone.stonehide",
+      "technique.shared.stone.unstable_ground"
+    ],
+    "pilotGrantTechniqueKey": "technique.shared.resonance.dissonant_snap"
   }
 ] as const) satisfies readonly ResolvedSpeciesTechniqueCompatibility[];
 

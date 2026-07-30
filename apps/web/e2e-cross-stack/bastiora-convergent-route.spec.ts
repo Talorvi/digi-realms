@@ -5,6 +5,9 @@ import { establishTerrariumExposure } from './terrarium-helpers';
 import { performTraining } from './training-helpers';
 
 type BastioraSource = 'rampartusk' | 'veilwing' | 'skyribbon';
+const continueToMega = process.env.DIGITAL_REALMS_E2E_MEGA === '1';
+const failMegaAttempt = process.env.DIGITAL_REALMS_E2E_MEGA_FAILURE === '1';
+const megaTestMode = continueToMega || failMegaAttempt;
 
 const expectedSourceNames: Record<BastioraSource, string> = {
   rampartusk: 'Rampartusk',
@@ -128,8 +131,10 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
   test(`evolves ${source} into Bastiora with a distinct inherited route package`, async ({
     page,
   }) => {
-    test.setTimeout(150_000);
-    const username = `bast_${source}_${Date.now().toString(36)}`;
+    test.setTimeout(megaTestMode ? 240_000 : 150_000);
+    const username = megaTestMode
+      ? `mega_a_${source.slice(0, 3)}_${Date.now().toString(36).slice(-7)}`
+      : `bast_${source}_${Date.now().toString(36)}`;
     const petId = await registerAndReachPollen(page, username, source);
     await evolvePollenToRookie(page, source);
     await completeRookiePractice(page, source);
@@ -151,9 +156,24 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
     await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
     await expect(page.getByTestId('evolution-decision-history')).toContainText('Bastiora');
 
+    if (failMegaAttempt && source === 'rampartusk') {
+      await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+      await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+      await expect(page.getByTestId('evolution-window-result')).toBeVisible({ timeout: 120_000 });
+      await expect(page.getByTestId('evolution-readiness')).toHaveText('Natural evolution closed');
+      await expect(page.getByTestId('partner-display-name')).toHaveText('Bastiora');
+      await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(5);
+      return;
+    }
+
+    if (continueToMega && source === 'rampartusk') {
+      await performTraining(page, 'training.perimeter_coordination');
+      await establishTerrariumExposure(page, 'environment.settlement_evacuation_corridor');
+    }
+
     await page.goto('/battle');
     await expect
-      .poll(() => page.locator('[data-testid^="known-technique-"]').count())
+      .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 20_000 })
       .toBeGreaterThanOrEqual(10);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Interception Lattice');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Route Counterpulse');
@@ -169,25 +189,63 @@ for (const source of ['rampartusk', 'veilwing', 'skyribbon'] as const) {
       timeout: 10_000,
     });
 
+    if (continueToMega && source === 'rampartusk') {
+      await page.goto('/habitat');
+      await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+      await expect(page.getByTestId('current-form-battles')).toContainText('1 / 1');
+      await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+      await waitForAutomaticEvolution(page, 'Auralith Sovereign', 120_000);
+      await expect(page.getByTestId('pet-id')).toHaveText(petId);
+      await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(6);
+      await expect(page.getByTestId('evolution-decision-history')).toContainText(
+        'Auralith Sovereign',
+      );
+      await page.goto('/battle');
+      await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Worldline Aegis');
+      await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Orbital Counterpulse');
+      await page.getByTestId('start-practice-battle').click();
+      await expect(page.getByTestId('practice-battle-result')).toContainText('Practice complete', {
+        timeout: 10_000,
+      });
+    }
+
     await page.goto('/journal');
-    await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(5);
+    await expect(page.getByTestId('species-journal').locator('article')).toHaveCount(
+      continueToMega && source === 'rampartusk' ? 6 : 5,
+      { timeout: 20_000 },
+    );
     await expect(page.getByTestId('species-journal-entry-species.bastiora')).toContainText(
       'Bastiora',
+      { timeout: 20_000 },
     );
+    if (continueToMega && source === 'rampartusk') {
+      await expect(
+        page.getByTestId('species-journal-entry-species.auralith_sovereign'),
+      ).toContainText('Auralith Sovereign', { timeout: 20_000 });
+    }
     await page.getByTestId('journal-tab-techniques').click();
     await expect
-      .poll(() => page.getByTestId('technique-journal').locator('article').count())
+      .poll(() => page.getByTestId('technique-journal').locator('article').count(), {
+        timeout: 20_000,
+      })
       .toBeGreaterThanOrEqual(10);
-    await expect(
-      page.getByTestId(
-        `technique-journal-entry-${
-          source === 'rampartusk'
-            ? 'technique.bastiora.guardian_bulwark'
-            : source === 'veilwing'
-              ? 'technique.bastiora.silent_perimeter'
-              : 'technique.bastiora.tailwind_corridor'
-        }`,
-      ),
-    ).toContainText('Equipped');
+    const inheritedJournalEntry = page.getByTestId(
+      `technique-journal-entry-${
+        source === 'rampartusk'
+          ? 'technique.bastiora.guardian_bulwark'
+          : source === 'veilwing'
+            ? 'technique.bastiora.silent_perimeter'
+            : 'technique.bastiora.tailwind_corridor'
+      }`,
+    );
+    await expect(inheritedJournalEntry).toContainText(
+      continueToMega && source === 'rampartusk' ? 'Known by 1 partner' : 'Equipped',
+      { timeout: 20_000 },
+    );
+
+    const storageStatePath = process.env.DIGITAL_REALMS_E2E_STORAGE_STATE;
+    if (storageStatePath) {
+      await page.context().storageState({ path: storageStatePath });
+    }
   });
 }

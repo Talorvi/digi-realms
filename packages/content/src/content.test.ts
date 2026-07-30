@@ -302,9 +302,21 @@ describe('content registry', () => {
       ruleset.trainingPrograms[2]?.outcomes.find((outcome) => outcome.grade === 'excellent'),
     ).toMatchObject({ progressUnits: 2, conditionChancePermille: 50 });
     expect(ruleset.trainingDrillPools).toContainEqual({
-      speciesKeys: ['species.rampartusk', 'species.veilwing', 'species.skyribbon'],
+      speciesKeys: [
+        'species.rampartusk',
+        'species.veilwing',
+        'species.skyribbon',
+        'species.bastiora',
+      ],
       programKey: 'training_program.normal',
       drillKeys: ['training.perimeter_coordination'],
+      requiredEnvironmentExposureKeys: [],
+      requiredConditionHistoryKeys: [],
+    });
+    expect(ruleset.trainingDrillPools).toContainEqual({
+      speciesKeys: ['species.gravemaw', 'species.kilnkin', 'species.tidecoil', 'species.kernox'],
+      programKey: 'training_program.extreme',
+      drillKeys: ['training.precision_release'],
       requiredEnvironmentExposureKeys: [],
       requiredConditionHistoryKeys: [],
     });
@@ -541,6 +553,10 @@ describe('content registry', () => {
       'technique.kernox.depth_pressure_levy',
       'technique.hearthloom.sanctuary_weave',
       'technique.hearthloom.memory_alcove',
+      'technique.auralith_sovereign.worldline_aegis',
+      'technique.auralith_sovereign.orbital_counterpulse',
+      'technique.kinetarch.judgment_ring',
+      'technique.kinetarch.zero_momentum_verdict',
       'technique.training_droid.fracture_pulse',
       'technique.shared.ember.furnace_pounce',
       'technique.shared.current.undertow_grip',
@@ -572,6 +588,8 @@ describe('content registry', () => {
       'species.bastiora',
       'species.kernox',
       'species.hearthloom',
+      'species.auralith_sovereign',
+      'species.kinetarch',
       null,
       null,
     ]);
@@ -652,8 +670,10 @@ describe('content registry', () => {
         'species.bastiora',
         'species.kernox',
         'species.hearthloom',
+        'species.auralith_sovereign',
+        'species.kinetarch',
       ],
-      eligibleStages: ['Rookie', 'Champion', 'Ultimate'],
+      eligibleStages: ['Rookie', 'Champion', 'Ultimate', 'Mega'],
       rewardPolicy: 'none',
     });
     expect(Object.isFrozen(ruleset.techniques[0]?.effects)).toBe(true);
@@ -962,14 +982,24 @@ describe('content registry', () => {
     });
     expect(ruleset.exposures[9]).toMatchObject({
       sourceKind: 'habitat_interaction',
-      eligibleSpeciesKeys: ['species.rampartusk', 'species.veilwing', 'species.skyribbon'],
-      eligibleStages: ['Champion'],
+      eligibleSpeciesKeys: [
+        'species.rampartusk',
+        'species.veilwing',
+        'species.skyribbon',
+        'species.bastiora',
+      ],
+      eligibleStages: ['Champion', 'Ultimate'],
       deltas: { warmth: 20, exploration: 180 },
     });
     expect(ruleset.exposures[10]).toMatchObject({
       sourceKind: 'habitat_interaction',
-      eligibleSpeciesKeys: ['species.gravemaw', 'species.kilnkin', 'species.tidecoil'],
-      eligibleStages: ['Champion'],
+      eligibleSpeciesKeys: [
+        'species.gravemaw',
+        'species.kilnkin',
+        'species.tidecoil',
+        'species.kernox',
+      ],
+      eligibleStages: ['Champion', 'Ultimate'],
       deltas: { warmth: 60, moisture: 40, exploration: 140 },
     });
     expect(ruleset.exposures[11]).toMatchObject({
