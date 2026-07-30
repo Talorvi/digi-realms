@@ -141,8 +141,8 @@ RECORD_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 EVENT_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT battle_kind, outcome, form_sequence FROM partner_battle_record_event WHERE pet_id = '$PET_ID'")"
 printf '%s\n%s\n%s\n' "$MODULE_RESULT" "$RECORD_RESULT" "$EVENT_RESULT"
-grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.44.0-partner-mortality"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]2[[:space:]]*\|[[:space:]]*1[[:space:]]*\|[[:space:]]*1[[:space:]]*$' <<<"$RECORD_RESULT"
 [[ "$(grep -c '"practice"' <<<"$EVENT_RESULT")" -eq 1 ]]
 [[ "$(grep -cE '"win"|"loss"|"draw"' <<<"$EVENT_RESULT")" -eq 1 ]]

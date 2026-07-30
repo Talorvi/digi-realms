@@ -140,8 +140,8 @@ if [[ "$OBSERVED_KNOWLEDGE_COUNT" -lt 60 ]]; then
   exit 1
 fi
 grep -Eq '^[[:space:]]*18[[:space:]]*$' <<<"$(tail -n 1 <<<"$PRACTICE_BATTLE_COUNT")"
-grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.44.0-partner-mortality"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*$' <<<"$MODULE_RESULT"
 
 spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null
 DATABASE_CREATED="false"

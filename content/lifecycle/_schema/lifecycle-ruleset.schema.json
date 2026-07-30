@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/lifecycle-ruleset.schema.json",
+  "title": "Digital Realms partner lifecycle ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "biologicalAge",
+    "mortality",
+    "rescue",
+    "legacy"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "rulesetKey": { "type": "string", "pattern": "^lifecycle\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "biologicalAge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "matureAgeSeconds",
+        "seniorAgeSeconds",
+        "frailAgeSeconds",
+        "naturalDeathAgeSeconds",
+        "migrationGraceSeconds"
+      ],
+      "properties": {
+        "matureAgeSeconds": { "type": "integer", "minimum": 1 },
+        "seniorAgeSeconds": { "type": "integer", "minimum": 1 },
+        "frailAgeSeconds": { "type": "integer", "minimum": 1 },
+        "naturalDeathAgeSeconds": { "type": "integer", "minimum": 1 },
+        "migrationGraceSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "mortality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "careMistakeThreshold",
+        "frailCareMistakeThreshold",
+        "conditionEpisodeThreshold",
+        "injuryEpisodeThreshold",
+        "untreatedConditionSeconds",
+        "fatalConditionSeverities"
+      ],
+      "properties": {
+        "careMistakeThreshold": { "type": "integer", "minimum": 1 },
+        "frailCareMistakeThreshold": { "type": "integer", "minimum": 1 },
+        "conditionEpisodeThreshold": { "type": "integer", "minimum": 1 },
+        "injuryEpisodeThreshold": { "type": "integer", "minimum": 1 },
+        "untreatedConditionSeconds": { "type": "integer", "minimum": 1 },
+        "fatalConditionSeverities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["moderate", "severe"] }
+        }
+      }
+    },
+    "rescue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "noticeMaximumSeconds",
+        "windowSeconds",
+        "requiredPoints",
+        "maximumPointsPerInput",
+        "minimumInputIntervalMilliseconds",
+        "naturalLifeExtensionSeconds"
+      ],
+      "properties": {
+        "noticeMaximumSeconds": { "type": "integer", "minimum": 1 },
+        "windowSeconds": { "type": "integer", "minimum": 1 },
+        "requiredPoints": { "type": "integer", "minimum": 1 },
+        "maximumPointsPerInput": { "type": "integer", "minimum": 1 },
+        "minimumInputIntervalMilliseconds": { "type": "integer", "minimum": 1 },
+        "naturalLifeExtensionSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumFinalFormSeconds",
+        "traitKey",
+        "displayName",
+        "summary",
+        "startingBondExperience",
+        "startingExperience"
+      ],
+      "properties": {
+        "minimumFinalFormSeconds": { "type": "integer", "minimum": 1 },
+        "traitKey": { "type": "string", "pattern": "^legacy_trait\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "startingBondExperience": { "type": "integer", "minimum": 0 },
+        "startingExperience": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

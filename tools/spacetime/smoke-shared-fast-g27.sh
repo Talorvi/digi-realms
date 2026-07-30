@@ -156,8 +156,8 @@ grep -q '"technique.auralith_sovereign.worldline_aegis"' <<<"$MEGA_LOADOUT_RESUL
 grep -q '"technique.auralith_sovereign.orbital_counterpulse"' <<<"$MEGA_LOADOUT_RESULT"
 grep -q '"technique.kinetarch.judgment_ring"' <<<"$MEGA_LOADOUT_RESULT"
 grep -q '"technique.kinetarch.zero_momentum_verdict"' <<<"$MEGA_LOADOUT_RESULT"
-grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.44.0-partner-mortality"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*$' <<<"$MODULE_RESULT"
 
 spacetime delete --no-config --server "$SERVER" --yes "$DATABASE" >/dev/null
 DATABASE_CREATED="false"

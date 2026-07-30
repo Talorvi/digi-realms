@@ -1015,6 +1015,45 @@ export interface HealthRuleset {
   readonly careCall: HealthCareCallDefinition;
 }
 
+export interface LifecycleRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly biologicalAge: {
+    readonly matureAgeSeconds: number;
+    readonly seniorAgeSeconds: number;
+    readonly frailAgeSeconds: number;
+    readonly naturalDeathAgeSeconds: number;
+    readonly migrationGraceSeconds: number;
+  };
+  readonly mortality: {
+    readonly careMistakeThreshold: number;
+    readonly frailCareMistakeThreshold: number;
+    readonly conditionEpisodeThreshold: number;
+    readonly injuryEpisodeThreshold: number;
+    readonly untreatedConditionSeconds: number;
+    readonly fatalConditionSeverities: readonly ('moderate' | 'severe')[];
+  };
+  readonly rescue: {
+    readonly noticeMaximumSeconds: number;
+    readonly windowSeconds: number;
+    readonly requiredPoints: number;
+    readonly maximumPointsPerInput: number;
+    readonly minimumInputIntervalMilliseconds: number;
+    readonly naturalLifeExtensionSeconds: number;
+  };
+  readonly legacy: {
+    readonly minimumFinalFormSeconds: number;
+    readonly traitKey: string;
+    readonly displayName: string;
+    readonly summary: string;
+    readonly startingBondExperience: number;
+    readonly startingExperience: number;
+  };
+}
+
 export interface PartnerLevelDefinition {
   readonly level: number;
   readonly displayName: string;

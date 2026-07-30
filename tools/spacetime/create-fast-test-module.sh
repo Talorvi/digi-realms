@@ -16,6 +16,22 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
+    "function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {\n  void currentPlayer;\n  return partnerMortalityRules;\n}": """function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {
+  return currentPlayer.username.startsWith('mort_')
+    ? Object.freeze({
+        ...partnerMortalityRules,
+        matureAgeSeconds: 2,
+        seniorAgeSeconds: 4,
+        frailAgeSeconds: 6,
+        naturalDeathAgeSeconds: 12,
+        rescueNoticeMaximumSeconds: 20,
+        rescueWindowSeconds: 15,
+        rescueRequiredPoints: 10,
+        rescueExtensionSeconds: 300,
+        legacyMinimumFinalFormSeconds: 1,
+      })
+    : partnerMortalityRules; // fast-test mortality profile
+}""",
     "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;": "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = 1; // fast-test higher-evolution battle minimum",
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
     "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",

@@ -1484,6 +1484,72 @@ def validate_health_rulesets(project_root: Path, report: ValidationReport) -> No
         report.error(f"duplicate health ruleset key {duplicate!r}")
 
 
+def validate_lifecycle_rulesets(project_root: Path, report: ValidationReport) -> None:
+    lifecycle_root = project_root / "content/lifecycle"
+    schema_path = lifecycle_root / "_schema/lifecycle-ruleset.schema.json"
+    if not lifecycle_root.exists():
+        report.error(f"{lifecycle_root}: lifecycle ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in lifecycle_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{lifecycle_root}: no lifecycle rulesets found")
+        return
+
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        biological_age = data.get("biologicalAge")
+        if isinstance(biological_age, dict):
+            thresholds = [
+                biological_age.get("matureAgeSeconds"),
+                biological_age.get("seniorAgeSeconds"),
+                biological_age.get("frailAgeSeconds"),
+                biological_age.get("naturalDeathAgeSeconds"),
+            ]
+            if all(isinstance(value, int) for value in thresholds) and thresholds != sorted(
+                thresholds
+            ):
+                report.error(f"{path}: biological age thresholds must be increasing")
+            if len(set(value for value in thresholds if isinstance(value, int))) != len(
+                thresholds
+            ):
+                report.error(f"{path}: biological age thresholds must be strictly increasing")
+
+        rescue = data.get("rescue")
+        if isinstance(rescue, dict):
+            maximum = rescue.get("maximumPointsPerInput")
+            required = rescue.get("requiredPoints")
+            if isinstance(maximum, int) and isinstance(required, int) and maximum > required:
+                report.error(f"{path}: maximum rescue input exceeds required rescue points")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate lifecycle ruleset key {duplicate!r}")
+
+
 def validate_progression_rulesets(project_root: Path, report: ValidationReport) -> None:
     progression_root = project_root / "content/progression"
     schema_path = progression_root / "_schema/progression-ruleset.schema.json"
@@ -2134,6 +2200,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_combat_rulesets(project_root, node_map, report)
     validate_shared_technique_catalogs(project_root, node_map, report)
     validate_health_rulesets(project_root, report)
+    validate_lifecycle_rulesets(project_root, report)
     validate_progression_rulesets(project_root, report)
     validate_library_rulesets(project_root, report)
     validate_evolution_growth_rulesets(project_root, node_map, route_map, report)

@@ -121,6 +121,11 @@ for table_name in (
     "partner_health_state",
     "partner_health_event",
     "partner_health_call",
+    "partner_lifecycle_state",
+    "partner_lifecycle_event",
+    "partner_mortality_schedule",
+    "partner_rescue_input",
+    "partner_legacy_record",
     "partner_progression_state",
     "partner_progression_event",
     "player_library_milestone_grant",
@@ -168,6 +173,8 @@ for reducer_name in (
     "cancel_team_battle_challenge",
     "update_combat_loadout",
     "start_health_treatment",
+    "acknowledge_mortality_notice",
+    "submit_mortality_rescue_input",
     "claim_tutorial_companion_egg",
     "select_partner",
     "set_partner_library_state",
@@ -210,6 +217,9 @@ for view_name in (
     "my_partner_health",
     "my_health_events",
     "my_health_calls",
+    "my_partner_lifecycles",
+    "my_lifecycle_events",
+    "my_legacy_records",
     "my_partner_progression",
     "my_progression_events",
     "my_species_journal",
@@ -241,7 +251,7 @@ if errors:
 print(
     "Published staging schema contains automatic Fresh-to-Mega evolution clocks, "
     "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
-    "terrariums, and moving training."
+    "terrariums, moving training, biological aging, mortality rescue, Memorial records, and Legacy Eggs."
 )
 PYSCHEMA
 
@@ -266,7 +276,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.43.0-automatic-mega-evolution' <<<"$RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.44.0-partner-mortality' <<<"$RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

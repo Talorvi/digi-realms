@@ -19,6 +19,10 @@ const environmentError = ref<string | null>(null);
 const partnerSelectionError = ref<string | null>(null);
 const randomEventError = ref<string | null>(null);
 const healthError = ref<string | null>(null);
+const mortalityError = ref<string | null>(null);
+const rescueTapBuffer = ref(0);
+const rescueFlushPending = ref(false);
+const rescueHoldActive = ref(false);
 const expiryRequestInstanceId = ref<string | null>(null);
 const trainingClock = ref(0);
 const trainingSessionAnchor = ref<{
@@ -27,6 +31,8 @@ const trainingSessionAnchor = ref<{
 } | null>(null);
 let timer: ReturnType<typeof setInterval> | undefined;
 let trainingAnimationFrame: number | undefined;
+let rescueFlushTimer: ReturnType<typeof setTimeout> | undefined;
+let rescueHoldTimer: ReturnType<typeof setInterval> | undefined;
 
 const egg = computed(
   () => session.eggs.find((candidate) => candidate.status !== 'hatched') ?? null,
@@ -255,6 +261,74 @@ const higherEvolutionBattleSummary = computed(() => {
 const partnerHealth = computed(() => {
   const current = session.partnerHealth;
   return current?.petId === partner.value?.petId ? current : null;
+});
+const partnerLifecycle = computed(() => {
+  const petId = partner.value?.petId;
+  return petId
+    ? (session.partnerLifecycles.find((lifecycle) => lifecycle.petId === petId) ?? null)
+    : null;
+});
+const partnerLifecycleEvents = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.lifecycleEvents.filter((event) => event.petId === petId) : [];
+});
+const partnerCritical = computed(
+  () =>
+    partnerLifecycle.value?.mortalityStatus === 'critical_pending_notice' ||
+    partnerLifecycle.value?.mortalityStatus === 'critical',
+);
+const partnerBiologicalAgeDisplay = computed(() => {
+  const seconds = partnerLifecycle.value?.biologicalAgeSeconds ?? 0;
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  return days > 0 ? `${days}d ${hours}h` : `${hours}h`;
+});
+const partnerLifeStageDisplay = computed(() => {
+  switch (partnerLifecycle.value?.lifeStage) {
+    case 'mature':
+      return 'Mature';
+    case 'senior':
+      return 'Senior';
+    case 'frail':
+      return 'Frail';
+    default:
+      return 'Young';
+  }
+});
+const mortalityCauseDisplay = computed(() => {
+  switch (partnerLifecycle.value?.mortalityCause) {
+    case 'mortality.natural_age':
+      return 'natural end of life';
+    case 'mortality.care_mistakes':
+      return 'repeated missed care';
+    case 'mortality.frail_care_mistakes':
+      return 'late-life care failure';
+    case 'mortality.condition_episodes':
+      return 'repeated illness';
+    case 'mortality.injury_episodes':
+      return 'repeated injury';
+    case 'mortality.untreated_condition':
+      return 'an untreated serious condition';
+    default:
+      return 'a critical biological collapse';
+  }
+});
+const rescueDeadlineRemainingSeconds = computed(() => {
+  const deadline =
+    partnerLifecycle.value?.rescueDeadlineAt ?? partnerLifecycle.value?.absoluteDeadlineAt;
+  return deadline ? Math.max(0, Math.ceil((Date.parse(deadline) - now.value) / 1000)) : null;
+});
+const displayedRescuePoints = computed(() =>
+  Math.min(
+    partnerLifecycle.value?.rescueRequiredPoints ?? 100,
+    (partnerLifecycle.value?.rescuePoints ?? 0) + rescueTapBuffer.value,
+  ),
+);
+const rescueProgressPercent = computed(() => {
+  const required = partnerLifecycle.value?.rescueRequiredPoints ?? 100;
+  return required > 0
+    ? Math.min(100, Math.round((displayedRescuePoints.value / required) * 100))
+    : 0;
 });
 const activeHealthCall = computed(() => {
   const petId = partner.value?.petId;
@@ -496,7 +570,9 @@ const trainingDisabled = computed(
     partnerHealth.value?.status !== 'healthy' ||
     activeTrainingSession.value !== null,
 );
-const environmentDisabled = computed(() => !session.isReady || session.environmentCommandPending);
+const environmentDisabled = computed(
+  () => !session.isReady || session.environmentCommandPending || partnerCritical.value,
+);
 
 watch(
   activeTrainingSession,
@@ -531,6 +607,8 @@ onUnmounted(() => {
   if (trainingAnimationFrame !== undefined) {
     window.cancelAnimationFrame(trainingAnimationFrame);
   }
+  if (rescueFlushTimer) clearTimeout(rescueFlushTimer);
+  if (rescueHoldTimer) clearInterval(rescueHoldTimer);
 });
 
 watch(
@@ -592,6 +670,89 @@ async function startHealthTreatment(): Promise<void> {
     healthError.value = error instanceof Error ? error.message : 'Health treatment failed';
   }
 }
+
+async function acknowledgeMortalityNotice(): Promise<void> {
+  const lifecycle = partnerLifecycle.value;
+  if (!lifecycle?.canAcknowledgeNotice) return;
+  mortalityError.value = null;
+  try {
+    await session.acknowledgeMortalityNotice(lifecycle.petId);
+  } catch (error) {
+    mortalityError.value =
+      error instanceof Error ? error.message : 'The rescue alarm could not open';
+  }
+}
+
+function scheduleRescueFlush(): void {
+  if (
+    rescueHoldActive.value ||
+    rescueFlushTimer ||
+    rescueFlushPending.value ||
+    rescueTapBuffer.value <= 0
+  ) {
+    return;
+  }
+  rescueFlushTimer = setTimeout(() => {
+    rescueFlushTimer = undefined;
+    void flushRescueBuffer();
+  }, 240);
+}
+
+function queueRescuePoint(): void {
+  const lifecycle = partnerLifecycle.value;
+  if (!lifecycle?.canRescue || displayedRescuePoints.value >= lifecycle.rescueRequiredPoints)
+    return;
+  rescueTapBuffer.value += 1;
+  if (rescueTapBuffer.value >= 20) {
+    if (rescueFlushTimer) clearTimeout(rescueFlushTimer);
+    rescueFlushTimer = undefined;
+    void flushRescueBuffer();
+    return;
+  }
+  scheduleRescueFlush();
+}
+
+async function flushRescueBuffer(): Promise<void> {
+  const lifecycle = partnerLifecycle.value;
+  if (!lifecycle?.canRescue || rescueFlushPending.value || rescueTapBuffer.value <= 0) return;
+  const points = Math.min(20, rescueTapBuffer.value);
+  rescueTapBuffer.value -= points;
+  rescueFlushPending.value = true;
+  mortalityError.value = null;
+  try {
+    await session.submitMortalityRescueInput(lifecycle.petId, points);
+  } catch (error) {
+    rescueTapBuffer.value += points;
+    mortalityError.value = error instanceof Error ? error.message : 'Stabilization input failed';
+  } finally {
+    rescueFlushPending.value = false;
+    scheduleRescueFlush();
+  }
+}
+
+function startRescueHold(): void {
+  rescueHoldActive.value = true;
+  queueRescuePoint();
+  if (rescueHoldTimer) clearInterval(rescueHoldTimer);
+  rescueHoldTimer = setInterval(queueRescuePoint, 100);
+}
+
+function stopRescueHold(): void {
+  rescueHoldActive.value = false;
+  if (!rescueHoldTimer) return;
+  clearInterval(rescueHoldTimer);
+  rescueHoldTimer = undefined;
+  scheduleRescueFlush();
+}
+
+watch(
+  () => partnerLifecycle.value?.mortalityStatus,
+  (status) => {
+    if (status === 'critical') return;
+    rescueTapBuffer.value = 0;
+    stopRescueHold();
+  },
+);
 
 async function evolve(): Promise<void> {
   if (automaticEvolutionClock.value) return;
@@ -685,6 +846,164 @@ async function dismissEvent(): Promise<void> {
     <h1 v-else id="habitat-heading" class="sr-only">Habitat</h1>
 
     <article v-if="partner" class="mt-8" data-testid="active-partner">
+      <section
+        v-if="partnerLifecycle?.mortalityStatus === 'critical_pending_notice'"
+        class="mb-6 overflow-hidden rounded-3xl border-2 border-red-400 bg-gradient-to-br from-red-950 via-rose-950 to-stone-950 p-6 text-white shadow-2xl"
+        role="alertdialog"
+        aria-labelledby="mortality-alert-heading"
+        aria-describedby="mortality-alert-summary"
+        data-testid="mortality-critical-notice"
+      >
+        <p class="text-xs font-black uppercase tracking-[0.28em] text-red-300">Critical signal</p>
+        <h2 id="mortality-alert-heading" class="mt-3 text-3xl font-black tracking-tight">
+          {{ partner.nickname ?? partnerDisplayName }} needs immediate help
+        </h2>
+        <p id="mortality-alert-summary" class="mt-3 max-w-3xl text-sm leading-7 text-red-100">
+          A critical collapse caused by {{ mortalityCauseDisplay }} has frozen every other activity.
+          Opening the rescue begins a two-minute stabilization window. The partner cannot train,
+          battle, evolve, or move to the library until this is resolved.
+        </p>
+        <div class="mt-5 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            class="rounded-2xl bg-red-500 px-6 py-3 text-sm font-black text-white shadow-lg shadow-red-950/40 transition hover:bg-red-400 disabled:cursor-wait disabled:opacity-60"
+            :disabled="session.mortalityCommandPending || !session.isReady"
+            data-testid="acknowledge-mortality-notice"
+            @click="acknowledgeMortalityNotice"
+          >
+            {{ session.mortalityCommandPending ? 'Opening rescue…' : 'Begin emergency rescue' }}
+          </button>
+          <span class="font-mono text-xs text-red-200" data-testid="mortality-notice-deadline">
+            Absolute response limit: {{ rescueDeadlineRemainingSeconds ?? 0 }}s
+          </span>
+        </div>
+        <p v-if="mortalityError" class="mt-4 text-sm font-semibold text-red-200" role="alert">
+          {{ mortalityError }}
+        </p>
+      </section>
+
+      <section
+        v-else-if="partnerLifecycle?.mortalityStatus === 'critical'"
+        class="mb-6 overflow-hidden rounded-3xl border-2 border-amber-300 bg-gradient-to-br from-stone-950 via-amber-950 to-red-950 p-6 text-white shadow-2xl"
+        role="alertdialog"
+        aria-labelledby="rescue-heading"
+        aria-describedby="rescue-summary"
+        data-testid="mortality-rescue"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-black uppercase tracking-[0.28em] text-amber-300">
+              Emergency stabilization
+            </p>
+            <h2 id="rescue-heading" class="mt-3 text-3xl font-black tracking-tight">
+              Keep the pulse moving
+            </h2>
+            <p id="rescue-summary" class="mt-3 max-w-3xl text-sm leading-7 text-amber-100">
+              Tap repeatedly or hold the button. Inputs are grouped locally and verified by the
+              server. Reach {{ partnerLifecycle.rescueRequiredPoints }} stabilization points before
+              the rescue window closes.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-amber-300/50 bg-black/30 px-4 py-2 font-mono text-sm font-bold text-amber-200"
+            data-testid="mortality-rescue-countdown"
+          >
+            {{ rescueDeadlineRemainingSeconds ?? 0 }}s
+          </span>
+        </div>
+
+        <div class="mt-6">
+          <div class="flex items-end justify-between gap-3">
+            <p class="text-sm font-bold text-amber-100">Stabilization</p>
+            <p class="font-mono text-lg font-black" data-testid="mortality-rescue-points">
+              {{ displayedRescuePoints }} / {{ partnerLifecycle.rescueRequiredPoints }}
+            </p>
+          </div>
+          <div
+            class="mt-2 h-4 overflow-hidden rounded-full border border-white/20 bg-black/40"
+            role="progressbar"
+            :aria-valuenow="displayedRescuePoints"
+            aria-valuemin="0"
+            :aria-valuemax="partnerLifecycle.rescueRequiredPoints"
+          >
+            <div
+              class="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-lime-300 transition-[width] duration-150"
+              :style="{ width: `${rescueProgressPercent}%` }"
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="mt-6 w-full select-none rounded-2xl border border-amber-200/60 bg-amber-400 px-6 py-5 text-lg font-black text-stone-950 shadow-xl shadow-black/30 transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+          :disabled="!session.isReady || rescueDeadlineRemainingSeconds === 0"
+          data-testid="mortality-rescue-input"
+          @pointerdown.prevent="startRescueHold"
+          @pointerup.prevent="stopRescueHold"
+          @pointercancel.prevent="stopRescueHold"
+          @pointerleave.prevent="stopRescueHold"
+          @keydown.space.prevent="queueRescuePoint"
+          @keydown.enter.prevent="queueRescuePoint"
+        >
+          {{ rescueFlushPending ? 'Stabilizing… keep going' : 'Tap or hold to stabilize' }}
+        </button>
+        <p class="mt-3 text-center text-xs text-amber-200">
+          Rescue attempts survive reconnects. Leaving this screen does not reset server progress.
+        </p>
+        <p v-if="mortalityError" class="mt-4 text-sm font-semibold text-red-200" role="alert">
+          {{ mortalityError }}
+        </p>
+      </section>
+
+      <section
+        v-if="partnerLifecycle"
+        class="mb-6 grid gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:grid-cols-4"
+        aria-label="Partner lifecycle"
+        data-testid="partner-lifecycle"
+      >
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Life stage</p>
+          <p class="mt-1 font-bold text-stone-900" data-testid="partner-life-stage">
+            {{ partnerLifeStageDisplay }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">
+            Biological age
+          </p>
+          <p class="mt-1 font-bold text-stone-900" data-testid="partner-biological-age">
+            {{ partnerBiologicalAgeDisplay }}
+          </p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Age pace</p>
+          <p class="mt-1 font-bold text-stone-900">
+            {{ (partnerLifecycle.biologicalAgeRateMilli / 1000).toFixed(2) }}×
+          </p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-emerald-800">Rescues</p>
+          <p class="mt-1 font-bold text-stone-900" data-testid="partner-rescue-count">
+            {{ partnerLifecycle.rescueCount }}
+          </p>
+        </div>
+        <details v-if="partnerLifecycleEvents.length" class="sm:col-span-4">
+          <summary class="cursor-pointer text-xs font-semibold text-emerald-900">
+            Lifecycle history ({{ partnerLifecycleEvents.length }})
+          </summary>
+          <ol class="mt-3 grid gap-2 sm:grid-cols-2">
+            <li
+              v-for="event in partnerLifecycleEvents.slice(-6).reverse()"
+              :key="event.id"
+              class="rounded-xl border border-emerald-100 bg-white p-3 text-xs text-stone-700"
+            >
+              <strong>{{ event.eventType.replaceAll('_', ' ') }}</strong>
+              · {{ new Date(event.occurredAt).toLocaleString() }}
+            </li>
+          </ol>
+        </details>
+      </section>
+
       <TerrariumStage
         v-if="partnerTerrarium"
         :pet-id="partner.petId"

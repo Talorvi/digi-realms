@@ -14,6 +14,7 @@ import {
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadHealthRulesetFile,
+  loadLifecycleRulesetFile,
   loadLibraryRulesetFile,
   loadProgressionRulesetFile,
   loadRandomEventCatalogFile,
@@ -34,12 +35,24 @@ const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
 const events = `${root}content/events`;
 const health = `${root}content/health`;
+const lifecycle = `${root}content/lifecycle`;
 const library = `${root}content/library`;
 const progression = `${root}content/progression`;
 
 const growthRuleset = `${pulseglass}/growth-ruleset.json`;
 
 describe('content registry', () => {
+  it('loads the mortality and legacy lifecycle ruleset', async () => {
+    const ruleset = await loadLifecycleRulesetFile(`${lifecycle}/pulseglass-foundation-1.json`);
+    expect(ruleset).toMatchObject({
+      rulesetKey: 'lifecycle.pulseglass.foundation',
+      biologicalAge: { naturalDeathAgeSeconds: 1_209_600 },
+      mortality: { careMistakeThreshold: 20, untreatedConditionSeconds: 21_600 },
+      rescue: { requiredPoints: 100, windowSeconds: 120 },
+      legacy: { traitKey: 'legacy_trait.remembered_pulse', minimumFinalFormSeconds: 172_800 },
+    });
+  });
+
   it('loads the automatic growth-window ruleset', async () => {
     const growth = await loadEvolutionGrowthRulesetFile(growthRuleset);
 

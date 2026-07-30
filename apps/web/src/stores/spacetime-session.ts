@@ -13,6 +13,8 @@ import type {
   MyHearthloomReadiness,
   MyHealthCall,
   MyHealthEvent,
+  MyLegacyRecord,
+  MyLifecycleEvent,
   MyKnownTechnique,
   MyKernoxReadiness,
   MyPartnerBond,
@@ -22,6 +24,7 @@ import type {
   MyPartnerHealth,
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
+  MyPartnerLifecycle,
   MyPartnerProgression,
   MyPartnerTechniqueAvailability,
   MyPartnerArchiveEntry,
@@ -124,6 +127,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const partnerHealth = ref<MyPartnerHealth | null>(null);
   const healthEvents = ref<readonly MyHealthEvent[]>(Object.freeze([]));
   const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
+  const partnerLifecycles = ref<readonly MyPartnerLifecycle[]>(Object.freeze([]));
+  const lifecycleEvents = ref<readonly MyLifecycleEvent[]>(Object.freeze([]));
+  const legacyRecords = ref<readonly MyLegacyRecord[]>(Object.freeze([]));
   const partnerProgression = ref<MyPartnerProgression | null>(null);
   const progressionEvents = ref<readonly MyProgressionEvent[]>(Object.freeze([]));
   const speciesJournal = ref<readonly MySpeciesJournalEntry[]>(Object.freeze([]));
@@ -145,6 +151,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const combatLoadoutCommandPending = ref(false);
   const healthCommandPending = ref(false);
   const libraryCommandPending = ref(false);
+  const mortalityCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -202,6 +209,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth.value = snapshot.partnerHealth;
     healthEvents.value = snapshot.healthEvents;
     healthCalls.value = snapshot.healthCalls;
+    partnerLifecycles.value = snapshot.partnerLifecycles;
+    lifecycleEvents.value = snapshot.lifecycleEvents;
+    legacyRecords.value = snapshot.legacyRecords;
     partnerProgression.value = snapshot.partnerProgression;
     progressionEvents.value = snapshot.progressionEvents;
     speciesJournal.value = snapshot.speciesJournal;
@@ -362,6 +372,36 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       });
     } finally {
       libraryCommandPending.value = false;
+    }
+  }
+
+  async function acknowledgeMortalityNotice(petId: MyPartnerLifecycle['petId']): Promise<void> {
+    if (!client.value || !isReady.value || mortalityCommandPending.value) return;
+    mortalityCommandPending.value = true;
+    try {
+      await client.value.acknowledgeMortalityNotice({
+        commandId: crypto.randomUUID() as CommandId,
+        petId,
+      });
+    } finally {
+      mortalityCommandPending.value = false;
+    }
+  }
+
+  async function submitMortalityRescueInput(
+    petId: MyPartnerLifecycle['petId'],
+    points: number,
+  ): Promise<void> {
+    if (!client.value || !isReady.value || mortalityCommandPending.value) return;
+    mortalityCommandPending.value = true;
+    try {
+      await client.value.submitMortalityRescueInput({
+        commandId: crypto.randomUUID() as CommandId,
+        petId,
+        points,
+      });
+    } finally {
+      mortalityCommandPending.value = false;
     }
   }
 
@@ -859,6 +899,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth,
     healthEvents,
     healthCalls,
+    partnerLifecycles,
+    lifecycleEvents,
+    legacyRecords,
     partnerProgression,
     progressionEvents,
     speciesJournal,
@@ -880,6 +923,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     combatLoadoutCommandPending,
     healthCommandPending,
     libraryCommandPending,
+    mortalityCommandPending,
     isReady,
     isPinging,
     connect,
@@ -892,6 +936,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     claimTutorialCompanionEgg,
     selectPartner,
     setPartnerLibraryState,
+    acknowledgeMortalityNotice,
+    submitMortalityRescueInput,
     feedPartner,
     trainPartner,
     startTraining,

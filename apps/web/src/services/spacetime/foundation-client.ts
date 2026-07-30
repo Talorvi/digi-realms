@@ -1,6 +1,7 @@
 import { TERRARIUM_BACKGROUND_KEYS } from '@digital-realms/contracts';
 import type {
   AcknowledgeEggInput,
+  AcknowledgeMortalityNoticeInput,
   CareCallResolutionKind,
   CareCallStatus,
   CareEvidenceKind,
@@ -30,6 +31,8 @@ import type {
   MyCombatLoadoutStatus,
   MyEvolutionDecision,
   MyHearthloomReadiness,
+  MyLegacyRecord,
+  MyLifecycleEvent,
   MyKnownTechnique,
   MyKernoxReadiness,
   MyHealthCall,
@@ -41,6 +44,7 @@ import type {
   MyPartnerHealth,
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
+  MyPartnerLifecycle,
   MyPartnerProgression,
   MyPartnerTechniqueAvailability,
   MyPartnerArchiveEntry,
@@ -73,6 +77,9 @@ import type {
   OwnedEggStatus,
   PartnerFormHistoryEntry,
   PartnerHealthStatus,
+  PartnerLifeStage,
+  PartnerMortalityCause,
+  PartnerMortalityStatus,
   PetId,
   PlaceTerrariumDecorationInput,
   PlayerId,
@@ -110,6 +117,7 @@ import type {
   StartRichPracticeBattleInput,
   StartTeamPracticeBattleInput,
   StartHealthTreatmentInput,
+  SubmitMortalityRescueInput,
   TerrariumComfortState,
   TerrariumBackgroundKey,
   StartTrainingInput,
@@ -198,6 +206,9 @@ export interface FoundationClientSnapshot {
   readonly partnerHealth: MyPartnerHealth | null;
   readonly healthEvents: readonly MyHealthEvent[];
   readonly healthCalls: readonly MyHealthCall[];
+  readonly partnerLifecycles: readonly MyPartnerLifecycle[];
+  readonly lifecycleEvents: readonly MyLifecycleEvent[];
+  readonly legacyRecords: readonly MyLegacyRecord[];
   readonly partnerProgression: MyPartnerProgression | null;
   readonly progressionEvents: readonly MyProgressionEvent[];
   readonly speciesJournal: readonly MySpeciesJournalEntry[];
@@ -979,6 +990,50 @@ interface MyPartnerProgressionRowLike {
   readonly updatedAt: { toISOString(): string };
 }
 
+interface MyPartnerLifecycleRowLike {
+  readonly petId: { toString(): string };
+  readonly biologicalAgeSeconds: number;
+  readonly biologicalAgeRateMilli: number;
+  readonly lifeStage: string;
+  readonly mortalityStatus: string;
+  readonly mortalityCause: string | undefined;
+  readonly criticalTriggeredAt: { toISOString(): string } | undefined;
+  readonly rescueDeadlineAt: { toISOString(): string } | undefined;
+  readonly absoluteDeadlineAt: { toISOString(): string } | undefined;
+  readonly rescuePoints: number;
+  readonly rescueRequiredPoints: number;
+  readonly rescueCount: number;
+  readonly canAcknowledgeNotice: boolean;
+  readonly canRescue: boolean;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyLifecycleEventRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly eventType: string;
+  readonly mortalityCause: string | undefined;
+  readonly mortalityStatusBefore: string;
+  readonly mortalityStatusAfter: string;
+  readonly lifeStageBefore: string;
+  readonly lifeStageAfter: string;
+  readonly biologicalAgeSeconds: number;
+  readonly rescuePoints: number;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyLegacyRecordRowLike {
+  readonly sourcePetId: { toString(): string };
+  readonly eggId: { toString(): string } | undefined;
+  readonly eligible: boolean;
+  readonly traitKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly generation: number;
+  readonly finalFormEnteredAt: { toISOString(): string };
+  readonly diedAt: { toISOString(): string };
+}
+
 interface MyProgressionEventRowLike {
   readonly id: string;
   readonly petId: { toString(): string };
@@ -1131,6 +1186,9 @@ export class FoundationSpacetimeClient {
   #partnerHealth: MyPartnerHealth | null = null;
   #healthEvents: readonly MyHealthEvent[] = Object.freeze([]);
   #healthCalls: readonly MyHealthCall[] = Object.freeze([]);
+  #partnerLifecycles: readonly MyPartnerLifecycle[] = Object.freeze([]);
+  #lifecycleEvents: readonly MyLifecycleEvent[] = Object.freeze([]);
+  #legacyRecords: readonly MyLegacyRecord[] = Object.freeze([]);
   #partnerProgression: MyPartnerProgression | null = null;
   #progressionEvents: readonly MyProgressionEvent[] = Object.freeze([]);
   #speciesJournal: readonly MySpeciesJournalEntry[] = Object.freeze([]);
@@ -1247,6 +1305,27 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       petId: Uuid.parse(input.petId),
       desiredState: input.desiredState,
+    });
+  }
+
+  public async acknowledgeMortalityNotice(input: AcknowledgeMortalityNoticeInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.acknowledgeMortalityNotice({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+    });
+  }
+
+  public async submitMortalityRescueInput(input: SubmitMortalityRescueInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.submitMortalityRescueInput({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      points: input.points,
     });
   }
 
@@ -1987,6 +2066,38 @@ export class FoundationSpacetimeClient {
       this.#healthCalls = Object.freeze(this.#healthCalls.filter((call) => call.id !== row.id));
       this.#emitSnapshot();
     });
+    connection.db.myPartnerLifecycles.onInsert((_context, row) =>
+      this.#upsertPartnerLifecycle(row),
+    );
+    connection.db.myPartnerLifecycles.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerLifecycle(row),
+    );
+    connection.db.myPartnerLifecycles.onDelete((_context, row) => {
+      this.#partnerLifecycles = Object.freeze(
+        this.#partnerLifecycles.filter((lifecycle) => lifecycle.petId !== row.petId.toString()),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myLifecycleEvents.onInsert((_context, row) => this.#upsertLifecycleEvent(row));
+    connection.db.myLifecycleEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertLifecycleEvent(row),
+    );
+    connection.db.myLifecycleEvents.onDelete((_context, row) => {
+      this.#lifecycleEvents = Object.freeze(
+        this.#lifecycleEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myLegacyRecords.onInsert((_context, row) => this.#upsertLegacyRecord(row));
+    connection.db.myLegacyRecords.onUpdate((_context, _oldRow, row) =>
+      this.#upsertLegacyRecord(row),
+    );
+    connection.db.myLegacyRecords.onDelete((_context, row) => {
+      this.#legacyRecords = Object.freeze(
+        this.#legacyRecords.filter((record) => record.sourcePetId !== row.sourcePetId.toString()),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myPartnerProgression.onInsert((_context, row) =>
       this.#setPartnerProgression(row),
     );
@@ -2258,6 +2369,21 @@ export class FoundationSpacetimeClient {
             .map((call) => this.#mapHealthCall(call))
             .sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
         );
+        this.#partnerLifecycles = Object.freeze(
+          Array.from(connection.db.myPartnerLifecycles.iter())
+            .map((lifecycle) => this.#mapPartnerLifecycle(lifecycle))
+            .sort((left, right) => left.petId.localeCompare(right.petId)),
+        );
+        this.#lifecycleEvents = Object.freeze(
+          Array.from(connection.db.myLifecycleEvents.iter())
+            .map((event) => this.#mapLifecycleEvent(event))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
+        this.#legacyRecords = Object.freeze(
+          Array.from(connection.db.myLegacyRecords.iter())
+            .map((record) => this.#mapLegacyRecord(record))
+            .sort((left, right) => right.diedAt.localeCompare(left.diedAt)),
+        );
         const partnerProgression = connection.db.myPartnerProgression.iter().next().value;
         this.#partnerProgression = partnerProgression
           ? this.#mapPartnerProgression(partnerProgression)
@@ -2296,7 +2422,8 @@ export class FoundationSpacetimeClient {
             .sort(
               (left, right) =>
                 Number(right.selected) - Number(left.selected) ||
-                Number(left.status === 'resting') - Number(right.status === 'resting') ||
+                ['active', 'resting', 'deceased'].indexOf(left.status) -
+                  ['active', 'resting', 'deceased'].indexOf(right.status) ||
                 left.bornAt.localeCompare(right.bornAt),
             ),
         );
@@ -2356,6 +2483,9 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_partner_health',
         'SELECT * FROM my_health_events',
         'SELECT * FROM my_health_calls',
+        'SELECT * FROM my_partner_lifecycles',
+        'SELECT * FROM my_lifecycle_events',
+        'SELECT * FROM my_legacy_records',
         'SELECT * FROM my_partner_progression',
         'SELECT * FROM my_progression_events',
         'SELECT * FROM my_species_journal',
@@ -2391,13 +2521,13 @@ export class FoundationSpacetimeClient {
   }
 
   #mapProgressionEvent(row: MyProgressionEventRowLike): MyProgressionEvent {
-    if (row.sourceKind !== 'practice_battle') {
+    if (row.sourceKind !== 'practice_battle' && row.sourceKind !== 'legacy_egg') {
       throw new Error(`Unsupported progression source kind: ${row.sourceKind}`);
     }
     return Object.freeze({
       id: row.id,
       petId: row.petId.toString() as PetId,
-      sourceKind: 'practice_battle',
+      sourceKind: row.sourceKind,
       sourceRef: row.sourceRef as PracticeBattleId,
       rewardKey: row.rewardKey,
       rewardDisplayName: row.rewardDisplayName,
@@ -2545,7 +2675,7 @@ export class FoundationSpacetimeClient {
   }
 
   #mapPartnerLibrary(row: MyPartnerLibraryEntryRowLike): MyPartnerLibraryEntry {
-    if (row.status !== 'active' && row.status !== 'resting') {
+    if (row.status !== 'active' && row.status !== 'resting' && row.status !== 'deceased') {
       throw new Error(`Unsupported partner library status: ${row.status}`);
     }
     const healthStatuses: readonly PartnerHealthStatus[] = ['healthy', 'condition', 'recovering'];
@@ -2576,7 +2706,8 @@ export class FoundationSpacetimeClient {
       [...this.#partnerLibrary.filter((candidate) => candidate.petId !== entry.petId), entry].sort(
         (left, right) =>
           Number(right.selected) - Number(left.selected) ||
-          Number(left.status === 'resting') - Number(right.status === 'resting') ||
+          ['active', 'resting', 'deceased'].indexOf(left.status) -
+            ['active', 'resting', 'deceased'].indexOf(right.status) ||
           left.bornAt.localeCompare(right.bornAt),
       ),
     );
@@ -2685,6 +2816,145 @@ export class FoundationSpacetimeClient {
       [...this.#healthCalls.filter((candidate) => candidate.id !== call.id), call].sort(
         (left, right) => left.createdAt.localeCompare(right.createdAt),
       ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapPartnerLifecycle(row: MyPartnerLifecycleRowLike): MyPartnerLifecycle {
+    const lifeStages: readonly PartnerLifeStage[] = ['young', 'mature', 'senior', 'frail'];
+    const mortalityStatuses: readonly PartnerMortalityStatus[] = [
+      'stable',
+      'critical_pending_notice',
+      'critical',
+      'deceased',
+    ];
+    const mortalityCauses: readonly PartnerMortalityCause[] = [
+      'mortality.natural_age',
+      'mortality.care_mistakes',
+      'mortality.frail_care_mistakes',
+      'mortality.condition_episodes',
+      'mortality.injury_episodes',
+      'mortality.untreated_condition',
+    ];
+    if (!lifeStages.includes(row.lifeStage as PartnerLifeStage)) {
+      throw new Error(`Unsupported partner life stage: ${row.lifeStage}`);
+    }
+    if (!mortalityStatuses.includes(row.mortalityStatus as PartnerMortalityStatus)) {
+      throw new Error(`Unsupported partner mortality status: ${row.mortalityStatus}`);
+    }
+    if (
+      row.mortalityCause &&
+      !mortalityCauses.includes(row.mortalityCause as PartnerMortalityCause)
+    ) {
+      throw new Error(`Unsupported partner mortality cause: ${row.mortalityCause}`);
+    }
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      biologicalAgeSeconds: row.biologicalAgeSeconds,
+      biologicalAgeRateMilli: row.biologicalAgeRateMilli,
+      lifeStage: row.lifeStage as PartnerLifeStage,
+      mortalityStatus: row.mortalityStatus as PartnerMortalityStatus,
+      mortalityCause: (row.mortalityCause as PartnerMortalityCause | undefined) ?? null,
+      criticalTriggeredAt: row.criticalTriggeredAt?.toISOString() ?? null,
+      rescueDeadlineAt: row.rescueDeadlineAt?.toISOString() ?? null,
+      absoluteDeadlineAt: row.absoluteDeadlineAt?.toISOString() ?? null,
+      rescuePoints: row.rescuePoints,
+      rescueRequiredPoints: row.rescueRequiredPoints,
+      rescueCount: row.rescueCount,
+      canAcknowledgeNotice: row.canAcknowledgeNotice,
+      canRescue: row.canRescue,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #upsertPartnerLifecycle(row: MyPartnerLifecycleRowLike): void {
+    const lifecycle = this.#mapPartnerLifecycle(row);
+    this.#partnerLifecycles = Object.freeze(
+      [
+        ...this.#partnerLifecycles.filter((candidate) => candidate.petId !== lifecycle.petId),
+        lifecycle,
+      ].sort((left, right) => left.petId.localeCompare(right.petId)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapLifecycleEvent(row: MyLifecycleEventRowLike): MyLifecycleEvent {
+    const lifecycle = this.#mapPartnerLifecycle({
+      petId: row.petId,
+      biologicalAgeSeconds: row.biologicalAgeSeconds,
+      biologicalAgeRateMilli: 0,
+      lifeStage: row.lifeStageAfter,
+      mortalityStatus: row.mortalityStatusAfter,
+      mortalityCause: row.mortalityCause,
+      criticalTriggeredAt: undefined,
+      rescueDeadlineAt: undefined,
+      absoluteDeadlineAt: undefined,
+      rescuePoints: row.rescuePoints,
+      rescueRequiredPoints: 100,
+      rescueCount: 0,
+      canAcknowledgeNotice: false,
+      canRescue: false,
+      updatedAt: row.occurredAt,
+    });
+    const lifeStages: readonly PartnerLifeStage[] = ['young', 'mature', 'senior', 'frail'];
+    const mortalityStatuses: readonly PartnerMortalityStatus[] = [
+      'stable',
+      'critical_pending_notice',
+      'critical',
+      'deceased',
+    ];
+    if (!lifeStages.includes(row.lifeStageBefore as PartnerLifeStage)) {
+      throw new Error(`Unsupported lifecycle event life stage: ${row.lifeStageBefore}`);
+    }
+    if (!mortalityStatuses.includes(row.mortalityStatusBefore as PartnerMortalityStatus)) {
+      throw new Error(`Unsupported lifecycle event status: ${row.mortalityStatusBefore}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      petId: lifecycle.petId,
+      eventType: row.eventType,
+      mortalityCause: lifecycle.mortalityCause,
+      mortalityStatusBefore: row.mortalityStatusBefore as PartnerMortalityStatus,
+      mortalityStatusAfter: lifecycle.mortalityStatus,
+      lifeStageBefore: row.lifeStageBefore as PartnerLifeStage,
+      lifeStageAfter: lifecycle.lifeStage,
+      biologicalAgeSeconds: row.biologicalAgeSeconds,
+      rescuePoints: row.rescuePoints,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertLifecycleEvent(row: MyLifecycleEventRowLike): void {
+    const event = this.#mapLifecycleEvent(row);
+    this.#lifecycleEvents = Object.freeze(
+      [...this.#lifecycleEvents.filter((candidate) => candidate.id !== event.id), event].sort(
+        (left, right) => left.occurredAt.localeCompare(right.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapLegacyRecord(row: MyLegacyRecordRowLike): MyLegacyRecord {
+    return Object.freeze({
+      sourcePetId: row.sourcePetId.toString() as PetId,
+      eggId: row.eggId?.toString() as MyLegacyRecord['eggId'],
+      eligible: row.eligible,
+      traitKey: row.traitKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      generation: row.generation,
+      finalFormEnteredAt: row.finalFormEnteredAt.toISOString(),
+      diedAt: row.diedAt.toISOString(),
+    });
+  }
+
+  #upsertLegacyRecord(row: MyLegacyRecordRowLike): void {
+    const record = this.#mapLegacyRecord(row);
+    this.#legacyRecords = Object.freeze(
+      [
+        ...this.#legacyRecords.filter((candidate) => candidate.sourcePetId !== record.sourcePetId),
+        record,
+      ].sort((left, right) => right.diedAt.localeCompare(left.diedAt)),
     );
     this.#emitSnapshot();
   }
@@ -4324,6 +4594,9 @@ export class FoundationSpacetimeClient {
         partnerHealth: this.#partnerHealth,
         healthEvents: this.#healthEvents,
         healthCalls: this.#healthCalls,
+        partnerLifecycles: this.#partnerLifecycles,
+        lifecycleEvents: this.#lifecycleEvents,
+        legacyRecords: this.#legacyRecords,
         partnerProgression: this.#partnerProgression,
         progressionEvents: this.#progressionEvents,
         speciesJournal: this.#speciesJournal,

@@ -138,8 +138,8 @@ if grep -q '"evolved"' <<<"$WINDOW_RESULT"; then
   printf '%s\n' 'Schema-38 partner evolved immediately during migration.' >&2
   exit 1
 fi
-grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.44.0-partner-mortality"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
   'Schema 38 to 41 preserved Blinkseed and its form history, then backfilled guarded automatic-growth, V-Pet, and battle-record state.'

@@ -325,6 +325,40 @@ export type MyKnownTechniqueRow = __Infer<typeof MyKnownTechniqueRow>;
 export const MyKnownTechniques = __t.object("MyKnownTechniques", {});
 export type MyKnownTechniques = __Infer<typeof MyKnownTechniques>;
 
+export const MyLegacyRecordRow = __t.object("MyLegacyRecordRow", {
+  sourcePetId: __t.uuid(),
+  eggId: __t.option(__t.uuid()),
+  eligible: __t.bool(),
+  traitKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  generation: __t.u16(),
+  finalFormEnteredAt: __t.timestamp(),
+  diedAt: __t.timestamp(),
+});
+export type MyLegacyRecordRow = __Infer<typeof MyLegacyRecordRow>;
+
+export const MyLegacyRecords = __t.object("MyLegacyRecords", {});
+export type MyLegacyRecords = __Infer<typeof MyLegacyRecords>;
+
+export const MyLifecycleEventRow = __t.object("MyLifecycleEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  eventType: __t.string(),
+  mortalityCause: __t.option(__t.string()),
+  mortalityStatusBefore: __t.string(),
+  mortalityStatusAfter: __t.string(),
+  lifeStageBefore: __t.string(),
+  lifeStageAfter: __t.string(),
+  biologicalAgeSeconds: __t.u32(),
+  rescuePoints: __t.u16(),
+  occurredAt: __t.timestamp(),
+});
+export type MyLifecycleEventRow = __Infer<typeof MyLifecycleEventRow>;
+
+export const MyLifecycleEvents = __t.object("MyLifecycleEvents", {});
+export type MyLifecycleEvents = __Infer<typeof MyLifecycleEvents>;
+
 export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
   eggId: __t.uuid(),
   starterKey: __t.string(),
@@ -524,6 +558,28 @@ export const MyPartnerLibraryEntryRow = __t.object("MyPartnerLibraryEntryRow", {
   bornAt: __t.timestamp(),
 });
 export type MyPartnerLibraryEntryRow = __Infer<typeof MyPartnerLibraryEntryRow>;
+
+export const MyPartnerLifecycleRow = __t.object("MyPartnerLifecycleRow", {
+  petId: __t.uuid(),
+  biologicalAgeSeconds: __t.u32(),
+  biologicalAgeRateMilli: __t.u16(),
+  lifeStage: __t.string(),
+  mortalityStatus: __t.string(),
+  mortalityCause: __t.option(__t.string()),
+  criticalTriggeredAt: __t.option(__t.timestamp()),
+  rescueDeadlineAt: __t.option(__t.timestamp()),
+  absoluteDeadlineAt: __t.option(__t.timestamp()),
+  rescuePoints: __t.u16(),
+  rescueRequiredPoints: __t.u16(),
+  rescueCount: __t.u16(),
+  canAcknowledgeNotice: __t.bool(),
+  canRescue: __t.bool(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerLifecycleRow = __Infer<typeof MyPartnerLifecycleRow>;
+
+export const MyPartnerLifecycles = __t.object("MyPartnerLifecycles", {});
+export type MyPartnerLifecycles = __Infer<typeof MyPartnerLifecycles>;
 
 export const MyPartnerPersonality = __t.object("MyPartnerPersonality", {});
 export type MyPartnerPersonality = __Infer<typeof MyPartnerPersonality>;
@@ -1489,6 +1545,86 @@ export const PartnerJournalObservation = __t.object("PartnerJournalObservation",
 });
 export type PartnerJournalObservation = __Infer<typeof PartnerJournalObservation>;
 
+export const PartnerLegacyRecord = __t.object("PartnerLegacyRecord", {
+  sourcePetId: __t.uuid(),
+  playerId: __t.uuid(),
+  eggId: __t.option(__t.uuid()),
+  eligible: __t.bool(),
+  traitKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  generation: __t.u16(),
+  finalFormEnteredAt: __t.timestamp(),
+  diedAt: __t.timestamp(),
+  claimedAt: __t.option(__t.timestamp()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerLegacyRecord = __Infer<typeof PartnerLegacyRecord>;
+
+export const PartnerLifecycleEvent = __t.object("PartnerLifecycleEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  eventType: __t.string(),
+  mortalityCause: __t.option(__t.string()),
+  mortalityStatusBefore: __t.string(),
+  mortalityStatusAfter: __t.string(),
+  lifeStageBefore: __t.string(),
+  lifeStageAfter: __t.string(),
+  biologicalAgeMilliseconds: __t.u64(),
+  rescuePoints: __t.u16(),
+  sourceKind: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerLifecycleEvent = __Infer<typeof PartnerLifecycleEvent>;
+
+export const PartnerLifecycleState = __t.object("PartnerLifecycleState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  biologicalAgeMilliseconds: __t.u64(),
+  biologicalAgeRemainder: __t.u16(),
+  biologicalAgeRateMilli: __t.u16(),
+  lifeStage: __t.string(),
+  mortalityStatus: __t.string(),
+  mortalityCause: __t.option(__t.string()),
+  criticalTriggeredAt: __t.option(__t.timestamp()),
+  noticeAcknowledgedAt: __t.option(__t.timestamp()),
+  rescueDeadlineAt: __t.option(__t.timestamp()),
+  absoluteDeadlineAt: __t.option(__t.timestamp()),
+  rescuePoints: __t.u16(),
+  rescueCount: __t.u16(),
+  careMistakeBaseline: __t.u32(),
+  conditionEpisodeCount: __t.u32(),
+  conditionEpisodeBaseline: __t.u32(),
+  injuryEpisodeCount: __t.u32(),
+  injuryEpisodeBaseline: __t.u32(),
+  frailCareMistakeBaseline: __t.i32(),
+  naturalDeathExtensionSeconds: __t.u32(),
+  lastReconciledAt: __t.timestamp(),
+  lastRescueInputAt: __t.option(__t.timestamp()),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerLifecycleState = __Infer<typeof PartnerLifecycleState>;
+
+export const PartnerMortalitySchedule = __t.object("PartnerMortalitySchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  kind: __t.string(),
+  expectedRevision: __t.u32(),
+  scheduledFor: __t.timestamp(),
+});
+export type PartnerMortalitySchedule = __Infer<typeof PartnerMortalitySchedule>;
+
 export const PartnerPersonalityEvent = __t.object("PartnerPersonalityEvent", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -1584,6 +1720,19 @@ export const PartnerProvenance = __t.object("PartnerProvenance", {
   rulesetVersion: __t.string(),
 });
 export type PartnerProvenance = __Infer<typeof PartnerProvenance>;
+
+export const PartnerRescueInput = __t.object("PartnerRescueInput", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  points: __t.u8(),
+  pointsBefore: __t.u16(),
+  pointsAfter: __t.u16(),
+  acceptedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerRescueInput = __Infer<typeof PartnerRescueInput>;
 
 export const PartnerResearchClue = __t.object("PartnerResearchClue", {
   id: __t.string(),

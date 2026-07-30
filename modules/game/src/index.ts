@@ -60,6 +60,7 @@ import {
   pulseglassSharedTechniqueCompatibility,
   pulseglassHealthRuleset,
   pulseglassLibraryRuleset,
+  pulseglassLifecycleRuleset,
   pulseglassProgressionRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
@@ -180,6 +181,17 @@ import {
   createCareCallLifecycle,
   deriveFormVPetSnapshot,
   applyVPetCareMistake,
+  acknowledgeCriticalNotice,
+  addRescuePoints,
+  advancePartnerBiologicalAge,
+  captureFrailCareMistakeBaseline,
+  createPartnerMortalitySnapshot,
+  enterCriticalMortalityState,
+  evaluateMortalityTrigger,
+  legacyEggEligible,
+  reconcileMortalityDeadline,
+  recordConditionEpisode,
+  resolvePartnerLifeStage,
   recordVPetTrainingCompletion,
   vpetMaximumConditionHearts,
   vpetMaximumEffortHearts,
@@ -188,6 +200,9 @@ import {
   type CareCallResolutionKind,
   type CareEvidenceKind,
   type FormVPetSnapshot,
+  type MortalityRules,
+  type PartnerMortalityCause,
+  type PartnerMortalitySnapshot,
   CareActionError,
   evaluateHatchReadiness,
   reconcileCareCallLifecycle,
@@ -204,9 +219,30 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.43.0-automatic-mega-evolution';
-const SCHEMA_VERSION = 43;
+const MODULE_VERSION = '0.44.0-partner-mortality';
+const SCHEMA_VERSION = 44;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
+const partnerMortalityRules: MortalityRules = Object.freeze({
+  matureAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.matureAgeSeconds,
+  seniorAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.seniorAgeSeconds,
+  frailAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.frailAgeSeconds,
+  naturalDeathAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.naturalDeathAgeSeconds,
+  careMistakeThreshold: pulseglassLifecycleRuleset.mortality.careMistakeThreshold,
+  frailCareMistakeThreshold: pulseglassLifecycleRuleset.mortality.frailCareMistakeThreshold,
+  conditionEpisodeThreshold: pulseglassLifecycleRuleset.mortality.conditionEpisodeThreshold,
+  injuryEpisodeThreshold: pulseglassLifecycleRuleset.mortality.injuryEpisodeThreshold,
+  untreatedConditionSeconds: pulseglassLifecycleRuleset.mortality.untreatedConditionSeconds,
+  rescueNoticeMaximumSeconds: pulseglassLifecycleRuleset.rescue.noticeMaximumSeconds,
+  rescueWindowSeconds: pulseglassLifecycleRuleset.rescue.windowSeconds,
+  rescueRequiredPoints: pulseglassLifecycleRuleset.rescue.requiredPoints,
+  rescueExtensionSeconds: pulseglassLifecycleRuleset.rescue.naturalLifeExtensionSeconds,
+  legacyMinimumFinalFormSeconds: pulseglassLifecycleRuleset.legacy.minimumFinalFormSeconds,
+});
+
+function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {
+  void currentPlayer;
+  return partnerMortalityRules;
+}
 const DEFAULT_TERRARIUM_BACKGROUND_KEY = 'background.wetland_grotto';
 const TERRARIUM_BACKGROUND_KEYS = Object.freeze([
   DEFAULT_TERRARIUM_BACKGROUND_KEY,
@@ -761,6 +797,111 @@ const partnerHealthCall = table(
     resolutionCommandId: t.option(t.string()),
     treatmentKey: t.option(t.string()),
     source: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerLifecycleState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    biologicalAgeMilliseconds: t.u64(),
+    biologicalAgeRemainder: t.u16(),
+    biologicalAgeRateMilli: t.u16(),
+    lifeStage: t.string(),
+    mortalityStatus: t.string(),
+    mortalityCause: t.option(t.string()),
+    criticalTriggeredAt: t.option(t.timestamp()),
+    noticeAcknowledgedAt: t.option(t.timestamp()),
+    rescueDeadlineAt: t.option(t.timestamp()),
+    absoluteDeadlineAt: t.option(t.timestamp()),
+    rescuePoints: t.u16(),
+    rescueCount: t.u16(),
+    careMistakeBaseline: t.u32(),
+    conditionEpisodeCount: t.u32(),
+    conditionEpisodeBaseline: t.u32(),
+    injuryEpisodeCount: t.u32(),
+    injuryEpisodeBaseline: t.u32(),
+    frailCareMistakeBaseline: t.i32(),
+    naturalDeathExtensionSeconds: t.u32(),
+    lastReconciledAt: t.timestamp(),
+    lastRescueInputAt: t.option(t.timestamp()),
+    revision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerLifecycleEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    eventType: t.string(),
+    mortalityCause: t.option(t.string()),
+    mortalityStatusBefore: t.string(),
+    mortalityStatusAfter: t.string(),
+    lifeStageBefore: t.string(),
+    lifeStageAfter: t.string(),
+    biologicalAgeMilliseconds: t.u64(),
+    rescuePoints: t.u16(),
+    sourceKind: t.string(),
+    sourceRef: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerMortalitySchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledMortality },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    kind: t.string(),
+    expectedRevision: t.u32(),
+    scheduledFor: t.timestamp(),
+  },
+);
+
+const partnerRescueInput = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    points: t.u8(),
+    pointsBefore: t.u16(),
+    pointsAfter: t.u16(),
+    acceptedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerLegacyRecord = table(
+  {},
+  {
+    sourcePetId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    eggId: t.option(t.uuid()),
+    eligible: t.bool(),
+    traitKey: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    generation: t.u16(),
+    finalFormEnteredAt: t.timestamp(),
+    diedAt: t.timestamp(),
+    claimedAt: t.option(t.timestamp()),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -2216,6 +2357,50 @@ const myPartnerHealthRow = t.row('MyPartnerHealthRow', {
   updatedAt: t.timestamp(),
 });
 
+const myPartnerLifecycleRow = t.row('MyPartnerLifecycleRow', {
+  petId: t.uuid().primaryKey(),
+  biologicalAgeSeconds: t.u32(),
+  biologicalAgeRateMilli: t.u16(),
+  lifeStage: t.string(),
+  mortalityStatus: t.string(),
+  mortalityCause: t.option(t.string()),
+  criticalTriggeredAt: t.option(t.timestamp()),
+  rescueDeadlineAt: t.option(t.timestamp()),
+  absoluteDeadlineAt: t.option(t.timestamp()),
+  rescuePoints: t.u16(),
+  rescueRequiredPoints: t.u16(),
+  rescueCount: t.u16(),
+  canAcknowledgeNotice: t.bool(),
+  canRescue: t.bool(),
+  updatedAt: t.timestamp(),
+});
+
+const myLifecycleEventRow = t.row('MyLifecycleEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  eventType: t.string(),
+  mortalityCause: t.option(t.string()),
+  mortalityStatusBefore: t.string(),
+  mortalityStatusAfter: t.string(),
+  lifeStageBefore: t.string(),
+  lifeStageAfter: t.string(),
+  biologicalAgeSeconds: t.u32(),
+  rescuePoints: t.u16(),
+  occurredAt: t.timestamp(),
+});
+
+const myLegacyRecordRow = t.row('MyLegacyRecordRow', {
+  sourcePetId: t.uuid().primaryKey(),
+  eggId: t.option(t.uuid()),
+  eligible: t.bool(),
+  traitKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  generation: t.u16(),
+  finalFormEnteredAt: t.timestamp(),
+  diedAt: t.timestamp(),
+});
+
 const myHealthEventRow = t.row('MyHealthEventRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
@@ -2455,6 +2640,11 @@ const spacetimedb = schema({
   partnerHealthState,
   partnerHealthEvent,
   partnerHealthCall,
+  partnerLifecycleState,
+  partnerLifecycleEvent,
+  partnerMortalitySchedule,
+  partnerRescueInput,
+  partnerLegacyRecord,
   partnerProgressionState,
   partnerProgressionEvent,
   processedCommand,
@@ -2553,6 +2743,15 @@ type StoredPartnerCombatLoadout = NonNullable<
 type StoredPartnerHealthState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerHealthState']['petId']['find']>
 >;
+type StoredPartnerLifecycleState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerLifecycleState']['petId']['find']>
+>;
+type StoredPartnerMortalitySchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerMortalitySchedule']['scheduledId']['find']>
+>;
+type StoredPartnerLegacyRecord = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerLegacyRecord']['sourcePetId']['find']>
+>;
 type StoredPartnerProgressionState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerProgressionState']['petId']['find']>
 >;
@@ -2577,6 +2776,610 @@ type StoredPartnerGrowthState = NonNullable<
 type StoredPartnerEvolutionEvidenceState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerEvolutionEvidenceState']['id']['find']>
 >;
+
+function timestampFromOptionalMilliseconds(value: number | null): Timestamp | undefined {
+  return value === null ? undefined : Timestamp.fromDate(new Date(value));
+}
+
+function partnerMortalitySnapshotFromRow(
+  row: StoredPartnerLifecycleState,
+): PartnerMortalitySnapshot {
+  return Object.freeze({
+    biologicalAgeMilliseconds: Number(row.biologicalAgeMilliseconds),
+    biologicalAgeRemainder: row.biologicalAgeRemainder,
+    lifeStage: row.lifeStage as PartnerMortalitySnapshot['lifeStage'],
+    mortalityStatus: row.mortalityStatus as PartnerMortalitySnapshot['mortalityStatus'],
+    mortalityCause: (row.mortalityCause ?? null) as PartnerMortalityCause | null,
+    criticalTriggeredAt:
+      row.criticalTriggeredAt === undefined ? null : Number(row.criticalTriggeredAt.toMillis()),
+    noticeAcknowledgedAt:
+      row.noticeAcknowledgedAt === undefined ? null : Number(row.noticeAcknowledgedAt.toMillis()),
+    rescueDeadlineAt:
+      row.rescueDeadlineAt === undefined ? null : Number(row.rescueDeadlineAt.toMillis()),
+    absoluteDeadlineAt:
+      row.absoluteDeadlineAt === undefined ? null : Number(row.absoluteDeadlineAt.toMillis()),
+    rescuePoints: row.rescuePoints,
+    rescueCount: row.rescueCount,
+    careMistakeBaseline: row.careMistakeBaseline,
+    conditionEpisodeCount: row.conditionEpisodeCount,
+    conditionEpisodeBaseline: row.conditionEpisodeBaseline,
+    injuryEpisodeCount: row.injuryEpisodeCount,
+    injuryEpisodeBaseline: row.injuryEpisodeBaseline,
+    frailCareMistakeBaseline: row.frailCareMistakeBaseline,
+    naturalDeathExtensionSeconds: row.naturalDeathExtensionSeconds,
+    lastReconciledAt: Number(row.lastReconciledAt.toMillis()),
+    revision: row.revision,
+  });
+}
+
+function lifecycleRateForPet(ctx: GameReducerContext, currentPet: StoredPet): number {
+  if (currentPet.status !== 'active') return 0;
+  const lifecycle = ctx.db.partnerLifecycleState.petId.find(currentPet.id);
+  if (lifecycle && lifecycle.mortalityStatus !== 'stable') return 0;
+  const terrarium = ctx.db.partnerTerrariumState.petId.find(currentPet.id) ?? undefined;
+  return derivePartnerTerrariumSnapshot(currentPet, terrarium).biologicalAgeRateMilli;
+}
+
+function persistPartnerLifecycleSnapshot(
+  ctx: GameReducerContext,
+  current: StoredPartnerLifecycleState,
+  snapshot: PartnerMortalitySnapshot,
+  biologicalAgeRateMilli = current.biologicalAgeRateMilli,
+  lastRescueInputAt = current.lastRescueInputAt,
+): StoredPartnerLifecycleState {
+  return ctx.db.partnerLifecycleState.petId.update({
+    ...current,
+    biologicalAgeMilliseconds: BigInt(snapshot.biologicalAgeMilliseconds),
+    biologicalAgeRemainder: snapshot.biologicalAgeRemainder,
+    biologicalAgeRateMilli,
+    lifeStage: snapshot.lifeStage,
+    mortalityStatus: snapshot.mortalityStatus,
+    mortalityCause: snapshot.mortalityCause ?? undefined,
+    criticalTriggeredAt: timestampFromOptionalMilliseconds(snapshot.criticalTriggeredAt),
+    noticeAcknowledgedAt: timestampFromOptionalMilliseconds(snapshot.noticeAcknowledgedAt),
+    rescueDeadlineAt: timestampFromOptionalMilliseconds(snapshot.rescueDeadlineAt),
+    absoluteDeadlineAt: timestampFromOptionalMilliseconds(snapshot.absoluteDeadlineAt),
+    rescuePoints: snapshot.rescuePoints,
+    rescueCount: snapshot.rescueCount,
+    careMistakeBaseline: snapshot.careMistakeBaseline,
+    conditionEpisodeCount: snapshot.conditionEpisodeCount,
+    conditionEpisodeBaseline: snapshot.conditionEpisodeBaseline,
+    injuryEpisodeCount: snapshot.injuryEpisodeCount,
+    injuryEpisodeBaseline: snapshot.injuryEpisodeBaseline,
+    frailCareMistakeBaseline: snapshot.frailCareMistakeBaseline,
+    naturalDeathExtensionSeconds: snapshot.naturalDeathExtensionSeconds,
+    lastReconciledAt: Timestamp.fromDate(new Date(snapshot.lastReconciledAt)),
+    lastRescueInputAt,
+    revision: snapshot.revision,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassLifecycleRuleset.contentRelease,
+    rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
+  });
+}
+
+function recordPartnerLifecycleEvent(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  eventType: string,
+  before: PartnerMortalitySnapshot,
+  after: PartnerMortalitySnapshot,
+  sourceKind: string,
+  sourceRef: string | null,
+): void {
+  const id = `${currentPet.id.toString()}:lifecycle:${eventType}:${after.revision}`;
+  if (ctx.db.partnerLifecycleEvent.id.find(id)) return;
+  ctx.db.partnerLifecycleEvent.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    eventType,
+    mortalityCause: after.mortalityCause ?? before.mortalityCause ?? undefined,
+    mortalityStatusBefore: before.mortalityStatus,
+    mortalityStatusAfter: after.mortalityStatus,
+    lifeStageBefore: before.lifeStage,
+    lifeStageAfter: after.lifeStage,
+    biologicalAgeMilliseconds: BigInt(after.biologicalAgeMilliseconds),
+    rescuePoints: after.rescuePoints,
+    sourceKind,
+    sourceRef: sourceRef ?? undefined,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassLifecycleRuleset.contentRelease,
+    rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
+  });
+}
+
+function mortalityScheduleKey(currentPet: StoredPet, kind: string): string {
+  return `mortality-schedule:${currentPet.id.toString()}:${kind}`;
+}
+
+function deletePartnerMortalitySchedules(ctx: GameReducerContext, currentPet: StoredPet): void {
+  for (const schedule of ctx.db.partnerMortalitySchedule.petId.filter(currentPet.id)) {
+    ctx.db.partnerMortalitySchedule.delete(schedule);
+  }
+}
+
+function fatalUntreatedConditionStartedAt(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): number | null {
+  const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
+  if (health?.status !== 'condition' || !health.conditionKey || !health.conditionStartedAt)
+    return null;
+  const definition = healthCondition(health.conditionKey);
+  if (
+    !definition ||
+    !pulseglassLifecycleRuleset.mortality.fatalConditionSeverities.some(
+      (severity) => (severity as string) === (definition.severity as string),
+    )
+  ) {
+    return null;
+  }
+  return Number(health.conditionStartedAt.toMillis());
+}
+
+function insertPartnerMortalitySchedule(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  lifecycle: StoredPartnerLifecycleState,
+  kind: string,
+  scheduledForMilliseconds: number,
+): void {
+  const scheduledFor = Timestamp.fromDate(new Date(scheduledForMilliseconds));
+  ctx.db.partnerMortalitySchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(scheduledFor.microsSinceUnixEpoch),
+    scheduleKey: mortalityScheduleKey(currentPet, kind),
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    kind,
+    expectedRevision: lifecycle.revision,
+    scheduledFor,
+  });
+}
+
+function refreshPartnerMortalitySchedules(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  lifecycle: StoredPartnerLifecycleState,
+): void {
+  const rules = mortalityRulesForPlayer(currentPlayer);
+  deletePartnerMortalitySchedules(ctx, currentPet);
+  if (currentPet.status !== 'active' || lifecycle.mortalityStatus === 'deceased') return;
+  const now = Number(ctx.timestamp.toMillis());
+  if (lifecycle.mortalityStatus === 'critical_pending_notice') {
+    if (lifecycle.absoluteDeadlineAt) {
+      insertPartnerMortalitySchedule(
+        ctx,
+        currentPlayer,
+        currentPet,
+        lifecycle,
+        'critical_deadline',
+        Number(lifecycle.absoluteDeadlineAt.toMillis()),
+      );
+    }
+    return;
+  }
+  if (lifecycle.mortalityStatus === 'critical') {
+    if (lifecycle.rescueDeadlineAt) {
+      insertPartnerMortalitySchedule(
+        ctx,
+        currentPlayer,
+        currentPet,
+        lifecycle,
+        'critical_deadline',
+        Number(lifecycle.rescueDeadlineAt.toMillis()),
+      );
+    }
+    return;
+  }
+
+  const rate = lifecycle.biologicalAgeRateMilli;
+  const targetAgeMilliseconds =
+    (rules.naturalDeathAgeSeconds + lifecycle.naturalDeathExtensionSeconds) * 1000;
+  const remainingBiologicalMilliseconds = Math.max(
+    0,
+    targetAgeMilliseconds - Number(lifecycle.biologicalAgeMilliseconds),
+  );
+  if (rate > 0) {
+    const wallMilliseconds = Math.ceil((remainingBiologicalMilliseconds * 1000) / rate);
+    insertPartnerMortalitySchedule(
+      ctx,
+      currentPlayer,
+      currentPet,
+      lifecycle,
+      'natural_age',
+      now + wallMilliseconds,
+    );
+  }
+  const untreatedStartedAt = fatalUntreatedConditionStartedAt(ctx, currentPet);
+  if (untreatedStartedAt !== null) {
+    insertPartnerMortalitySchedule(
+      ctx,
+      currentPlayer,
+      currentPet,
+      lifecycle,
+      'untreated_condition',
+      Math.max(now, untreatedStartedAt + rules.untreatedConditionSeconds * 1000),
+    );
+  }
+}
+
+function ensurePartnerLifecycleState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  source: 'hatch' | 'migration_backfill',
+): StoredPartnerLifecycleState {
+  const rules = mortalityRulesForPlayer(currentPlayer);
+  const existing = ctx.db.partnerLifecycleState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const now = Number(ctx.timestamp.toMillis());
+  const initial = createPartnerMortalitySnapshot(now, rules);
+  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+  const activeElapsedMilliseconds = Math.max(
+    0,
+    now -
+      Number(currentPet.bornAt.toMillis()) -
+      Number(freeze.accumulatedFrozenMilliseconds) -
+      (freeze.frozenAt ? now - Number(freeze.frozenAt.toMillis()) : 0),
+  );
+  const migrationMaximumAgeMilliseconds =
+    (rules.naturalDeathAgeSeconds -
+      pulseglassLifecycleRuleset.biologicalAge.migrationGraceSeconds) *
+    1000;
+  const biologicalAgeMilliseconds =
+    source === 'migration_backfill'
+      ? Math.min(activeElapsedMilliseconds, migrationMaximumAgeMilliseconds)
+      : 0;
+  const vpet = ctx.db.partnerVPetState.petId.find(currentPet.id);
+  const lifeStage = resolvePartnerLifeStage(biologicalAgeMilliseconds, rules);
+  const snapshot: PartnerMortalitySnapshot = Object.freeze({
+    ...initial,
+    biologicalAgeMilliseconds,
+    lifeStage,
+    frailCareMistakeBaseline: lifeStage === 'frail' ? (vpet?.careMistakes ?? 0) : 0,
+    revision: 1,
+  });
+  const rate = lifecycleRateForPet(ctx, currentPet);
+  const inserted = ctx.db.partnerLifecycleState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    biologicalAgeMilliseconds: BigInt(snapshot.biologicalAgeMilliseconds),
+    biologicalAgeRemainder: snapshot.biologicalAgeRemainder,
+    biologicalAgeRateMilli: rate,
+    lifeStage: snapshot.lifeStage,
+    mortalityStatus: snapshot.mortalityStatus,
+    mortalityCause: undefined,
+    criticalTriggeredAt: undefined,
+    noticeAcknowledgedAt: undefined,
+    rescueDeadlineAt: undefined,
+    absoluteDeadlineAt: undefined,
+    rescuePoints: 0,
+    rescueCount: 0,
+    careMistakeBaseline: source === 'migration_backfill' ? (vpet?.careMistakes ?? 0) : 0,
+    conditionEpisodeCount: 0,
+    conditionEpisodeBaseline: 0,
+    injuryEpisodeCount: 0,
+    injuryEpisodeBaseline: 0,
+    frailCareMistakeBaseline: snapshot.frailCareMistakeBaseline,
+    naturalDeathExtensionSeconds: 0,
+    lastReconciledAt: ctx.timestamp,
+    lastRescueInputAt: undefined,
+    revision: snapshot.revision,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassLifecycleRuleset.contentRelease,
+    rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
+  });
+  recordPartnerLifecycleEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    source === 'hatch' ? 'lifecycle_started' : 'lifecycle_backfilled',
+    initial,
+    snapshot,
+    source,
+    null,
+  );
+  refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, inserted);
+  return inserted;
+}
+
+function createLegacyEggAfterDeath(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  diedAt: number,
+): void {
+  if (ctx.db.partnerLegacyRecord.sourcePetId.find(currentPet.id)) return;
+  const forms = Array.from(ctx.db.petFormHistory.petId.filter(currentPet.id)).sort(
+    (left, right) => right.sequence - left.sequence,
+  );
+  const finalForm = forms[0];
+  if (!finalForm) return;
+  const finalFormEnteredAt = Number(finalForm.enteredAt.toMillis());
+  const rules = mortalityRulesForPlayer(currentPlayer);
+  const eligible = legacyEggEligible({
+    finalFormEnteredAt,
+    diedAt,
+    minimumFinalFormSeconds: rules.legacyMinimumFinalFormSeconds,
+  });
+  const inherited = Array.from(ctx.db.partnerLegacyRecord.playerId.filter(currentPlayer.id)).find(
+    (record) => record.eggId?.toString() === currentPet.originEggId.toString(),
+  );
+  let eggId: StoredPet['originEggId'] | undefined;
+  if (eligible) {
+    const starter = pulseglassFoundationStarterCatalog.starters.find(
+      (candidate) => candidate.availability === 'launch',
+    );
+    if (!starter) throw new Error('legacy_egg.starter_missing: no launch starter is available');
+    eggId = ctx.newUuidV7();
+    ctx.db.ownedEgg.insert({
+      id: eggId,
+      playerId: currentPlayer.id,
+      starterKey: starter.key,
+      eggKey: starter.eggKey,
+      targetSpeciesKey: starter.initialSpeciesKey,
+      requirementSetKey: starter.requirementSetKey,
+      contentRelease: pulseglassFoundationStarterCatalog.contentRelease,
+      rulesetVersion: pulseglassFoundationStarterCatalog.rulesetVersion,
+      status: 'incubating',
+      incubationStartedAt: ctx.timestamp,
+      readyAt: Timestamp.fromDate(
+        new Date(diedAt + pulseglassHatchPolicy.minimumElapsedSeconds * 1000),
+      ),
+      acknowledgementCompletedAt: undefined,
+      hatchedAt: undefined,
+    });
+  }
+  ctx.db.partnerLegacyRecord.insert({
+    sourcePetId: currentPet.id,
+    playerId: currentPlayer.id,
+    eggId,
+    eligible,
+    traitKey: pulseglassLifecycleRuleset.legacy.traitKey,
+    displayName: pulseglassLifecycleRuleset.legacy.displayName,
+    summary: pulseglassLifecycleRuleset.legacy.summary,
+    generation: (inherited?.generation ?? 0) + 1,
+    finalFormEnteredAt: finalForm.enteredAt,
+    diedAt: Timestamp.fromDate(new Date(diedAt)),
+    claimedAt: eligible ? ctx.timestamp : undefined,
+    contentRelease: pulseglassLifecycleRuleset.contentRelease,
+    rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
+  });
+}
+
+function finalizePartnerDeathSideEffects(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  lifecycle: StoredPartnerLifecycleState,
+): StoredPet {
+  if (currentPet.status === 'deceased') return currentPet;
+  deletePartnerMortalitySchedules(ctx, currentPet);
+  deletePartnerCareCallSchedules(ctx, currentPet);
+  deletePartnerEvolutionSchedule(ctx, currentPet, currentFormSequence(ctx, currentPet));
+  for (const session of ctx.db.trainingSession.petId.filter(currentPet.id)) {
+    if (session.status !== 'active') continue;
+    ctx.db.trainingSession.id.update({ ...session, status: 'expired' });
+  }
+  const openForm = openPetFormHistory(ctx.db.petFormHistory.petId.filter(currentPet.id));
+  if (openForm) {
+    ctx.db.petFormHistory.id.update({ ...openForm, exitedAt: ctx.timestamp });
+  }
+  const deceased = ctx.db.pet.id.update({
+    ...currentPet,
+    status: 'deceased',
+    asleep: false,
+    lastStateAt: ctx.timestamp,
+    stateRevision: currentPet.stateRevision + 1,
+  });
+  const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+  if (selection?.petId.toString() === currentPet.id.toString()) {
+    const fallback = currentRaisingPartners(ctx, currentPlayer).find(
+      (candidate) => candidate.id.toString() !== currentPet.id.toString(),
+    );
+    if (fallback) {
+      ctx.db.activePartner.playerId.update({
+        ...selection,
+        petId: fallback.id,
+        selectedAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.activePartner.delete(selection);
+    }
+  }
+  createLegacyEggAfterDeath(
+    ctx,
+    currentPlayer,
+    currentPet,
+    Number(lifecycle.lastReconciledAt.toMillis()),
+  );
+  return deceased;
+}
+
+function reconcilePartnerLifecycleState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  sourceKind = 'elapsed_time',
+  sourceRef: string | null = null,
+): StoredPartnerLifecycleState {
+  const rules = mortalityRulesForPlayer(currentPlayer);
+  let current = ensurePartnerLifecycleState(ctx, currentPlayer, currentPet, 'migration_backfill');
+  const now = Number(ctx.timestamp.toMillis());
+  const before = partnerMortalitySnapshotFromRow(current);
+  let after = advancePartnerBiologicalAge(before, now, current.biologicalAgeRateMilli, rules);
+  const vpet = ctx.db.partnerVPetState.petId.find(currentPet.id);
+  after = captureFrailCareMistakeBaseline(after, vpet?.careMistakes ?? 0);
+  after = reconcileMortalityDeadline(after, now);
+  if (after.mortalityStatus === 'stable') {
+    const cause = evaluateMortalityTrigger({
+      snapshot: after,
+      rules,
+      careMistakes: vpet?.careMistakes ?? 0,
+      untreatedConditionStartedAt: fatalUntreatedConditionStartedAt(ctx, currentPet),
+      now,
+    });
+    if (cause) after = enterCriticalMortalityState(after, cause, now, rules);
+  }
+  const stateChanged =
+    after.revision !== before.revision ||
+    after.mortalityStatus !== before.mortalityStatus ||
+    after.lifeStage !== before.lifeStage;
+  if (stateChanged) {
+    const rate = after.mortalityStatus === 'stable' ? current.biologicalAgeRateMilli : 0;
+    current = persistPartnerLifecycleSnapshot(ctx, current, after, rate);
+    const eventType =
+      after.mortalityStatus === 'deceased'
+        ? 'partner_died'
+        : before.mortalityStatus === 'stable' && after.mortalityStatus === 'critical_pending_notice'
+          ? 'critical_started'
+          : before.lifeStage !== after.lifeStage
+            ? 'life_stage_changed'
+            : null;
+    if (eventType) {
+      recordPartnerLifecycleEvent(
+        ctx,
+        currentPlayer,
+        currentPet,
+        eventType,
+        before,
+        after,
+        sourceKind,
+        sourceRef,
+      );
+    }
+    if (after.mortalityStatus === 'critical_pending_notice') {
+      deletePartnerCareCallSchedules(ctx, currentPet);
+      deletePartnerEvolutionSchedule(ctx, currentPet, currentFormSequence(ctx, currentPet));
+    }
+    if (after.mortalityStatus === 'deceased') {
+      finalizePartnerDeathSideEffects(ctx, currentPlayer, currentPet, current);
+      return current;
+    }
+  }
+  refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, current);
+  return current;
+}
+
+function setPartnerLifecycleRate(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  rate: number,
+  sourceKind: string,
+): StoredPartnerLifecycleState {
+  let current = reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, sourceKind);
+  if (current.mortalityStatus !== 'stable') return current;
+  if (current.biologicalAgeRateMilli === rate) return current;
+  const before = partnerMortalitySnapshotFromRow(current);
+  current = persistPartnerLifecycleSnapshot(ctx, current, before, rate);
+  refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, current);
+  return current;
+}
+
+function refreshPartnerLifecycleRateAfterEvolution(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const terrarium = ctx.db.partnerTerrariumState.petId.find(currentPet.id) ?? undefined;
+  setPartnerLifecycleRate(
+    ctx,
+    currentPlayer,
+    currentPet,
+    derivePartnerTerrariumSnapshot(currentPet, terrarium).biologicalAgeRateMilli,
+    'evolution',
+  );
+}
+
+function recordPartnerConditionEpisode(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  sourceRef: string,
+): void {
+  const current = reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'health_condition',
+    sourceRef,
+  );
+  if (current.mortalityStatus !== 'stable') return;
+  const before = partnerMortalitySnapshotFromRow(current);
+  const after = recordConditionEpisode(before);
+  persistPartnerLifecycleSnapshot(ctx, current, after);
+  recordPartnerLifecycleEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'condition_episode_recorded',
+    before,
+    after,
+    'health_condition',
+    sourceRef,
+  );
+  reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'health_condition', sourceRef);
+}
+
+function assertPartnerLifecycleActionAllowed(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const lifecycle = reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet);
+  if (currentPet.status === 'deceased' || lifecycle.mortalityStatus === 'deceased') {
+    reducerError('partner.deceased', 'This partner is preserved in the Memorial');
+  }
+  if (lifecycle.mortalityStatus !== 'stable') {
+    reducerError(
+      'partner.critical',
+      'This partner is in a critical state and requires immediate rescue',
+    );
+  }
+}
+
+function clearPartnerHealthAfterMortalityRescue(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const current = ensurePartnerHealthState(ctx, currentPlayer, currentPet);
+  const before = healthSnapshotFromRow(current);
+  if (before.status === 'healthy') return;
+  const healthyBase = createHealthyPartnerHealthSnapshot();
+  const after: PartnerHealthSnapshot = Object.freeze({
+    ...healthyBase,
+    revision: before.revision + 1,
+  });
+  persistPartnerHealthSnapshot(ctx, current, after);
+  recordPartnerHealthEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${currentPet.id.toString()}:mortality-rescue:${after.revision}`,
+    null,
+    'recovered',
+    before,
+    after,
+    'elapsed_recovery',
+    'mortality_rescue',
+  );
+  for (const call of ctx.db.partnerHealthCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerHealthCall.id.update({
+      ...call,
+      status: 'resolved',
+      resolvedAt: ctx.timestamp,
+      resolutionCommandId: 'mortality-rescue',
+      treatmentKey: 'treatment.emergency_stabilization',
+    });
+  }
+}
 
 const careRates = Object.freeze({
   awake: pulseglassCareRuleset.awakeRatesPerHour,
@@ -2623,8 +3426,14 @@ function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer):
     reducerError('partner.not_found', 'The active partner could not be resolved');
   }
   if (currentPet.status !== 'active') {
-    reducerError('partner.not_raising', 'The selected partner is resting in the library');
+    reducerError(
+      currentPet.status === 'deceased' ? 'partner.deceased' : 'partner.not_raising',
+      currentPet.status === 'deceased'
+        ? 'This partner is preserved in the Memorial'
+        : 'The selected partner is resting in the library',
+    );
   }
+  assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
   return currentPet;
 }
 
@@ -2708,7 +3517,9 @@ function libraryCapacityForPlayer(
 }
 
 function currentPartnerCount(ctx: GameReducerContext, currentPlayer: StoredPlayer): number {
-  return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id)).length;
+  return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id)).filter(
+    (candidate) => candidate.status !== 'deceased',
+  ).length;
 }
 
 function currentRaisingPartners(ctx: GameReducerContext, currentPlayer: StoredPlayer): StoredPet[] {
@@ -4513,6 +5324,7 @@ function reconcilePartnerHealthState(
     'elapsed_recovery',
     null,
   );
+  reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'health_recovered', null);
   return updated;
 }
 
@@ -4601,6 +5413,7 @@ function maybeApplyHealthConditionAfterCareAction(
       rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
     });
   }
+  recordPartnerConditionEpisode(ctx, currentPlayer, currentPet, commandKey);
 }
 
 function applyTrainingRiskCondition(
@@ -4678,6 +5491,7 @@ function applyTrainingRiskCondition(
       rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
     });
   }
+  recordPartnerConditionEpisode(ctx, currentPlayer, currentPet, commandKey);
   return Object.freeze({ rollPermille, conditionApplied: true });
 }
 
@@ -4714,6 +5528,52 @@ function ensurePartnerProgressionState(
     updatedAt: ctx.timestamp,
     contentRelease: pulseglassProgressionRuleset.contentRelease,
     rulesetVersion: pulseglassProgressionRuleset.rulesetVersion,
+  });
+}
+
+function applyLegacyProgressionBonus(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  legacy: StoredPartnerLegacyRecord,
+): void {
+  const experienceDelta = pulseglassLifecycleRuleset.legacy.startingExperience;
+  if (experienceDelta <= 0) return;
+  const eventId = `legacy:${legacy.sourcePetId.toString()}:${currentPet.id.toString()}:progression`;
+  if (ctx.db.partnerProgressionEvent.id.find(eventId)) return;
+  const current = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  const before = resolvePartnerProgression(current.experience, pulseglassProgressionRuleset.levels);
+  const after = applyPartnerExperience({
+    currentExperience: current.experience,
+    experienceDelta,
+    levels: pulseglassProgressionRuleset.levels,
+  });
+  const nextRevision = current.revision + 1;
+  ctx.db.partnerProgressionState.petId.update({
+    ...current,
+    revision: nextRevision,
+    experience: after.experience,
+    level: after.level,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerProgressionEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    sourceKind: 'legacy_egg',
+    sourceRef: legacy.sourcePetId.toString(),
+    rewardKey: legacy.traitKey,
+    rewardDisplayName: legacy.displayName,
+    experienceDelta,
+    experienceBefore: before.experience,
+    experienceAfter: after.experience,
+    levelBefore: before.level,
+    levelAfter: after.level,
+    revisionBefore: current.revision,
+    revisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassLifecycleRuleset.contentRelease,
+    rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
   });
 }
 
@@ -5166,7 +6026,7 @@ function recordPartnerVPetCareMistake(
   currentPet: StoredPet,
   call: StoredPartnerCareCall,
 ): StoredPartnerVPetState {
-  return persistPartnerVPetTransition(
+  const stored = persistPartnerVPetTransition(
     ctx,
     currentPlayer,
     currentPet,
@@ -5175,6 +6035,8 @@ function recordPartnerVPetCareMistake(
     call.id,
     applyVPetCareMistake,
   );
+  reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'care_mistake', call.id);
+  return stored;
 }
 
 function ensureFormEnteredCareCalls(
@@ -6047,6 +6909,7 @@ function requireOwnedRaisingPet(
       'Return the partner to a raising slot before changing its terrarium',
     );
   }
+  assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
   return currentPet;
 }
 
@@ -6138,6 +7001,13 @@ function persistTerrariumConfiguration(
     contentRelease: pulseglassEnvironmentRuleset.contentRelease,
     rulesetVersion: pulseglassEnvironmentRuleset.rulesetVersion,
   });
+  setPartnerLifecycleRate(
+    ctx,
+    currentPlayer,
+    currentPet,
+    after.biologicalAgeRateMilli,
+    'terrarium_changed',
+  );
   return nextState;
 }
 
@@ -6145,7 +7015,7 @@ function ensurePartnerProvenance(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
-  provenanceSource: 'hatch' | 'tutorial_companion_hatch' | 'migration_backfill',
+  provenanceSource: 'hatch' | 'tutorial_companion_hatch' | 'legacy_hatch' | 'migration_backfill',
 ): StoredPartnerProvenance {
   const originEgg = ctx.db.ownedEgg.id.find(currentPet.originEggId);
   if (!originEgg || originEgg.playerId.toString() !== currentPlayer.id.toString()) {
@@ -6168,12 +7038,17 @@ function ensurePartnerProvenance(
     companionClaim?.rewardKey === pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey &&
     companionClaim.resultRef === originEgg.id.toString() &&
     originEgg.starterKey === pulseglassLibraryRuleset.tutorialCompanionEgg.starterKey;
+  const matchesLegacyEgg = Array.from(
+    ctx.db.partnerLegacyRecord.playerId.filter(currentPlayer.id),
+  ).some((record) => record.eligible && record.eggId?.toString() === originEgg.id.toString());
   const provenanceAllowed =
     provenanceSource === 'hatch'
       ? matchesStarterSelection
       : provenanceSource === 'tutorial_companion_hatch'
         ? matchesTutorialCompanionClaim
-        : matchesStarterSelection || matchesTutorialCompanionClaim;
+        : provenanceSource === 'legacy_hatch'
+          ? matchesLegacyEgg
+          : matchesStarterSelection || matchesTutorialCompanionClaim || matchesLegacyEgg;
   if (!provenanceAllowed) {
     throw new Error('provenance.selection_mismatch: partner starter selection is inconsistent');
   }
@@ -9361,6 +10236,7 @@ function applyAutomaticEvolutionTransition(
     'evolution.entered_form',
   );
   ensurePartnerEvolutionClock(ctx, currentPlayer, evolvedPet, 'evolution');
+  refreshPartnerLifecycleRateAfterEvolution(ctx, currentPlayer, evolvedPet);
   return evolvedPet;
 }
 
@@ -9509,6 +10385,7 @@ function applyAutomaticBlinkseedTransition(
     'evolution.entered_form',
   );
   ensurePartnerEvolutionClock(ctx, currentPlayer, evolvedPet, 'evolution');
+  refreshPartnerLifecycleRateAfterEvolution(ctx, currentPlayer, evolvedPet);
   return evolvedPet;
 }
 
@@ -10015,6 +10892,33 @@ function resolveAutomaticCareCallSchedule(
   }
 }
 
+function resolveAutomaticMortalitySchedule(
+  ctx: GameReducerContext,
+  row: StoredPartnerMortalitySchedule,
+): void {
+  const persisted = ctx.db.partnerMortalitySchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.petId.toString() !== row.petId.toString() ||
+    persisted.playerId.toString() !== row.playerId.toString() ||
+    persisted.kind !== row.kind ||
+    persisted.expectedRevision !== row.expectedRevision ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  const currentPet = ctx.db.pet.id.find(row.petId);
+  const currentPlayer = ctx.db.player.id.find(row.playerId);
+  const lifecycle = ctx.db.partnerLifecycleState.petId.find(row.petId);
+  if (!currentPet || !currentPlayer || !lifecycle || currentPet.status === 'deceased') return;
+  if (lifecycle.revision !== row.expectedRevision) {
+    refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, lifecycle);
+    return;
+  }
+  reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'scheduled_mortality', row.kind);
+}
+
 export const resolveScheduledCareCall = spacetimedb.reducer(
   { arg: partnerCareCallSchedule.rowType },
   (ctx, { arg }) => {
@@ -10026,6 +10930,13 @@ export const resolveScheduledEvolution = spacetimedb.reducer(
   { arg: partnerEvolutionSchedule.rowType },
   (ctx, { arg }) => {
     resolveAutomaticEvolutionSchedule(ctx, arg);
+  },
+);
+
+export const resolveScheduledMortality = spacetimedb.reducer(
+  { arg: partnerMortalitySchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticMortalitySchedule(ctx, arg);
   },
 );
 
@@ -10392,14 +11303,22 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   const companionClaim = ctx.db.playerLibraryRewardClaim.id.find(
     libraryRewardClaimId(currentPlayer, pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey),
   );
+  const legacyRecord = Array.from(
+    ctx.db.partnerLegacyRecord.playerId.filter(currentPlayer.id),
+  ).find((record) => record.eligible && record.eggId?.toString() === egg.id.toString());
   ensurePartnerProvenance(
     ctx,
     currentPlayer,
     insertedPet,
-    companionClaim?.resultRef === egg.id.toString() ? 'tutorial_companion_hatch' : 'hatch',
+    legacyRecord
+      ? 'legacy_hatch'
+      : companionClaim?.resultRef === egg.id.toString()
+        ? 'tutorial_companion_hatch'
+        : 'hatch',
   );
   ensurePartnerHealthState(ctx, currentPlayer, insertedPet);
   ensurePartnerProgressionState(ctx, currentPlayer, insertedPet);
+  if (legacyRecord) applyLegacyProgressionBonus(ctx, currentPlayer, insertedPet, legacyRecord);
   ctx.db.petFormHistory.insert({
     id: petFormHistoryId(petId, 0),
     petId,
@@ -10414,7 +11333,10 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     contentRelease: egg.contentRelease,
     rulesetVersion: egg.rulesetVersion,
   });
-  const initialBond = initialBondProgress();
+  const initialBond = resolveBondProgress(
+    legacyRecord ? pulseglassLifecycleRuleset.legacy.startingBondExperience : 0,
+    pulseglassBondRuleset.levels,
+  );
   ctx.db.partnerBondState.insert({
     petId,
     playerId: currentPlayer.id,
@@ -10453,6 +11375,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   });
   ensurePartnerTimeFreeze(ctx, currentPlayer, insertedPet);
   ensurePartnerVPetState(ctx, currentPlayer, insertedPet, 'hatch');
+  ensurePartnerLifecycleState(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerBattleRecord(ctx, currentPlayer, insertedPet);
   preparePartnerCareCalls(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerEvolutionClock(ctx, currentPlayer, insertedPet, 'hatch');
@@ -11371,6 +12294,7 @@ export const myPartnerTerrariums = spacetimedb.view(
     if (!currentPlayer) return [];
     const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
     return Array.from(ctx.db.pet.playerId.filter(currentPlayer.id))
+      .filter((currentPet) => currentPet.status !== 'deceased')
       .sort(
         (left, right) =>
           Number(left.bornAt.toMillis() - right.bornAt.toMillis()) ||
@@ -12507,6 +13431,91 @@ export const myPartnerArchive = spacetimedb.view(
   },
 );
 
+export const myPartnerLifecycles = spacetimedb.view(
+  { name: 'my_partner_lifecycles', public: true },
+  t.array(myPartnerLifecycleRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const rules = mortalityRulesForPlayer(currentPlayer);
+    return Array.from(ctx.db.partnerLifecycleState.playerId.filter(currentPlayer.id))
+      .sort((left, right) => left.petId.toString().localeCompare(right.petId.toString()))
+      .map((lifecycle) => ({
+        petId: lifecycle.petId,
+        biologicalAgeSeconds: Math.min(
+          0xffff_ffff,
+          Math.floor(Number(lifecycle.biologicalAgeMilliseconds) / 1000),
+        ),
+        biologicalAgeRateMilli: lifecycle.biologicalAgeRateMilli,
+        lifeStage: lifecycle.lifeStage,
+        mortalityStatus: lifecycle.mortalityStatus,
+        mortalityCause: lifecycle.mortalityCause,
+        criticalTriggeredAt: lifecycle.criticalTriggeredAt,
+        rescueDeadlineAt: lifecycle.rescueDeadlineAt,
+        absoluteDeadlineAt: lifecycle.absoluteDeadlineAt,
+        rescuePoints: lifecycle.rescuePoints,
+        rescueRequiredPoints: rules.rescueRequiredPoints,
+        rescueCount: lifecycle.rescueCount,
+        canAcknowledgeNotice: lifecycle.mortalityStatus === 'critical_pending_notice',
+        canRescue: lifecycle.mortalityStatus === 'critical',
+        updatedAt: lifecycle.updatedAt,
+      }));
+  },
+);
+
+export const myLifecycleEvents = spacetimedb.view(
+  { name: 'my_lifecycle_events', public: true },
+  t.array(myLifecycleEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerLifecycleEvent.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(right.occurredAt.toMillis() - left.occurredAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((event) => ({
+        id: event.id,
+        petId: event.petId,
+        eventType: event.eventType,
+        mortalityCause: event.mortalityCause,
+        mortalityStatusBefore: event.mortalityStatusBefore,
+        mortalityStatusAfter: event.mortalityStatusAfter,
+        lifeStageBefore: event.lifeStageBefore,
+        lifeStageAfter: event.lifeStageAfter,
+        biologicalAgeSeconds: Math.min(
+          0xffff_ffff,
+          Math.floor(Number(event.biologicalAgeMilliseconds) / 1000),
+        ),
+        rescuePoints: event.rescuePoints,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const myLegacyRecords = spacetimedb.view(
+  { name: 'my_legacy_records', public: true },
+  t.array(myLegacyRecordRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerLegacyRecord.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(right.diedAt.toMillis() - left.diedAt.toMillis()))
+      .map((record) => ({
+        sourcePetId: record.sourcePetId,
+        eggId: record.eggId,
+        eligible: record.eligible,
+        traitKey: record.traitKey,
+        displayName: record.displayName,
+        summary: record.summary,
+        generation: record.generation,
+        finalFormEnteredAt: record.finalFormEnteredAt,
+        diedAt: record.diedAt,
+      }));
+  },
+);
+
 export const myPartnerLibraryCapacity = spacetimedb.view(
   { name: 'my_partner_library_capacity', public: true },
   t.option(myPartnerLibraryCapacityRow),
@@ -12518,8 +13527,9 @@ export const myPartnerLibraryCapacity = spacetimedb.view(
       currentPlayer as StoredPlayer,
     );
     const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
-    const raisingCount = pets.filter((currentPet) => currentPet.status === 'active').length;
-    const restingCount = pets.filter((currentPet) => currentPet.status === 'resting').length;
+    const livingPets = pets.filter((currentPet) => currentPet.status !== 'deceased');
+    const raisingCount = livingPets.filter((currentPet) => currentPet.status === 'active').length;
+    const restingCount = livingPets.filter((currentPet) => currentPet.status === 'resting').length;
     const claimId = libraryRewardClaimId(
       currentPlayer as StoredPlayer,
       pulseglassLibraryRuleset.tutorialCompanionEgg.rewardKey,
@@ -12536,12 +13546,12 @@ export const myPartnerLibraryCapacity = spacetimedb.view(
       librarySlots: capacity.librarySlots,
       raisingCount,
       restingCount,
-      partnerCount: pets.length,
+      partnerCount: livingPets.length,
       availableRaisingSlots: Math.max(0, capacity.raisingSlots - raisingCount),
-      availableLibrarySlots: Math.max(0, capacity.librarySlots - pets.length),
+      availableLibrarySlots: Math.max(0, capacity.librarySlots - livingPets.length),
       tutorialCompanionEggClaimed: claimed,
       tutorialCompanionEggAvailable:
-        tutorialUnlocked && !claimed && pets.length < capacity.librarySlots,
+        tutorialUnlocked && !claimed && livingPets.length < capacity.librarySlots,
     };
   },
 );
@@ -12599,6 +13609,10 @@ export const selectPartner = spacetimedb.reducer(
     if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
       reducerError('partner.not_found', 'The requested partner does not belong to this player');
     }
+    if (currentPet.status === 'deceased') {
+      reducerError('partner.deceased', 'A deceased partner remains in the Memorial');
+    }
+    assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
     if (currentPet.status !== 'active') {
       reducerError('partner.resting', 'Move the partner into a raising slot before selecting it');
     }
@@ -12703,6 +13717,7 @@ export const setPartnerLibraryState = spacetimedb.reducer(
         );
       }
       reconcilePartnerHealthState(ctx, currentPlayer, materializedPet);
+      setPartnerLifecycleRate(ctx, currentPlayer, materializedPet, 0, 'library_rest');
       preparePartnerCareCalls(ctx, currentPlayer, materializedPet, 'migration_backfill');
       reconcileRandomEventExpiry(ctx, currentPlayer, materializedPet);
       deletePartnerCareCallSchedules(ctx, materializedPet);
@@ -12775,6 +13790,16 @@ export const setPartnerLibraryState = spacetimedb.reducer(
         lastStateAt: ctx.timestamp,
         stateRevision: currentPet.stateRevision + 1,
       });
+      setPartnerLifecycleRate(
+        ctx,
+        currentPlayer,
+        activatedPet,
+        derivePartnerTerrariumSnapshot(
+          activatedPet,
+          ctx.db.partnerTerrariumState.petId.find(activatedPet.id) ?? undefined,
+        ).biologicalAgeRateMilli,
+        'library_resume',
+      );
       resumePartnerEvolutionWindow(ctx, currentPlayer, activatedPet);
       for (const call of careCallsForCurrentForm(ctx, activatedPet)) {
         persistPartnerCareCallSchedule(ctx, currentPlayer, activatedPet, call);
@@ -12820,13 +13845,30 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
   for (const currentPet of pets) {
     ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+    if (currentPet.status === 'deceased') continue;
+    ensurePartnerVPetState(ctx, currentPlayer, currentPet, 'migration_backfill');
+    const lifecycle = ensurePartnerLifecycleState(
+      ctx,
+      currentPlayer,
+      currentPet,
+      'migration_backfill',
+    );
+    reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'client_connected');
+    const refreshedPet = ctx.db.pet.id.find(currentPet.id);
+    if (
+      !refreshedPet ||
+      refreshedPet.status === 'deceased' ||
+      lifecycle.mortalityStatus === 'deceased'
+    ) {
+      continue;
+    }
     ensurePartnerEvolutionClock(ctx, currentPlayer, currentPet, 'migration_backfill');
     ensurePartnerBattleRecord(ctx, currentPlayer, currentPet);
     if (sharedTechniqueCompatibilityForSpecies(currentPet.speciesKey)) {
       ensurePilotSharedTechniqueGrant(ctx, currentPlayer, currentPet);
     }
   }
-  for (const currentPet of pets) {
+  for (const currentPet of pets.filter((candidate) => candidate.status !== 'deceased')) {
     if (sharedTechniqueCompatibilityForSpecies(currentPet.speciesKey)) {
       materializeOwnedSharedTechniquesForPartner(ctx, currentPlayer, currentPet);
     }
@@ -12860,6 +13902,20 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   }
   if (!currentPet) return;
 
+  const lifecycle = reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'client_connected',
+  );
+  if (lifecycle.mortalityStatus !== 'stable') {
+    ctx.db.player.id.update({
+      ...currentPlayer,
+      lastSeenAt: ctx.timestamp,
+    });
+    return;
+  }
+
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
     const care = calculateCurrentCare(currentPet, ctx.timestamp);
@@ -12881,6 +13937,185 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     lastSeenAt: ctx.timestamp,
   });
 });
+
+export const acknowledgeMortalityNotice = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid() },
+  (ctx, { commandId, petId }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'acknowledge_mortality_notice',
+    );
+    if (command.duplicate) return;
+    const currentPet = ctx.db.pet.id.find(petId);
+    if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
+      reducerError('partner.not_found', 'The requested partner does not belong to this player');
+    }
+    if (currentPet.status === 'deceased') {
+      reducerError('partner.deceased', 'This partner is already preserved in the Memorial');
+    }
+    let lifecycle = reconcilePartnerLifecycleState(
+      ctx,
+      currentPlayer,
+      currentPet,
+      'mortality_notice',
+      command.key,
+    );
+    const before = partnerMortalitySnapshotFromRow(lifecycle);
+    let after: PartnerMortalitySnapshot;
+    const rules = mortalityRulesForPlayer(currentPlayer);
+    try {
+      after = acknowledgeCriticalNotice(before, Number(ctx.timestamp.toMillis()), rules);
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    lifecycle = persistPartnerLifecycleSnapshot(ctx, lifecycle, after, 0);
+    recordPartnerLifecycleEvent(
+      ctx,
+      currentPlayer,
+      currentPet,
+      after.mortalityStatus === 'deceased' ? 'partner_died' : 'critical_notice_acknowledged',
+      before,
+      after,
+      'player_rescue',
+      command.key,
+    );
+    if (after.mortalityStatus === 'deceased') {
+      finalizePartnerDeathSideEffects(ctx, currentPlayer, currentPet, lifecycle);
+    } else {
+      refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, lifecycle);
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'acknowledge_mortality_notice',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const submitMortalityRescueInput = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), points: t.u8() },
+  (ctx, { commandId, petId, points }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'submit_mortality_rescue_input',
+    );
+    if (command.duplicate) return;
+    if (points < 1 || points > pulseglassLifecycleRuleset.rescue.maximumPointsPerInput) {
+      reducerError(
+        'mortality.rescue.invalid_batch',
+        `Rescue input must contain 1–${pulseglassLifecycleRuleset.rescue.maximumPointsPerInput} points`,
+      );
+    }
+    const currentPet = ctx.db.pet.id.find(petId);
+    if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
+      reducerError('partner.not_found', 'The requested partner does not belong to this player');
+    }
+    if (currentPet.status === 'deceased') {
+      reducerError('partner.deceased', 'This partner is already preserved in the Memorial');
+    }
+    let lifecycle = reconcilePartnerLifecycleState(
+      ctx,
+      currentPlayer,
+      currentPet,
+      'rescue_input',
+      command.key,
+    );
+    const now = Number(ctx.timestamp.toMillis());
+    if (
+      lifecycle.lastRescueInputAt &&
+      now - Number(lifecycle.lastRescueInputAt.toMillis()) <
+        pulseglassLifecycleRuleset.rescue.minimumInputIntervalMilliseconds
+    ) {
+      reducerError(
+        'mortality.rescue.rate_limited',
+        'Rescue input arrived too quickly; continue with a steady rhythm',
+      );
+    }
+    const before = partnerMortalitySnapshotFromRow(lifecycle);
+    const rules = mortalityRulesForPlayer(currentPlayer);
+    let result;
+    try {
+      result = addRescuePoints(before, points, now, rules);
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    const vpet = ctx.db.partnerVPetState.petId.find(currentPet.id);
+    const after: PartnerMortalitySnapshot = result.rescued
+      ? Object.freeze({
+          ...result.snapshot,
+          careMistakeBaseline: vpet?.careMistakes ?? 0,
+          conditionEpisodeBaseline: result.snapshot.conditionEpisodeCount,
+          injuryEpisodeBaseline: result.snapshot.injuryEpisodeCount,
+        })
+      : result.snapshot;
+    if (result.rescued && before.criticalTriggeredAt !== null) {
+      shiftPartnerFrozenTimers(ctx, currentPet, Math.max(0, now - before.criticalTriggeredAt));
+    }
+    const resumedRate = result.rescued
+      ? derivePartnerTerrariumSnapshot(
+          currentPet,
+          ctx.db.partnerTerrariumState.petId.find(currentPet.id) ?? undefined,
+        ).biologicalAgeRateMilli
+      : 0;
+    lifecycle = persistPartnerLifecycleSnapshot(ctx, lifecycle, after, resumedRate, ctx.timestamp);
+    ctx.db.partnerRescueInput.insert({
+      id: command.key,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      points,
+      pointsBefore: before.rescuePoints,
+      pointsAfter: after.rescuePoints,
+      acceptedAt: ctx.timestamp,
+      contentRelease: pulseglassLifecycleRuleset.contentRelease,
+      rulesetVersion: pulseglassLifecycleRuleset.rulesetVersion,
+    });
+    recordPartnerLifecycleEvent(
+      ctx,
+      currentPlayer,
+      currentPet,
+      result.rescued
+        ? 'partner_rescued'
+        : after.mortalityStatus === 'deceased'
+          ? 'partner_died'
+          : 'rescue_progress',
+      before,
+      after,
+      'player_rescue',
+      command.key,
+    );
+    if (after.mortalityStatus === 'deceased') {
+      finalizePartnerDeathSideEffects(ctx, currentPlayer, currentPet, lifecycle);
+    } else if (result.rescued) {
+      clearPartnerHealthAfterMortalityRescue(ctx, currentPlayer, currentPet);
+      ensurePartnerEvolutionClock(ctx, currentPlayer, currentPet, 'migration_backfill');
+      for (const call of careCallsForCurrentForm(ctx, currentPet)) {
+        persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, call);
+      }
+      refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, lifecycle);
+    } else {
+      refreshPartnerMortalitySchedules(ctx, currentPlayer, currentPet, lifecycle);
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'submit_mortality_rescue_input',
+      currentPet.id.toString(),
+    );
+  },
+);
 
 export const startHealthTreatment = spacetimedb.reducer(
   { commandId: t.string(), petId: t.uuid(), treatmentKey: t.string() },
@@ -12924,6 +14159,13 @@ export const startHealthTreatment = spacetimedb.reducer(
       treatment.key,
     );
     resolveHealthCallForTreatment(ctx, currentPet, commandId, treatment.key);
+    reconcilePartnerLifecycleState(
+      ctx,
+      currentPlayer,
+      currentPet,
+      'health_treatment',
+      treatment.key,
+    );
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -14309,6 +15551,7 @@ export const evolvePartner = spacetimedb.reducer(
       'evolution.entered_form',
     );
     ensurePartnerEvolutionClock(ctx, currentPlayer, evolvedPet, 'evolution');
+    refreshPartnerLifecycleRateAfterEvolution(ctx, currentPlayer, evolvedPet);
     recordProcessedCommand(
       ctx,
       currentPlayer,

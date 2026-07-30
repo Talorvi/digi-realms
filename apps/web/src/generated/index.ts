@@ -35,6 +35,7 @@ import {
 
 // Import all reducer arg schemas
 import AcknowledgeEggReducer from "./acknowledge_egg_reducer";
+import AcknowledgeMortalityNoticeReducer from "./acknowledge_mortality_notice_reducer";
 import CancelTeamBattleChallengeReducer from "./cancel_team_battle_challenge_reducer";
 import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
 import ClaimTutorialCompanionEggReducer from "./claim_tutorial_companion_egg_reducer";
@@ -62,6 +63,7 @@ import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "./start_rich_practice_battle_reducer";
 import StartTeamPracticeBattleReducer from "./start_team_practice_battle_reducer";
 import StartTrainingReducer from "./start_training_reducer";
+import SubmitMortalityRescueInputReducer from "./submit_mortality_rescue_input_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdateCombatLoadoutReducer from "./update_combat_loadout_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
@@ -84,6 +86,8 @@ import MyHealthEventsRow from "./my_health_events_table";
 import MyHearthloomReadinessRow from "./my_hearthloom_readiness_table";
 import MyKernoxReadinessRow from "./my_kernox_readiness_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
+import MyLegacyRecordsRow from "./my_legacy_records_table";
+import MyLifecycleEventsRow from "./my_lifecycle_events_table";
 import MyPartnerArchiveRow from "./my_partner_archive_table";
 import MyPartnerBattleRecordRow from "./my_partner_battle_record_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
@@ -93,6 +97,7 @@ import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerHealthRow from "./my_partner_health_table";
 import MyPartnerLibraryRow from "./my_partner_library_table";
 import MyPartnerLibraryCapacityRow from "./my_partner_library_capacity_table";
+import MyPartnerLifecyclesRow from "./my_partner_lifecycles_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPartnerProgressionRow from "./my_partner_progression_table";
 import MyPartnerTechniqueAvailabilityRow from "./my_partner_technique_availability_table";
@@ -227,6 +232,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyKnownTechniquesRow),
+  myLegacyRecords: __table({
+    name: 'my_legacy_records',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyLegacyRecordsRow),
+  myLifecycleEvents: __table({
+    name: 'my_lifecycle_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyLifecycleEventsRow),
   myPartnerArchive: __table({
     name: 'my_partner_archive',
     indexes: [
@@ -290,6 +309,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerLibraryCapacityRow),
+  myPartnerLifecycles: __table({
+    name: 'my_partner_lifecycles',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerLifecyclesRow),
   myPartnerPersonality: __table({
     name: 'my_partner_personality',
     indexes: [
@@ -484,6 +510,7 @@ const tablesSchema = __schema({
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */
 const reducersSchema = __reducers(
   __reducerSchema("acknowledge_egg", AcknowledgeEggReducer),
+  __reducerSchema("acknowledge_mortality_notice", AcknowledgeMortalityNoticeReducer),
   __reducerSchema("cancel_team_battle_challenge", CancelTeamBattleChallengeReducer),
   __reducerSchema("choose_starter_egg", ChooseStarterEggReducer),
   __reducerSchema("claim_tutorial_companion_egg", ClaimTutorialCompanionEggReducer),
@@ -511,6 +538,7 @@ const reducersSchema = __reducers(
   __reducerSchema("start_rich_practice_battle", StartRichPracticeBattleReducer),
   __reducerSchema("start_team_practice_battle", StartTeamPracticeBattleReducer),
   __reducerSchema("start_training", StartTrainingReducer),
+  __reducerSchema("submit_mortality_rescue_input", SubmitMortalityRescueInputReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_combat_loadout", UpdateCombatLoadoutReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),

@@ -15,8 +15,20 @@ const raisingPartners = computed(() =>
 const restingPartners = computed(() =>
   session.partnerLibrary.filter((partner) => partner.status === 'resting'),
 );
+const deceasedPartners = computed(() =>
+  session.partnerLibrary.filter((partner) => partner.status === 'deceased'),
+);
 const terrariumByPetId = computed(
   () => new Map(session.partnerTerrariums.map((terrarium) => [terrarium.petId, terrarium])),
+);
+const lifecycleByPetId = computed(
+  () => new Map(session.partnerLifecycles.map((lifecycle) => [lifecycle.petId, lifecycle])),
+);
+const legacyByPetId = computed(
+  () => new Map(session.legacyRecords.map((legacy) => [legacy.sourcePetId, legacy])),
+);
+const archiveByPetId = computed(
+  () => new Map(session.partnerArchive.map((archive) => [archive.petId, archive])),
 );
 
 function errorText(error: unknown): string {
@@ -51,6 +63,31 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
   if (partner.status !== 'resting') return 'Time is running';
   if (!partner.frozenAt) return 'Time frozen';
   return `Frozen since ${new Date(partner.frozenAt).toLocaleString()}`;
+}
+
+function biologicalAgeLabel(seconds: number): string {
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  return `${days}d ${hours}h`;
+}
+
+function mortalityCauseLabel(cause: string | null | undefined): string {
+  switch (cause) {
+    case 'mortality.natural_age':
+      return 'Natural end of life';
+    case 'mortality.care_mistakes':
+      return 'Repeated missed care';
+    case 'mortality.frail_care_mistakes':
+      return 'Late-life care failure';
+    case 'mortality.condition_episodes':
+      return 'Repeated illness';
+    case 'mortality.injury_episodes':
+      return 'Repeated injury';
+    case 'mortality.untreated_condition':
+      return 'Untreated serious condition';
+    default:
+      return 'Life cycle completed';
+  }
 }
 </script>
 
@@ -171,6 +208,20 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
           </dl>
           <p class="mt-3 text-sm text-stone-600">Health: {{ partner.healthStatus }}</p>
           <p
+            v-if="lifecycleByPetId.get(partner.petId)"
+            class="mt-1 text-sm"
+            :class="
+              lifecycleByPetId.get(partner.petId)?.mortalityStatus === 'stable'
+                ? 'text-stone-600'
+                : 'font-semibold text-red-700'
+            "
+          >
+            Life stage: {{ lifecycleByPetId.get(partner.petId)?.lifeStage }}
+            <template v-if="lifecycleByPetId.get(partner.petId)?.mortalityStatus !== 'stable'">
+              · Critical rescue required
+            </template>
+          </p>
+          <p
             class="mt-1 text-sm text-stone-600"
             :data-testid="`partner-terrarium-${partner.petId}`"
           >
@@ -254,6 +305,122 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
       </div>
       <p v-else class="mt-4 rounded-2xl border border-dashed border-stone-300 p-5 text-stone-500">
         No partner is resting. Move one here after another partner can remain in raising.
+      </p>
+    </section>
+
+    <section class="mt-12 border-t border-stone-300 pt-10" aria-labelledby="memorial-heading">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.22em] text-stone-500">
+            Preserved history
+          </p>
+          <h2 id="memorial-heading" class="mt-1 text-2xl font-semibold">Memorial</h2>
+        </div>
+        <p class="text-sm text-stone-500">{{ deceasedPartners.length }} remembered partner(s)</p>
+      </div>
+
+      <div
+        v-if="deceasedPartners.length > 0"
+        class="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3"
+        data-testid="partner-memorial"
+      >
+        <article
+          v-for="partner in deceasedPartners"
+          :key="partner.petId"
+          class="overflow-hidden rounded-3xl border border-stone-300 bg-gradient-to-br from-stone-100 to-stone-200 shadow-sm"
+          :data-testid="`memorial-partner-${partner.petId}`"
+        >
+          <div class="border-b border-stone-300 bg-stone-900 p-5 text-stone-100">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">
+              {{ partner.stage }} · remembered
+            </p>
+            <h3 class="mt-2 text-2xl font-semibold">
+              {{ partner.nickname ?? partner.displayName }}
+            </h3>
+            <p class="mt-1 text-xs text-stone-400">
+              {{ mortalityCauseLabel(lifecycleByPetId.get(partner.petId)?.mortalityCause) }}
+            </p>
+          </div>
+
+          <div class="p-5">
+            <dl class="grid grid-cols-2 gap-3 text-sm">
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Biological age</dt>
+                <dd class="mt-1 font-semibold">
+                  {{
+                    biologicalAgeLabel(
+                      lifecycleByPetId.get(partner.petId)?.biologicalAgeSeconds ?? 0,
+                    )
+                  }}
+                </dd>
+              </div>
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Final life stage</dt>
+                <dd class="mt-1 font-semibold capitalize">
+                  {{ lifecycleByPetId.get(partner.petId)?.lifeStage ?? 'unknown' }}
+                </dd>
+              </div>
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Forms lived</dt>
+                <dd class="mt-1 font-semibold">
+                  {{ archiveByPetId.get(partner.petId)?.formCount ?? 1 }}
+                </dd>
+              </div>
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Rescues survived</dt>
+                <dd class="mt-1 font-semibold">
+                  {{ lifecycleByPetId.get(partner.petId)?.rescueCount ?? 0 }}
+                </dd>
+              </div>
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Level</dt>
+                <dd class="mt-1 font-semibold">
+                  {{ archiveByPetId.get(partner.petId)?.level ?? partner.level }}
+                </dd>
+              </div>
+              <div class="rounded-xl bg-white/80 p-3">
+                <dt class="text-xs text-stone-500">Practice battles</dt>
+                <dd class="mt-1 font-semibold">
+                  {{ archiveByPetId.get(partner.petId)?.practiceBattleCount ?? 0 }}
+                </dd>
+              </div>
+            </dl>
+
+            <div
+              v-if="legacyByPetId.get(partner.petId)?.eligible"
+              class="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4"
+              :data-testid="`legacy-record-${partner.petId}`"
+            >
+              <p class="text-xs font-semibold uppercase tracking-wider text-amber-800">
+                Legacy Egg · generation {{ legacyByPetId.get(partner.petId)?.generation }}
+              </p>
+              <p class="mt-2 font-semibold text-stone-900">
+                {{ legacyByPetId.get(partner.petId)?.displayName }}
+              </p>
+              <p class="mt-1 text-xs leading-5 text-stone-600">
+                {{ legacyByPetId.get(partner.petId)?.summary }}
+              </p>
+              <p class="mt-2 text-xs font-medium text-amber-900">
+                {{
+                  legacyByPetId.get(partner.petId)?.eggId
+                    ? 'A new Egg was left behind.'
+                    : 'Legacy recorded.'
+                }}
+              </p>
+            </div>
+            <p v-else class="mt-4 text-xs leading-5 text-stone-500">
+              This life is preserved in the Journal and Memorial. No Legacy Egg was formed.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <p
+        v-else
+        class="mt-5 rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-6 text-stone-500"
+      >
+        The Memorial is empty. Completed lives will remain here without occupying raising or library
+        capacity.
       </p>
     </section>
   </section>

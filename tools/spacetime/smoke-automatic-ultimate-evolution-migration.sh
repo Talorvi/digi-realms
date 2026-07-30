@@ -135,8 +135,8 @@ CLOCK_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
 RESULT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT COUNT(*) AS result_count FROM partner_evolution_window_result WHERE pet_id = '$PET_ID' AND source_stage = 'Champion'")"
 printf '%s\n%s\n%s\n' "$MODULE_RESULT" "$CLOCK_RESULT" "$RESULT_COUNT"
-grep -q '"0.43.0-automatic-mega-evolution"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]43[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.44.0-partner-mortality"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]44[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -q '"growing"' <<<"$CLOCK_RESULT"
 grep -q 'true' <<<"$CLOCK_RESULT"
 grep -q 'some' <<<"$CLOCK_RESULT"

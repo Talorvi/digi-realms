@@ -1,0 +1,39 @@
+{
+  "$schema": "./_schema/lifecycle-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "lifecycle.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "production",
+  "biologicalAge": {
+    "matureAgeSeconds": 172800,
+    "seniorAgeSeconds": 604800,
+    "frailAgeSeconds": 1036800,
+    "naturalDeathAgeSeconds": 1209600,
+    "migrationGraceSeconds": 86400
+  },
+  "mortality": {
+    "careMistakeThreshold": 20,
+    "frailCareMistakeThreshold": 5,
+    "conditionEpisodeThreshold": 20,
+    "injuryEpisodeThreshold": 20,
+    "untreatedConditionSeconds": 21600,
+    "fatalConditionSeverities": ["moderate", "severe"]
+  },
+  "rescue": {
+    "noticeMaximumSeconds": 86400,
+    "windowSeconds": 120,
+    "requiredPoints": 100,
+    "maximumPointsPerInput": 20,
+    "minimumInputIntervalMilliseconds": 80,
+    "naturalLifeExtensionSeconds": 172800
+  },
+  "legacy": {
+    "minimumFinalFormSeconds": 172800,
+    "traitKey": "legacy_trait.remembered_pulse",
+    "displayName": "Remembered Pulse",
+    "summary": "This egg carries a quiet memory of a partner who completed a long final-form life.",
+    "startingBondExperience": 100,
+    "startingExperience": 25
+  }
+}

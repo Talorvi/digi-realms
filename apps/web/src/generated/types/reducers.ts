@@ -7,6 +7,7 @@ import { type Infer as __Infer } from "spacetimedb";
 
 // Import all reducer arg schemas
 import AcknowledgeEggReducer from "../acknowledge_egg_reducer";
+import AcknowledgeMortalityNoticeReducer from "../acknowledge_mortality_notice_reducer";
 import CancelTeamBattleChallengeReducer from "../cancel_team_battle_challenge_reducer";
 import ChooseStarterEggReducer from "../choose_starter_egg_reducer";
 import ClaimTutorialCompanionEggReducer from "../claim_tutorial_companion_egg_reducer";
@@ -34,12 +35,14 @@ import StartPracticeBattleReducer from "../start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "../start_rich_practice_battle_reducer";
 import StartTeamPracticeBattleReducer from "../start_team_practice_battle_reducer";
 import StartTrainingReducer from "../start_training_reducer";
+import SubmitMortalityRescueInputReducer from "../submit_mortality_rescue_input_reducer";
 import TrainPartnerReducer from "../train_partner_reducer";
 import UpdateCombatLoadoutReducer from "../update_combat_loadout_reducer";
 import UpdatePlayerProfileReducer from "../update_player_profile_reducer";
 import WakePartnerReducer from "../wake_partner_reducer";
 
 export type AcknowledgeEggParams = __Infer<typeof AcknowledgeEggReducer>;
+export type AcknowledgeMortalityNoticeParams = __Infer<typeof AcknowledgeMortalityNoticeReducer>;
 export type CancelTeamBattleChallengeParams = __Infer<typeof CancelTeamBattleChallengeReducer>;
 export type ChooseStarterEggParams = __Infer<typeof ChooseStarterEggReducer>;
 export type ClaimTutorialCompanionEggParams = __Infer<typeof ClaimTutorialCompanionEggReducer>;
@@ -67,6 +70,7 @@ export type StartPracticeBattleParams = __Infer<typeof StartPracticeBattleReduce
 export type StartRichPracticeBattleParams = __Infer<typeof StartRichPracticeBattleReducer>;
 export type StartTeamPracticeBattleParams = __Infer<typeof StartTeamPracticeBattleReducer>;
 export type StartTrainingParams = __Infer<typeof StartTrainingReducer>;
+export type SubmitMortalityRescueInputParams = __Infer<typeof SubmitMortalityRescueInputReducer>;
 export type TrainPartnerParams = __Infer<typeof TrainPartnerReducer>;
 export type UpdateCombatLoadoutParams = __Infer<typeof UpdateCombatLoadoutReducer>;
 export type UpdatePlayerProfileParams = __Infer<typeof UpdatePlayerProfileReducer>;

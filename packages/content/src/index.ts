@@ -6,6 +6,7 @@ export * from './care-calls.js';
 export * from './combat.js';
 export * from './environment.js';
 export * from './health.js';
+export * from './lifecycle.js';
 export * from './growth.js';
 export * from './library.js';
 export * from './progression.js';

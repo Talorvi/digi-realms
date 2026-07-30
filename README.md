@@ -120,6 +120,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G25 partner battle record](docs/gates/G25-partner-battle-record.md)
 - [G26 automatic Champion-to-Ultimate evolution](docs/gates/G26-automatic-champion-ultimate-evolution.md)
 - [G27 automatic Ultimate-to-Mega evolution](docs/gates/G27-automatic-ultimate-mega-evolution.md)
+- [G28 first complete partner lifecycle](docs/gates/G28-first-complete-partner-lifecycle.md)
 
 ## Status
 
@@ -236,3 +237,6 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G25 shared partner battle record and higher-evolution bands verified locally
 - [x] Schema-42 automatic Champion-to-Ultimate resolution verified
 - [x] Schema-43 automatic Bastiora/Kernox-to-Mega resolution deployed to permanent staging
+- [x] Phase 23 complete partner-lifecycle scope and G28 gate defined
+- [x] Schema-44 biological aging, mortality rescue, Memorial, and Legacy Egg verified
+- [x] G28 first complete partner lifecycle verified on isolated Maincloud desktop and mobile

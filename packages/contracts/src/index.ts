@@ -944,8 +944,8 @@ export interface MyPartnerProgression {
 export interface MyProgressionEvent {
   readonly id: string;
   readonly petId: PetId;
-  readonly sourceKind: 'practice_battle';
-  readonly sourceRef: PracticeBattleId;
+  readonly sourceKind: 'practice_battle' | 'legacy_egg';
+  readonly sourceRef: string;
   readonly rewardKey: string;
   readonly rewardDisplayName: string;
   readonly experienceDelta: number;
@@ -1022,7 +1022,61 @@ export interface MyPartnerLibraryCapacity {
   readonly tutorialCompanionEggAvailable: boolean;
 }
 
-export type PartnerLibraryStatus = 'active' | 'resting';
+export type PartnerLibraryStatus = 'active' | 'resting' | 'deceased';
+
+export type PartnerLifeStage = 'young' | 'mature' | 'senior' | 'frail';
+export type PartnerMortalityStatus = 'stable' | 'critical_pending_notice' | 'critical' | 'deceased';
+export type PartnerMortalityCause =
+  | 'mortality.natural_age'
+  | 'mortality.care_mistakes'
+  | 'mortality.frail_care_mistakes'
+  | 'mortality.condition_episodes'
+  | 'mortality.injury_episodes'
+  | 'mortality.untreated_condition';
+
+export interface MyPartnerLifecycle {
+  readonly petId: PetId;
+  readonly biologicalAgeSeconds: number;
+  readonly biologicalAgeRateMilli: number;
+  readonly lifeStage: PartnerLifeStage;
+  readonly mortalityStatus: PartnerMortalityStatus;
+  readonly mortalityCause: PartnerMortalityCause | null;
+  readonly criticalTriggeredAt: string | null;
+  readonly rescueDeadlineAt: string | null;
+  readonly absoluteDeadlineAt: string | null;
+  readonly rescuePoints: number;
+  readonly rescueRequiredPoints: number;
+  readonly rescueCount: number;
+  readonly canAcknowledgeNotice: boolean;
+  readonly canRescue: boolean;
+  readonly updatedAt: string;
+}
+
+export interface MyLifecycleEvent {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly eventType: string;
+  readonly mortalityCause: PartnerMortalityCause | null;
+  readonly mortalityStatusBefore: PartnerMortalityStatus;
+  readonly mortalityStatusAfter: PartnerMortalityStatus;
+  readonly lifeStageBefore: PartnerLifeStage;
+  readonly lifeStageAfter: PartnerLifeStage;
+  readonly biologicalAgeSeconds: number;
+  readonly rescuePoints: number;
+  readonly occurredAt: string;
+}
+
+export interface MyLegacyRecord {
+  readonly sourcePetId: PetId;
+  readonly eggId: EggId | null;
+  readonly eligible: boolean;
+  readonly traitKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly generation: number;
+  readonly finalFormEnteredAt: string;
+  readonly diedAt: string;
+}
 
 export interface MyPartnerLibraryEntry {
   readonly petId: PetId;
@@ -1064,6 +1118,12 @@ export type SelectPartnerInput = PartnerCommandInput;
 
 export interface SetPartnerLibraryStateInput extends PartnerCommandInput {
   readonly desiredState: 'raising' | 'resting';
+}
+
+export type AcknowledgeMortalityNoticeInput = PartnerCommandInput;
+
+export interface SubmitMortalityRescueInput extends PartnerCommandInput {
+  readonly points: number;
 }
 
 export interface PlaceTerrariumDecorationInput extends PartnerCommandInput {
