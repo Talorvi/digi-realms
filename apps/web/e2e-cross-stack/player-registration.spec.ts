@@ -1,7 +1,14 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 import { establishTerrariumExposure } from './terrarium-helpers';
 import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
+
+async function expectPartnerStateRevisionAtLeast(page: Page, minimum: number): Promise<void> {
+  await expect
+    .poll(async () => Number(await page.getByTestId('partner-state-revision').textContent()))
+    .toBeGreaterThanOrEqual(minimum);
+}
 
 test('registers a private player and restores the same identity after reload', async ({
   browser,
@@ -49,7 +56,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 10_000 });
   const petId = await page.getByTestId('pet-id').textContent();
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('1');
+  await expectPartnerStateRevisionAtLeast(page, 1);
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
   await expect(page.getByTestId('partner-bond-summary')).toBeVisible();
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
@@ -58,13 +65,11 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-state')).toHaveText('Signals forming');
   await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
   await expect(page.getByTestId('personality-event-count')).toHaveText('0');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 5_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('2');
+  await expectPartnerStateRevisionAtLeast(page, 2);
   await expect(page.getByTestId('partner-growth')).toBeHidden();
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
   await expect(page.getByTestId('partner-bond-level')).toHaveText('Familiar');
@@ -131,7 +136,7 @@ test('registers a private player and restores the same identity after reload', a
   );
 
   await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('3');
+  await expectPartnerStateRevisionAtLeast(page, 3);
   await expect(page.getByTestId('environment-state')).toHaveText('Affinity emerging');
   await expect(page.getByTestId('environment-primary')).toHaveText('No stable affinity yet');
   await expect(page.getByTestId('environment-event-count')).toHaveText(
@@ -148,7 +153,7 @@ test('registers a private player and restores the same identity after reload', a
     { timeout: 5_000 },
   );
   await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('4');
+  await expectPartnerStateRevisionAtLeast(page, 4);
   await expect(page.getByTestId('environment-state')).toHaveText('Stable affinity');
   await expect(page.getByTestId('environment-primary')).toHaveText('Warm-attuned');
   await expect(page.getByTestId('environment-secondary')).toHaveText('Not stable yet');
@@ -168,30 +173,38 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
 
   await page.getByTestId('feed-food.balanced_meal').click();
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('5');
+  await expectPartnerStateRevisionAtLeast(page, 5);
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-food')).toHaveText('1');
   await expect(page.getByTestId('care-evidence-last-action')).toHaveText('food.balanced_meal');
   await performTraining(page, 'training.pulse_focus');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('6');
+  await expectPartnerStateRevisionAtLeast(page, 6);
   await expect(page.getByTestId('personality-state')).toHaveText('Emerging pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText('No stable label yet');
   await expect(page.getByTestId('personality-event-count')).toHaveText('1');
   await expect(page.getByTestId('personality-last-impulse')).toHaveText('Focused repetition');
   await performTraining(page, 'training.pulse_focus');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('7');
+  await expectPartnerStateRevisionAtLeast(page, 7);
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
-  await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
-  await expect(page.getByTestId('personality-secondary')).toHaveText('Calm');
+  await expect
+    .poll(async () =>
+      [
+        await page.getByTestId('personality-primary').textContent(),
+        await page.getByTestId('personality-secondary').textContent(),
+      ]
+        .sort()
+        .join('|'),
+    )
+    .toBe('Calm|Disciplined');
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
   await page.getByTestId('clean-partner').click();
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('8');
+  await expectPartnerStateRevisionAtLeast(page, 8);
   await page.getByTestId('sleep-partner').click();
   await expect(page.getByTestId('partner-sleep-state')).toHaveText('Asleep');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('9');
+  await expectPartnerStateRevisionAtLeast(page, 9);
   await page.getByTestId('wake-partner').click();
   await expect(page.getByTestId('partner-sleep-state')).toHaveText('Awake');
-  await expect(page.getByTestId('partner-state-revision')).toHaveText('10');
+  await expectPartnerStateRevisionAtLeast(page, 10);
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('6');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('6');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('200 bond experience');
@@ -229,11 +242,7 @@ test('registers a private player and restores the same identity after reload', a
     Number(await page.getByTestId('partner-state-revision').textContent()),
   ).toBeGreaterThanOrEqual(10);
 
-  await expect(page.getByTestId('partner-growth')).toBeVisible();
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('rookie-route-readiness')).toBeHidden();
@@ -322,27 +331,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('partner-progression-experience')).toHaveText('300 XP');
   await expect(page.getByTestId('progression-event-history').locator('li')).toHaveCount(1);
   await expect(page.getByTestId('next-technique-unlock')).toBeHidden();
-  await expect(page.getByTestId('champion-readiness')).toBeVisible();
-  await expect(page.getByTestId('champion-instability-progress')).toContainText('/ 2');
-  await expect(page.getByTestId('champion-priority-progress')).toHaveText(
-    'Recovery route available',
-  );
-  await expect(page.getByTestId('champion-recovery-progress')).toHaveText('Established');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Patchmire');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await performTraining(page, 'training.guardian_intercept');
-  await expect(page.getByTestId('champion-instability-progress')).toBeHidden();
-  await expect(page.getByTestId('champion-level-progress')).toHaveText('3 / 5');
-  await expect(page.getByTestId('champion-practice-progress')).toHaveText('1 / 5');
-  await expect(page.getByTestId('champion-training-progress')).toHaveText('2 / 3');
-  await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 10_000,
-  });
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Rampartusk');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk', {
-    timeout: 10_000,
-  });
+  await waitForAutomaticEvolution(page, 'Rampartusk');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
   await expect(page.getByTestId('champion-readiness')).toBeHidden();

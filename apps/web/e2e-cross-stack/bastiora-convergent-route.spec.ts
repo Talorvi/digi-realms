@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 import { establishTerrariumExposure } from './terrarium-helpers';
 import { performTraining } from './training-helpers';
 
@@ -38,11 +39,9 @@ async function registerAndReachPollen(
   const petId = (await page.getByTestId('pet-id').textContent()) ?? '';
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
 
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 10_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
 
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   const eventStatus = await page.getByTestId('random-event-status').textContent();
@@ -71,8 +70,7 @@ async function evolvePollenToRookie(page: Page, source: BastioraSource): Promise
     await establishTerrariumExposure(page, 'environment.shallow_water');
     await performTraining(page, 'training.pulse_focus');
     await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
-    await page.getByTestId('evolve-partner').click();
-    await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
+    await waitForAutomaticEvolution(page, 'Mirebit');
     return;
   }
 
@@ -83,8 +81,7 @@ async function evolvePollenToRookie(page: Page, source: BastioraSource): Promise
   );
   await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn');
 }
 
 async function completeRookiePractice(page: Page, source: BastioraSource): Promise<void> {
@@ -115,12 +112,7 @@ async function evolveRookieToChampion(page: Page, source: BastioraSource): Promi
     await establishTerrariumExposure(page, 'environment.open_air_current');
   }
 
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await expect(page.getByTestId('evolve-partner')).toHaveText(
-    `Evolve into ${expectedSourceNames[source]}`,
-  );
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText(expectedSourceNames[source]);
+  await waitForAutomaticEvolution(page, expectedSourceNames[source]);
 }
 
 async function completeChampionPractice(page: Page): Promise<void> {

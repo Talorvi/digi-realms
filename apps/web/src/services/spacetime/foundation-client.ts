@@ -37,6 +37,7 @@ import type {
   MyOwnedEgg,
   MyPartnerBond,
   MyPartnerEnvironment,
+  MyPartnerEvolutionClock,
   MyPartnerHealth,
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
@@ -156,6 +157,7 @@ export interface FoundationClientSnapshot {
   readonly player: MyPlayerProfile | null;
   readonly eggs: readonly MyOwnedEgg[];
   readonly activePartner: MyActivePartner | null;
+  readonly partnerEvolutionClocks: readonly MyPartnerEvolutionClock[];
   readonly partnerFormHistory: readonly PartnerFormHistoryEntry[];
   readonly championReadiness: MyChampionReadiness | null;
   readonly ultimateReadiness: MyUltimateReadiness | null;
@@ -409,6 +411,20 @@ interface MyPartnerFormHistoryRowLike {
   readonly requirementSetKey: string | undefined;
   readonly contentRelease: string;
   readonly rulesetVersion: string;
+}
+
+interface MyPartnerEvolutionClockRowLike {
+  readonly petId: { toString(): string };
+  readonly formSequence: number;
+  readonly sourceSpeciesKey: string;
+  readonly sourceStage: string;
+  readonly state: string;
+  readonly evolutionWindowAt: { toISOString(): string } | undefined;
+  readonly remainingSeconds: number;
+  readonly paused: boolean;
+  readonly naturalEvolutionAvailable: boolean;
+  readonly automatic: boolean;
+  readonly publicHint: string | undefined;
 }
 
 interface MyCareEvidenceSummaryRowLike {
@@ -1039,6 +1055,7 @@ export class FoundationSpacetimeClient {
   #player: MyPlayerProfile | null = null;
   #eggs: readonly MyOwnedEgg[] = Object.freeze([]);
   #activePartner: MyActivePartner | null = null;
+  #partnerEvolutionClocks: readonly MyPartnerEvolutionClock[] = Object.freeze([]);
   #partnerFormHistory: readonly PartnerFormHistoryEntry[] = Object.freeze([]);
   #championReadiness: MyChampionReadiness | null = null;
   #ultimateReadiness: MyUltimateReadiness | null = null;
@@ -1542,6 +1559,18 @@ export class FoundationSpacetimeClient {
       this.#activePartner = null;
       this.#emitSnapshot();
     });
+    connection.db.myPartnerEvolutionClocks.onInsert((_context, row) =>
+      this.#upsertPartnerEvolutionClock(row),
+    );
+    connection.db.myPartnerEvolutionClocks.onUpdate((_context, _oldRow, row) =>
+      this.#upsertPartnerEvolutionClock(row),
+    );
+    connection.db.myPartnerEvolutionClocks.onDelete((_context, row) => {
+      this.#partnerEvolutionClocks = Object.freeze(
+        this.#partnerEvolutionClocks.filter((clock) => clock.petId !== row.petId.toString()),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myPartnerFormHistory.onInsert((_context, row) =>
       this.#upsertPartnerFormHistory(row),
     );
@@ -1983,6 +2012,11 @@ export class FoundationSpacetimeClient {
         );
         const activePartner = connection.db.myActivePartner.iter().next().value;
         this.#activePartner = activePartner ? this.#mapActivePartner(activePartner) : null;
+        this.#partnerEvolutionClocks = Object.freeze(
+          Array.from(connection.db.myPartnerEvolutionClocks.iter())
+            .map((clock) => this.#mapPartnerEvolutionClock(clock))
+            .sort((left, right) => left.petId.localeCompare(right.petId)),
+        );
         this.#partnerFormHistory = Object.freeze(
           Array.from(connection.db.myPartnerFormHistory.iter())
             .map((entry) => this.#mapPartnerFormHistory(entry))
@@ -2216,6 +2250,7 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_player',
         'SELECT * FROM my_eggs',
         'SELECT * FROM my_active_partner',
+        'SELECT * FROM my_partner_evolution_clocks',
         'SELECT * FROM my_partner_form_history',
         'SELECT * FROM my_champion_readiness',
         'SELECT * FROM my_ultimate_readiness',
@@ -3329,6 +3364,32 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapPartnerEvolutionClock(row: MyPartnerEvolutionClockRowLike): MyPartnerEvolutionClock {
+    return Object.freeze({
+      petId: row.petId.toString() as PetId,
+      formSequence: row.formSequence,
+      sourceSpeciesKey: row.sourceSpeciesKey,
+      sourceStage: row.sourceStage,
+      state: row.state as MyPartnerEvolutionClock['state'],
+      evolutionWindowAt: row.evolutionWindowAt?.toISOString() ?? null,
+      remainingSeconds: row.remainingSeconds,
+      paused: row.paused,
+      naturalEvolutionAvailable: row.naturalEvolutionAvailable,
+      automatic: row.automatic,
+      publicHint: row.publicHint ?? null,
+    });
+  }
+
+  #upsertPartnerEvolutionClock(row: MyPartnerEvolutionClockRowLike): void {
+    const next = this.#mapPartnerEvolutionClock(row);
+    this.#partnerEvolutionClocks = Object.freeze(
+      [...this.#partnerEvolutionClocks.filter((clock) => clock.petId !== next.petId), next].sort(
+        (left, right) => left.petId.localeCompare(right.petId),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
   #mapPartnerFormHistory(row: MyPartnerFormHistoryRowLike): PartnerFormHistoryEntry {
     return Object.freeze({
       id: row.id,
@@ -4094,6 +4155,7 @@ export class FoundationSpacetimeClient {
         player: this.#player,
         eggs: this.#eggs,
         activePartner: this.#activePartner,
+        partnerEvolutionClocks: this.#partnerEvolutionClocks,
         partnerFormHistory: this.#partnerFormHistory,
         championReadiness: this.#championReadiness,
         ultimateReadiness: this.#ultimateReadiness,

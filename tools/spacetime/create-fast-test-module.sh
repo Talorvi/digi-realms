@@ -19,6 +19,7 @@ replacements = {
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
     "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",
     "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
+    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? 30 : 20, // fast-test automatic growth override",
     "return evaluateEvolutionRequirements(blinkseedPollenRequirementSet, {": """return evaluateEvolutionRequirements(
     {
       ...blinkseedPollenRequirementSet,

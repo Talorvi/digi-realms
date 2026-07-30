@@ -77,7 +77,13 @@ export interface EvolutionRouteSelectionCandidate {
 }
 
 export type EvolutionRouteSelectionReason =
-  'only_ready_route' | 'highest_score' | 'route_priority' | 'stable_route_key';
+  | 'only_ready_route'
+  | 'highest_score'
+  | 'route_priority'
+  | 'stable_route_key'
+  | 'deadline_highest_score'
+  | 'deadline_route_priority'
+  | 'deadline_stable_route_key';
 
 export interface EvolutionRouteSelectionEntry {
   readonly routeKey: string;
@@ -96,6 +102,141 @@ export interface EvolutionRouteSelection {
 export interface BoundedEvolutionDeltaApplication {
   readonly appliedDelta: number;
   readonly nextValue: number;
+}
+
+export type EvolutionClockState =
+  'growing' | 'paused' | 'resolved' | 'failed' | 'locked' | 'not_applicable';
+
+export interface EvolutionClockSnapshot {
+  readonly state: EvolutionClockState;
+  readonly evaluationDueAtMilliseconds: number | null;
+  readonly remainingMilliseconds: number;
+  readonly revision: number;
+}
+
+function requireSafeMilliseconds(value: number, code: string, label: string): void {
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new DomainInvariantError(code, `${label} must be a non-negative safe integer`);
+  }
+}
+
+export function calculateEvolutionDueAtMilliseconds(input: {
+  readonly enteredAtMilliseconds: number;
+  readonly evaluationAfterSeconds: number;
+  readonly growthSecondsDelta?: number;
+  readonly frozenMilliseconds?: number;
+}): number {
+  requireSafeMilliseconds(
+    input.enteredAtMilliseconds,
+    'evolution.clock.invalid_entered_at',
+    'Entered-at time',
+  );
+  requireSafeMilliseconds(
+    input.evaluationAfterSeconds,
+    'evolution.clock.invalid_duration',
+    'Evaluation duration',
+  );
+  const growthSecondsDelta = input.growthSecondsDelta ?? 0;
+  const frozenMilliseconds = input.frozenMilliseconds ?? 0;
+  if (!Number.isSafeInteger(growthSecondsDelta)) {
+    throw new DomainInvariantError(
+      'evolution.clock.invalid_growth_delta',
+      'Growth timing delta must be a safe integer',
+    );
+  }
+  requireSafeMilliseconds(frozenMilliseconds, 'evolution.clock.invalid_frozen_time', 'Frozen time');
+  const effectiveSeconds = Math.max(0, input.evaluationAfterSeconds - growthSecondsDelta);
+  const dueAt = input.enteredAtMilliseconds + effectiveSeconds * 1_000 + frozenMilliseconds;
+  if (!Number.isSafeInteger(dueAt)) {
+    throw new DomainInvariantError(
+      'evolution.clock.timestamp_overflow',
+      'Evolution due-at time exceeds the supported timestamp range',
+    );
+  }
+  return dueAt;
+}
+
+export function createEvolutionClockSnapshot(input: {
+  readonly nowMilliseconds: number;
+  readonly dueAtMilliseconds: number;
+  readonly paused: boolean;
+  readonly revision?: number;
+}): EvolutionClockSnapshot {
+  requireSafeMilliseconds(input.nowMilliseconds, 'evolution.clock.invalid_now', 'Current time');
+  requireSafeMilliseconds(input.dueAtMilliseconds, 'evolution.clock.invalid_due_at', 'Due-at time');
+  const revision = input.revision ?? 1;
+  if (!Number.isSafeInteger(revision) || revision < 0) {
+    throw new DomainInvariantError(
+      'evolution.clock.invalid_revision',
+      'Evolution clock revision must be a non-negative safe integer',
+    );
+  }
+  const remainingMilliseconds = Math.max(0, input.dueAtMilliseconds - input.nowMilliseconds);
+  return Object.freeze({
+    state: input.paused ? 'paused' : 'growing',
+    evaluationDueAtMilliseconds: input.paused ? null : input.dueAtMilliseconds,
+    remainingMilliseconds,
+    revision,
+  });
+}
+
+export function pauseEvolutionClock(
+  snapshot: EvolutionClockSnapshot,
+  nowMilliseconds: number,
+): EvolutionClockSnapshot {
+  requireSafeMilliseconds(nowMilliseconds, 'evolution.clock.invalid_now', 'Current time');
+  if (snapshot.state === 'paused') return snapshot;
+  if (snapshot.state !== 'growing' || snapshot.evaluationDueAtMilliseconds === null) {
+    throw new DomainInvariantError(
+      'evolution.clock.not_growing',
+      'Only a growing evolution clock can be paused',
+    );
+  }
+  return Object.freeze({
+    state: 'paused',
+    evaluationDueAtMilliseconds: null,
+    remainingMilliseconds: Math.max(0, snapshot.evaluationDueAtMilliseconds - nowMilliseconds),
+    revision: snapshot.revision + 1,
+  });
+}
+
+export function resumeEvolutionClock(
+  snapshot: EvolutionClockSnapshot,
+  nowMilliseconds: number,
+): EvolutionClockSnapshot {
+  requireSafeMilliseconds(nowMilliseconds, 'evolution.clock.invalid_now', 'Current time');
+  if (snapshot.state === 'growing') return snapshot;
+  if (snapshot.state !== 'paused') {
+    throw new DomainInvariantError(
+      'evolution.clock.not_paused',
+      'Only a paused evolution clock can be resumed',
+    );
+  }
+  const dueAt = nowMilliseconds + snapshot.remainingMilliseconds;
+  if (!Number.isSafeInteger(dueAt)) {
+    throw new DomainInvariantError(
+      'evolution.clock.timestamp_overflow',
+      'Evolution due-at time exceeds the supported timestamp range',
+    );
+  }
+  return Object.freeze({
+    state: 'growing',
+    evaluationDueAtMilliseconds: dueAt,
+    remainingMilliseconds: snapshot.remainingMilliseconds,
+    revision: snapshot.revision + 1,
+  });
+}
+
+export function isEvolutionClockDue(
+  snapshot: EvolutionClockSnapshot,
+  nowMilliseconds: number,
+): boolean {
+  requireSafeMilliseconds(nowMilliseconds, 'evolution.clock.invalid_now', 'Current time');
+  return (
+    snapshot.state === 'growing' &&
+    snapshot.evaluationDueAtMilliseconds !== null &&
+    nowMilliseconds >= snapshot.evaluationDueAtMilliseconds
+  );
 }
 
 function applyBoundedEvolutionDelta(input: {
@@ -366,4 +507,36 @@ export function selectEvolutionRoute(
           : 'stable_route_key';
   }
   return Object.freeze({ entries, readyEntries, selected, selectionReason });
+}
+
+export function selectEvolutionRouteAtDeadline(
+  candidates: readonly EvolutionRouteSelectionCandidate[],
+  metrics: EvolutionMetricSnapshot,
+): EvolutionRouteSelection {
+  const normal = selectEvolutionRoute(candidates, metrics);
+  if (normal.selected) return normal;
+
+  const ordered = Object.freeze(
+    [...normal.entries].sort(
+      (left, right) =>
+        right.evaluation.score - left.evaluation.score ||
+        right.priority - left.priority ||
+        left.routeKey.localeCompare(right.routeKey),
+    ),
+  );
+  const selected = ordered[0] ?? null;
+  const runnerUp = ordered[1];
+  const selectionReason: EvolutionRouteSelectionReason | null = !selected
+    ? null
+    : !runnerUp || selected.evaluation.score !== runnerUp.evaluation.score
+      ? 'deadline_highest_score'
+      : selected.priority !== runnerUp.priority
+        ? 'deadline_route_priority'
+        : 'deadline_stable_route_key';
+  return Object.freeze({
+    entries: normal.entries,
+    readyEntries: normal.readyEntries,
+    selected,
+    selectionReason,
+  });
 }

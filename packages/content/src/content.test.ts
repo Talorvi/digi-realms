@@ -10,6 +10,7 @@ import {
   loadCareRulesetFile,
   loadCombatRulesetFile,
   loadEnvironmentRulesetFile,
+  loadEvolutionGrowthRulesetFile,
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadHealthRulesetFile,
@@ -36,7 +37,27 @@ const health = `${root}content/health`;
 const library = `${root}content/library`;
 const progression = `${root}content/progression`;
 
+const growthRuleset = `${pulseglass}/growth-ruleset.json`;
+
 describe('content registry', () => {
+  it('loads the automatic growth-window ruleset', async () => {
+    const growth = await loadEvolutionGrowthRulesetFile(growthRuleset);
+
+    expect(growth).toMatchObject({
+      rulesetKey: 'growth.pulseglass.foundation',
+      pauseWhileResting: true,
+      migrationGraceSeconds: 86400,
+    });
+    expect(growth.forms.find((form) => form.sourceSpeciesKey === 'species.blinkseed')).toEqual({
+      sourceSpeciesKey: 'species.blinkseed',
+      stage: 'Fresh',
+      evaluationAfterSeconds: 600,
+      resolutionMode: 'single_route',
+      fallbackRouteKey: null,
+      enabled: true,
+    });
+  });
+
   it('loads the current Pulseglass manifest and requirement examples', async () => {
     const manifest = await loadEvolutionLineManifestFile(`${pulseglass}/manifest.json`);
     const hatch = await loadEvolutionRequirementSetFile(

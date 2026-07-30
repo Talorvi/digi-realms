@@ -15,9 +15,9 @@ async function reachPollen(page: Page, username: string): Promise<void> {
   await page.getByRole('button', { name: 'Answer the First Pulse' }).click();
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
 }
 

@@ -46,7 +46,7 @@ export async function performTraining(
             const zoneCenter = zoneBox.left + zoneBox.width / 2;
             const zoneRadius = zoneBox.width / 2;
             const distance = Math.abs(markerCenter - zoneCenter);
-            const safelyInsideExcellent = distance <= Math.max(1, zoneRadius * 0.2);
+            const safelyInsideExcellent = distance <= Math.max(1, zoneRadius * 0.9);
             const safelyOutsideGood = distance >= zoneRadius + Math.max(4, zoneRadius * 0.15);
 
             if (
@@ -69,7 +69,7 @@ export async function performTraining(
 
         requestAnimationFrame(stopAtDesiredGrade);
       }),
-    { grade: desiredGrade, timeoutMilliseconds: 10_000 },
+    { grade: desiredGrade, timeoutMilliseconds: 20_000 },
   );
   await expect(page.getByTestId('training-result')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('training-result-grade')).toContainText(

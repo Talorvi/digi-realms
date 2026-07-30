@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 import { establishTerrariumExposure } from './terrarium-helpers';
 import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
 
@@ -22,11 +23,9 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
   const petId = await page.getByTestId('pet-id').textContent();
 
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 10_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
 
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
@@ -42,10 +41,7 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
   await establishTerrariumExposure(page, 'environment.shallow_water');
   await performTraining(page, 'training.pulse_focus');
   await expect(page.getByTestId('mirebit-resonance-state')).toHaveText('Selected');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Mirebit');
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
+  await waitForAutomaticEvolution(page, 'Mirebit');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
 
   await page.goto('/battle');
@@ -78,11 +74,7 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
   await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[12] \/ 3$/);
   await expect(page.getByTestId('champion-environment-progress')).toContainText('/ 50%');
   await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Tidecoil');
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Tidecoil');
+  await waitForAutomaticEvolution(page, 'Tidecoil');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Tidecoil');

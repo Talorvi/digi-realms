@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 import { establishTerrariumExposure } from './terrarium-helpers';
 import { establishExtremeTrainingCondition, performTraining } from './training-helpers';
 
@@ -20,11 +21,9 @@ async function registerAndReachPollen(page: Page, username: string): Promise<str
   const petId = (await page.getByTestId('pet-id').textContent()) ?? '';
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
 
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 10_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
 
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   const eventStatus = await page.getByTestId('random-event-status').textContent();
@@ -50,9 +49,7 @@ async function evolvePollenToCinderlyn(page: Page): Promise<void> {
   );
   await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn');
 }
 
 async function establishRecoveryHistory(page: Page): Promise<void> {
@@ -96,8 +93,6 @@ async function establishGravemawReadiness(page: Page): Promise<void> {
   await expect(page.getByTestId('champion-care-state-progress')).toContainText('/ 75%');
   await expect(page.getByTestId('champion-identity-progress')).toContainText('/ 15%');
   await expect(page.getByTestId('champion-health-progress')).toHaveText('Healthy');
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Gravemaw');
 }
 
 test('selects Gravemaw over a ready Patchmire recovery fallback', async ({ page }) => {
@@ -110,9 +105,7 @@ test('selects Gravemaw over a ready Patchmire recovery fallback', async ({ page 
   await establishRecoveryHistory(page);
   const rookieLoadoutRevision = await completeRookiePractice(page);
   await establishGravemawReadiness(page);
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Gravemaw');
+  await waitForAutomaticEvolution(page, 'Gravemaw');
   await expect(page.getByTestId('pet-id')).toHaveText(petId);
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Gravemaw');
@@ -161,10 +154,7 @@ test('keeps Rampartusk above an otherwise ready Gravemaw', async ({ page }) => {
   await performTraining(page, 'training.guardian_intercept');
   await expect(page.getByRole('heading', { name: 'Rampartusk stabilization' })).toBeVisible();
   await expect(page.getByTestId('champion-training-progress')).toHaveText(/^[1-3] \/ 3$/);
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Rampartusk');
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
+  await waitForAutomaticEvolution(page, 'Rampartusk');
   await expect(page.getByTestId('pet-id')).toHaveText(petId);
   await expect(page.getByTestId('evolution-decision-history')).toContainText('Rampartusk');
   await expect(page.getByTestId('evolution-decision-history')).not.toContainText('Gravemaw');

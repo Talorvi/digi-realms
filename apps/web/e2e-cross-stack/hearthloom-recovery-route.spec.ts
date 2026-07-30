@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 test('evolves recovered Patchmire into Hearthloom and converts harm into shelter', async ({
   page,
 }) => {
@@ -20,9 +21,9 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
   await page.getByRole('button', { name: 'Hatch Blinkseed' }).click();
   const petId = (await page.getByTestId('pet-id').textContent()) ?? '';
 
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   const eventStatus = await page.getByTestId('random-event-status').textContent();
   if (eventStatus === 'offered') {
@@ -43,9 +44,7 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
     { timeout: 5_000 },
   );
   await page.getByTestId('environment-exposure-environment.warm_lamp').click();
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn');
 
   const overclockSprint = page.getByTestId('train-training.overclock_sprint');
   await overclockSprint.click();
@@ -67,11 +66,7 @@ test('evolves recovered Patchmire into Hearthloom and converts harm into shelter
   await page.getByTestId('toggle-technique-technique.cinderlyn.relay_pounce').click();
 
   await page.goto('/habitat');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Patchmire', {
-    timeout: 10_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Patchmire');
+  await waitForAutomaticEvolution(page, 'Patchmire');
   await expect(page.getByTestId('pet-id')).toHaveText(petId);
 
   await page.goto('/battle');

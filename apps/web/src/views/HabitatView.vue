@@ -107,8 +107,19 @@ const evolutionRemainingSeconds = computed(() => {
   const readyAt = partner.value?.evolutionReadyAt;
   return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
 });
+const automaticEvolutionClock = computed(() => {
+  const clock = session.activePartnerEvolutionClock;
+  return clock?.automatic ? clock : null;
+});
+const automaticEvolutionRemainingSeconds = computed(() => {
+  const clock = automaticEvolutionClock.value;
+  if (!clock) return null;
+  if (clock.paused || !clock.evolutionWindowAt) return clock.remainingSeconds;
+  return Math.max(0, Math.ceil((Date.parse(clock.evolutionWindowAt) - now.value) / 1000));
+});
 const estimatedEvolutionReady = computed(
   () =>
+    automaticEvolutionClock.value === null &&
     evolutionRemainingSeconds.value !== null &&
     evolutionRemainingSeconds.value === 0 &&
     partner.value?.evolutionReady === true,
@@ -546,6 +557,7 @@ async function startHealthTreatment(): Promise<void> {
 }
 
 async function evolve(): Promise<void> {
+  if (automaticEvolutionClock.value) return;
   const routeKey = partner.value?.evolutionRouteKey;
   if (!routeKey || !partner.value?.evolutionReady || !estimatedEvolutionReady.value) return;
   evolutionError.value = null;
@@ -706,7 +718,46 @@ async function dismissEvent(): Promise<void> {
       </section>
 
       <section
-        v-if="partner.evolutionRouteKey && partner.evolutionReadyAt"
+        v-if="automaticEvolutionClock"
+        class="mt-8 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"
+        aria-labelledby="automatic-growth-heading"
+        data-testid="automatic-evolution-window"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-800">
+              Automatic growth
+            </p>
+            <h3 id="automatic-growth-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              This form is developing on its own
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              {{
+                automaticEvolutionClock.publicHint ??
+                'Care, training, environment, and time shape the form that emerges.'
+              }}
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-cyan-300 bg-white px-3 py-1.5 text-xs font-semibold"
+            data-testid="evolution-readiness"
+          >
+            {{ automaticEvolutionClock.paused ? 'Growth paused' : 'Growing automatically' }}
+          </span>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-4">
+          <span class="font-mono text-sm" data-testid="evolution-countdown">
+            {{ automaticEvolutionRemainingSeconds }}s remaining
+          </span>
+          <span class="text-sm text-stone-600">
+            No confirmation is needed. The server will resolve the transformation when the window
+            closes.
+          </span>
+        </div>
+      </section>
+
+      <section
+        v-else-if="partner.evolutionRouteKey && partner.evolutionReadyAt"
         class="mt-8 rounded-2xl border border-cyan-200 bg-cyan-50 p-5"
         aria-labelledby="growth-heading"
         data-testid="partner-growth"

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schema/evolution-growth-ruleset.schema.json",
+  "title": "Digital Realms evolution growth ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "pauseWhileResting",
+    "migrationGraceSeconds",
+    "forms"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "rulesetKey": { "type": "string", "pattern": "^growth\\.[a-z0-9_.]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "pauseWhileResting": { "type": "boolean" },
+    "migrationGraceSeconds": { "type": "integer", "minimum": 0 },
+    "forms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sourceSpeciesKey",
+          "stage",
+          "evaluationAfterSeconds",
+          "resolutionMode",
+          "fallbackRouteKey",
+          "enabled"
+        ],
+        "properties": {
+          "sourceSpeciesKey": { "type": "string", "pattern": "^species\\.[a-z0-9_]+$" },
+          "stage": {
+            "type": "string",
+            "enum": ["Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+          },
+          "evaluationAfterSeconds": { "type": "integer", "minimum": 1 },
+          "resolutionMode": {
+            "type": "string",
+            "enum": [
+              "single_route",
+              "best_candidate_at_deadline",
+              "eligible_then_fallback",
+              "eligible_or_fail",
+              "none"
+            ]
+          },
+          "fallbackRouteKey": {
+            "type": ["string", "null"],
+            "pattern": "^route\\.[a-z0-9_.]+$"
+          },
+          "enabled": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

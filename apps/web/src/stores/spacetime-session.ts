@@ -17,6 +17,7 @@ import type {
   MyKernoxReadiness,
   MyPartnerBond,
   MyPartnerEnvironment,
+  MyPartnerEvolutionClock,
   MyPartnerTerrarium,
   MyPartnerHealth,
   MyPartnerLibraryCapacity,
@@ -80,6 +81,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const player = ref<MyPlayerProfile | null>(null);
   const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
   const activePartner = ref<MyActivePartner | null>(null);
+  const partnerEvolutionClocks = ref<readonly MyPartnerEvolutionClock[]>(Object.freeze([]));
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
   const championReadiness = ref<MyChampionReadiness | null>(null);
   const ultimateReadiness = ref<MyUltimateReadiness | null>(null);
@@ -143,6 +145,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
 
   const isReady = computed(() => state.value === 'ready');
   const isPinging = computed(() => pendingRequestId.value !== null);
+  const activePartnerEvolutionClock = computed(() => {
+    const petId = activePartner.value?.petId;
+    if (!petId) return null;
+    return partnerEvolutionClocks.value.find((clock) => clock.petId === petId) ?? null;
+  });
 
   function acceptSnapshot(snapshot: FoundationClientSnapshot): void {
     state.value = snapshot.state;
@@ -152,6 +159,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     player.value = snapshot.player;
     eggs.value = snapshot.eggs;
     activePartner.value = snapshot.activePartner;
+    partnerEvolutionClocks.value = snapshot.partnerEvolutionClocks;
     partnerFormHistory.value = snapshot.partnerFormHistory;
     championReadiness.value = snapshot.championReadiness;
     ultimateReadiness.value = snapshot.ultimateReadiness;
@@ -805,6 +813,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     player,
     eggs,
     activePartner,
+    partnerEvolutionClocks,
+    activePartnerEvolutionClock,
     partnerFormHistory,
     championReadiness,
     ultimateReadiness,

@@ -102,6 +102,23 @@ export interface MyActivePartner {
   readonly evolutionHint: string | null;
 }
 
+export type EvolutionClockState =
+  'growing' | 'paused' | 'resolved' | 'failed' | 'locked' | 'not_applicable';
+
+export interface MyPartnerEvolutionClock {
+  readonly petId: PetId;
+  readonly formSequence: number;
+  readonly sourceSpeciesKey: string;
+  readonly sourceStage: string;
+  readonly state: EvolutionClockState;
+  readonly evolutionWindowAt: string | null;
+  readonly remainingSeconds: number;
+  readonly paused: boolean;
+  readonly naturalEvolutionAvailable: boolean;
+  readonly automatic: boolean;
+  readonly publicHint: string | null;
+}
+
 export interface MyChampionReadiness {
   readonly petId: PetId;
   readonly routeKey: string;

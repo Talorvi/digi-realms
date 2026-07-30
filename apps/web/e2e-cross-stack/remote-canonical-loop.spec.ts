@@ -82,15 +82,13 @@ test('completes the canonical Vercel to Maincloud growth loop', async ({ page })
   expect(growthCountdown).toBeGreaterThan(0);
   expect(growthCountdown).toBeLessThanOrEqual(620);
 
-  await expect(page.getByTestId('evolve-partner')).toBeVisible({
-    timeout: (growthCountdown + 30) * 1000,
-  });
   const beforeEvolutionRevision = Number(
     await page.getByTestId('partner-state-revision').textContent(),
   );
-  await page.getByTestId('evolve-partner').click();
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', {
-    timeout: 30_000,
+    timeout: (growthCountdown + 30) * 1000,
   });
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-state-revision')).toHaveText(

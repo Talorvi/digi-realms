@@ -3,11 +3,70 @@ import { describe, expect, it } from 'vitest';
 import {
   applyEvolutionEvidenceDelta,
   applyGrowthTimingDelta,
+  calculateEvolutionDueAtMilliseconds,
+  createEvolutionClockSnapshot,
   evaluateEvolutionCondition,
   evaluateEvolutionRequirements,
+  isEvolutionClockDue,
+  pauseEvolutionClock,
+  resumeEvolutionClock,
   selectEvolutionRoute,
+  selectEvolutionRouteAtDeadline,
   type EvolutionRequirementDefinition,
 } from './index.js';
+
+describe('automatic evolution clock', () => {
+  it('calculates a due-at timestamp from form entry, growth adjustment, and frozen time', () => {
+    expect(
+      calculateEvolutionDueAtMilliseconds({
+        enteredAtMilliseconds: 1_000,
+        evaluationAfterSeconds: 600,
+        growthSecondsDelta: 30,
+        frozenMilliseconds: 5_000,
+      }),
+    ).toBe(576_000);
+  });
+
+  it('pauses with exact remaining time and resumes from the new current time', () => {
+    const growing = createEvolutionClockSnapshot({
+      nowMilliseconds: 1_000,
+      dueAtMilliseconds: 11_000,
+      paused: false,
+    });
+    const paused = pauseEvolutionClock(growing, 4_000);
+    const resumed = resumeEvolutionClock(paused, 20_000);
+
+    expect(paused).toEqual({
+      state: 'paused',
+      evaluationDueAtMilliseconds: null,
+      remainingMilliseconds: 7_000,
+      revision: 2,
+    });
+    expect(resumed).toEqual({
+      state: 'growing',
+      evaluationDueAtMilliseconds: 27_000,
+      remainingMilliseconds: 7_000,
+      revision: 3,
+    });
+    expect(isEvolutionClockDue(resumed, 26_999)).toBe(false);
+    expect(isEvolutionClockDue(resumed, 27_000)).toBe(true);
+  });
+
+  it('creates a paused clock without exposing an active due-at value', () => {
+    expect(
+      createEvolutionClockSnapshot({
+        nowMilliseconds: 5_000,
+        dueAtMilliseconds: 15_000,
+        paused: true,
+      }),
+    ).toEqual({
+      state: 'paused',
+      evaluationDueAtMilliseconds: null,
+      remainingMilliseconds: 10_000,
+      revision: 1,
+    });
+  });
+});
 
 describe('bounded evolution event effects', () => {
   it('clamps cumulative growth timing without exceeding the per-event limit', () => {
@@ -78,8 +137,8 @@ describe('deterministic multi-route selection', () => {
   it('returns no selection when no route is ready', () => {
     const result = selectEvolutionRoute(
       [
-        { definition: cinderlyn, priority: 20 },
-        { definition: mirebit, priority: 10 },
+        { definition: { ...cinderlyn, resonanceThreshold: 200 }, priority: 20 },
+        { definition: { ...mirebit, resonanceThreshold: 200 }, priority: 10 },
       ],
       { 'lifecycle.is_active': true },
     );
@@ -90,6 +149,52 @@ describe('deterministic multi-route selection', () => {
       'route.pollen.cinderlyn',
       'route.pollen.mirebit',
     ]);
+  });
+
+  it('selects the strongest route at a fixed deadline even below resonance', () => {
+    const result = selectEvolutionRouteAtDeadline(
+      [
+        { definition: { ...cinderlyn, resonanceThreshold: 200 }, priority: 20 },
+        { definition: { ...mirebit, resonanceThreshold: 200 }, priority: 10 },
+      ],
+      {
+        'lifecycle.is_active': true,
+        'cinderlyn.signal': 0,
+        'mirebit.signal': 1,
+      },
+    );
+
+    expect(result.selected?.routeKey).toBe('route.pollen.mirebit');
+    expect(result.selected?.evaluation.ready).toBe(false);
+    expect(result.selectionReason).toBe('deadline_highest_score');
+  });
+
+  it('uses route priority and stable key for deadline ties', () => {
+    const priority = selectEvolutionRouteAtDeadline(
+      [
+        { definition: cinderlyn, priority: 20 },
+        {
+          definition: { ...mirebit, resonanceThreshold: 100 },
+          priority: 10,
+        },
+      ],
+      { 'lifecycle.is_active': true },
+    );
+    const stable = selectEvolutionRouteAtDeadline(
+      [
+        { definition: cinderlyn, priority: 20 },
+        {
+          definition: { ...mirebit, resonanceThreshold: 100 },
+          priority: 20,
+        },
+      ],
+      { 'lifecycle.is_active': true },
+    );
+
+    expect(priority.selected?.routeKey).toBe('route.pollen.cinderlyn');
+    expect(priority.selectionReason).toBe('deadline_route_priority');
+    expect(stable.selected?.routeKey).toBe('route.pollen.cinderlyn');
+    expect(stable.selectionReason).toBe('deadline_stable_route_key');
   });
 
   it('selects the only ready route', () => {

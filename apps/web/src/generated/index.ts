@@ -87,6 +87,7 @@ import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyPartnerArchiveRow from "./my_partner_archive_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
 import MyPartnerEnvironmentRow from "./my_partner_environment_table";
+import MyPartnerEvolutionClocksRow from "./my_partner_evolution_clocks_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerHealthRow from "./my_partner_health_table";
 import MyPartnerLibraryRow from "./my_partner_library_table";
@@ -245,6 +246,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerEnvironmentRow),
+  myPartnerEvolutionClocks: __table({
+    name: 'my_partner_evolution_clocks',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerEvolutionClocksRow),
   myPartnerFormHistory: __table({
     name: 'my_partner_form_history',
     indexes: [

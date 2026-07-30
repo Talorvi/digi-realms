@@ -1706,6 +1706,66 @@ def validate_library_rulesets(project_root: Path, report: ValidationReport) -> N
         report.error(f"duplicate library ruleset key {duplicate!r}")
 
 
+def validate_evolution_growth_rulesets(
+    project_root: Path,
+    node_map: dict[str, dict[str, Any]],
+    route_map: dict[str, dict[str, Any]],
+    report: ValidationReport,
+) -> None:
+    line_root = project_root / "content/evolution-lines/pulseglass"
+    schema_path = project_root / "content/evolution-lines/_schema/evolution-growth-ruleset.schema.json"
+    ruleset_path = line_root / "growth-ruleset.json"
+    schema = load_json(schema_path, report)
+    ruleset = load_json(ruleset_path, report)
+    if not isinstance(schema, dict) or not isinstance(ruleset, dict):
+        return
+    validate_against_schema(ruleset, schema, str(ruleset_path), report)
+
+    seen_species: set[str] = set()
+    for index, form in enumerate(ruleset.get("forms", [])):
+        if not isinstance(form, dict):
+            continue
+        prefix = f"{ruleset_path}.forms[{index}]"
+        species_key = form.get("sourceSpeciesKey")
+        if not isinstance(species_key, str):
+            continue
+        if species_key in seen_species:
+            report.error(f"{prefix}: duplicate sourceSpeciesKey {species_key!r}")
+        seen_species.add(species_key)
+        node = node_map.get(species_key)
+        if node is None:
+            report.error(f"{prefix}: references unknown species {species_key!r}")
+            continue
+        if form.get("stage") != node.get("stage"):
+            report.error(
+                f"{prefix}: stage {form.get('stage')!r} does not match manifest stage {node.get('stage')!r}"
+            )
+        fallback = form.get("fallbackRouteKey")
+        if isinstance(fallback, str):
+            route = route_map.get(fallback)
+            if route is None or route.get("from") != species_key:
+                report.error(
+                    f"{prefix}: fallback route {fallback!r} is not a manifest route from {species_key!r}"
+                )
+
+    blinkseed = next(
+        (
+            form
+            for form in ruleset.get("forms", [])
+            if isinstance(form, dict) and form.get("sourceSpeciesKey") == "species.blinkseed"
+        ),
+        None,
+    )
+    if not isinstance(blinkseed, dict) or blinkseed.get("enabled") is not True:
+        report.error(f"{ruleset_path}: automatic Blinkseed growth must be enabled")
+    if ruleset.get("pauseWhileResting") is not True:
+        report.error(f"{ruleset_path}: pauseWhileResting must remain enabled")
+    if ruleset.get("rulesetVersion") != "pulseglass-foundation-1":
+        report.error(f"{ruleset_path}: rulesetVersion must match the active foundation ruleset")
+    if ruleset.get("contentRelease") != "pulseglass-foundation-1":
+        report.error(f"{ruleset_path}: contentRelease must match the active foundation release")
+
+
 def validate_random_event_catalogs(
     project_root: Path,
     manifest: dict,
@@ -2071,6 +2131,7 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_health_rulesets(project_root, report)
     validate_progression_rulesets(project_root, report)
     validate_library_rulesets(project_root, report)
+    validate_evolution_growth_rulesets(project_root, node_map, route_map, report)
     validate_random_event_catalogs(project_root, manifest, node_map, route_map, report)
     validate_markdown_links(project_root, report)
     return report

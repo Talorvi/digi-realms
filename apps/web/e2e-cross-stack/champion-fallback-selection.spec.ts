@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { waitForAutomaticEvolution } from './evolution-helpers';
 import { establishTerrariumExposure } from './terrarium-helpers';
 import { establishExtremeTrainingCondition } from './training-helpers';
 
@@ -26,11 +27,9 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
   await expect(page.getByTestId('partner-display-name')).toHaveText('Blinkseed');
   const petId = await page.getByTestId('pet-id').textContent();
   expect(petId).toMatch(/^[0-9a-f-]{36}$/);
-  await expect(page.getByTestId('evolution-readiness')).toHaveText('Ready to evolve', {
-    timeout: 5_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
 
   await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
   const randomEventStatus = await page.getByTestId('random-event-status').textContent();
@@ -53,10 +52,7 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
   );
   await establishTerrariumExposure(page, 'environment.warm_lamp');
   await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Cinderlyn');
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
 
@@ -91,18 +87,8 @@ test('selects Patchmire from Cinderlyn and preserves recovery history', async ({
 
   await page.goto('/habitat');
   await expect(page.getByTestId('partner-progression-card')).toContainText('Level 3');
-  await expect(page.getByTestId('champion-readiness')).toBeVisible();
-  await expect(page.getByTestId('champion-instability-progress')).toContainText('/ 2');
-  await expect(page.getByTestId('champion-priority-progress')).toHaveText(
-    'Recovery route available',
-  );
-  await expect(page.getByTestId('champion-recovery-progress')).toHaveText('Established');
-  await expect(page.getByTestId('evolve-partner')).toHaveText('Evolve into Patchmire', {
-    timeout: 10_000,
-  });
-  await page.getByTestId('evolve-partner').click();
-
-  await expect(page.getByTestId('partner-display-name')).toHaveText('Patchmire');
+  await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
+  await waitForAutomaticEvolution(page, 'Patchmire');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(4);
   await expect(page.getByTestId('evolution-decision-history').locator('li')).toHaveCount(1);

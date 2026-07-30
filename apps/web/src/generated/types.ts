@@ -407,6 +407,24 @@ export const MyPartnerEnvironmentRow = __t.object("MyPartnerEnvironmentRow", {
 });
 export type MyPartnerEnvironmentRow = __Infer<typeof MyPartnerEnvironmentRow>;
 
+export const MyPartnerEvolutionClockRow = __t.object("MyPartnerEvolutionClockRow", {
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  sourceSpeciesKey: __t.string(),
+  sourceStage: __t.string(),
+  state: __t.string(),
+  evolutionWindowAt: __t.option(__t.timestamp()),
+  remainingSeconds: __t.u32(),
+  paused: __t.bool(),
+  naturalEvolutionAvailable: __t.bool(),
+  automatic: __t.bool(),
+  publicHint: __t.option(__t.string()),
+});
+export type MyPartnerEvolutionClockRow = __Infer<typeof MyPartnerEvolutionClockRow>;
+
+export const MyPartnerEvolutionClocks = __t.object("MyPartnerEvolutionClocks", {});
+export type MyPartnerEvolutionClocks = __Infer<typeof MyPartnerEvolutionClocks>;
+
 export const MyPartnerFormHistory = __t.object("MyPartnerFormHistory", {});
 export type MyPartnerFormHistory = __Infer<typeof MyPartnerFormHistory>;
 
@@ -1178,6 +1196,23 @@ export const PartnerEnvironmentState = __t.object("PartnerEnvironmentState", {
 });
 export type PartnerEnvironmentState = __Infer<typeof PartnerEnvironmentState>;
 
+export const PartnerEvolutionClock = __t.object("PartnerEvolutionClock", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  sourceSpeciesKey: __t.string(),
+  sourceStage: __t.string(),
+  state: __t.string(),
+  evaluationDueAt: __t.option(__t.timestamp()),
+  remainingMilliseconds: __t.u64(),
+  naturalEvolutionAvailable: __t.bool(),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEvolutionClock = __Infer<typeof PartnerEvolutionClock>;
+
 export const PartnerEvolutionDecision = __t.object("PartnerEvolutionDecision", {
   id: __t.string(),
   commandId: __t.string(),
@@ -1232,6 +1267,38 @@ export const PartnerEvolutionEvidenceState = __t.object("PartnerEvolutionEvidenc
   rulesetVersion: __t.string(),
 });
 export type PartnerEvolutionEvidenceState = __Infer<typeof PartnerEvolutionEvidenceState>;
+
+export const PartnerEvolutionSchedule = __t.object("PartnerEvolutionSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  expectedClockRevision: __t.u32(),
+  scheduledFor: __t.timestamp(),
+});
+export type PartnerEvolutionSchedule = __Infer<typeof PartnerEvolutionSchedule>;
+
+export const PartnerEvolutionWindowResult = __t.object("PartnerEvolutionWindowResult", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  formSequence: __t.u16(),
+  sourceSpeciesKey: __t.string(),
+  sourceStage: __t.string(),
+  outcome: __t.string(),
+  selectedRouteKey: __t.option(__t.string()),
+  targetSpeciesKey: __t.option(__t.string()),
+  selectionReason: __t.option(__t.string()),
+  scheduledFor: __t.timestamp(),
+  resolvedAt: __t.timestamp(),
+  metricSnapshotJson: __t.string(),
+  candidateSnapshotJson: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerEvolutionWindowResult = __Infer<typeof PartnerEvolutionWindowResult>;
 
 export const PartnerGrowthEvent = __t.object("PartnerGrowthEvent", {
   id: __t.string(),

@@ -140,6 +140,33 @@ export interface EvolutionRequirementSet {
   readonly evidence: readonly EvolutionEvidenceDescriptor[];
 }
 
+export type EvolutionGrowthResolutionMode =
+  | 'single_route'
+  | 'best_candidate_at_deadline'
+  | 'eligible_then_fallback'
+  | 'eligible_or_fail'
+  | 'none';
+
+export interface EvolutionGrowthFormDefinition {
+  readonly sourceSpeciesKey: string;
+  readonly stage: Exclude<EvolutionStage, 'Egg'>;
+  readonly evaluationAfterSeconds: number;
+  readonly resolutionMode: EvolutionGrowthResolutionMode;
+  readonly fallbackRouteKey: string | null;
+  readonly enabled: boolean;
+}
+
+export interface EvolutionGrowthRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly pauseWhileResting: boolean;
+  readonly migrationGraceSeconds: number;
+  readonly forms: readonly EvolutionGrowthFormDefinition[];
+}
+
 export interface ContentReleaseMetadata {
   readonly version: string;
   readonly activatedAt: string | null;
