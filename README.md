@@ -70,6 +70,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Player-aligned daily rhythm decision](docs/decisions/0042-player-aligned-daily-rhythm.md)
 - [Typed recurring offline Care Mistakes decision](docs/decisions/0043-typed-recurring-care-mistakes.md)
 - [Universal healthy partner storage decision](docs/decisions/0046-universal-healthy-partner-storage.md)
+- [Global techniques and Combat Balance V2 decision](docs/decisions/0047-global-techniques-and-combat-balance-v2.md)
 - [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
 - [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
@@ -96,6 +97,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 24 player-aligned daily rhythm roadmap](docs/agent-implementation-roadmap-phase-24.md)
 - [Phase 25 typed recurring Care Mistakes roadmap](docs/agent-implementation-roadmap-phase-25.md)
 - [Phase 28 universal healthy partner storage roadmap](docs/agent-implementation-roadmap-phase-28.md)
+- [Phase 29 global techniques and Combat Balance V2 roadmap](docs/agent-implementation-roadmap-phase-29.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -132,6 +134,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G31 organic waste and sanitation](docs/gates/G31-organic-waste-and-sanitation.md)
 - [G32 persistent injuries and PvP wounds](docs/gates/G32-persistent-injuries-and-pvp-wounds.md)
 - [G33 universal healthy partner storage](docs/gates/G33-universal-healthy-partner-storage.md)
+- [G34 global techniques and Combat Balance V2](docs/gates/G34-global-techniques-and-combat-balance-v2.md)
 
 ## Status
 
@@ -263,5 +266,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G31 organic waste and sanitation verified locally
 - [x] G32 persistent injuries and PvP wounds verified locally
 - [x] G33 schema-49 universal healthy partner storage verified locally
+- [x] G34 schema-49 global techniques and Combat Balance V2 verified locally
+- [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners
 - [x] Library freeze expanded to all partner-local clocks through G32

@@ -8301,7 +8301,7 @@ export const pulseglassEnvironmentRuleset = deepFreeze({
 } as const) satisfies EnvironmentRuleset;
 
 export const pulseglassCombatRuleset = deepFreeze({
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "rulesetKey": "combat.pulseglass.foundation",
   "rulesetVersion": "pulseglass-foundation-1",
   "contentRelease": "pulseglass-foundation-1",
@@ -8309,12 +8309,24 @@ export const pulseglassCombatRuleset = deepFreeze({
   "statScale": 1000,
   "accuracyScale": 10000,
   "maximumEnergy": 1000,
-  "initialEnergy": 500,
+  "initialEnergy": 450,
   "energyPerRound": 150,
   "maximumBarrier": 1000,
-  "maximumRounds": 12,
+  "maximumRounds": 18,
   "maximumEffectsPerTechnique": 4,
   "maximumStatusesPerCombatant": 4,
+  "balance": {
+    "model": "global_balance_v2",
+    "defenceConstant": 1000,
+    "minimumDamagePermille": 100,
+    "pressureStartRound": 11,
+    "pressureDamageStepPermille": 100,
+    "pressureDamageMaximumPermille": 1800,
+    "pressureRecoveryStepPermille": 80,
+    "pressureRecoveryMinimumPermille": 400,
+    "barrierCapBasisPoints": 3000,
+    "barrierDecayPermille": 500
+  },
   "statuses": [
     {
       "key": "status.exposed",
@@ -8631,7 +8643,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 180,
       "cooldownRounds": 0,
       "priority": 10,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8642,11 +8654,6 @@ export const pulseglassCombatRuleset = deepFreeze({
           "kind": "modify_energy",
           "target": "self",
           "amount": 60
-        },
-        {
-          "kind": "apply_status",
-          "target": "opponent",
-          "statusKey": "status.exposed"
         }
       ]
     },
@@ -8664,7 +8671,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 320,
       "cooldownRounds": 1,
       "priority": 20,
-      "accuracyBasisPoints": 9300,
+      "accuracyBasisPoints": 8500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8687,7 +8694,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 260,
       "cooldownRounds": 1,
       "priority": 40,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8731,7 +8738,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 240,
       "cooldownRounds": 0,
       "priority": 10,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8759,7 +8766,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 20,
-      "accuracyBasisPoints": 10000,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8787,7 +8794,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 20,
-      "accuracyBasisPoints": 9500,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8842,7 +8849,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 240,
       "cooldownRounds": 1,
       "priority": 25,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8880,7 +8887,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 280,
       "cooldownRounds": 1,
       "priority": 20,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8946,7 +8953,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 290,
       "cooldownRounds": 1,
       "priority": 25,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -8979,7 +8986,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 250,
       "cooldownRounds": 1,
       "priority": 40,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9012,7 +9019,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 270,
       "cooldownRounds": 1,
       "priority": 30,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9045,7 +9052,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 330,
       "cooldownRounds": 1,
       "priority": 15,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 8500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9078,7 +9085,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 250,
       "cooldownRounds": 1,
       "priority": 25,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9106,7 +9113,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 360,
       "cooldownRounds": 2,
       "priority": 15,
-      "accuracyBasisPoints": 9300,
+      "accuracyBasisPoints": 8000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9139,7 +9146,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 270,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9172,7 +9179,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 25,
-      "accuracyBasisPoints": 10000,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9240,7 +9247,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 30,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9273,7 +9280,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 320,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9306,7 +9313,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 310,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9339,7 +9346,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 45,
-      "accuracyBasisPoints": 9900,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9405,7 +9412,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 360,
       "cooldownRounds": 1,
       "priority": 25,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 8000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9433,7 +9440,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 320,
       "cooldownRounds": 1,
       "priority": 30,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 8500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9461,7 +9468,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9494,7 +9501,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9900,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9530,6 +9537,11 @@ export const pulseglassCombatRuleset = deepFreeze({
       "accuracyBasisPoints": 10000,
       "effects": [
         {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 260
+        },
+        {
           "kind": "restore_health",
           "target": "self",
           "amount": 480
@@ -9564,6 +9576,11 @@ export const pulseglassCombatRuleset = deepFreeze({
       "priority": 35,
       "accuracyBasisPoints": 10000,
       "effects": [
+        {
+          "kind": "deal_damage",
+          "target": "opponent",
+          "power": 220
+        },
         {
           "kind": "add_barrier",
           "target": "self",
@@ -9630,7 +9647,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 340,
       "cooldownRounds": 1,
       "priority": 40,
-      "accuracyBasisPoints": 9900,
+      "accuracyBasisPoints": 8500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9698,7 +9715,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 400,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 8000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9725,7 +9742,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 170,
       "cooldownRounds": 0,
       "priority": 30,
-      "accuracyBasisPoints": 10000,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9753,7 +9770,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 240,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 8500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9781,7 +9798,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 35,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9809,7 +9826,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 130,
       "cooldownRounds": 0,
       "priority": 55,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 10000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9832,7 +9849,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 150,
       "cooldownRounds": 0,
       "priority": 30,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9883,7 +9900,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 55,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9000,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9931,7 +9948,7 @@ export const pulseglassCombatRuleset = deepFreeze({
       "energyCost": 190,
       "cooldownRounds": 0,
       "priority": 10,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 9500,
       "effects": [
         {
           "kind": "deal_damage",
@@ -9948,8 +9965,8 @@ export const pulseglassCombatRuleset = deepFreeze({
       "displayName": "Cinderlyn",
       "maximumHealth": 1800,
       "attack": 1050,
-      "defence": 180,
-      "speed": 360,
+      "defence": 230,
+      "speed": 390,
       "initialTechniqueKeys": [
         "technique.cinderlyn.ember_packet",
         "technique.cinderlyn.ember_relay"
@@ -9968,10 +9985,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.mirebit.foundation",
       "speciesKey": "species.mirebit",
       "displayName": "Mirebit",
-      "maximumHealth": 2050,
-      "attack": 880,
-      "defence": 240,
-      "speed": 240,
+      "maximumHealth": 2100,
+      "attack": 900,
+      "defence": 300,
+      "speed": 250,
       "initialTechniqueKeys": [
         "technique.mirebit.silt_guard",
         "technique.mirebit.static_ripple"
@@ -9982,18 +9999,18 @@ export const pulseglassCombatRuleset = deepFreeze({
         "technique.mirebit.silt_echo"
       ],
       "strategyTechniqueKeys": [
-        "technique.mirebit.silt_guard",
-        "technique.mirebit.static_ripple"
+        "technique.mirebit.static_ripple",
+        "technique.mirebit.silt_guard"
       ]
     },
     {
       "key": "combatant.species.rampartusk.foundation",
       "speciesKey": "species.rampartusk",
       "displayName": "Rampartusk",
-      "maximumHealth": 2700,
-      "attack": 980,
-      "defence": 430,
-      "speed": 180,
+      "maximumHealth": 2450,
+      "attack": 1000,
+      "defence": 400,
+      "speed": 170,
       "initialTechniqueKeys": [
         "technique.rampartusk.citadel_charge",
         "technique.rampartusk.warning_bulwark"
@@ -10003,18 +10020,18 @@ export const pulseglassCombatRuleset = deepFreeze({
         "technique.rampartusk.warning_bulwark"
       ],
       "strategyTechniqueKeys": [
-        "technique.rampartusk.warning_bulwark",
-        "technique.rampartusk.citadel_charge"
+        "technique.rampartusk.citadel_charge",
+        "technique.rampartusk.warning_bulwark"
       ]
     },
     {
       "key": "combatant.species.patchmire.foundation",
       "speciesKey": "species.patchmire",
       "displayName": "Patchmire",
-      "maximumHealth": 2450,
-      "attack": 820,
-      "defence": 320,
-      "speed": 190,
+      "maximumHealth": 2300,
+      "attack": 900,
+      "defence": 330,
+      "speed": 210,
       "initialTechniqueKeys": [
         "technique.patchmire.scrap_bloom"
       ],
@@ -10029,10 +10046,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.tidecoil.foundation",
       "speciesKey": "species.tidecoil",
       "displayName": "Tidecoil",
-      "maximumHealth": 2750,
-      "attack": 850,
-      "defence": 440,
-      "speed": 170,
+      "maximumHealth": 2450,
+      "attack": 950,
+      "defence": 390,
+      "speed": 190,
       "initialTechniqueKeys": [
         "technique.tidecoil.pressure_lock",
         "technique.tidecoil.deep_current_guard"
@@ -10042,18 +10059,18 @@ export const pulseglassCombatRuleset = deepFreeze({
         "technique.tidecoil.deep_current_guard"
       ],
       "strategyTechniqueKeys": [
-        "technique.tidecoil.deep_current_guard",
-        "technique.tidecoil.pressure_lock"
+        "technique.tidecoil.pressure_lock",
+        "technique.tidecoil.deep_current_guard"
       ]
     },
     {
       "key": "combatant.species.veilwing.foundation",
       "speciesKey": "species.veilwing",
       "displayName": "Veilwing",
-      "maximumHealth": 2350,
-      "attack": 780,
-      "defence": 340,
-      "speed": 320,
+      "maximumHealth": 2100,
+      "attack": 980,
+      "defence": 280,
+      "speed": 370,
       "initialTechniqueKeys": [
         "technique.veilwing.quiet_eclipse",
         "technique.veilwing.crescent_intercept"
@@ -10071,10 +10088,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.kilnkin.foundation",
       "speciesKey": "species.kilnkin",
       "displayName": "Kilnkin",
-      "maximumHealth": 2500,
-      "attack": 1080,
-      "defence": 270,
-      "speed": 390,
+      "maximumHealth": 2150,
+      "attack": 1160,
+      "defence": 250,
+      "speed": 410,
       "initialTechniqueKeys": [
         "technique.kilnkin.furnace_step",
         "technique.kilnkin.core_flash"
@@ -10092,10 +10109,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.gravemaw.foundation",
       "speciesKey": "species.gravemaw",
       "displayName": "Gravemaw",
-      "maximumHealth": 2850,
-      "attack": 1140,
-      "defence": 310,
-      "speed": 160,
+      "maximumHealth": 2500,
+      "attack": 1220,
+      "defence": 300,
+      "speed": 150,
       "initialTechniqueKeys": [
         "technique.gravemaw.quarry_windup",
         "technique.gravemaw.mass_driver"
@@ -10113,9 +10130,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.skyribbon.foundation",
       "speciesKey": "species.skyribbon",
       "displayName": "Skyribbon",
-      "maximumHealth": 2300,
-      "attack": 760,
-      "defence": 300,
+      "maximumHealth": 2050,
+      "attack": 930,
+      "defence": 260,
       "speed": 450,
       "initialTechniqueKeys": [
         "technique.skyribbon.crosswind_spiral",
@@ -10134,9 +10151,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.bastiora.foundation",
       "speciesKey": "species.bastiora",
       "displayName": "Bastiora",
-      "maximumHealth": 3500,
-      "attack": 940,
-      "defence": 570,
+      "maximumHealth": 2850,
+      "attack": 1080,
+      "defence": 440,
       "speed": 280,
       "initialTechniqueKeys": [
         "technique.bastiora.interception_lattice",
@@ -10150,8 +10167,8 @@ export const pulseglassCombatRuleset = deepFreeze({
         "technique.bastiora.tailwind_corridor"
       ],
       "strategyTechniqueKeys": [
-        "technique.bastiora.interception_lattice",
-        "technique.bastiora.route_counterpulse"
+        "technique.bastiora.route_counterpulse",
+        "technique.bastiora.interception_lattice"
       ],
       "routeTechniqueInheritance": [
         {
@@ -10178,9 +10195,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.kernox.foundation",
       "speciesKey": "species.kernox",
       "displayName": "Kernox",
-      "maximumHealth": 3150,
-      "attack": 1240,
-      "defence": 360,
+      "maximumHealth": 2700,
+      "attack": 1320,
+      "defence": 320,
       "speed": 300,
       "initialTechniqueKeys": [
         "technique.kernox.core_compression",
@@ -10222,9 +10239,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.hearthloom.foundation",
       "speciesKey": "species.hearthloom",
       "displayName": "Hearthloom",
-      "maximumHealth": 3900,
-      "attack": 620,
-      "defence": 540,
+      "maximumHealth": 3000,
+      "attack": 850,
+      "defence": 400,
       "speed": 150,
       "initialTechniqueKeys": [
         "technique.hearthloom.sanctuary_weave",
@@ -10243,9 +10260,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.auralith_sovereign.foundation",
       "speciesKey": "species.auralith_sovereign",
       "displayName": "Auralith Sovereign",
-      "maximumHealth": 4550,
-      "attack": 1050,
-      "defence": 720,
+      "maximumHealth": 3300,
+      "attack": 1200,
+      "defence": 500,
       "speed": 330,
       "initialTechniqueKeys": [
         "technique.auralith_sovereign.worldline_aegis",
@@ -10264,9 +10281,9 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.species.kinetarch.foundation",
       "speciesKey": "species.kinetarch",
       "displayName": "Kinetarch",
-      "maximumHealth": 3850,
+      "maximumHealth": 3000,
       "attack": 1450,
-      "defence": 470,
+      "defence": 380,
       "speed": 430,
       "initialTechniqueKeys": [
         "technique.kinetarch.judgment_ring",
@@ -10285,10 +10302,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.practice.recovery_droid",
       "speciesKey": null,
       "displayName": "Recovery Training Droid",
-      "maximumHealth": 2700,
-      "attack": 760,
-      "defence": 230,
-      "speed": 310,
+      "maximumHealth": 2200,
+      "attack": 900,
+      "defence": 260,
+      "speed": 300,
       "initialTechniqueKeys": [
         "technique.training_droid.fracture_pulse"
       ],
@@ -10303,10 +10320,10 @@ export const pulseglassCombatRuleset = deepFreeze({
       "key": "combatant.practice.signal_droid",
       "speciesKey": null,
       "displayName": "Signal Training Droid",
-      "maximumHealth": 1900,
-      "attack": 900,
-      "defence": 200,
-      "speed": 260,
+      "maximumHealth": 2000,
+      "attack": 950,
+      "defence": 240,
+      "speed": 280,
       "initialTechniqueKeys": [
         "technique.training_droid.guard_cycle",
         "technique.training_droid.calibration_pulse"
@@ -10410,7 +10427,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 330,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 10000,
       "energyCost": 120,
       "cooldownRounds": 0,
       "priority": 60,
@@ -10449,7 +10466,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 520,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 9000,
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 20,
@@ -10488,7 +10505,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "all_enemies",
       "power": 300,
-      "accuracyBasisPoints": 9200,
+      "accuracyBasisPoints": 8500,
       "energyCost": 260,
       "cooldownRounds": 1,
       "priority": 30,
@@ -10605,7 +10622,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 360,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9500,
       "energyCost": 140,
       "cooldownRounds": 0,
       "priority": 40,
@@ -10647,7 +10664,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 560,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 8500,
       "energyCost": 240,
       "cooldownRounds": 1,
       "priority": 35,
@@ -10690,7 +10707,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 320,
-      "accuracyBasisPoints": 9300,
+      "accuracyBasisPoints": 8500,
       "energyCost": 300,
       "cooldownRounds": 1,
       "priority": 25,
@@ -10809,7 +10826,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 350,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9500,
       "energyCost": 140,
       "cooldownRounds": 0,
       "priority": 45,
@@ -10851,7 +10868,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 450,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9000,
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 35,
@@ -10894,7 +10911,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 310,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 8500,
       "energyCost": 290,
       "cooldownRounds": 1,
       "priority": 30,
@@ -11016,7 +11033,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 340,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 10000,
       "energyCost": 130,
       "cooldownRounds": 0,
       "priority": 55,
@@ -11053,7 +11070,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 510,
-      "accuracyBasisPoints": 9500,
+      "accuracyBasisPoints": 8500,
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 70,
@@ -11095,7 +11112,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 290,
-      "accuracyBasisPoints": 9500,
+      "accuracyBasisPoints": 8500,
       "energyCost": 280,
       "cooldownRounds": 1,
       "priority": 45,
@@ -11211,7 +11228,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 380,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9500,
       "energyCost": 150,
       "cooldownRounds": 0,
       "priority": 30,
@@ -11253,7 +11270,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 570,
-      "accuracyBasisPoints": 9300,
+      "accuracyBasisPoints": 8000,
       "energyCost": 250,
       "cooldownRounds": 1,
       "priority": 15,
@@ -11295,7 +11312,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 340,
-      "accuracyBasisPoints": 9100,
+      "accuracyBasisPoints": 8000,
       "energyCost": 310,
       "cooldownRounds": 2,
       "priority": 10,
@@ -11411,7 +11428,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 330,
-      "accuracyBasisPoints": 9700,
+      "accuracyBasisPoints": 9500,
       "energyCost": 150,
       "cooldownRounds": 0,
       "priority": 40,
@@ -11453,7 +11470,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 280,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9000,
       "energyCost": 170,
       "cooldownRounds": 0,
       "priority": 35,
@@ -11493,7 +11510,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 220,
-      "accuracyBasisPoints": 9400,
+      "accuracyBasisPoints": 8500,
       "energyCost": 290,
       "cooldownRounds": 2,
       "priority": 45,
@@ -11610,7 +11627,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 350,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9500,
       "energyCost": 160,
       "cooldownRounds": 0,
       "priority": 35,
@@ -11650,7 +11667,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 390,
-      "accuracyBasisPoints": 9500,
+      "accuracyBasisPoints": 9000,
       "energyCost": 210,
       "cooldownRounds": 1,
       "priority": 25,
@@ -11692,7 +11709,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 240,
-      "accuracyBasisPoints": 9300,
+      "accuracyBasisPoints": 8500,
       "energyCost": 300,
       "cooldownRounds": 2,
       "priority": 40,
@@ -11813,7 +11830,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 350,
-      "accuracyBasisPoints": 9800,
+      "accuracyBasisPoints": 9500,
       "energyCost": 140,
       "cooldownRounds": 0,
       "priority": 50,
@@ -11855,7 +11872,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Rookie",
       "targetPattern": "single_enemy",
       "power": 430,
-      "accuracyBasisPoints": 9600,
+      "accuracyBasisPoints": 9000,
       "energyCost": 220,
       "cooldownRounds": 1,
       "priority": 55,
@@ -11897,7 +11914,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Champion",
       "targetPattern": "all_enemies",
       "power": 270,
-      "accuracyBasisPoints": 9500,
+      "accuracyBasisPoints": 8500,
       "energyCost": 290,
       "cooldownRounds": 1,
       "priority": 50,
@@ -11979,7 +11996,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "minimumStage": "Ultimate",
       "targetPattern": "all_other_combatants",
       "power": 240,
-      "accuracyBasisPoints": 9200,
+      "accuracyBasisPoints": 8000,
       "energyCost": 430,
       "cooldownRounds": 3,
       "priority": 80,
@@ -12325,6 +12342,7 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
         "technique.shared.body.crushing_bite",
         "technique.shared.body.quick_claw",
         "technique.shared.body.tail_sweep",
+        "technique.shared.ember.cinder_fan",
         "technique.shared.ember.cinder_spit",
         "technique.shared.ember.furnace_pounce"
       ],
@@ -12348,11 +12366,13 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       ],
       "forbidden": [],
       "expectedTechniqueKeys": [
+        "technique.shared.body.quick_claw",
+        "technique.shared.body.tail_sweep",
+        "technique.shared.current.riptide_arc",
         "technique.shared.current.undertow_grip",
         "technique.shared.resonance.echo_bolt",
         "technique.shared.stone.shard_cast",
-        "technique.shared.body.quick_claw",
-        "technique.shared.body.tail_sweep"
+        "technique.shared.stone.stonehide"
       ],
       "pilotGrantTechniqueKey": "technique.shared.current.undertow_grip"
     },
@@ -12371,11 +12391,13 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       ],
       "forbidden": [],
       "expectedTechniqueKeys": [
+        "technique.shared.body.primal_challenge",
         "technique.shared.body.rallying_roar",
         "technique.shared.stone.faultline_wave",
         "technique.shared.stone.quarry_slam",
         "technique.shared.stone.shard_cast",
-        "technique.shared.stone.stonehide"
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
       ],
       "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
     },
@@ -12418,6 +12440,7 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       ],
       "expectedTechniqueKeys": [
         "technique.shared.current.cooling_mist",
+        "technique.shared.current.high_tide",
         "technique.shared.current.pressure_jet",
         "technique.shared.current.riptide_arc",
         "technique.shared.current.undertow_grip"
@@ -12441,6 +12464,7 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       "expectedTechniqueKeys": [
         "technique.shared.gale.crosswind_barrage",
         "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
         "technique.shared.gale.tailwind_path",
         "technique.shared.gale.wind_slice",
         "technique.shared.resonance.dissonant_snap",
@@ -12466,7 +12490,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
         "technique.shared.ember.cinder_fan",
         "technique.shared.ember.cinder_spit",
         "technique.shared.ember.furnace_pounce",
-        "technique.shared.ember.thermal_shell"
+        "technique.shared.ember.thermal_shell",
+        "technique.shared.ember.wildfire_front"
       ],
       "pilotGrantTechniqueKey": "technique.shared.ember.furnace_pounce"
     },
@@ -12487,12 +12512,14 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       "forbidden": [],
       "expectedTechniqueKeys": [
         "technique.shared.body.crushing_bite",
+        "technique.shared.body.primal_challenge",
         "technique.shared.body.rallying_roar",
         "technique.shared.body.tail_sweep",
         "technique.shared.stone.faultline_wave",
         "technique.shared.stone.quarry_slam",
         "technique.shared.stone.shard_cast",
-        "technique.shared.stone.stonehide"
+        "technique.shared.stone.stonehide",
+        "technique.shared.stone.unstable_ground"
       ],
       "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
     },
@@ -12515,6 +12542,7 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       "expectedTechniqueKeys": [
         "technique.shared.gale.crosswind_barrage",
         "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
         "technique.shared.gale.tailwind_path",
         "technique.shared.gale.wind_slice",
         "technique.shared.resonance.echo_bolt",
@@ -12683,6 +12711,7 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
       "technique.shared.body.crushing_bite",
       "technique.shared.body.quick_claw",
       "technique.shared.body.tail_sweep",
+      "technique.shared.ember.cinder_fan",
       "technique.shared.ember.cinder_spit",
       "technique.shared.ember.furnace_pounce"
     ],
@@ -12693,20 +12722,24 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
     "techniqueKeys": [
       "technique.shared.body.quick_claw",
       "technique.shared.body.tail_sweep",
+      "technique.shared.current.riptide_arc",
       "technique.shared.current.undertow_grip",
       "technique.shared.resonance.echo_bolt",
-      "technique.shared.stone.shard_cast"
+      "technique.shared.stone.shard_cast",
+      "technique.shared.stone.stonehide"
     ],
     "pilotGrantTechniqueKey": "technique.shared.current.undertow_grip"
   },
   {
     "speciesKey": "species.rampartusk",
     "techniqueKeys": [
+      "technique.shared.body.primal_challenge",
       "technique.shared.body.rallying_roar",
       "technique.shared.stone.faultline_wave",
       "technique.shared.stone.quarry_slam",
       "technique.shared.stone.shard_cast",
-      "technique.shared.stone.stonehide"
+      "technique.shared.stone.stonehide",
+      "technique.shared.stone.unstable_ground"
     ],
     "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
   },
@@ -12725,6 +12758,7 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
     "speciesKey": "species.tidecoil",
     "techniqueKeys": [
       "technique.shared.current.cooling_mist",
+      "technique.shared.current.high_tide",
       "technique.shared.current.pressure_jet",
       "technique.shared.current.riptide_arc",
       "technique.shared.current.undertow_grip"
@@ -12736,6 +12770,7 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
     "techniqueKeys": [
       "technique.shared.gale.crosswind_barrage",
       "technique.shared.gale.dive_breaker",
+      "technique.shared.gale.stormfront",
       "technique.shared.gale.tailwind_path",
       "technique.shared.gale.wind_slice",
       "technique.shared.resonance.dissonant_snap",
@@ -12751,7 +12786,8 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
       "technique.shared.ember.cinder_fan",
       "technique.shared.ember.cinder_spit",
       "technique.shared.ember.furnace_pounce",
-      "technique.shared.ember.thermal_shell"
+      "technique.shared.ember.thermal_shell",
+      "technique.shared.ember.wildfire_front"
     ],
     "pilotGrantTechniqueKey": "technique.shared.ember.furnace_pounce"
   },
@@ -12759,12 +12795,14 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
     "speciesKey": "species.gravemaw",
     "techniqueKeys": [
       "technique.shared.body.crushing_bite",
+      "technique.shared.body.primal_challenge",
       "technique.shared.body.rallying_roar",
       "technique.shared.body.tail_sweep",
       "technique.shared.stone.faultline_wave",
       "technique.shared.stone.quarry_slam",
       "technique.shared.stone.shard_cast",
-      "technique.shared.stone.stonehide"
+      "technique.shared.stone.stonehide",
+      "technique.shared.stone.unstable_ground"
     ],
     "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
   },
@@ -12773,6 +12811,7 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
     "techniqueKeys": [
       "technique.shared.gale.crosswind_barrage",
       "technique.shared.gale.dive_breaker",
+      "technique.shared.gale.stormfront",
       "technique.shared.gale.tailwind_path",
       "technique.shared.gale.wind_slice",
       "technique.shared.resonance.echo_bolt",

@@ -14,7 +14,11 @@ The first approved catalog is [`shared-foundation-1.md`](shared-foundation-1.md)
 ## Authority and activation
 
 The catalog is authoritative for shared technique identity, design statistics, targeting, and
-compatibility intent. It is not loaded by the production combat runtime yet.
+compatibility intent. Activated entries are compiled into versioned production combat slices.
+
+Compatibility is global. It is based on anatomy, affinity, and explicit forbidden traits. Evolution
+stage and egg family never act as ordinary technique gates. A route may grant a Legacy technique,
+but the resulting technique still uses the same reusable capability rules.
 
 Before a catalog entry becomes playable it must receive:
 
@@ -26,3 +30,6 @@ Before a catalog entry becomes playable it must receive:
 
 Production numerical resolution remains authoritative in the active combat ruleset. Stable technique
 keys must remain unchanged when a design entry is activated.
+
+Authored accuracy uses the visible bands 80%, 85%, 90%, 95%, and 100%. Secondary status chance is a
+separate roll in rich and team combat.

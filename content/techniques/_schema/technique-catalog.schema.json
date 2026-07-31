@@ -107,7 +107,6 @@
         "summary",
         "school",
         "category",
-        "minimumStage",
         "targetPattern",
         "power",
         "accuracyBasisPoints",
@@ -132,6 +131,8 @@
           "enum": ["attack", "defence", "support", "control"]
         },
         "minimumStage": {
+          "deprecated": true,
+          "description": "Legacy authoring hint only. Runtime compatibility never gates techniques by evolution stage.",
           "type": "string",
           "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
         },

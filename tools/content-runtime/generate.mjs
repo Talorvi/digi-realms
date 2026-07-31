@@ -740,23 +740,7 @@ for (const status of sharedRichStatusCatalog.statuses ?? []) {
   }
 }
 
-const techniqueStageOrder = new Map([
-  ['Egg', 0],
-  ['Fresh', 1],
-  ['In-Training', 2],
-  ['Rookie', 3],
-  ['Champion', 4],
-  ['Ultimate', 5],
-  ['Mega', 6],
-]);
-
 function sharedTechniqueCompatible(technique, profile) {
-  if (
-    (techniqueStageOrder.get(profile.stage) ?? -1) <
-    (techniqueStageOrder.get(technique.minimumStage) ?? Number.MAX_SAFE_INTEGER)
-  ) {
-    return false;
-  }
   const capabilities = new Set([...(profile.affinities ?? []), ...(profile.anatomy ?? [])]);
   const requiredAll = technique.compatibility?.requiredAll ?? [];
   const requiredAny = technique.compatibility?.requiredAny ?? [];

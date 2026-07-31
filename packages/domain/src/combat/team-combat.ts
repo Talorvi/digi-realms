@@ -1,5 +1,13 @@
 import { DomainInvariantError } from '../common/errors.js';
 import { createSeededRandomSource } from '../common/random.js';
+import {
+  combatBarrierCapV2,
+  decayCombatBarrierV2,
+  mitigateCombatDamageV2,
+  scaleCombatRecoveryV2,
+  validateCombatBalanceV2Rules,
+  type CombatBalanceV2Rules,
+} from './balance-v2.js';
 
 export type TeamSide = 'alpha' | 'beta';
 export type TeamBattleMode = 'pvp' | 'pve';
@@ -107,6 +115,9 @@ export interface TeamCombatantInput {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly accuracyBonusBasisPoints?: number;
+  readonly statusChanceBonusBasisPoints?: number;
+  readonly statusResistanceBasisPoints?: number;
   readonly statuses: readonly TeamActiveStatus[];
   readonly techniqueKeys: readonly string[];
   readonly strategy: readonly TeamStrategyEntry[];
@@ -238,7 +249,7 @@ export type TeamBattleEvent =
       readonly kind: 'battle_finished';
       readonly round: number;
       readonly winnerSide: TeamSide | null;
-      readonly reason: 'team_defeated' | 'maximum_rounds';
+      readonly reason: 'team_defeated' | 'decision' | 'maximum_rounds';
     };
 
 export interface ResolveTeamBattleInput {
@@ -251,6 +262,7 @@ export interface ResolveTeamBattleInput {
   readonly techniques: readonly TeamTechniqueDefinition[];
   readonly statuses: readonly TeamStatusDefinition[];
   readonly combatants: readonly TeamCombatantInput[];
+  readonly balance?: CombatBalanceV2Rules;
 }
 
 export interface TeamCombatantResult {
@@ -272,7 +284,7 @@ export interface TeamBattleResult {
   readonly mode: TeamBattleMode;
   readonly teams: readonly TeamDescriptorInput[];
   readonly winnerSide: TeamSide | null;
-  readonly reason: 'team_defeated' | 'maximum_rounds';
+  readonly reason: 'team_defeated' | 'decision' | 'maximum_rounds';
   readonly roundsCompleted: number;
   readonly randomRollsConsumed: number;
   readonly combatants: readonly TeamCombatantResult[];
@@ -337,6 +349,9 @@ interface MutableTeamCombatant {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly accuracyBonusBasisPoints: number;
+  readonly statusChanceBonusBasisPoints: number;
+  readonly statusResistanceBasisPoints: number;
   readonly statuses: Map<string, TeamActiveStatus>;
   readonly techniqueKeys: readonly string[];
   readonly strategy: readonly TeamStrategyEntry[];
@@ -772,6 +787,9 @@ function validateTeamConfiguration(input: ResolveTeamBattleInput): readonly Team
 function makeMutable(combatant: TeamCombatantInput): MutableTeamCombatant {
   return {
     ...combatant,
+    accuracyBonusBasisPoints: combatant.accuracyBonusBasisPoints ?? 0,
+    statusChanceBonusBasisPoints: combatant.statusChanceBonusBasisPoints ?? 0,
+    statusResistanceBasisPoints: combatant.statusResistanceBasisPoints ?? 0,
     statuses: new Map(combatant.statuses.map((status) => [status.statusKey, { ...status }])),
     availableRoundByTechnique: new Map(),
     defeatedEventRecorded: combatant.health <= 0,
@@ -806,7 +824,10 @@ function effectiveAccuracy(
       total + statuses.get(active.statusKey)!.accuracyDeltaBasisPoints * active.stacks,
     0,
   );
-  return Math.max(0, Math.min(10_000, technique.accuracyBasisPoints + delta));
+  return Math.max(
+    3500,
+    Math.min(10_000, technique.accuracyBasisPoints + combatant.accuracyBonusBasisPoints + delta),
+  );
 }
 
 function stableAlive(
@@ -899,6 +920,7 @@ function snapshot(combatant: MutableTeamCombatant): TeamCombatantResult {
 
 export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): TeamBattleResult {
   validateRules(input.rules);
+  if (input.balance) validateCombatBalanceV2Rules(input.balance);
   if (!input.battleId.trim() || !input.rulesetVersion.trim()) {
     fail('combat.team.invalid_identity', 'battleId and rulesetVersion must not be empty');
   }
@@ -1108,10 +1130,10 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
             const rawDamage = Math.floor(
               (effectiveStat(actor, 'attack', statusMap) * effect.power) / input.rules.statScale,
             );
-            const mitigatedDamage = Math.max(
-              1,
-              rawDamage - effectiveStat(target, 'defence', statusMap),
-            );
+            const targetDefence = effectiveStat(target, 'defence', statusMap);
+            const mitigatedDamage = input.balance
+              ? mitigateCombatDamageV2(rawDamage, targetDefence, round, input.balance)
+              : Math.max(1, rawDamage - targetDefence);
             const barrierAbsorbed = Math.min(target.barrier, mitigatedDamage);
             const healthBefore = target.health;
             target.barrier -= barrierAbsorbed;
@@ -1133,7 +1155,10 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
           } else if (effect.kind === 'heal') {
             if (target.health <= 0) continue;
             const before = target.health;
-            target.health = Math.min(target.maximumHealth, before + effect.amount);
+            const amount = input.balance
+              ? scaleCombatRecoveryV2(effect.amount, round, input.balance)
+              : effect.amount;
+            target.health = Math.min(target.maximumHealth, before + amount);
             if (target.health !== before) {
               emit({
                 kind: 'health_changed',
@@ -1147,7 +1172,13 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
             }
           } else if (effect.kind === 'add_barrier') {
             const before = target.barrier;
-            target.barrier = Math.min(input.rules.maximumBarrier, before + effect.amount);
+            const amount = input.balance
+              ? scaleCombatRecoveryV2(effect.amount, round, input.balance)
+              : effect.amount;
+            const maximumBarrier = input.balance
+              ? combatBarrierCapV2(target.maximumHealth, input.rules.maximumBarrier, input.balance)
+              : input.rules.maximumBarrier;
+            target.barrier = Math.min(maximumBarrier, before + amount);
             if (target.barrier !== before) {
               emit({
                 kind: 'barrier_changed',
@@ -1173,9 +1204,20 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
               stacks: active.stacks,
             });
           } else {
+            const statusChanceBasisPoints = input.balance
+              ? Math.max(
+                  0,
+                  Math.min(
+                    input.rules.accuracyScale,
+                    effect.chanceBasisPoints +
+                      actor.statusChanceBonusBasisPoints -
+                      target.statusResistanceBasisPoints,
+                  ),
+                )
+              : effect.chanceBasisPoints;
             const roll = random.nextInteger(input.rules.accuracyScale);
             randomRollsConsumed += 1;
-            const applied = roll < effect.chanceBasisPoints;
+            const applied = roll < statusChanceBasisPoints;
             emit({
               kind: 'status_roll',
               round,
@@ -1183,7 +1225,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
               targetId: target.combatantId,
               techniqueKey: technique.key,
               statusKey: effect.statusKey,
-              chanceBasisPoints: effect.chanceBasisPoints,
+              chanceBasisPoints: statusChanceBasisPoints,
               roll,
               applied,
             });
@@ -1238,7 +1280,10 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       )) {
         const definition = statusMap.get(active.statusKey)!;
         if (definition.periodicDamage > 0) {
-          const amount = definition.periodicDamage * active.stacks;
+          const rawAmount = definition.periodicDamage * active.stacks;
+          const amount = input.balance
+            ? mitigateCombatDamageV2(rawAmount, 0, round, input.balance)
+            : rawAmount;
           const barrierAbsorbed = Math.min(combatant.barrier, amount);
           const healthBefore = combatant.health;
           combatant.barrier -= barrierAbsorbed;
@@ -1250,7 +1295,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
             targetCombatantId: combatant.combatantId,
             techniqueKey: null,
             statusKey: active.statusKey,
-            rawDamage: amount,
+            rawDamage: rawAmount,
             mitigatedDamage: amount,
             barrierAbsorbed,
             healthBefore,
@@ -1260,10 +1305,14 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         }
         if (combatant.health > 0 && definition.periodicHealing > 0) {
           const before = combatant.health;
-          combatant.health = Math.min(
-            combatant.maximumHealth,
-            before + definition.periodicHealing * active.stacks,
-          );
+          const amount = input.balance
+            ? scaleCombatRecoveryV2(
+                definition.periodicHealing * active.stacks,
+                round,
+                input.balance,
+              )
+            : definition.periodicHealing * active.stacks;
+          combatant.health = Math.min(combatant.maximumHealth, before + amount);
           if (combatant.health !== before) {
             emit({
               kind: 'health_changed',
@@ -1295,6 +1344,20 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
           combatant.statuses.set(active.statusKey, { ...current, remainingRounds });
         }
       }
+      if (input.balance && combatant.barrier > 0) {
+        const before = combatant.barrier;
+        combatant.barrier = decayCombatBarrierV2(before, input.balance);
+        if (combatant.barrier !== before) {
+          emit({
+            kind: 'barrier_changed',
+            round,
+            combatantId: combatant.combatantId,
+            techniqueKey: 'system.barrier_decay',
+            before,
+            after: combatant.barrier,
+          });
+        }
+      }
     }
     if (teamDefeated('alpha') || teamDefeated('beta')) {
       winnerSide =
@@ -1306,6 +1369,44 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       reason = 'team_defeated';
       break;
     }
+  }
+
+  if (winnerSide === null && input.balance) {
+    const alpha = combatants.filter((combatant) => combatant.side === 'alpha');
+    const beta = combatants.filter((combatant) => combatant.side === 'beta');
+    const alphaAlive = alpha.filter((combatant) => combatant.health > 0).length;
+    const betaAlive = beta.filter((combatant) => combatant.health > 0).length;
+    if (alphaAlive !== betaAlive) {
+      winnerSide = alphaAlive > betaAlive ? 'alpha' : 'beta';
+    } else {
+      const alphaHealth = alpha.reduce((total, combatant) => total + combatant.health, 0);
+      const alphaMaximumHealth = alpha.reduce(
+        (total, combatant) => total + combatant.maximumHealth,
+        0,
+      );
+      const betaHealth = beta.reduce((total, combatant) => total + combatant.health, 0);
+      const betaMaximumHealth = beta.reduce(
+        (total, combatant) => total + combatant.maximumHealth,
+        0,
+      );
+      const alphaWeightedHealth = alphaHealth * betaMaximumHealth;
+      const betaWeightedHealth = betaHealth * alphaMaximumHealth;
+      if (alphaWeightedHealth !== betaWeightedHealth) {
+        winnerSide = alphaWeightedHealth > betaWeightedHealth ? 'alpha' : 'beta';
+      } else {
+        const alphaEnergy = alpha.reduce((total, combatant) => total + combatant.energy, 0);
+        const betaEnergy = beta.reduce((total, combatant) => total + combatant.energy, 0);
+        winnerSide =
+          alphaEnergy === betaEnergy
+            ? input.seed % 2 === 0
+              ? 'alpha'
+              : 'beta'
+            : alphaEnergy > betaEnergy
+              ? 'alpha'
+              : 'beta';
+      }
+    }
+    if (winnerSide !== null) reason = 'decision';
   }
 
   emit({

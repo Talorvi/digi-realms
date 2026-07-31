@@ -16,7 +16,6 @@ import {
   sharedTechniqueSchools,
   sharedTechniqueTargetPatterns,
   type ContentStatus,
-  type EvolutionStage,
   type ResolvedSpeciesTechniqueCompatibility,
   type SharedRichStatusCatalog,
   type SharedRichStatusDefinition,
@@ -41,10 +40,6 @@ const effectKinds = [
   'modify_stat',
   'set_field',
 ] as const;
-
-const stageRank = new Map<EvolutionStage, number>(
-  evolutionStages.map((stage, index) => [stage, index]),
-);
 
 function optionalInteger(value: unknown, path: string, context: ParseContext): number | undefined {
   return value === undefined ? undefined : integerValue(value, path, context);
@@ -100,7 +95,16 @@ function parseSharedTechnique(
     summary: stringValue(source.summary, `${path}.summary`, context),
     school: enumValue(source.school, sharedTechniqueSchools, `${path}.school`, context),
     category: enumValue(source.category, combatTechniqueCategories, `${path}.category`, context),
-    minimumStage: enumValue(source.minimumStage, evolutionStages, `${path}.minimumStage`, context),
+    ...(source.minimumStage === undefined
+      ? {}
+      : {
+          minimumStage: enumValue(
+            source.minimumStage,
+            evolutionStages,
+            `${path}.minimumStage`,
+            context,
+          ),
+        }),
     targetPattern: enumValue(
       source.targetPattern,
       sharedTechniqueTargetPatterns,
@@ -656,9 +660,6 @@ export function isSharedTechniqueCompatible(
   technique: SharedTechniqueDefinition,
   profile: SpeciesTechniqueCapabilityProfile,
 ): boolean {
-  const minimumRank = stageRank.get(technique.minimumStage) ?? Number.MAX_SAFE_INTEGER;
-  const profileRank = stageRank.get(profile.stage) ?? -1;
-  if (profileRank < minimumRank) return false;
   const capabilities = new Set([...profile.affinities, ...profile.anatomy]);
   if (technique.compatibility.requiredAll.some((tag) => !capabilities.has(tag))) return false;
   if (

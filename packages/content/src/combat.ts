@@ -14,6 +14,7 @@ import {
   combatTechniqueCategories,
   evolutionStages,
   type CombatEffectDefinition,
+  type CombatBalanceDefinition,
   type CombatRuleset,
   type CombatStatusDefinition,
   type CombatTechniqueDefinition,
@@ -25,6 +26,58 @@ import {
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
 const combatTargets = ['self', 'opponent'] as const;
+
+function parseCombatBalance(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): CombatBalanceDefinition {
+  const source = record(value, path, context);
+  return freezeRecord({
+    model: enumValue(source.model, ['global_balance_v2'] as const, `${path}.model`, context),
+    defenceConstant: integerValue(source.defenceConstant, `${path}.defenceConstant`, context),
+    minimumDamagePermille: integerValue(
+      source.minimumDamagePermille,
+      `${path}.minimumDamagePermille`,
+      context,
+    ),
+    pressureStartRound: integerValue(
+      source.pressureStartRound,
+      `${path}.pressureStartRound`,
+      context,
+    ),
+    pressureDamageStepPermille: integerValue(
+      source.pressureDamageStepPermille,
+      `${path}.pressureDamageStepPermille`,
+      context,
+    ),
+    pressureDamageMaximumPermille: integerValue(
+      source.pressureDamageMaximumPermille,
+      `${path}.pressureDamageMaximumPermille`,
+      context,
+    ),
+    pressureRecoveryStepPermille: integerValue(
+      source.pressureRecoveryStepPermille,
+      `${path}.pressureRecoveryStepPermille`,
+      context,
+    ),
+    pressureRecoveryMinimumPermille: integerValue(
+      source.pressureRecoveryMinimumPermille,
+      `${path}.pressureRecoveryMinimumPermille`,
+      context,
+    ),
+    barrierCapBasisPoints: integerValue(
+      source.barrierCapBasisPoints,
+      `${path}.barrierCapBasisPoints`,
+      context,
+    ),
+    barrierDecayPermille: integerValue(
+      source.barrierDecayPermille,
+      `${path}.barrierDecayPermille`,
+      context,
+    ),
+  });
+}
 
 function parseEffect(value: unknown, path: string, context: ParseContext): CombatEffectDefinition {
   const source = record(value, path, context);
@@ -243,6 +296,10 @@ export function parseCombatRuleset(value: unknown, sourceName = 'combat ruleset'
       parsePracticeEncounter(encounter, `$.practiceEncounters[${index}]`, context),
     ),
   );
+  const balance =
+    source.balance === undefined
+      ? undefined
+      : parseCombatBalance(source.balance, '$.balance', context);
 
   const result: CombatRuleset = freezeRecord({
     schemaVersion: stringValue(source.schemaVersion, '$.schemaVersion', context),
@@ -267,6 +324,7 @@ export function parseCombatRuleset(value: unknown, sourceName = 'combat ruleset'
       '$.maximumStatusesPerCombatant',
       context,
     ),
+    ...(balance ? { balance } : {}),
     statuses,
     techniques,
     combatantProfiles,

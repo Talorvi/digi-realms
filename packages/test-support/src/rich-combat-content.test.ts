@@ -38,6 +38,22 @@ function combatant(combatantId: string): RichCombatantState {
   };
 }
 
+function resolveCanonicalHit(techniqueKey: string) {
+  for (let seed = 20260726; seed < 20260826; seed += 1) {
+    const result = resolveRichTechnique({
+      seed,
+      round: 1,
+      rules: compiled.rules,
+      technique: techniqueDefinition(techniqueKey),
+      statuses: compiled.statuses,
+      actor: combatant(`actor:${techniqueKey}`),
+      opponent: combatant(`target:${techniqueKey}`),
+    });
+    if (result.events[0]?.kind === 'technique_used' && result.events[0].hit) return result;
+  }
+  throw new Error(`No deterministic hit seed found for ${techniqueKey}`);
+}
+
 describe('canonical rich shared-technique content', () => {
   it('resolves Quick Claw through the V2 interpreter without changing its stable key', () => {
     const technique = techniqueDefinition('technique.shared.body.quick_claw');
@@ -98,15 +114,7 @@ describe('canonical rich shared-technique content', () => {
   it.each(pulseglassSharedRichStatusCatalog.activatedTechniqueKeys)(
     'executes canonical rich technique %s with its stable key and typed effects',
     (techniqueKey) => {
-      const result = resolveRichTechnique({
-        seed: 20260726,
-        round: 1,
-        rules: compiled.rules,
-        technique: techniqueDefinition(techniqueKey),
-        statuses: compiled.statuses,
-        actor: combatant(`actor:${techniqueKey}`),
-        opponent: combatant(`target:${techniqueKey}`),
-      });
+      const result = resolveCanonicalHit(techniqueKey);
 
       expect(result.events[0]).toMatchObject({
         kind: 'technique_used',

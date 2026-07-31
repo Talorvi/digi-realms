@@ -762,6 +762,19 @@ export interface PracticeEncounterDefinition {
   readonly rewardPolicy: 'none';
 }
 
+export interface CombatBalanceDefinition {
+  readonly model: 'global_balance_v2';
+  readonly defenceConstant: number;
+  readonly minimumDamagePermille: number;
+  readonly pressureStartRound: number;
+  readonly pressureDamageStepPermille: number;
+  readonly pressureDamageMaximumPermille: number;
+  readonly pressureRecoveryStepPermille: number;
+  readonly pressureRecoveryMinimumPermille: number;
+  readonly barrierCapBasisPoints: number;
+  readonly barrierDecayPermille: number;
+}
+
 export interface CombatRuleset {
   readonly schemaVersion: string;
   readonly rulesetKey: string;
@@ -777,6 +790,7 @@ export interface CombatRuleset {
   readonly maximumRounds: number;
   readonly maximumEffectsPerTechnique: number;
   readonly maximumStatusesPerCombatant: number;
+  readonly balance?: CombatBalanceDefinition;
   readonly statuses: readonly CombatStatusDefinition[];
   readonly techniques: readonly CombatTechniqueDefinition[];
   readonly combatantProfiles: readonly CombatantProfileDefinition[];
@@ -841,7 +855,8 @@ export interface SharedTechniqueDefinition {
   readonly summary: string;
   readonly school: SharedTechniqueSchool;
   readonly category: CombatTechniqueCategory;
-  readonly minimumStage: EvolutionStage;
+  /** @deprecated Technique eligibility is based on capabilities, never evolution stage. */
+  readonly minimumStage?: EvolutionStage;
   readonly targetPattern: SharedTechniqueTargetPattern;
   readonly power: number;
   readonly accuracyBasisPoints: number;

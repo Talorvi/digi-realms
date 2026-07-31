@@ -44,6 +44,7 @@
     "maximumRounds": { "type": "integer", "minimum": 1, "maximum": 100 },
     "maximumEffectsPerTechnique": { "type": "integer", "minimum": 1, "maximum": 16 },
     "maximumStatusesPerCombatant": { "type": "integer", "minimum": 1, "maximum": 32 },
+    "balance": { "$ref": "#/$defs/combatBalance" },
     "statuses": {
       "type": "array",
       "minItems": 1,
@@ -66,6 +67,46 @@
     }
   },
   "$defs": {
+    "combatBalance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model",
+        "defenceConstant",
+        "minimumDamagePermille",
+        "pressureStartRound",
+        "pressureDamageStepPermille",
+        "pressureDamageMaximumPermille",
+        "pressureRecoveryStepPermille",
+        "pressureRecoveryMinimumPermille",
+        "barrierCapBasisPoints",
+        "barrierDecayPermille"
+      ],
+      "properties": {
+        "model": { "const": "global_balance_v2" },
+        "defenceConstant": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "minimumDamagePermille": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "pressureStartRound": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "pressureDamageStepPermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "pressureDamageMaximumPermille": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 5000
+        },
+        "pressureRecoveryStepPermille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "pressureRecoveryMinimumPermille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "barrierCapBasisPoints": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "barrierDecayPermille": { "type": "integer", "minimum": 0, "maximum": 1000 }
+      }
+    },
     "effectTarget": { "type": "string", "enum": ["self", "opponent"] },
     "dealDamageEffect": {
       "type": "object",

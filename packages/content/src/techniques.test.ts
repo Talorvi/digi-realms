@@ -60,7 +60,7 @@ describe('shared technique catalog', () => {
     ).toBe(false);
   });
 
-  it('applies minimum stage before anatomy compatibility', async () => {
+  it('uses anatomy and affinity without evolution-stage gating', async () => {
     const catalog = await loadSharedTechniqueCatalogFile(
       `${techniquesRoot}/shared-foundation-1.json`,
     );
@@ -80,7 +80,7 @@ describe('shared technique catalog', () => {
     expect(stonehide).toBeDefined();
     expect(mirebit).toBeDefined();
     expect(rampartusk).toBeDefined();
-    expect(isSharedTechniqueCompatible(stonehide!, mirebit!)).toBe(false);
+    expect(isSharedTechniqueCompatible(stonehide!, mirebit!)).toBe(true);
     expect(isSharedTechniqueCompatible(stonehide!, rampartusk!)).toBe(true);
   });
 

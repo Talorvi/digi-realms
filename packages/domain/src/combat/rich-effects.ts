@@ -1,5 +1,14 @@
 import { DomainInvariantError } from '../common/errors.js';
 import { createSeededRandomSource, type RandomSource } from '../common/random.js';
+import {
+  combatBarrierCapV2,
+  decayCombatBarrierV2,
+  decideDuelByRemainingHealth,
+  mitigateCombatDamageV2,
+  scaleCombatRecoveryV2,
+  validateCombatBalanceV2Rules,
+  type CombatBalanceV2Rules,
+} from './balance-v2.js';
 
 export type RichCombatTarget = 'self' | 'opponent';
 export type RichCombatStatKey = 'attack' | 'defence' | 'speed';
@@ -158,6 +167,9 @@ export interface RichCombatantState {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly accuracyBonusBasisPoints?: number;
+  readonly statusChanceBonusBasisPoints?: number;
+  readonly statusResistanceBasisPoints?: number;
   readonly statuses: readonly RichActiveStatus[];
   readonly modifiers: readonly RichActiveModifier[];
 }
@@ -177,7 +189,7 @@ export type RichEffectSource =
     }
   | {
       readonly kind: 'system';
-      readonly sourceKey: 'round_regeneration';
+      readonly sourceKey: 'round_regeneration' | 'barrier_decay';
     };
 
 export type RichCombatEvent =
@@ -330,7 +342,7 @@ export type RichCombatEvent =
       readonly kind: 'battle_finished';
       readonly round: number;
       readonly winnerSide: 'player' | 'opponent' | null;
-      readonly reason: 'combatant_defeated' | 'maximum_rounds';
+      readonly reason: 'combatant_defeated' | 'decision' | 'maximum_rounds';
     };
 
 export interface ResolveRichTechniqueInput {
@@ -368,6 +380,7 @@ export interface ResolveRichBattleInput {
   readonly statuses: readonly RichCombatStatusDefinition[];
   readonly player: RichBattleCombatantState;
   readonly opponent: RichBattleCombatantState;
+  readonly balance?: CombatBalanceV2Rules;
 }
 
 export interface RichBattleResult extends RichCombatResolution {
@@ -375,7 +388,7 @@ export interface RichBattleResult extends RichCombatResolution {
   readonly seed: number;
   readonly rulesetVersion: string;
   readonly winnerSide: 'player' | 'opponent' | null;
-  readonly reason: 'combatant_defeated' | 'maximum_rounds';
+  readonly reason: 'combatant_defeated' | 'decision' | 'maximum_rounds';
   readonly roundsCompleted: number;
 }
 
@@ -445,6 +458,9 @@ interface MutableRichCombatant {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly accuracyBonusBasisPoints: number;
+  readonly statusChanceBonusBasisPoints: number;
+  readonly statusResistanceBasisPoints: number;
   readonly statuses: Map<string, RichActiveStatus>;
   readonly modifiers: Map<string, RichActiveModifier>;
   readonly availableRoundByTechnique: Map<string, number>;
@@ -454,6 +470,7 @@ interface ResolutionContext {
   round: number;
   readonly rules: RichCombatRules;
   readonly statusDefinitions: ReadonlyMap<string, RichCombatStatusDefinition>;
+  readonly balance: CombatBalanceV2Rules | undefined;
   readonly random: RandomSource;
   readonly events: RichCombatEvent[];
   sequence: number;
@@ -996,6 +1013,9 @@ function makeMutable(combatant: RichCombatantState): MutableRichCombatant {
     attack: combatant.attack,
     defence: combatant.defence,
     speed: combatant.speed,
+    accuracyBonusBasisPoints: combatant.accuracyBonusBasisPoints ?? 0,
+    statusChanceBonusBasisPoints: combatant.statusChanceBonusBasisPoints ?? 0,
+    statusResistanceBasisPoints: combatant.statusResistanceBasisPoints ?? 0,
     statuses: new Map(combatant.statuses.map((status) => [status.statusKey, { ...status }])),
     modifiers: new Map(
       combatant.modifiers.map((modifier) => [modifier.modifierKey, { ...modifier }]),
@@ -1014,6 +1034,9 @@ function freezeCombatant(combatant: MutableRichCombatant): RichCombatantState {
     attack: combatant.attack,
     defence: combatant.defence,
     speed: combatant.speed,
+    accuracyBonusBasisPoints: combatant.accuracyBonusBasisPoints,
+    statusChanceBonusBasisPoints: combatant.statusChanceBonusBasisPoints,
+    statusResistanceBasisPoints: combatant.statusResistanceBasisPoints,
     statuses: Object.freeze(
       [...combatant.statuses.values()]
         .map((status) => Object.freeze({ ...status }))
@@ -1127,7 +1150,13 @@ function applyBarrier(
   effectPath: string,
 ): void {
   const before = recipient.barrier;
-  recipient.barrier = Math.min(context.rules.maximumBarrier, before + amount);
+  const scaledAmount = context.balance
+    ? scaleCombatRecoveryV2(amount, context.round, context.balance)
+    : amount;
+  const maximumBarrier = context.balance
+    ? combatBarrierCapV2(recipient.maximumHealth, context.rules.maximumBarrier, context.balance)
+    : context.rules.maximumBarrier;
+  recipient.barrier = Math.min(maximumBarrier, before + scaledAmount);
   if (recipient.barrier === before) return;
   emit(context, {
     kind: 'barrier_changed',
@@ -1148,7 +1177,10 @@ function applyHealth(
   effectPath: string,
 ): void {
   const before = recipient.health;
-  recipient.health = Math.min(recipient.maximumHealth, before + amount);
+  const scaledAmount = context.balance
+    ? scaleCombatRecoveryV2(amount, context.round, context.balance)
+    : amount;
+  recipient.health = Math.min(recipient.maximumHealth, before + scaledAmount);
   if (recipient.health === before) return;
   emit(context, {
     kind: 'health_changed',
@@ -1301,10 +1333,10 @@ function applyEffects(
         (effectiveStat(actor, 'attack', context.statusDefinitions) * effect.power) /
           context.rules.statScale,
       );
-      const mitigatedDamage = Math.max(
-        1,
-        rawDamage - effectiveStat(opponent, 'defence', context.statusDefinitions),
-      );
+      const targetDefence = effectiveStat(opponent, 'defence', context.statusDefinitions);
+      const mitigatedDamage = context.balance
+        ? mitigateCombatDamageV2(rawDamage, targetDefence, context.round, context.balance)
+        : Math.max(1, rawDamage - targetDefence);
       const barrierAbsorbed = Math.min(opponent.barrier, mitigatedDamage);
       const healthBefore = opponent.health;
       opponent.barrier -= barrierAbsorbed;
@@ -1336,8 +1368,19 @@ function applyEffects(
     } else if (effect.kind === 'modify_energy') {
       applyEnergy(context, recipient, effect.amount, source, effectPath);
     } else if (effect.kind === 'apply_status') {
+      const statusChanceBasisPoints = context.balance
+        ? Math.max(
+            0,
+            Math.min(
+              context.rules.accuracyScale,
+              effect.chanceBasisPoints +
+                actor.statusChanceBonusBasisPoints -
+                recipient.statusResistanceBasisPoints,
+            ),
+          )
+        : effect.chanceBasisPoints;
       if (
-        !roll(context, actor, recipient, source, `${effectPath}.chance`, effect.chanceBasisPoints)
+        !roll(context, actor, recipient, source, `${effectPath}.chance`, statusChanceBasisPoints)
       ) {
         continue;
       }
@@ -1445,12 +1488,14 @@ function makeContext(
   round: number,
   rules: RichCombatRules,
   statusDefinitions: ReadonlyMap<string, RichCombatStatusDefinition>,
+  balance?: CombatBalanceV2Rules,
 ): ResolutionContext {
   assertPositiveInteger(round, 'combat.v2.invalid_round', 'round');
   return {
     round,
     rules,
     statusDefinitions,
+    balance,
     random: createSeededRandomSource(seed),
     events: [],
     sequence: 0,
@@ -1530,10 +1575,13 @@ function applyPeriodicDamage(
   source: RichEffectSource,
   effectPath: string,
 ): void {
-  const barrierAbsorbed = Math.min(recipient.barrier, amount);
+  const resolvedAmount = context.balance
+    ? mitigateCombatDamageV2(amount, 0, context.round, context.balance)
+    : amount;
+  const barrierAbsorbed = Math.min(recipient.barrier, resolvedAmount);
   const healthBefore = recipient.health;
   recipient.barrier -= barrierAbsorbed;
-  recipient.health = Math.max(0, recipient.health - (amount - barrierAbsorbed));
+  recipient.health = Math.max(0, recipient.health - (resolvedAmount - barrierAbsorbed));
   emit(context, {
     kind: 'damage_applied',
     round: context.round,
@@ -1542,7 +1590,7 @@ function applyPeriodicDamage(
     source,
     effectPath,
     rawDamage: amount,
-    mitigatedDamage: amount,
+    mitigatedDamage: resolvedAmount,
     barrierAbsorbed,
     healthBefore,
     healthAfter: recipient.health,
@@ -1631,6 +1679,22 @@ function processRoundEndFor(
       });
     } else {
       recipient.modifiers.set(modifier.modifierKey, { ...modifier, remainingRounds });
+    }
+  }
+
+  if (context.balance && recipient.barrier > 0) {
+    const before = recipient.barrier;
+    recipient.barrier = decayCombatBarrierV2(before, context.balance);
+    if (recipient.barrier !== before) {
+      emit(context, {
+        kind: 'barrier_changed',
+        round: context.round,
+        combatantId: recipient.combatantId,
+        source: { kind: 'system', sourceKey: 'barrier_decay' },
+        effectPath: `round.${context.round}.barrier_decay`,
+        before,
+        after: recipient.barrier,
+      });
     }
   }
 }
@@ -1751,7 +1815,16 @@ function performRichBattleAction(
   actor.availableRoundByTechnique.set(technique.key, round + technique.cooldownRounds + 1);
   const accuracyRoll = context.random.nextInteger(context.rules.accuracyScale);
   context.rollsConsumed += 1;
-  const hit = accuracyRoll < technique.accuracyBasisPoints;
+  const accuracyBasisPoints = context.balance
+    ? Math.max(
+        3500,
+        Math.min(
+          context.rules.accuracyScale,
+          technique.accuracyBasisPoints + actor.accuracyBonusBasisPoints,
+        ),
+      )
+    : technique.accuracyBasisPoints;
+  const hit = accuracyRoll < accuracyBasisPoints;
   emit(context, {
     kind: 'technique_used',
     round,
@@ -1779,6 +1852,7 @@ function performRichBattleAction(
 
 export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): RichBattleResult {
   validateRules(input.rules);
+  if (input.balance) validateCombatBalanceV2Rules(input.balance);
   if (!input.battleId.trim()) fail('combat.v2.invalid_battle_id', 'battleId must not be empty');
   if (!input.rulesetVersion.trim()) {
     fail('combat.v2.invalid_ruleset_version', 'rulesetVersion must not be empty');
@@ -1803,7 +1877,7 @@ export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): R
 
   const player = makeMutable(input.player);
   const opponent = makeMutable(input.opponent);
-  const context = makeContext(input.seed, 1, input.rules, statuses);
+  const context = makeContext(input.seed, 1, input.rules, statuses, input.balance);
   emit(context, {
     kind: 'battle_started',
     battleId: input.battleId,
@@ -1877,6 +1951,19 @@ export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): R
     }
   }
   if (winnerSide === undefined) winnerSide = null;
+  if (winnerSide === null && input.balance) {
+    const decision = decideDuelByRemainingHealth(player, opponent);
+    if (decision !== null) {
+      winnerSide = decision === 'left' ? input.player.side : input.opponent.side;
+    } else if (player.energy !== opponent.energy) {
+      winnerSide = player.energy > opponent.energy ? input.player.side : input.opponent.side;
+    } else if (player.speed !== opponent.speed) {
+      winnerSide = player.speed > opponent.speed ? input.player.side : input.opponent.side;
+    } else {
+      winnerSide = input.seed % 2 === 0 ? input.player.side : input.opponent.side;
+    }
+    reason = 'decision';
+  }
   emit(context, {
     kind: 'battle_finished',
     round: roundsCompleted,

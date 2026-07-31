@@ -489,9 +489,14 @@ describe('content registry', () => {
       rulesetVersion: 'pulseglass-foundation-1',
       statScale: 1000,
       accuracyScale: 10000,
-      maximumRounds: 12,
+      maximumRounds: 18,
       maximumEffectsPerTechnique: 4,
       maximumStatusesPerCombatant: 4,
+      balance: expect.objectContaining({
+        model: 'global_balance_v2',
+        pressureStartRound: 11,
+        barrierCapBasisPoints: 3000,
+      }),
     });
     expect(ruleset.statuses).toEqual([
       expect.objectContaining({

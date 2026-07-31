@@ -74,12 +74,14 @@ import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond
 import {
   compileTeamTechniqueSlice,
   compileRichSharedTechniqueSlice,
+  applyCombatTrainingToProfile,
   assessHigherEvolutionBattleRecord,
   createPartnerBattleRecord,
   enterBattleRecordForm,
   higherEvolutionMinimumCurrentFormBattles,
   partnerLifetimeWinRatioPermille,
   recordPartnerBattleOutcome,
+  deriveCombatTrainingStats,
   resolveHigherEvolutionBattleRoll,
   resolveDeterministicBattle,
   resolveDeterministicTeamBattle,
@@ -259,7 +261,7 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.49.0-universal-library-freeze';
+const MODULE_VERSION = '0.50.0-global-combat-balance';
 const SCHEMA_VERSION = 49;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
@@ -385,6 +387,12 @@ const pulseglassTeamCombatSlice = compileTeamTechniqueSlice({
   techniques: pulseglassSharedTechniqueCatalog.techniques,
   activatedTechniqueKeys: pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys,
   statuses: [...pulseglassTeamSharedStatuses, ...pulseglassSharedTeamEffectCatalog.statuses],
+});
+
+const pulseglassBalancedTeamCombatRules = Object.freeze({
+  ...pulseglassTeamCombatSlice.rules,
+  maximumRounds: pulseglassCombatRuleset.maximumRounds,
+  energyPerRound: pulseglassCombatRuleset.energyPerRound,
 });
 
 const player = table(
@@ -6104,6 +6112,11 @@ function combatantSnapshot(
   techniqueKeys: readonly string[] = profile.techniqueKeys,
   strategyTechniqueKeys: readonly string[] = profile.strategyTechniqueKeys,
 ): CombatantSnapshot {
+  const trainedProfile = profile as CombatProfile & {
+    readonly accuracyBonusBasisPoints?: number;
+    readonly statusChanceBonusBasisPoints?: number;
+    readonly statusResistanceBasisPoints?: number;
+  };
   return Object.freeze({
     combatantId,
     side,
@@ -6113,6 +6126,9 @@ function combatantSnapshot(
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
+    ...(trainedProfile.accuracyBonusBasisPoints === undefined
+      ? {}
+      : { accuracyBonusBasisPoints: trainedProfile.accuracyBonusBasisPoints }),
     techniqueKeys,
     strategyTechniqueKeys,
   });
@@ -6142,16 +6158,30 @@ function richCombatantSnapshot(
   side: 'player' | 'opponent',
   techniqueKey: string,
 ): RichBattleCombatantState {
+  const trainedProfile = profile as CombatProfile & {
+    readonly accuracyBonusBasisPoints?: number;
+    readonly statusChanceBonusBasisPoints?: number;
+    readonly statusResistanceBasisPoints?: number;
+  };
   return Object.freeze({
     combatantId,
     side,
     maximumHealth: profile.maximumHealth,
     health: profile.maximumHealth,
-    energy: 500,
+    energy: pulseglassCombatRuleset.initialEnergy,
     barrier: 0,
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
+    ...(trainedProfile.accuracyBonusBasisPoints === undefined
+      ? {}
+      : { accuracyBonusBasisPoints: trainedProfile.accuracyBonusBasisPoints }),
+    ...(trainedProfile.statusChanceBonusBasisPoints === undefined
+      ? {}
+      : { statusChanceBonusBasisPoints: trainedProfile.statusChanceBonusBasisPoints }),
+    ...(trainedProfile.statusResistanceBasisPoints === undefined
+      ? {}
+      : { statusResistanceBasisPoints: trainedProfile.statusResistanceBasisPoints }),
     statuses: Object.freeze([]),
     modifiers: Object.freeze([]),
     techniqueKeys: Object.freeze([techniqueKey]),
@@ -6166,17 +6196,31 @@ function teamPartnerCombatantSnapshot(
   techniqueKey: string,
   targetPreference: TeamTargetPreference,
 ): TeamCombatantInput {
+  const trainedProfile = profile as CombatProfile & {
+    readonly accuracyBonusBasisPoints?: number;
+    readonly statusChanceBonusBasisPoints?: number;
+    readonly statusResistanceBasisPoints?: number;
+  };
   return Object.freeze({
     combatantId: `pet:${currentPet.id.toString()}:team`,
     side,
     displayName: currentPet.nickname ?? profile.displayName,
     maximumHealth: profile.maximumHealth,
     health: profile.maximumHealth,
-    energy: pulseglassTeamCombatSlice.rules.maximumEnergy,
+    energy: pulseglassCombatRuleset.initialEnergy,
     barrier: 0,
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
+    ...(trainedProfile.accuracyBonusBasisPoints === undefined
+      ? {}
+      : { accuracyBonusBasisPoints: trainedProfile.accuracyBonusBasisPoints }),
+    ...(trainedProfile.statusChanceBonusBasisPoints === undefined
+      ? {}
+      : { statusChanceBonusBasisPoints: trainedProfile.statusChanceBonusBasisPoints }),
+    ...(trainedProfile.statusResistanceBasisPoints === undefined
+      ? {}
+      : { statusResistanceBasisPoints: trainedProfile.statusResistanceBasisPoints }),
     statuses: Object.freeze([]),
     techniqueKeys: Object.freeze([techniqueKey]),
     strategy: Object.freeze([Object.freeze({ techniqueKey, targetPreference })]),
@@ -6195,7 +6239,7 @@ function teamComputerCombatantSnapshot(
     displayName: `Signal Drone ${ordinal}`,
     maximumHealth: profile.maximumHealth,
     health: profile.maximumHealth,
-    energy: pulseglassTeamCombatSlice.rules.maximumEnergy,
+    energy: pulseglassCombatRuleset.initialEnergy,
     barrier: 0,
     attack: profile.attack,
     defence: profile.defence,
@@ -7535,21 +7579,77 @@ function permanentWoundForPet(ctx: GameReducerContext, currentPet: StoredPet) {
   return row ? permanentWoundDefinition(row.woundKey) : null;
 }
 
+function combatTrainingProgressForPet(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): readonly { drillKey: string; progressUnits: number }[] {
+  const completedSessions = Array.from(ctx.db.trainingSession.petId.filter(currentPet.id))
+    .filter((session) => session.status === 'completed' && session.progressUnits > 0)
+    .map((session) =>
+      Object.freeze({
+        drillKey: session.drillKey,
+        progressUnits: session.progressUnits,
+        occurredAt: Number((session.completedAt ?? session.startedAt).toMillis()),
+        stableId: session.id,
+      }),
+    );
+  const legacyTraining = Array.from(ctx.db.careEvidenceEvent.petId.filter(currentPet.id))
+    .filter(
+      (event) =>
+        event.kind === 'train' &&
+        event.actionKey !== undefined &&
+        event.actionKey.trim().length > 0,
+    )
+    .map((event) =>
+      Object.freeze({
+        drillKey: event.actionKey as string,
+        progressUnits: 1,
+        occurredAt: Number(event.occurredAt.toMillis()),
+        stableId: event.id,
+      }),
+    );
+  return Object.freeze(
+    [...completedSessions, ...legacyTraining]
+      .sort(
+        (left, right) =>
+          left.occurredAt - right.occurredAt || left.stableId.localeCompare(right.stableId),
+      )
+      .map(({ drillKey, progressUnits }) => Object.freeze({ drillKey, progressUnits })),
+  );
+}
+
 function permanentWoundAdjustedProfile(
   ctx: GameReducerContext,
   currentPet: StoredPet,
   profile: CombatProfile,
 ) {
-  const adjusted = applyPermanentWoundModifier(
+  const training = deriveCombatTrainingStats(combatTrainingProgressForPet(ctx, currentPet));
+  const trained = applyCombatTrainingToProfile(
     {
       maximumHealth: profile.maximumHealth,
       attack: profile.attack,
       defence: profile.defence,
       speed: profile.speed,
     },
+    training,
+  );
+  const adjusted = applyPermanentWoundModifier(
+    {
+      maximumHealth: trained.maximumHealth,
+      attack: trained.attack,
+      defence: trained.defence,
+      speed: trained.speed,
+    },
     permanentWoundForPet(ctx, currentPet),
   );
-  return Object.freeze({ ...profile, ...adjusted });
+  return Object.freeze({
+    ...profile,
+    ...adjusted,
+    accuracyBonusBasisPoints: trained.accuracyBonusBasisPoints,
+    statusChanceBonusBasisPoints: trained.statusChanceBonusBasisPoints,
+    statusResistanceBasisPoints: trained.statusResistanceBasisPoints,
+    trainingScore: trained.trainingScore,
+  });
 }
 
 function ensurePartnerProgressionState(
@@ -17676,6 +17776,7 @@ export const startPracticeBattle = spacetimedb.reducer(
         maximumRounds: pulseglassCombatRuleset.maximumRounds,
         maximumEffectsPerTechnique: pulseglassCombatRuleset.maximumEffectsPerTechnique,
         maximumStatusesPerCombatant: pulseglassCombatRuleset.maximumStatusesPerCombatant,
+        balance: pulseglassCombatRuleset.balance,
       }),
       statusesSnapshotJson: JSON.stringify(pulseglassCombatRuleset.statuses),
       techniquesSnapshotJson: JSON.stringify(
@@ -17804,9 +17905,10 @@ export const startRichPracticeBattle = spacetimedb.reducer(
         battleId,
         seed,
         rulesetVersion: pulseglassSharedRichStatusCatalog.rulesetVersion,
-        maximumRounds: 12,
-        energyPerRound: 150,
+        maximumRounds: pulseglassCombatRuleset.maximumRounds,
+        energyPerRound: pulseglassCombatRuleset.energyPerRound,
         rules: pulseglassRichCombatSlice.rules,
+        balance: pulseglassCombatRuleset.balance,
         techniques: pulseglassRichCombatSlice.techniques,
         statuses: pulseglassRichCombatSlice.statuses,
         player: playerSnapshot,
@@ -17846,8 +17948,9 @@ export const startRichPracticeBattle = spacetimedb.reducer(
       opponentFinalBarrier: opponentResult.barrier,
       rulesSnapshotJson: JSON.stringify({
         ...pulseglassRichCombatSlice.rules,
-        maximumRounds: 12,
-        energyPerRound: 150,
+        maximumRounds: pulseglassCombatRuleset.maximumRounds,
+        energyPerRound: pulseglassCombatRuleset.energyPerRound,
+        balance: pulseglassCombatRuleset.balance,
       }),
       statusesSnapshotJson: JSON.stringify(pulseglassRichCombatSlice.statuses),
       techniquesSnapshotJson: JSON.stringify(
@@ -17980,7 +18083,8 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
         rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
         mode: 'pve',
         teams,
-        rules: pulseglassTeamCombatSlice.rules,
+        rules: pulseglassBalancedTeamCombatRules,
+        balance: pulseglassCombatRuleset.balance,
         techniques: pulseglassTeamCombatSlice.techniques,
         statuses: pulseglassTeamCombatSlice.statuses,
         combatants: roster,
@@ -18012,7 +18116,10 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       betaOwnerId,
       alphaCombatantCount: playerEntries.length,
       betaCombatantCount: computerEntries.length,
-      rulesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.rules),
+      rulesSnapshotJson: JSON.stringify({
+        ...pulseglassBalancedTeamCombatRules,
+        balance: pulseglassCombatRuleset.balance,
+      }),
       teamsSnapshotJson: JSON.stringify(teams),
       rosterSnapshotJson: JSON.stringify(roster),
       statusesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.statuses),
@@ -18316,7 +18423,8 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
         rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
         mode: 'pvp',
         teams,
-        rules: pulseglassTeamCombatSlice.rules,
+        rules: pulseglassBalancedTeamCombatRules,
+        balance: pulseglassCombatRuleset.balance,
         techniques: pulseglassTeamCombatSlice.techniques,
         statuses: pulseglassTeamCombatSlice.statuses,
         combatants: roster,

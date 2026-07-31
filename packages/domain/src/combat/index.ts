@@ -1,7 +1,17 @@
 export * from './battle-record.js';
+export * from './balance-v2.js';
 
 import { DomainInvariantError } from '../common/errors.js';
 import { createSeededRandomSource } from '../common/random.js';
+import {
+  combatBarrierCapV2,
+  decayCombatBarrierV2,
+  decideDuelByRemainingHealth,
+  mitigateCombatDamageV2,
+  scaleCombatRecoveryV2,
+  validateCombatBalanceV2Rules,
+  type CombatBalanceV2Rules,
+} from './balance-v2.js';
 
 export * from './shared-techniques.js';
 export * from './rich-effects.js';
@@ -80,6 +90,7 @@ export interface CombatRulesetDefinition {
   readonly maximumRounds: number;
   readonly maximumEffectsPerTechnique: number;
   readonly maximumStatusesPerCombatant: number;
+  readonly balance?: CombatBalanceV2Rules;
 }
 
 export interface CombatantSnapshot {
@@ -91,6 +102,7 @@ export interface CombatantSnapshot {
   readonly attack: number;
   readonly defence: number;
   readonly speed: number;
+  readonly accuracyBonusBasisPoints?: number;
   readonly techniqueKeys: readonly string[];
   readonly strategyTechniqueKeys: readonly string[];
 }
@@ -210,7 +222,7 @@ export type BattleEvent =
       readonly kind: 'battle_finished';
       readonly round: number;
       readonly winnerSide: CombatSide | null;
-      readonly reason: 'combatant_defeated' | 'maximum_rounds';
+      readonly reason: 'combatant_defeated' | 'decision' | 'maximum_rounds';
     };
 
 type BattleEventPayload = BattleEvent extends infer Event
@@ -224,7 +236,7 @@ export interface BattleResult {
   readonly seed: number;
   readonly rulesetVersion: string;
   readonly winnerSide: CombatSide | null;
-  readonly reason: 'combatant_defeated' | 'maximum_rounds';
+  readonly reason: 'combatant_defeated' | 'decision' | 'maximum_rounds';
   readonly roundsCompleted: number;
   readonly combatants: readonly CombatantResultSnapshot[];
   readonly events: readonly BattleEvent[];
@@ -335,6 +347,7 @@ function validateRuleset(ruleset: CombatRulesetDefinition): void {
   if (ruleset.initialEnergy > ruleset.maximumEnergy) {
     fail('combat.ruleset.invalid_energy', 'initialEnergy cannot exceed maximumEnergy');
   }
+  if (ruleset.balance) validateCombatBalanceV2Rules(ruleset.balance);
 }
 
 function validateTechnique(
@@ -671,7 +684,16 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
       actor.energy -= technique.energyCost;
       actor.availableRoundByTechnique.set(technique.key, round + technique.cooldownRounds + 1);
       const accuracyRoll = random.nextInteger(input.ruleset.accuracyScale);
-      const hit = accuracyRoll < technique.accuracyBasisPoints;
+      const accuracyBasisPoints = input.ruleset.balance
+        ? Math.max(
+            3500,
+            Math.min(
+              input.ruleset.accuracyScale,
+              technique.accuracyBasisPoints + (actor.snapshot.accuracyBonusBasisPoints ?? 0),
+            ),
+          )
+        : technique.accuracyBasisPoints;
+      const hit = accuracyRoll < accuracyBasisPoints;
       emit({
         kind: 'technique_used',
         round,
@@ -692,11 +714,14 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
               effect.power) /
               input.ruleset.statScale,
           );
-          const mitigatedDamage = Math.max(
-            1,
-            rawDamage -
-              effectiveStat(target, target.snapshot.defence, (status) => status.defenceDelta),
+          const targetDefence = effectiveStat(
+            target,
+            target.snapshot.defence,
+            (status) => status.defenceDelta,
           );
+          const mitigatedDamage = input.ruleset.balance
+            ? mitigateCombatDamageV2(rawDamage, targetDefence, round, input.ruleset.balance)
+            : Math.max(1, rawDamage - targetDefence);
           const barrierAbsorbed = Math.min(target.barrier, mitigatedDamage);
           const healthDamage = mitigatedDamage - barrierAbsorbed;
           const healthBefore = target.health;
@@ -717,7 +742,17 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
         } else if (effect.kind === 'add_barrier') {
           const recipient = targetFor(effect.target, actor, target);
           const before = recipient.barrier;
-          recipient.barrier = Math.min(input.ruleset.maximumBarrier, before + effect.amount);
+          const amount = input.ruleset.balance
+            ? scaleCombatRecoveryV2(effect.amount, round, input.ruleset.balance)
+            : effect.amount;
+          const maximumBarrier = input.ruleset.balance
+            ? combatBarrierCapV2(
+                recipient.snapshot.maximumHealth,
+                input.ruleset.maximumBarrier,
+                input.ruleset.balance,
+              )
+            : input.ruleset.maximumBarrier;
+          recipient.barrier = Math.min(maximumBarrier, before + amount);
           emit({
             kind: 'barrier_changed',
             round,
@@ -746,7 +781,10 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
         } else if (effect.kind === 'restore_health') {
           const recipient = targetFor(effect.target, actor, target);
           const before = recipient.health;
-          recipient.health = Math.min(recipient.snapshot.maximumHealth, before + effect.amount);
+          const amount = input.ruleset.balance
+            ? scaleCombatRecoveryV2(effect.amount, round, input.ruleset.balance)
+            : effect.amount;
+          recipient.health = Math.min(recipient.snapshot.maximumHealth, before + amount);
           if (recipient.health !== before) {
             emit({
               kind: 'health_changed',
@@ -780,10 +818,21 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
           }
           if (removed.length > 0) {
             const before = recipient.barrier;
-            recipient.barrier = Math.min(
-              input.ruleset.maximumBarrier,
-              before + removed.length * effect.barrierPerStatus,
-            );
+            const amount = input.ruleset.balance
+              ? scaleCombatRecoveryV2(
+                  removed.length * effect.barrierPerStatus,
+                  round,
+                  input.ruleset.balance,
+                )
+              : removed.length * effect.barrierPerStatus;
+            const maximumBarrier = input.ruleset.balance
+              ? combatBarrierCapV2(
+                  recipient.snapshot.maximumHealth,
+                  input.ruleset.maximumBarrier,
+                  input.ruleset.balance,
+                )
+              : input.ruleset.maximumBarrier;
+            recipient.barrier = Math.min(maximumBarrier, before + amount);
             if (recipient.barrier !== before) {
               emit({
                 kind: 'barrier_changed',
@@ -854,7 +903,41 @@ export function resolveDeterministicBattle(input: ResolveBattleInput): BattleRes
           stacks: active.stacks,
         });
       }
+      if (input.ruleset.balance && state.barrier > 0) {
+        const before = state.barrier;
+        state.barrier = decayCombatBarrierV2(before, input.ruleset.balance);
+        if (state.barrier !== before) {
+          emit({
+            kind: 'barrier_changed',
+            round,
+            combatantId: state.snapshot.combatantId,
+            techniqueKey: 'system.barrier_decay',
+            before,
+            after: state.barrier,
+          });
+        }
+      }
     }
+  }
+
+  if (winnerSide === null && input.ruleset.balance) {
+    const decision = decideDuelByRemainingHealth(
+      { health: player.health, maximumHealth: player.snapshot.maximumHealth },
+      { health: opponent.health, maximumHealth: opponent.snapshot.maximumHealth },
+    );
+    if (decision !== null) {
+      winnerSide = decision === 'left' ? player.snapshot.side : opponent.snapshot.side;
+    } else if (player.energy !== opponent.energy) {
+      winnerSide = player.energy > opponent.energy ? player.snapshot.side : opponent.snapshot.side;
+    } else if (player.snapshot.speed !== opponent.snapshot.speed) {
+      winnerSide =
+        player.snapshot.speed > opponent.snapshot.speed
+          ? player.snapshot.side
+          : opponent.snapshot.side;
+    } else {
+      winnerSide = input.seed % 2 === 0 ? player.snapshot.side : opponent.snapshot.side;
+    }
+    reason = 'decision';
   }
 
   emit({

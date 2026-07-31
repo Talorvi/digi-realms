@@ -1275,21 +1275,7 @@ def validate_shared_technique_catalogs(
                     f"{team_effect_path}: {technique_key!r} references undefined team status {effect.get('statusKey')!r}"
                 )
 
-    stage_order = {
-        "Egg": 0,
-        "Fresh": 1,
-        "In-Training": 2,
-        "Rookie": 3,
-        "Champion": 4,
-        "Ultimate": 5,
-        "Mega": 6,
-    }
-
     def compatible(technique: dict[str, Any], profile: dict[str, Any]) -> bool:
-        technique_stage = stage_order.get(technique.get("minimumStage"), 999)
-        profile_stage = stage_order.get(profile.get("stage"), -1)
-        if profile_stage < technique_stage:
-            return False
         capability_tags = {
             value
             for field in ("affinities", "anatomy")
