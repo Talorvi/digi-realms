@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/rest-ruleset.schema.json",
+  "title": "Digital Realms daily rest ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "defaultWakeLocalMinute",
+    "activeDurationMinutes",
+    "restDurationMinutes",
+    "earlySleepLeadMinutes",
+    "routineChangeCooldownSeconds",
+    "pauseCareCallsDuringRest",
+    "pauseRandomEventDeadlinesDuringRest",
+    "continueBiologicalAgeDuringRest",
+    "continueEvolutionDuringRest"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "rulesetKey": { "type": "string", "pattern": "^rest\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "defaultWakeLocalMinute": { "type": "integer", "minimum": 0, "maximum": 1439 },
+    "activeDurationMinutes": { "type": "integer", "minimum": 60, "maximum": 1380 },
+    "restDurationMinutes": { "type": "integer", "minimum": 60, "maximum": 1380 },
+    "earlySleepLeadMinutes": { "type": "integer", "minimum": 0, "maximum": 360 },
+    "routineChangeCooldownSeconds": { "type": "integer", "minimum": 0 },
+    "pauseCareCallsDuringRest": { "const": true },
+    "pauseRandomEventDeadlinesDuringRest": { "const": true },
+    "continueBiologicalAgeDuringRest": { "const": true },
+    "continueEvolutionDuringRest": { "const": true }
+  }
+}

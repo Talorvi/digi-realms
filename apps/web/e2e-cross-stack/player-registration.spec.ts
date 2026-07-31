@@ -222,22 +222,17 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
   await page.getByTestId('clean-partner').click();
   await expectPartnerStateRevisionAtLeast(page, 8);
-  await page.getByTestId('sleep-partner').click();
-  await expect(page.getByTestId('partner-sleep-state')).toHaveText('Asleep');
-  await expectPartnerStateRevisionAtLeast(page, 9);
-  await page.getByTestId('wake-partner').click();
-  await expect(page.getByTestId('partner-sleep-state')).toHaveText('Awake');
-  await expectPartnerStateRevisionAtLeast(page, 10);
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('6');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('6');
+  await expect(page.getByTestId('daily-routine-panel')).toBeVisible();
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('4');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('4');
   await expect(page.getByTestId('partner-bond-experience')).toHaveText('200 bond experience');
   await expect(page.getByTestId('partner-bond-last-event')).toContainText(
     'bond.care_call.timely_response',
   );
   await expect(page.getByTestId('care-evidence-training')).toHaveText('2');
   await expect(page.getByTestId('care-evidence-cleaning')).toHaveText('1');
-  await expect(page.getByTestId('care-evidence-sleep-routine')).toHaveText('2');
-  await expect(page.getByTestId('care-evidence-action-variety')).toHaveText('5');
+  await expect(page.getByTestId('care-evidence-sleep-routine')).toHaveText('0');
+  await expect(page.getByTestId('care-evidence-action-variety')).toHaveText('3');
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
@@ -246,8 +241,8 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('recent-random-event-outcomes')).toBeVisible();
   await expect(page.getByTestId('recent-random-event-outcomes').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(2);
-  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('6');
-  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('6');
+  await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('4');
+  await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('4');
   await expect(page.getByTestId('personality-state')).toHaveText('Stable pattern');
   await expect(page.getByTestId('personality-primary')).toHaveText('Disciplined');
   await expect(page.getByTestId('personality-event-count')).toHaveText('2');
@@ -263,7 +258,7 @@ test('registers a private player and restores the same identity after reload', a
   );
   expect(
     Number(await page.getByTestId('partner-state-revision').textContent()),
-  ).toBeGreaterThanOrEqual(10);
+  ).toBeGreaterThanOrEqual(8);
 
   await waitForAutomaticEvolution(page, 'Cinderlyn');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
@@ -281,6 +276,15 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('health-symptoms')).toContainText('Pulse timing is uneven');
   await expect(page.getByTestId('health-care-call')).toBeVisible();
   await expect(overclockSprint).toBeDisabled();
+  await page.goto('/partners');
+  const conditionedPartnerCard = page.getByTestId(`partner-library-entry-${petId}`);
+  await expect(
+    conditionedPartnerCard.getByRole('button', { name: 'Move to library' }),
+  ).toBeDisabled();
+  await expect(page.getByTestId(`library-block-reason-${petId}`)).toContainText(
+    'Treat the active health condition',
+  );
+  await page.goto('/habitat');
   await page.getByTestId('start-health-treatment').click();
   await expect(page.getByTestId('partner-health-status')).toHaveText('recovering', {
     timeout: 10_000,
@@ -472,6 +476,54 @@ test('registers a private player and restores the same identity after reload', a
     .getByTestId(`partner-library-entry-${petId}`)
     .getByRole('button', { name: 'Focus partner' })
     .click();
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+
+  await page.goto('/partners');
+  await page
+    .getByTestId(`partner-library-entry-${companionPetId}`)
+    .getByRole('button', { name: 'Move to library' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
+  await page
+    .getByTestId(`partner-library-entry-${petId}`)
+    .getByRole('button', { name: 'Move to library' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('0 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('2');
+  await expect(page.getByTestId('no-raising-partners')).toBeVisible();
+
+  await page.goto('/habitat');
+  await expect(page.getByTestId('active-partner')).toBeHidden();
+  await expect(page.getByTestId('open-stored-partners')).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId('open-stored-partners')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('open-stored-partners').click();
+  await page
+    .getByTestId(`partner-library-entry-${petId}`)
+    .getByRole('button', { name: 'Return to raising' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('1');
+  await page
+    .getByTestId(`partner-library-entry-${companionPetId}`)
+    .getByRole('button', { name: 'Return to raising' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('2 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('0');
+  await page.goto('/habitat');
+  await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
+
+  await page.goto('/partners');
+  await page
+    .getByTestId(`partner-library-entry-${companionPetId}`)
+    .getByRole('button', { name: 'Move to library' })
+    .click();
+  await expect(page.getByTestId('raising-capacity')).toHaveText('1 / 2');
+  await expect(page.getByTestId('resting-count')).toHaveText('1');
+  await expect(page.getByTestId('resting-partners')).toContainText('Blinkseed');
   await page.goto('/habitat');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Rampartusk');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');

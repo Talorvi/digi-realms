@@ -23,6 +23,10 @@ export default __t.row({
   experience: __t.u32(),
   level: __t.u16(),
   healthStatus: __t.string().name("health_status"),
+  injuryStatus: __t.string().name("injury_status"),
+  mortalityStatus: __t.string().name("mortality_status"),
+  canMoveToLibrary: __t.bool().name("can_move_to_library"),
+  libraryBlockedReason: __t.option(__t.string()).name("library_blocked_reason"),
   knownTechniqueCount: __t.u16().name("known_technique_count"),
   bornAt: __t.timestamp().name("born_at"),
 });

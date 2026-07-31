@@ -112,7 +112,10 @@ const speciesTechniqueCapabilitiesPath = resolve(
   'content/techniques/pulseglass-capabilities-1.json',
 );
 const healthPath = resolve(root, 'content/health/pulseglass-foundation-1.json');
+const injuryPath = resolve(root, 'content/injury/pulseglass-foundation-1.json');
 const lifecyclePath = resolve(root, 'content/lifecycle/pulseglass-foundation-1.json');
+const restPath = resolve(root, 'content/rest/pulseglass-foundation-1.json');
+const sanitationPath = resolve(root, 'content/sanitation/pulseglass-foundation-1.json');
 const progressionPath = resolve(root, 'content/progression/pulseglass-foundation-1.json');
 const libraryPath = resolve(root, 'content/library/pulseglass-foundation-1.json');
 const randomEventPath = resolve(root, 'content/events/pulseglass-foundation-1.json');
@@ -187,7 +190,10 @@ const speciesTechniqueCapabilities = withoutSchema(
   await readJson(speciesTechniqueCapabilitiesPath),
 );
 const healthRuleset = withoutSchema(await readJson(healthPath));
+const injuryRuleset = withoutSchema(await readJson(injuryPath));
 const lifecycleRuleset = withoutSchema(await readJson(lifecyclePath));
+const restRuleset = withoutSchema(await readJson(restPath));
+const sanitationRuleset = withoutSchema(await readJson(sanitationPath));
 const progressionRuleset = withoutSchema(await readJson(progressionPath));
 const libraryRuleset = withoutSchema(await readJson(libraryPath));
 const randomEventCatalog = withoutSchema(await readJson(randomEventPath));
@@ -334,11 +340,32 @@ if (healthRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
 if (healthRuleset.contentRelease !== starterCatalog.contentRelease) {
   fail('health ruleset and starter catalog use different content releases');
 }
+if (injuryRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('injury ruleset and starter catalog use different ruleset versions');
+}
+if (injuryRuleset.contentRelease !== starterCatalog.contentRelease) {
+  fail('injury ruleset and starter catalog use different content releases');
+}
 if (lifecycleRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('lifecycle ruleset and starter catalog use different ruleset versions');
 }
 if (lifecycleRuleset.contentRelease !== starterCatalog.contentRelease) {
   fail('lifecycle ruleset and starter catalog use different content releases');
+}
+if (restRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('rest ruleset and starter catalog use different ruleset versions');
+}
+if (restRuleset.contentRelease !== starterCatalog.contentRelease) {
+  fail('rest ruleset and starter catalog use different content releases');
+}
+if (restRuleset.activeDurationMinutes + restRuleset.restDurationMinutes !== 1440) {
+  fail('rest active and inactive windows must total one local day');
+}
+if (sanitationRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
+  fail('sanitation ruleset and starter catalog use different ruleset versions');
+}
+if (sanitationRuleset.contentRelease !== starterCatalog.contentRelease) {
+  fail('sanitation ruleset and starter catalog use different content releases');
 }
 if (progressionRuleset.rulesetVersion !== starterCatalog.rulesetVersion) {
   fail('progression ruleset and starter catalog use different ruleset versions');
@@ -457,6 +484,12 @@ const combatTechniqueKeys = new Set(
 const careTrainingKeys = new Set(
   careRuleset.trainingActivities?.map((training) => training.key) ?? [],
 );
+const foodKeys = new Set(careRuleset.foods?.map((food) => food.key) ?? []);
+for (const source of sanitationRuleset.digestionSources ?? []) {
+  if (!foodKeys.has(source.foodKey)) {
+    fail(`sanitation digestion source references unknown food ${source.foodKey}`);
+  }
+}
 const healthConditionKeys = new Set(
   healthRuleset.conditions?.map((condition) => condition.key) ?? [],
 );
@@ -494,6 +527,57 @@ for (const treatment of healthRuleset.treatments ?? []) {
     if (!healthConditionKeys.has(conditionKey)) {
       fail(`health treatment ${treatment.key} references unknown condition ${conditionKey}`);
     }
+  }
+}
+const injuryKeys = new Set(injuryRuleset.injuries?.map((injury) => injury.key) ?? []);
+const injuryTreatmentKeys = new Set(
+  injuryRuleset.treatments?.map((treatment) => treatment.key) ?? [],
+);
+const permanentWoundKeys = new Set(injuryRuleset.permanentWounds?.map((wound) => wound.key) ?? []);
+for (const injury of injuryRuleset.injuries ?? []) {
+  if (!permanentWoundKeys.has(injury.permanentWoundKey)) {
+    fail(`injury ${injury.key} references unknown permanent wound ${injury.permanentWoundKey}`);
+  }
+  for (const treatmentKey of injury.treatmentKeys ?? []) {
+    if (!injuryTreatmentKeys.has(treatmentKey)) {
+      fail(`injury ${injury.key} references unknown treatment ${treatmentKey}`);
+    }
+  }
+}
+for (const treatment of injuryRuleset.treatments ?? []) {
+  for (const injuryKey of treatment.eligibleInjuryKeys ?? []) {
+    if (!injuryKeys.has(injuryKey)) {
+      fail(`injury treatment ${treatment.key} references unknown injury ${injuryKey}`);
+    }
+  }
+}
+for (const wound of injuryRuleset.permanentWounds ?? []) {
+  for (const injuryKey of wound.sourceInjuryKeys ?? []) {
+    if (!injuryKeys.has(injuryKey)) {
+      fail(`permanent wound ${wound.key} references unknown injury ${injuryKey}`);
+    }
+  }
+}
+const combatSpeciesKeys = new Set(
+  combatRuleset.combatantProfiles
+    ?.map((profile) => profile.speciesKey)
+    .filter((speciesKey) => typeof speciesKey === 'string') ?? [],
+);
+const injuryAnatomySpecies = new Set();
+for (const profile of injuryRuleset.anatomyProfiles ?? []) {
+  for (const speciesKey of profile.speciesKeys ?? []) {
+    if (!combatSpeciesKeys.has(speciesKey)) {
+      fail(`injury anatomy ${profile.key} references unknown combat species ${speciesKey}`);
+    }
+    if (injuryAnatomySpecies.has(speciesKey)) {
+      fail(`injury anatomy defines species ${speciesKey} more than once`);
+    }
+    injuryAnatomySpecies.add(speciesKey);
+  }
+}
+for (const speciesKey of combatSpeciesKeys) {
+  if (!injuryAnatomySpecies.has(speciesKey)) {
+    fail(`injury anatomy is missing combat species ${speciesKey}`);
   }
 }
 const practiceEncounterKeys = new Set(
@@ -1902,7 +1986,7 @@ const serverGenerated = `/* eslint-disable */
 // THIS FILE IS AUTOMATICALLY GENERATED. EDIT CANONICAL JSON CONTENT INSTEAD.
 // SERVER-ONLY: DO NOT IMPORT THIS MODULE FROM BROWSER OR SHARED CLIENT CODE.
 
-import type { BondRuleset, CareCallRuleset, CareRuleset, CombatRuleset, EnvironmentRuleset, EvolutionGrowthRuleset, EvolutionRequirementSet, HealthRuleset, LifecycleRuleset, LibraryRuleset, PersonalityRuleset, ProgressionRuleset, RandomEventCatalog, ResolvedSpeciesTechniqueCompatibility, SharedRichStatusCatalog, SharedTeamEffectCatalog, SharedTechniqueCatalog, SpeciesTechniqueCapabilitiesCatalog } from '../types.js';
+import type { BondRuleset, CareCallRuleset, CareRuleset, CombatRuleset, EnvironmentRuleset, EvolutionGrowthRuleset, EvolutionRequirementSet, HealthRuleset, InjuryRuleset, LifecycleRuleset, LibraryRuleset, PersonalityRuleset, ProgressionRuleset, RandomEventCatalog, ResolvedSpeciesTechniqueCompatibility, RestRuleset, SanitationRuleset, SharedRichStatusCatalog, SharedTeamEffectCatalog, SharedTechniqueCatalog, SpeciesTechniqueCapabilitiesCatalog } from '../types.js';
 
 function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -2024,7 +2108,13 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze(${JSON.stringif
 
 export const pulseglassHealthRuleset = deepFreeze(${JSON.stringify(healthRuleset, null, 2)} as const) satisfies HealthRuleset;
 
+export const pulseglassInjuryRuleset = deepFreeze(${JSON.stringify(injuryRuleset, null, 2)} as const) satisfies InjuryRuleset;
+
 export const pulseglassLifecycleRuleset = deepFreeze(${JSON.stringify(lifecycleRuleset, null, 2)} as const) satisfies LifecycleRuleset;
+
+export const pulseglassRestRuleset = deepFreeze(${JSON.stringify(restRuleset, null, 2)} as const) satisfies RestRuleset;
+
+export const pulseglassSanitationRuleset = deepFreeze(${JSON.stringify(sanitationRuleset, null, 2)} as const) satisfies SanitationRuleset;
 
 export const pulseglassProgressionRuleset = deepFreeze(${JSON.stringify(progressionRuleset, null, 2)} as const) satisfies ProgressionRuleset;
 

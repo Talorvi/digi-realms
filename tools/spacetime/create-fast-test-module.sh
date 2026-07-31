@@ -35,6 +35,9 @@ replacements = {
     "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;": "const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = 1; // fast-test higher-evolution battle minimum",
     "pulseglassHatchPolicy.minimumElapsedSeconds,": "1, // fast-test incubation override",
     "pulseglassHatchPolicy.minimumElapsedSeconds * 1000,": "1 * 1000, // fast-test companion incubation override",
+    "energyMilli: pulseglassCareRuleset.initialState.energy,": "energyMilli: currentPlayer.username.startsWith('care_') ? 8_000 : pulseglassCareRuleset.initialState.energy, // fast-test offline care depletion",
+    "applyCareAction(currentCare.snapshot, {\n        satiety: program.satietyDelta,\n        energy: program.energyDelta,": "applyCareAction(currentCare.snapshot, {\n        satiety: program.satietyDelta,\n        energy: currentPlayer.username.startsWith('care_') ? -currentCare.snapshot.energy : program.energyDelta, // fast-test exact exhaustion validation",
+    "const deltas = applyTrainingQuality(\n      {\n        satiety: program.satietyDelta,\n        energy: program.energyDelta,": "const deltas = applyTrainingQuality(\n      {\n        satiety: program.satietyDelta,\n        energy: currentPlayer.username.startsWith('care_') ? -currentCare.snapshot.energy : program.energyDelta, // fast-test exact exhaustion application",
     "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
     "const form = configuredForm;": """const form =
     configuredForm && currentPet.stage === 'Ultimate' && !currentPlayer.username.startsWith('mega_')
@@ -93,6 +96,7 @@ replacements = {
     "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;": "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
     "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
+    "{ ...definition, key: callKey },\n      formSequence,\n      depletedAt,": "{ ...definition, key: callKey, graceSeconds: currentPlayer.username.startsWith('care_') ? 2 : definition.graceSeconds, repeatAfterSeconds: currentPlayer.username.startsWith('care_') ? 1 : definition.repeatAfterSeconds },\n      formSequence,\n      depletedAt, // fast-test recurring offline care calls",
     "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",
     "nowMilliseconds === null\n      ? pollenCinderlynPolicy.minimumStageElapsedSeconds\n      : Math.floor((nowMilliseconds - Number(enteredAt.toMillis()) - frozenMilliseconds) / 1000) +\n          growthSecondsDelta,": "pollenCinderlynPolicy.minimumStageElapsedSeconds, // fast-test authoritative Rookie maturity",
     "after = beginHealthTreatment(before, treatment, Number(ctx.timestamp.toMillis()));": "after = beginHealthTreatment(before, { ...treatment, recoverySeconds: 1 }, Number(ctx.timestamp.toMillis())); // fast-test health recovery override",

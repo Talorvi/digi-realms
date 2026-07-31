@@ -1,0 +1,152 @@
+{
+  "$schema": "./_schema/injury-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "injury.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "pvp": {
+    "minimumRounds": 3,
+    "pairCooldownSeconds": 86400,
+    "defeatedChancePermille": 20,
+    "lowHealthThresholdPermille": 100,
+    "lowHealthChancePermille": 5,
+    "permanentChanceWithinInjuryPermille": 50,
+    "maximumPermanentWounds": 1
+  },
+  "injuries": [
+    {
+      "key": "injury.minor_cut",
+      "displayName": "Minor cut",
+      "summary": "A shallow wound caused by a close PvP finish.",
+      "symptomSummary": "The partner is alert but should avoid extreme training and another PvP battle.",
+      "severity": "minor",
+      "eligibleBodyRegions": ["torso", "forelimb", "hindlimb", "tail"],
+      "blockedActions": ["train_extreme", "battle_pvp"],
+      "treatmentKeys": ["injury_treatment.basic_wound_care"],
+      "permanentWoundKey": "permanent_wound.scar"
+    },
+    {
+      "key": "injury.bruised_limb",
+      "displayName": "Bruised limb",
+      "summary": "A limb absorbed more impact than its tissue could comfortably disperse.",
+      "symptomSummary": "Ordinary care is safe, but extreme training and PvP are temporarily unavailable.",
+      "severity": "minor",
+      "eligibleBodyRegions": ["forelimb", "hindlimb"],
+      "blockedActions": ["train_extreme", "battle_pvp"],
+      "treatmentKeys": ["injury_treatment.basic_wound_care"],
+      "permanentWoundKey": "permanent_wound.limited_limb"
+    },
+    {
+      "key": "injury.cracked_plate",
+      "displayName": "Cracked plate",
+      "summary": "A flexible protective plate was chipped by a concentrated strike.",
+      "symptomSummary": "The damaged plate needs cleaning and stabilization before further PvP.",
+      "severity": "minor",
+      "eligibleBodyRegions": ["plate"],
+      "blockedActions": ["train_extreme", "battle_pvp"],
+      "treatmentKeys": ["injury_treatment.basic_wound_care"],
+      "permanentWoundKey": "permanent_wound.chipped_plate"
+    },
+    {
+      "key": "injury.torn_membrane",
+      "displayName": "Torn membrane",
+      "summary": "A thin sensory or flight membrane was strained and partially torn.",
+      "symptomSummary": "The membrane must rest before extreme movement or another PvP battle.",
+      "severity": "minor",
+      "eligibleBodyRegions": ["membrane"],
+      "blockedActions": ["train_extreme", "battle_pvp"],
+      "treatmentKeys": ["injury_treatment.basic_wound_care"],
+      "permanentWoundKey": "permanent_wound.damaged_membrane"
+    }
+  ],
+  "treatments": [
+    {
+      "key": "injury_treatment.basic_wound_care",
+      "displayName": "Basic wound care",
+      "summary": "Clean, stabilize, and protect the wound while the partner recovers.",
+      "eligibleInjuryKeys": [
+        "injury.minor_cut",
+        "injury.bruised_limb",
+        "injury.cracked_plate",
+        "injury.torn_membrane"
+      ],
+      "recoverySeconds": 3600
+    }
+  ],
+  "permanentWounds": [
+    {
+      "key": "permanent_wound.scar",
+      "displayName": "Lasting scar",
+      "summary": "A healed scar slightly reduces defensive flexibility.",
+      "sourceInjuryKeys": ["injury.minor_cut"],
+      "stat": "defence",
+      "multiplierMilli": 985
+    },
+    {
+      "key": "permanent_wound.limited_limb",
+      "displayName": "Limited limb",
+      "summary": "The healed limb remains slightly less responsive during battle.",
+      "sourceInjuryKeys": ["injury.bruised_limb"],
+      "stat": "speed",
+      "multiplierMilli": 970
+    },
+    {
+      "key": "permanent_wound.chipped_plate",
+      "displayName": "Chipped plate",
+      "summary": "A healed plate leaves a small permanent reduction to maximum battle health.",
+      "sourceInjuryKeys": ["injury.cracked_plate"],
+      "stat": "maximumHealth",
+      "multiplierMilli": 980
+    },
+    {
+      "key": "permanent_wound.damaged_membrane",
+      "displayName": "Damaged membrane",
+      "summary": "The repaired membrane remains slightly slower to respond.",
+      "sourceInjuryKeys": ["injury.torn_membrane"],
+      "stat": "speed",
+      "multiplierMilli": 980
+    }
+  ],
+  "anatomyProfiles": [
+    {
+      "key": "injury_anatomy.agile_quadruped",
+      "speciesKeys": ["species.cinderlyn"],
+      "bodyRegions": ["torso", "forelimb", "hindlimb", "tail"]
+    },
+    {
+      "key": "injury_anatomy.amphibious_plated",
+      "speciesKeys": ["species.mirebit", "species.patchmire"],
+      "bodyRegions": ["torso", "forelimb", "hindlimb", "tail", "plate", "membrane"]
+    },
+    {
+      "key": "injury_anatomy.armoured_grounded",
+      "speciesKeys": [
+        "species.rampartusk",
+        "species.gravemaw",
+        "species.kilnkin",
+        "species.kernox",
+        "species.bastiora",
+        "species.kinetarch"
+      ],
+      "bodyRegions": ["torso", "forelimb", "hindlimb", "tail", "plate"]
+    },
+    {
+      "key": "injury_anatomy.membranous_aerial",
+      "speciesKeys": ["species.veilwing", "species.skyribbon", "species.tidecoil"],
+      "bodyRegions": ["torso", "forelimb", "hindlimb", "tail", "membrane"]
+    },
+    {
+      "key": "injury_anatomy.sanctuary_body",
+      "speciesKeys": ["species.hearthloom", "species.auralith_sovereign"],
+      "bodyRegions": ["torso", "forelimb", "hindlimb", "tail", "plate", "membrane"]
+    }
+  ],
+  "careCall": {
+    "key": "injury_call.wound_needs_attention",
+    "displayName": "Wound needs attention",
+    "summary": "Provide basic wound care before returning this partner to PvP or extreme training.",
+    "graceSeconds": 1800,
+    "canGenerateCareMistake": false
+  }
+}

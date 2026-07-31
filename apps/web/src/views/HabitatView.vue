@@ -19,7 +19,10 @@ const environmentError = ref<string | null>(null);
 const partnerSelectionError = ref<string | null>(null);
 const randomEventError = ref<string | null>(null);
 const healthError = ref<string | null>(null);
+const injuryError = ref<string | null>(null);
 const mortalityError = ref<string | null>(null);
+const routineError = ref<string | null>(null);
+const wakeTimeDraft = ref<string | null>(null);
 const rescueTapBuffer = ref(0);
 const rescueFlushPending = ref(false);
 const rescueHoldActive = ref(false);
@@ -38,6 +41,46 @@ const egg = computed(
   () => session.eggs.find((candidate) => candidate.status !== 'hatched') ?? null,
 );
 const partner = computed(() => session.activePartner);
+const allPartnersStored = computed(
+  () =>
+    partner.value === null &&
+    session.partnerLibrary.some((candidate) => candidate.status === 'resting') &&
+    !session.partnerLibrary.some((candidate) => candidate.status === 'active'),
+);
+const dailyRoutine = computed(() => session.dailyRoutine);
+const wakeTimeInput = computed({
+  get: () =>
+    wakeTimeDraft.value ??
+    dailyRoutine.value?.pendingWakeLocalTime ??
+    dailyRoutine.value?.wakeLocalTime ??
+    '07:00',
+  set: (value: string) => {
+    wakeTimeDraft.value = value;
+  },
+});
+const currentRest = computed(() => session.currentRestState);
+const partnerIsResting = computed(() => currentRest.value?.state !== 'awake');
+const canPrepareForRest = computed(() => {
+  const rest = currentRest.value;
+  if (!rest || rest.state !== 'awake') return false;
+  const remaining = Date.parse(rest.nextRestAt) - now.value;
+  return remaining >= 0 && remaining <= 2 * 60 * 60 * 1000;
+});
+const routineChangeAllowed = computed(() => {
+  const routine = dailyRoutine.value;
+  return routine ? routine.revision === 1 || Date.parse(routine.canChangeAt) <= now.value : false;
+});
+const routineTransitionDisplay = computed(() => {
+  const rest = currentRest.value;
+  const routine = dailyRoutine.value;
+  if (!rest || !routine) return 'Routine unavailable';
+  const target = rest.state === 'awake' ? rest.nextRestAt : rest.nextWakeAt;
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone: routine.timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(target));
+});
 const remainingSeconds = computed(() =>
   egg.value ? Math.max(0, Math.ceil((Date.parse(egg.value.readyAt) - now.value) / 1000)) : 0,
 );
@@ -228,10 +271,39 @@ const careCalls = computed(() => {
   const petId = partner.value?.petId;
   return petId ? session.careCalls.filter((call) => call.petId === petId) : [];
 });
+const careMistakeEvents = computed(() => {
+  const petId = partner.value?.petId;
+  return petId
+    ? session.careMistakeEvents
+        .filter((event) => event.petId === petId)
+        .sort((left, right) => right.occurredAt.localeCompare(left.occurredAt))
+    : [];
+});
 const partnerVPetStatus = computed(() => {
   const current = session.partnerVPetStatus;
   return current?.petId === partner.value?.petId ? current : null;
 });
+const stableCareDisplay = computed(() => {
+  const startedAt = partnerVPetStatus.value?.stableCareStartedAt;
+  if (!startedAt) return '0m';
+  const seconds = Math.max(0, Math.floor((now.value - Date.parse(startedAt)) / 1000));
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor((seconds % 86_400) / 3_600);
+  const minutes = Math.floor((seconds % 3_600) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+});
+function careMistakeKindDisplay(kind: 'hunger' | 'exhaustion' | 'sleep_preparation'): string {
+  switch (kind) {
+    case 'hunger':
+      return 'Hunger';
+    case 'exhaustion':
+      return 'Exhaustion';
+    case 'sleep_preparation':
+      return 'Sleep preparation';
+  }
+}
 const partnerBattleRecord = computed(() => {
   const current = session.partnerBattleRecord;
   return current?.petId === partner.value?.petId ? current : null;
@@ -261,6 +333,34 @@ const higherEvolutionBattleSummary = computed(() => {
 const partnerHealth = computed(() => {
   const current = session.partnerHealth;
   return current?.petId === partner.value?.petId ? current : null;
+});
+const partnerInjury = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? (session.partnerInjuries.find((injury) => injury.petId === petId) ?? null) : null;
+});
+const currentInjuryEvents = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.injuryEvents.filter((event) => event.petId === petId) : [];
+});
+const activeInjuryCall = computed(() => {
+  const petId = partner.value?.petId;
+  return (
+    session.injuryCalls.find((call) => call.petId === petId && call.status === 'offered') ?? null
+  );
+});
+const permanentWound = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? (session.permanentWounds.find((wound) => wound.petId === petId) ?? null) : null;
+});
+const injuryRecoveryRemainingSeconds = computed(() => {
+  const readyAt = partnerInjury.value?.recoveryReadyAt;
+  return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
+});
+const permanentWoundModifierDisplay = computed(() => {
+  const wound = permanentWound.value;
+  if (!wound) return null;
+  const stat = wound.stat === 'maximumHealth' ? 'maximum health' : wound.stat;
+  return `${stat} ${((wound.multiplierMilli - 1000) / 10).toFixed(1)}%`;
 });
 const partnerLifecycle = computed(() => {
   const petId = partner.value?.petId;
@@ -345,24 +445,31 @@ const recoveryRemainingSeconds = computed(() => {
   return readyAt ? Math.max(0, Math.ceil((Date.parse(readyAt) - now.value) / 1000)) : null;
 });
 const visibleCareCalls = computed(() =>
-  careCalls.value.map((call) => {
-    const availableAt = Date.parse(call.availableAt);
-    const graceDeadline = Date.parse(call.graceDeadline);
-    const effectiveStatus =
-      call.status === 'resolved'
-        ? 'resolved'
-        : now.value > graceDeadline
-          ? 'expired'
-          : now.value >= availableAt
-            ? 'offered'
-            : 'scheduled';
-    return {
-      ...call,
-      effectiveStatus,
-      availableInSeconds: Math.max(0, Math.ceil((availableAt - now.value) / 1000)),
-      responseSeconds: Math.max(0, Math.ceil((graceDeadline - now.value) / 1000)),
-    };
-  }),
+  careCalls.value
+    .filter(
+      (call) =>
+        call.mistakeKind !== 'sleep_preparation' ||
+        call.status !== 'scheduled' ||
+        Date.parse(call.availableAt) <= now.value,
+    )
+    .map((call) => {
+      const availableAt = Date.parse(call.availableAt);
+      const graceDeadline = Date.parse(call.graceDeadline);
+      const effectiveStatus =
+        call.status === 'resolved'
+          ? 'resolved'
+          : now.value > graceDeadline
+            ? 'expired'
+            : now.value >= availableAt
+              ? 'offered'
+              : 'scheduled';
+      return {
+        ...call,
+        effectiveStatus,
+        availableInSeconds: Math.max(0, Math.ceil((availableAt - now.value) / 1000)),
+        responseSeconds: Math.max(0, Math.ceil((graceDeadline - now.value) / 1000)),
+      };
+    }),
 );
 const pollenCinderlynReadiness = computed(() => {
   const current = session.pollenCinderlynReadiness;
@@ -434,6 +541,10 @@ const partnerTerrarium = computed(() => {
   return petId
     ? (session.partnerTerrariums.find((terrarium) => terrarium.petId === petId) ?? null)
     : null;
+});
+const partnerWasteItems = computed(() => {
+  const petId = partner.value?.petId;
+  return petId ? session.partnerWasteItems.filter((item) => item.petId === petId) : [];
 });
 const raisingPartners = computed(() =>
   session.partnerLibrary
@@ -650,6 +761,27 @@ async function performCare(action: () => Promise<void>): Promise<void> {
   }
 }
 
+async function saveDailyRoutine(): Promise<void> {
+  const match = /^(\d{2}):(\d{2})$/.exec(wakeTimeInput.value);
+  routineError.value = null;
+  if (!match) {
+    routineError.value = 'Choose a valid wake-up time.';
+    return;
+  }
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) {
+    routineError.value = 'Choose a valid wake-up time.';
+    return;
+  }
+  try {
+    await session.updateDailyRoutine(hours * 60 + minutes);
+    wakeTimeDraft.value = null;
+  } catch (error) {
+    routineError.value = error instanceof Error ? error.message : 'Daily routine update failed';
+  }
+}
+
 async function startTraining(programKey: string): Promise<void> {
   await performCare(() => session.startTraining(programKey));
 }
@@ -668,6 +800,17 @@ async function startHealthTreatment(): Promise<void> {
     await session.startHealthTreatment(treatmentKey);
   } catch (error) {
     healthError.value = error instanceof Error ? error.message : 'Health treatment failed';
+  }
+}
+
+async function startInjuryTreatment(): Promise<void> {
+  const treatmentKey = partnerInjury.value?.treatmentKey;
+  if (!treatmentKey) return;
+  injuryError.value = null;
+  try {
+    await session.startInjuryTreatment(treatmentKey);
+  } catch (error) {
+    injuryError.value = error instanceof Error ? error.message : 'Injury treatment failed';
   }
 }
 
@@ -834,14 +977,30 @@ async function dismissEvent(): Promise<void> {
 <template>
   <section aria-labelledby="habitat-heading">
     <div v-if="!partner">
-      <p class="text-sm font-semibold text-cyan-300">Active partner</p>
+      <p class="text-sm font-semibold text-cyan-300">
+        {{ allPartnersStored ? 'Library storage' : 'Active partner' }}
+      </p>
       <h1 id="habitat-heading" class="mt-2 text-3xl font-semibold tracking-tight text-stone-100">
         Habitat
       </h1>
       <p class="mt-3 max-w-2xl text-base leading-7 text-stone-400">
-        Your first signal is stabilizing. The server owns readiness; this countdown is an estimate
-        derived from the authoritative ready-at timestamp.
+        <template v-if="allPartnersStored">
+          Every partner is currently stored in the Library. Their care, biological age, sleep,
+          training, digestion, sanitation, event, and evolution clocks are fully paused.
+        </template>
+        <template v-else>
+          Your first signal is stabilizing. The server owns readiness; this countdown is an estimate
+          derived from the authoritative ready-at timestamp.
+        </template>
       </p>
+      <RouterLink
+        v-if="allPartnersStored"
+        class="mt-5 inline-flex rounded-xl bg-cyan-700 px-4 py-2 text-sm font-semibold text-white"
+        to="/partners"
+        data-testid="open-stored-partners"
+      >
+        Open partner library
+      </RouterLink>
     </div>
     <h1 v-else id="habitat-heading" class="sr-only">Habitat</h1>
 
@@ -1023,6 +1182,11 @@ async function dismissEvent(): Promise<void> {
         :preference-display-name="partnerTerrarium.preferenceDisplayName"
         :installed-decoration-count="partnerTerrarium.installedDecorationCount"
         :biological-age-pace-display="terrariumAgePaceDisplay"
+        :sanitation-state="partnerTerrarium.sanitationState"
+        :active-waste-count="partnerTerrarium.activeWasteCount"
+        :hygiene-decay-multiplier-milli="partnerTerrarium.hygieneDecayMultiplierMilli"
+        :needs-cleaning="partnerTerrarium.needsCleaning"
+        :waste-items="partnerWasteItems"
         :conditions="terrariumConditions"
         :slots="terrariumSlots"
         :raising-partners="raisingPartners"
@@ -1098,12 +1262,49 @@ async function dismissEvent(): Promise<void> {
             </span>
           </div>
           <p class="mt-3 text-sm leading-6 text-stone-700">
-            Missed urgent care removes one heart for the rest of this form. Hearts return only after
+            An ignored Hunger, Exhaustion, or Prepare for sleep call removes one heart for the rest
+            of this form. Calls can expire while the game is closed. Hearts return only after
             evolution.
           </p>
           <p class="mt-2 text-xs font-medium text-stone-600" data-testid="care-mistake-count">
             Care mistakes this form: {{ partnerVPetStatus.careMistakes }}
           </p>
+          <dl class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="rounded-xl border border-rose-100 bg-white p-2">
+              <dt class="text-stone-500">Hunger</dt>
+              <dd class="mt-1 font-bold" data-testid="hunger-mistake-count">
+                {{ partnerVPetStatus.hungerMistakes }}
+              </dd>
+            </div>
+            <div class="rounded-xl border border-rose-100 bg-white p-2">
+              <dt class="text-stone-500">Exhaustion</dt>
+              <dd class="mt-1 font-bold" data-testid="exhaustion-mistake-count">
+                {{ partnerVPetStatus.exhaustionMistakes }}
+              </dd>
+            </div>
+            <div class="rounded-xl border border-rose-100 bg-white p-2">
+              <dt class="text-stone-500">Sleep</dt>
+              <dd class="mt-1 font-bold" data-testid="sleep-mistake-count">
+                {{ partnerVPetStatus.sleepPreparationMistakes }}
+              </dd>
+            </div>
+          </dl>
+          <div class="mt-4 grid gap-2 text-xs text-stone-600 sm:grid-cols-2">
+            <p data-testid="care-stable-window">Stable care: {{ stableCareDisplay }}</p>
+            <p data-testid="care-current-streak">
+              Current mistake streak: {{ partnerVPetStatus.consecutiveMistakes }}
+            </p>
+            <p data-testid="care-longest-streak">
+              Longest mistake streak: {{ partnerVPetStatus.longestMistakeStreak }}
+            </p>
+            <p data-testid="care-recovery-count">
+              Recovered patterns: {{ partnerVPetStatus.recoveryAfterMistakeCount }}
+            </p>
+            <p class="sm:col-span-2" data-testid="care-successful-responses">
+              Timely responses since last mistake:
+              {{ partnerVPetStatus.successfulResponsesSinceLastMistake }}
+            </p>
+          </div>
         </article>
 
         <article class="rounded-2xl border border-amber-200 bg-amber-50 p-5">
@@ -1134,6 +1335,52 @@ async function dismissEvent(): Promise<void> {
             <template v-else> · maximum effort reached </template>
           </p>
         </article>
+      </section>
+
+      <section
+        v-if="careMistakeEvents.length > 0"
+        class="mt-6 rounded-2xl border border-rose-200 bg-white p-5"
+        aria-labelledby="care-mistake-history-heading"
+        data-testid="care-mistake-history"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-800">
+              Care history
+            </p>
+            <h3 id="care-mistake-history-heading" class="mt-2 text-lg font-semibold">
+              Recent missed calls
+            </h3>
+          </div>
+          <span class="rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800">
+            {{ careMistakeEvents.length }} recorded
+          </span>
+        </div>
+        <ol class="mt-4 grid gap-3 sm:grid-cols-2">
+          <li
+            v-for="event in careMistakeEvents.slice(0, 6)"
+            :key="event.id"
+            class="rounded-xl border border-rose-100 bg-rose-50 p-4"
+            :data-testid="`care-mistake-event-${event.mistakeKind}`"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <p class="font-semibold">{{ careMistakeKindDisplay(event.mistakeKind) }}</p>
+              <span class="text-xs uppercase tracking-wide text-rose-700">{{
+                event.severity
+              }}</span>
+            </div>
+            <p class="mt-2 text-sm text-stone-700">
+              Condition {{ event.conditionHeartsBefore }} → {{ event.conditionHeartsAfter }} · Total
+              mistakes {{ event.totalMistakesAfter }}
+            </p>
+            <p class="mt-2 text-xs text-stone-500">
+              {{ new Date(event.occurredAt).toLocaleString() }}
+              <template v-if="event.mistakeKind !== 'sleep_preparation'">
+                · Need value at expiry: {{ event.needValueAtExpiry }}
+              </template>
+            </p>
+          </li>
+        </ol>
       </section>
 
       <section
@@ -1838,8 +2085,7 @@ async function dismissEvent(): Promise<void> {
 
         <template v-if="partnerHealth.status === 'healthy'">
           <p class="mt-3 max-w-2xl text-sm leading-6 text-stone-700">
-            No persistent illness or injury is active. Battle HP remains separate and resets between
-            practice battles.
+            No persistent illness is active. Battle HP and physical injuries are tracked separately.
           </p>
         </template>
 
@@ -1908,6 +2154,145 @@ async function dismissEvent(): Promise<void> {
             v-for="event in currentHealthEvents"
             :key="event.id"
             class="rounded-xl border border-emerald-200 bg-white p-3 text-sm"
+          >
+            <p class="font-semibold">{{ event.eventType.replaceAll('_', ' ') }}</p>
+            <p class="mt-1 text-xs text-stone-600">
+              Revision {{ event.revisionBefore }} → {{ event.revisionAfter }}
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section
+        v-if="partnerInjury"
+        class="mt-8 rounded-2xl border border-orange-200 bg-orange-50 p-5"
+        aria-labelledby="partner-injury-heading"
+        data-testid="partner-injury-card"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-orange-800">
+              Physical injuries
+            </p>
+            <h3 id="partner-injury-heading" class="mt-2 text-xl font-semibold text-stone-950">
+              <template v-if="partnerInjury.status === 'healthy'">No active injury</template>
+              <template v-else>{{ partnerInjury.injuryDisplayName }}</template>
+            </h3>
+          </div>
+          <span
+            class="rounded-full border border-orange-300 bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider"
+            data-testid="partner-injury-status"
+          >
+            {{ partnerInjury.status }}
+          </span>
+        </div>
+
+        <template v-if="partnerInjury.status === 'healthy'">
+          <p class="mt-3 max-w-3xl text-sm leading-6 text-stone-700">
+            Physical wounds can occur only after completed PvP battles. Practice battles and PvE do
+            not create persistent injuries, and battle HP still resets normally.
+          </p>
+        </template>
+
+        <template v-else-if="partnerInjury.status === 'untreated'">
+          <p class="mt-3 max-w-3xl text-sm leading-6 text-stone-700">
+            {{ partnerInjury.injurySummary }}
+          </p>
+          <p class="mt-2 text-sm font-medium text-stone-800" data-testid="injury-symptoms">
+            {{ partnerInjury.symptomSummary }}
+          </p>
+          <dl class="mt-4 grid gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border border-orange-200 bg-white p-3">
+              <dt class="text-xs uppercase tracking-wider text-stone-500">Severity</dt>
+              <dd class="mt-1 font-semibold capitalize">{{ partnerInjury.severity }}</dd>
+            </div>
+            <div class="rounded-xl border border-orange-200 bg-white p-3">
+              <dt class="text-xs uppercase tracking-wider text-stone-500">Body region</dt>
+              <dd class="mt-1 font-semibold capitalize">{{ partnerInjury.bodyRegion }}</dd>
+            </div>
+            <div class="rounded-xl border border-orange-200 bg-white p-3">
+              <dt class="text-xs uppercase tracking-wider text-stone-500">Temporary limits</dt>
+              <dd class="mt-1 font-semibold">PvP and extreme training</dd>
+            </div>
+          </dl>
+          <div
+            v-if="activeInjuryCall"
+            class="mt-4 rounded-xl border border-orange-200 bg-white p-4"
+            data-testid="injury-care-call"
+          >
+            <p class="font-semibold">{{ activeInjuryCall.displayName }}</p>
+            <p class="mt-1 text-sm leading-6 text-stone-600">{{ activeInjuryCall.summary }}</p>
+            <p class="mt-2 text-xs text-stone-500">
+              Injury calls never generate a Care Mistake or remove a Condition Heart.
+            </p>
+          </div>
+          <div class="mt-4 rounded-xl border border-orange-200 bg-white p-4">
+            <p class="font-semibold">{{ partnerInjury.treatmentDisplayName }}</p>
+            <p class="mt-1 text-sm leading-6 text-stone-600">
+              {{ partnerInjury.treatmentSummary }}
+            </p>
+            <button
+              type="button"
+              class="mt-4 rounded-xl bg-orange-800 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+              :disabled="
+                !session.isReady || session.injuryCommandPending || !partnerInjury.canStartTreatment
+              "
+              data-testid="start-injury-treatment"
+              @click="startInjuryTreatment"
+            >
+              {{ session.injuryCommandPending ? 'Applying wound care…' : 'Apply wound care' }}
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <p class="mt-3 max-w-3xl text-sm leading-6 text-stone-700">
+            {{ partnerInjury.treatmentSummary }}
+          </p>
+          <p class="mt-3 font-mono text-sm text-orange-900" data-testid="injury-recovery-timer">
+            <template v-if="injuryRecoveryRemainingSeconds === 0">
+              Recovery is ready to reconcile on reconnect or the next server action.
+            </template>
+            <template v-else>{{ injuryRecoveryRemainingSeconds }}s remaining</template>
+          </p>
+          <p v-if="partnerInjury.permanentCandidate" class="mt-2 text-xs text-stone-600">
+            This rare PvP injury may leave one lasting anatomical mark after recovery.
+          </p>
+        </template>
+
+        <article
+          v-if="permanentWound"
+          class="mt-5 rounded-xl border border-amber-300 bg-white p-4"
+          data-testid="permanent-wound-card"
+        >
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-800">
+            Lasting wound
+          </p>
+          <h4 class="mt-2 font-semibold">{{ permanentWound.displayName }}</h4>
+          <p class="mt-1 text-sm leading-6 text-stone-600">{{ permanentWound.summary }}</p>
+          <p class="mt-2 text-xs font-semibold text-stone-700">
+            {{ permanentWoundModifierDisplay }} · one lasting wound maximum
+          </p>
+        </article>
+
+        <p
+          v-if="injuryError"
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          role="alert"
+          data-testid="injury-error"
+        >
+          {{ injuryError }}
+        </p>
+
+        <ol
+          v-if="currentInjuryEvents.length > 0"
+          class="mt-5 grid gap-2 sm:grid-cols-3"
+          data-testid="injury-event-history"
+        >
+          <li
+            v-for="event in currentInjuryEvents"
+            :key="event.id"
+            class="rounded-xl border border-orange-200 bg-white p-3 text-sm"
           >
             <p class="font-semibold">{{ event.eventType.replaceAll('_', ' ') }}</p>
             <p class="mt-1 text-xs text-stone-600">
@@ -2014,14 +2399,15 @@ async function dismissEvent(): Promise<void> {
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.18em] text-rose-800">
-              Pollen signal
+              Partner signals
             </p>
             <h3 id="care-call-heading" class="mt-2 text-xl font-semibold text-stone-950">
               Care calls
             </h3>
             <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
-              A suitable care or habitat action answers the oldest active call. Missing a gentle
-              call does not create a care mistake or harm the partner.
+              A compatible action answers the oldest active call. Calls marked as care-critical can
+              expire while the game is closed and remove a Condition Heart. Informational signals
+              never create a care mistake.
             </p>
           </div>
           <span
@@ -2043,6 +2429,13 @@ async function dismissEvent(): Promise<void> {
               <div>
                 <p class="font-semibold">{{ call.displayName }}</p>
                 <p class="mt-1 text-sm leading-6 text-stone-600">{{ call.summary }}</p>
+                <p class="mt-2 text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                  {{ call.severity }}
+                  <template v-if="call.mistakeKind">
+                    · {{ careMistakeKindDisplay(call.mistakeKind) }} care call
+                  </template>
+                  <template v-else> · informational </template>
+                </p>
               </div>
               <span
                 class="rounded-full bg-rose-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-rose-800"
@@ -2068,7 +2461,19 @@ async function dismissEvent(): Promise<void> {
               Answered through {{ call.resolutionKind ?? 'care' }}.
             </p>
             <p v-else class="mt-3 text-xs text-stone-600">
-              The signal passed without a response. No care penalty was applied.
+              <template v-if="call.mistakeKind">
+                The response window expired. A {{ careMistakeKindDisplay(call.mistakeKind) }} Care
+                Mistake was recorded.
+              </template>
+              <template v-else>
+                The informational signal passed without a response. No care penalty was applied.
+              </template>
+            </p>
+            <p
+              v-if="call.repeatPolicy === 'while_need_unresolved'"
+              class="mt-2 text-[11px] text-stone-500"
+            >
+              The call may repeat while the need remains unresolved, up to the active-window limit.
             </p>
           </li>
         </ul>
@@ -2203,7 +2608,10 @@ async function dismissEvent(): Promise<void> {
               :key="program.key"
               type="button"
               class="rounded-2xl border border-stone-200 p-4 text-left transition hover:border-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="trainingDisabled"
+              :disabled="
+                trainingDisabled ||
+                (program.intensity === 'extreme' && partnerInjury?.status !== 'healthy')
+              "
               :data-testid="`train-${program.key}`"
               @click="startTraining(program.key)"
             >
@@ -2326,6 +2734,79 @@ async function dismissEvent(): Promise<void> {
         </section>
       </div>
 
+      <section
+        v-if="dailyRoutine && currentRest"
+        class="mt-8 rounded-2xl border border-indigo-200 bg-indigo-50 p-5"
+        aria-labelledby="daily-routine-heading"
+        data-testid="daily-routine-panel"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">
+              Daily rhythm
+            </p>
+            <h3 id="daily-routine-heading" class="mt-2 text-xl font-semibold">
+              {{ partnerIsResting ? 'Resting' : 'Awake' }} until {{ routineTransitionDisplay }}
+            </h3>
+            <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-700">
+              The partner is active for {{ dailyRoutine.activeDurationMinutes / 60 }} hours and
+              rests for {{ dailyRoutine.restDurationMinutes / 60 }} hours. During rest, hunger,
+              hygiene, care calls, and timed choices pause. Energy recovers while evolution and
+              biological age continue.
+            </p>
+          </div>
+          <span
+            class="rounded-full border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-900"
+            data-testid="partner-routine-state"
+          >
+            {{
+              currentRest.state === 'early_rest'
+                ? 'Early rest'
+                : partnerIsResting
+                  ? 'Scheduled rest'
+                  : 'Active window'
+            }}
+          </span>
+        </div>
+
+        <form class="mt-5 flex flex-wrap items-end gap-3" @submit.prevent="saveDailyRoutine">
+          <label class="grid gap-1 text-sm font-semibold text-stone-700">
+            Wake-up time
+            <input
+              v-model="wakeTimeInput"
+              type="time"
+              class="rounded-xl border border-indigo-200 bg-white px-3 py-2 text-stone-950"
+              data-testid="daily-routine-wake-time"
+            />
+          </label>
+          <button
+            type="submit"
+            class="rounded-xl bg-indigo-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
+            :disabled="!routineChangeAllowed || session.routineCommandPending"
+            data-testid="update-daily-routine"
+          >
+            {{ session.routineCommandPending ? 'Scheduling…' : 'Set next routine' }}
+          </button>
+          <span class="pb-2 text-xs text-stone-600">{{ dailyRoutine.timezone }}</span>
+        </form>
+
+        <p
+          v-if="dailyRoutine.pendingWakeLocalTime && dailyRoutine.pendingEffectiveAt"
+          class="mt-3 text-sm text-indigo-900"
+          data-testid="daily-routine-pending"
+        >
+          New wake-up time {{ dailyRoutine.pendingWakeLocalTime }} starts at the next wake boundary:
+          {{ new Date(dailyRoutine.pendingEffectiveAt).toLocaleString() }}.
+        </p>
+        <p v-else-if="!routineChangeAllowed" class="mt-3 text-sm text-stone-600">
+          The routine can be changed again after
+          {{ new Date(dailyRoutine.canChangeAt).toLocaleString() }}.
+        </p>
+        <p v-if="routineError" class="mt-3 text-sm font-semibold text-rose-700" role="alert">
+          {{ routineError }}
+        </p>
+      </section>
+
       <div
         id="partner-care-actions"
         class="mt-8 flex flex-wrap gap-3 border-t border-stone-200 pt-6"
@@ -2337,28 +2818,38 @@ async function dismissEvent(): Promise<void> {
           data-testid="clean-partner"
           @click="performCare(session.cleanPartner)"
         >
-          Clean partner
+          Wash partner & terrarium
         </button>
+        <span
+          v-if="partnerTerrarium?.activeWasteCount"
+          class="self-center text-xs font-medium text-amber-800"
+          data-testid="cleaning-waste-summary"
+        >
+          Removes {{ partnerTerrarium.activeWasteCount }} visible remains and sanitation pressure.
+        </span>
         <button
           v-if="!partner.asleep"
           type="button"
           class="rounded-xl bg-stone-950 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
-          :disabled="careDisabled"
+          :disabled="careDisabled || !canPrepareForRest"
           data-testid="sleep-partner"
           @click="performCare(session.putPartnerToSleep)"
         >
-          Put to sleep
+          Prepare for sleep
         </button>
-        <button
+        <span
           v-else
-          type="button"
-          class="rounded-xl bg-cyan-800 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300"
-          :disabled="careDisabled"
-          data-testid="wake-partner"
-          @click="performCare(session.wakePartner)"
+          class="self-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-900"
+          data-testid="automatic-wake-message"
         >
-          Wake partner
-        </button>
+          Automatic wake at {{ routineTransitionDisplay }}
+        </span>
+        <span
+          v-if="!partner.asleep && !canPrepareForRest"
+          class="self-center text-xs text-stone-500"
+        >
+          Early rest becomes available during the final two hours of the active window.
+        </span>
         <span v-if="session.careCommandPending" class="self-center text-sm text-stone-500">
           Waiting for authoritative update…
         </span>

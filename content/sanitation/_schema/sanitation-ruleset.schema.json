@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/sanitation-ruleset.schema.json",
+  "title": "Digital Realms sanitation ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "digestionThresholdUnits",
+    "maximumVisibleWasteItems",
+    "spawnDelayMinimumSeconds",
+    "spawnDelayMaximumSeconds",
+    "staleAfterSeconds",
+    "decomposingAfterSeconds",
+    "hygieneDecayMultiplierMilli",
+    "moodDecayPerHour",
+    "digestionSources",
+    "wasteKinds",
+    "careCall"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "rulesetKey": { "type": "string", "pattern": "^sanitation\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "digestionThresholdUnits": { "type": "integer", "minimum": 1 },
+    "maximumVisibleWasteItems": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "spawnDelayMinimumSeconds": { "type": "integer", "minimum": 0 },
+    "spawnDelayMaximumSeconds": { "type": "integer", "minimum": 0 },
+    "staleAfterSeconds": { "type": "integer", "minimum": 1 },
+    "decomposingAfterSeconds": { "type": "integer", "minimum": 2 },
+    "hygieneDecayMultiplierMilli": { "$ref": "#/$defs/stateValues" },
+    "moodDecayPerHour": { "$ref": "#/$defs/stateValues" },
+    "digestionSources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["foodKey", "digestionUnits"],
+        "properties": {
+          "foodKey": { "type": "string", "pattern": "^food\\.[a-z0-9_.-]+$" },
+          "digestionUnits": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "wasteKinds": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "displayName", "summary", "visualVariantCount"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^waste\\.[a-z0-9_.-]+$" },
+          "displayName": { "type": "string", "minLength": 1 },
+          "summary": { "type": "string", "minLength": 1 },
+          "visualVariantCount": { "type": "integer", "minimum": 1, "maximum": 16 }
+        }
+      }
+    },
+    "careCall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "minimumActiveWasteItems",
+        "graceSeconds",
+        "canGenerateCareMistake"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^sanitation_call\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "minimumActiveWasteItems": { "type": "integer", "minimum": 1 },
+        "graceSeconds": { "type": "integer", "minimum": 0 },
+        "canGenerateCareMistake": { "const": false }
+      }
+    }
+  },
+  "$defs": {
+    "stateValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clean", "watch", "dirty", "hazardous"],
+      "properties": {
+        "clean": { "type": "integer" },
+        "watch": { "type": "integer" },
+        "dirty": { "type": "integer" },
+        "hazardous": { "type": "integer" }
+      }
+    }
+  }
+}

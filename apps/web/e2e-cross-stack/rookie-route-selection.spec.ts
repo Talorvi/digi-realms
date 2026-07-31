@@ -66,6 +66,10 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+  await expect(page.getByTestId('condition-hearts')).toHaveAttribute(
+    'aria-label',
+    '5 of 5 condition hearts',
+  );
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();

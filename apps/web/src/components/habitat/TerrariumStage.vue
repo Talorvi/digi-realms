@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import type { PetId, TerrariumBackgroundKey, TerrariumSlotKey } from '@digital-realms/contracts';
+import type {
+  MyPartnerWasteItem,
+  PetId,
+  SanitationState,
+  TerrariumBackgroundKey,
+  TerrariumSlotKey,
+} from '@digital-realms/contracts';
 import { computed, ref } from 'vue';
 
 import crystalHollowUrl from '../../assets/habitats/crystal-hollow.webp?url';
@@ -71,6 +77,11 @@ const props = defineProps<{
   readonly preferenceDisplayName: string;
   readonly installedDecorationCount: number;
   readonly biologicalAgePaceDisplay: string;
+  readonly sanitationState: SanitationState;
+  readonly activeWasteCount: number;
+  readonly hygieneDecayMultiplierMilli: number;
+  readonly needsCleaning: boolean;
+  readonly wasteItems: readonly MyPartnerWasteItem[];
   readonly conditions: readonly TerrariumCondition[];
   readonly slots: readonly TerrariumSlot[];
   readonly raisingPartners: readonly RaisingPartner[];
@@ -321,6 +332,25 @@ const slotIcon: Readonly<Record<TerrariumSlotKey, string>> = Object.freeze({
             />
             <div v-if="waterLevel >= 500" class="scene-water" :style="{ opacity: Math.min(0.92, waterLevel / 1000) }" aria-hidden="true"></div>
 
+            <span
+              v-for="item in wasteItems"
+              :key="item.id"
+              :class="[
+                'scene-waste',
+                `scene-waste--${item.freshness}`,
+                `scene-waste--variant-${item.visualVariant % 4}`,
+              ]"
+              :style="{
+                left: `${item.positionXMilli / 10}%`,
+                top: `${item.positionYMilli / 10}%`,
+              }"
+              :title="`${item.displayName} · ${item.freshness}`"
+              :data-testid="`terrarium-waste-${item.sequence}`"
+              :aria-label="`${item.displayName}, ${item.freshness}`"
+            >
+              <span aria-hidden="true"></span>
+            </span>
+
             <div class="scene-status-strip">
               <span>{{ selectedBackground.label }}</span>
               <span>{{ installedKeys.length }} active objects</span>
@@ -378,8 +408,23 @@ const slotIcon: Readonly<Record<TerrariumSlotKey, string>> = Object.freeze({
         <dl class="environment-facts">
           <div><dt>Species preference</dt><dd data-testid="terrarium-preference">{{ preferenceDisplayName }}</dd></div>
           <div><dt>Functional objects</dt><dd data-testid="terrarium-decoration-count">{{ installedDecorationCount }} / 4</dd></div>
+          <div>
+            <dt>Sanitation</dt>
+            <dd data-testid="terrarium-sanitation-state">
+              {{ sanitationState }} · {{ activeWasteCount }} remains
+            </dd>
+          </div>
+          <div>
+            <dt>Hygiene pressure</dt>
+            <dd data-testid="terrarium-sanitation-hygiene-rate">
+              {{ Math.round(hygieneDecayMultiplierMilli / 10) }}% decay rate
+            </dd>
+          </div>
           <div><dt>Longevity influence</dt><dd data-testid="terrarium-age-rate">{{ biologicalAgePaceDisplay }}</dd></div>
         </dl>
+        <p v-if="needsCleaning" class="sanitation-warning" data-testid="terrarium-needs-cleaning">
+          Wash the partner to clean both the creature and its terrarium. Sanitation does not create a Care Mistake.
+        </p>
         <p v-if="environmentPending" class="saving-state">Synchronizing habitat…</p>
         <p v-if="errorMessage" class="error-state" role="alert" data-testid="environment-error">{{ errorMessage }}</p>
       </aside>
@@ -497,6 +542,17 @@ button.raising-slot:hover:not(:disabled) { border-color: rgba(108,224,212,.45); 
 .scene-control--pressure-bubbler { --scene-control-placement:water; --scene-control-right:2%; --scene-control-bottom:-2%; --scene-control-width:42%; --scene-control-height:31%; }
 .scene-control--deep-water-column { --scene-control-placement:water; --scene-control-right:0; --scene-control-bottom:-2%; --scene-control-width:44%; --scene-control-height:42%; }
 .scene-water { position: absolute; z-index: 2; right: -6%; bottom: -8%; width: 58%; height: 31%; border-radius: 55% 0 0; background: radial-gradient(ellipse at 50% 0, rgba(107,236,226,.52), rgba(13,80,91,.84) 45%, rgba(4,32,45,.96)); box-shadow: inset 0 8px 14px rgba(185,255,246,.16); }
+.scene-waste { position:absolute; z-index:7; width:1.55rem; height:1rem; pointer-events:auto; transform:translate(-50%,-50%); filter:drop-shadow(0 .28rem .22rem rgba(0,0,0,.45)); }
+.scene-waste > span { display:block; position:relative; width:100%; height:100%; border:1px solid rgba(62,46,28,.42); border-radius:48% 58% 44% 55%; background:radial-gradient(circle at 34% 28%,#9c8b62 0 9%,#67583b 31%,#3d3528 72%); box-shadow:inset -.18rem -.22rem .28rem rgba(18,15,11,.38); transform:rotate(-5deg); }
+.scene-waste > span::before,.scene-waste > span::after { content:''; position:absolute; border-radius:50%; background:inherit; box-shadow:inherit; }
+.scene-waste > span::before { width:.68rem; height:.58rem; top:-.24rem; left:.24rem; }
+.scene-waste > span::after { width:.5rem; height:.42rem; top:-.36rem; right:.22rem; }
+.scene-waste--stale { opacity:.9; filter:drop-shadow(0 .28rem .22rem rgba(0,0,0,.5)) saturate(.72); }
+.scene-waste--decomposing { opacity:.8; filter:drop-shadow(0 .28rem .22rem rgba(0,0,0,.55)) saturate(.45); }
+.scene-waste--decomposing::after { content:''; position:absolute; inset:-.45rem; border-radius:50%; background:radial-gradient(circle,rgba(129,155,92,.18),transparent 67%); animation:waste-haze 2.8s ease-in-out infinite; }
+.scene-waste--variant-1 { transform:translate(-50%,-50%) scale(.88) rotate(9deg); }
+.scene-waste--variant-2 { transform:translate(-50%,-50%) scale(1.12) rotate(-12deg); }
+.scene-waste--variant-3 { transform:translate(-50%,-50%) scale(.96) rotate(18deg); }
 .creature-anchor { --creature-a: #8dd5b7; --creature-b: #385b5d; --creature-c: #d9f5be; position: absolute; z-index: 10; bottom: 12%; left: 44%; width: 9rem; height: 9rem; transform-origin: 50% 100%; animation: creature-idle 3.8s ease-in-out infinite; }
 .creature-anchor > strong { position: absolute; top: calc(100% + .25rem); left: 50%; transform: translateX(-50%); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: rgba(3,10,11,.68); padding: .25rem .55rem; color: #eef8ed; font-size: .65rem; white-space: nowrap; backdrop-filter: blur(5px); }
 .creature-shadow { position: absolute; right: 8%; bottom: .3rem; left: 8%; height: 1.35rem; border-radius: 50%; background: rgba(0,0,0,.43); filter: blur(5px); }
@@ -525,14 +581,14 @@ button.raising-slot:hover:not(:disabled) { border-color: rgba(108,224,212,.45); 
 .condition-track { grid-column: 1/-1; height: .3rem; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.07); }.condition-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2d9fb0, #70d8ab); box-shadow: 0 0 8px rgba(90,218,193,.32); }
 .environment-facts { display: grid; gap: .55rem; padding-top: 0; }.environment-facts > div { border: 1px solid rgba(255,255,255,.06); border-radius: .72rem; background: rgba(255,255,255,.025); padding: .65rem; }.environment-facts dt { color: #718680; font-size: .58rem; text-transform: uppercase; }.environment-facts dd { margin: .25rem 0 0; font-size: .66rem; font-weight: 800; line-height: 1.35; }
 .comfort-thriving, .comfort-comfortable { color: #8ed46f !important; }.comfort-unsettled { color: #f2c65f !important; }.comfort-distressed { color: #f17565 !important; }
-.saving-state, .error-state { margin: .45rem .75rem 0; border-radius: .7rem; padding: .6rem; font-size: .64rem; }.saving-state { background: rgba(68,165,143,.12); color: #8ce0cf; }.error-state { background: rgba(181,66,66,.14); color: #ffaaa1; }
+.saving-state, .error-state, .sanitation-warning { margin: .45rem .75rem 0; border-radius: .7rem; padding: .6rem; font-size: .64rem; }.saving-state { background: rgba(68,165,143,.12); color: #8ce0cf; }.error-state { background: rgba(181,66,66,.14); color: #ffaaa1; }.sanitation-warning { border:1px solid rgba(216,199,134,.18); background:rgba(145,119,57,.12); color:#e6d89b; line-height:1.45; }
 .terrarium-dock { border-top: 1px solid var(--line); background: #080f10; }
 .dock-tabs { display: flex; justify-content: center; gap: .35rem; padding: .55rem; }.dock-tabs button { border: 1px solid transparent; border-radius: .75rem; background: transparent; padding: .5rem .8rem; color: #748883; font-size: .67rem; font-weight: 800; }.dock-tabs button.is-active { border-color: rgba(108,224,212,.22); background: rgba(108,224,212,.08); color: #b7f3eb; }.dock-tabs span { margin-left: .28rem; }
 .background-picker { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .55rem; padding: 0 .8rem .8rem; }.background-card { position: relative; min-height: 5.3rem; overflow: hidden; border: 1px solid rgba(255,255,255,.08); border-radius: .75rem; background: #111; padding: 0; }.background-card img { width: 100%; height: 100%; min-height: 5.3rem; object-fit: cover; opacity: .7; }.background-card span { position: absolute; inset: auto .35rem .35rem; border-radius: .45rem; background: rgba(3,8,9,.7); padding: .26rem; color: #e4eee9; font-size: .59rem; font-weight: 800; }.background-card.is-selected { border-color: #88d56e; box-shadow: 0 0 0 1px #88d56e, 0 0 18px rgba(112,196,91,.18); }
 .mobile-condition-summary { display: none; }.dock-help { margin: 0; padding: 0 .8rem .8rem; color: #758984; font-size: .65rem; text-align: center; }
-@keyframes creature-idle { 0%,100% { transform:translateY(0) rotate(-1deg); } 50% { transform:translateY(-.35rem) rotate(1deg); } } @keyframes creature-aquatic { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-.7rem) rotate(2deg); } } @keyframes creature-sleep { 0%,100% { transform:scaleY(.92) translateY(.25rem); } 50% { transform:scaleY(.88) translateY(.35rem); } } @keyframes creature-uneasy { from { transform:translateX(-.12rem) rotate(-1deg); } to { transform:translateX(.12rem) rotate(1deg); } } @keyframes tail { 0%,100% { transform:rotate(12deg); } 50% { transform:rotate(24deg); } } @keyframes sleep-z { 0% { opacity:0; transform:translateY(.5rem) scale(.7); } 45% { opacity:1; } 100% { opacity:0; transform:translateY(-2rem) translateX(.8rem) scale(1.1); } }
+@keyframes creature-idle { 0%,100% { transform:translateY(0) rotate(-1deg); } 50% { transform:translateY(-.35rem) rotate(1deg); } } @keyframes creature-aquatic { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-.7rem) rotate(2deg); } } @keyframes creature-sleep { 0%,100% { transform:scaleY(.92) translateY(.25rem); } 50% { transform:scaleY(.88) translateY(.35rem); } } @keyframes creature-uneasy { from { transform:translateX(-.12rem) rotate(-1deg); } to { transform:translateX(.12rem) rotate(1deg); } } @keyframes tail { 0%,100% { transform:rotate(12deg); } 50% { transform:rotate(24deg); } } @keyframes sleep-z { 0% { opacity:0; transform:translateY(.5rem) scale(.7); } 45% { opacity:1; } 100% { opacity:0; transform:translateY(-2rem) translateX(.8rem) scale(1.1); } } @keyframes waste-haze { 0%,100% { opacity:.35; transform:scale(.85); } 50% { opacity:.72; transform:scale(1.18); } }
 @media (max-width: 1180px) { .terrarium-layout { grid-template-columns: minmax(13rem, 16rem) minmax(0,1fr); }.conditions-panel { display:none; }.terrarium-glass, .terrarium-scene { min-height: 29rem; }.mobile-condition-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:.45rem; padding:0 .8rem .8rem; }.mobile-condition-summary span { border:1px solid rgba(255,255,255,.06); border-radius:.65rem; background:rgba(255,255,255,.025); padding:.55rem; color:#9cafaa; font-size:.6rem; }.mobile-condition-summary strong { display:block; margin-bottom:.2rem; color:#dce7e2; } }
 @media (max-width: 820px) { .terrarium-console { border-radius:1.2rem; }.terrarium-hud { grid-template-columns:1fr auto; }.terrarium-title-lockup { display:none; }.partner-lockup { padding:.35rem .8rem; border-left:0; text-align:left; }.partner-name-row { justify-content:flex-start; }.partner-species { max-width:55vw; margin-left:0; }.comfort-lockup p, .comfort-lockup strong { display:none; }.raising-slots { grid-template-columns:repeat(4,minmax(4rem,1fr)); overflow-x:auto; }.raising-slot { justify-content:center; padding:.42rem; }.raising-slot span:last-child { display:none; }.terrarium-layout { display:flex; flex-direction:column; }.terrarium-stage-wrap { order:1; }.equipment-panel { order:2; border-top:1px solid var(--line); border-right:0; }.equipment-scroll { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-height:none; overflow:visible; }.equipment-panel .panel-heading { display:none; }.terrarium-glass, .terrarium-scene { min-height:27rem; }.quick-actions { grid-template-columns:repeat(4,minmax(0,1fr)); }.quick-actions a, .quick-actions button { display:flex; flex-direction:column; align-items:center; gap:.18rem; padding:.45rem .2rem; text-align:center; }.quick-actions > * > span { font-size:1rem; }.quick-actions small { display:none; }.background-picker { grid-template-columns:repeat(2,minmax(0,1fr)); }.creature-anchor { left:38%; transform:scale(.9); }.scene-control--heat-lamp { left:-4%; width:42%; }.scene-control--daylight-panel { left:24%; width:48%; }.scene-control--cooling-fan { right:-3%; width:31%; }.scene-control--dimming-canopy { left:-4%; width:42%; } }
 @media (max-width: 520px) { .terrarium-hud { min-height:5.2rem; padding:.65rem; }.partner-name-row h3 { font-size:1.35rem; }.partner-species { display:none; }.comfort-ring { width:2.8rem; }.raising-slots { padding:.45rem .55rem; }.terrarium-glass { min-height:23rem; padding:.45rem; }.terrarium-scene { min-height:23rem; border-radius:1.45rem; }.equipment-scroll { grid-template-columns:1fr; padding:.55rem; }.scene-status-strip span:nth-child(n+2), .scene-hint { display:none; }.scene-metrics { top:3.2rem; right:.55rem; width:7rem; }.scene-metrics > div:nth-child(n+3) { display:none; }.creature-anchor { bottom:14%; left:31%; transform:scale(.78); }.quick-actions { min-height:4.5rem; }.mobile-condition-summary { grid-template-columns:repeat(2,1fr); }.dock-tabs button { flex:1; padding:.48rem .25rem; }.dock-tabs span { display:block; margin:.15rem 0 0; }.background-picker { grid-template-columns:repeat(2,1fr); }.equipment-option small { -webkit-line-clamp:1; } }
-@media (prefers-reduced-motion: reduce) { .creature-anchor, .creature-tail, .sleep-particle { animation:none !important; } }
+@media (prefers-reduced-motion: reduce) { .creature-anchor, .creature-tail, .sleep-particle, .scene-waste--decomposing::after { animation:none !important; } }
 </style>

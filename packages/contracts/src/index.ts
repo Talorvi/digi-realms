@@ -34,6 +34,42 @@ export interface UpdatePlayerProfileInput {
   readonly locale: string;
 }
 
+export interface UpdateDailyRoutineInput {
+  readonly commandId: CommandId;
+  readonly wakeLocalMinute: number;
+}
+
+export interface MyDailyRoutine {
+  readonly playerId: PlayerId;
+  readonly timezone: string;
+  readonly wakeLocalMinute: number;
+  readonly wakeLocalTime: string;
+  readonly activeDurationMinutes: number;
+  readonly restDurationMinutes: number;
+  readonly pendingWakeLocalMinute: number | null;
+  readonly pendingWakeLocalTime: string | null;
+  readonly pendingEffectiveAt: string | null;
+  readonly effectiveFrom: string;
+  readonly canChangeAt: string;
+  readonly revision: number;
+  readonly updatedAt: string;
+}
+
+export type PartnerRestState = 'awake' | 'scheduled_rest' | 'early_rest';
+
+export interface MyPartnerRestState {
+  readonly petId: PetId;
+  readonly state: PartnerRestState;
+  readonly asleep: boolean;
+  readonly stateEnteredAt: string;
+  readonly sleepStartedAt: string | null;
+  readonly nextTransitionAt: string;
+  readonly nextWakeAt: string;
+  readonly nextRestAt: string;
+  readonly scheduleRevision: number;
+  readonly updatedAt: string;
+}
+
 export interface MyPlayerProfile {
   readonly playerId: PlayerId;
   readonly username: string;
@@ -337,14 +373,22 @@ export interface MyTrainingSession {
 
 export type CareCallStatus = 'scheduled' | 'offered' | 'resolved' | 'expired';
 export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
+export type CareMistakeKind = 'hunger' | 'exhaustion' | 'sleep_preparation';
+export type CareCallRepeatPolicy = 'none' | 'while_need_unresolved' | 'daily';
 
 export interface MyCareCall {
   readonly id: string;
   readonly petId: PetId;
   readonly callKey: string;
+  readonly definitionKey: string;
   readonly status: CareCallStatus;
   readonly displayName: string;
   readonly summary: string;
+  readonly severity: 'gentle' | 'normal' | 'urgent';
+  readonly mistakeKind: CareMistakeKind | null;
+  readonly repeatPolicy: CareCallRepeatPolicy;
+  readonly episodeNumber: number;
+  readonly activeWindowStartedAt: string | null;
   readonly availableAt: string;
   readonly graceDeadline: string;
   readonly resolvedAt: string | null;
@@ -357,12 +401,35 @@ export interface MyPartnerVPetStatus {
   readonly conditionHearts: number;
   readonly maximumConditionHearts: number;
   readonly careMistakes: number;
+  readonly hungerMistakes: number;
+  readonly exhaustionMistakes: number;
+  readonly sleepPreparationMistakes: number;
+  readonly consecutiveMistakes: number;
+  readonly longestMistakeStreak: number;
+  readonly successfulResponsesSinceLastMistake: number;
+  readonly recoveryAfterMistakeCount: number;
+  readonly stableCareStartedAt: string;
   readonly completedTrainings: number;
   readonly effortHearts: number;
   readonly maximumEffortHearts: number;
   readonly trainingsPerEffortHeart: number;
   readonly trainingsUntilNextEffortHeart: number;
   readonly updatedAt: string;
+}
+
+export interface MyCareMistakeEvent {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly callId: string;
+  readonly callKey: string;
+  readonly mistakeKind: CareMistakeKind;
+  readonly severity: 'gentle' | 'normal' | 'urgent';
+  readonly needValueAtExpiry: number;
+  readonly conditionHeartsBefore: number;
+  readonly conditionHeartsAfter: number;
+  readonly totalMistakesAfter: number;
+  readonly consecutiveMistakesAfter: number;
+  readonly occurredAt: string;
 }
 
 export type HigherEvolutionBattleBand =
@@ -479,6 +546,8 @@ export interface MyPartnerEnvironment {
 
 export type TerrariumSlotKey = 'temperature' | 'humidity' | 'lighting' | 'water';
 export type TerrariumComfortState = 'thriving' | 'comfortable' | 'unsettled' | 'distressed';
+export type SanitationState = 'clean' | 'watch' | 'dirty' | 'hazardous';
+export type WasteFreshness = 'fresh' | 'stale' | 'decomposing';
 export const TERRARIUM_BACKGROUND_KEYS = [
   'background.wetland_grotto',
   'background.crystal_hollow',
@@ -512,9 +581,46 @@ export interface MyPartnerTerrarium {
   readonly comfortMilli: number;
   readonly biologicalAgeRateMilli: number;
   readonly effectsPaused: boolean;
+  readonly sanitationState: SanitationState;
+  readonly activeWasteCount: number;
+  readonly freshWasteCount: number;
+  readonly staleWasteCount: number;
+  readonly decomposingWasteCount: number;
+  readonly overflowPressure: number;
+  readonly hygieneDecayMultiplierMilli: number;
+  readonly sanitationMoodDecayPerHour: number;
+  readonly needsCleaning: boolean;
+  readonly nextWasteAt: string | null;
   readonly updatedAt: string;
   readonly contentRelease: string;
   readonly rulesetVersion: string;
+}
+
+export interface MyPartnerWasteItem {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly sequence: number;
+  readonly wasteKey: string;
+  readonly displayName: string;
+  readonly freshness: WasteFreshness;
+  readonly spawnedAt: string;
+  readonly staleAt: string;
+  readonly decomposingAt: string;
+  readonly positionXMilli: number;
+  readonly positionYMilli: number;
+  readonly visualVariant: number;
+}
+
+export interface MySanitationCall {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly status: 'offered' | 'resolved';
+  readonly displayName: string;
+  readonly summary: string;
+  readonly createdAt: string;
+  readonly graceDeadline: string;
+  readonly canGenerateCareMistake: false;
+  readonly resolvedAt: string | null;
 }
 
 export type RandomEventInstanceShape = 'automatic' | 'choice' | 'timed_choice';
@@ -924,6 +1030,102 @@ export interface MyHealthCall {
   readonly treatmentKey: string | null;
 }
 
+export type PartnerInjuryStatus = 'healthy' | 'untreated' | 'recovering';
+export type InjurySeverity = 'minor' | 'moderate' | 'severe';
+export type InjuryBodyRegion =
+  'head' | 'torso' | 'forelimb' | 'hindlimb' | 'tail' | 'plate' | 'membrane';
+export type InjuryEventType =
+  'injury_started' | 'treatment_started' | 'recovered' | 'permanent_wound_recorded';
+export type PermanentWoundStat = 'maximumHealth' | 'attack' | 'defence' | 'speed';
+
+export interface MyPartnerInjury {
+  readonly petId: PetId;
+  readonly revision: number;
+  readonly status: PartnerInjuryStatus;
+  readonly injuryKey: string | null;
+  readonly injuryDisplayName: string | null;
+  readonly injurySummary: string | null;
+  readonly symptomSummary: string | null;
+  readonly severity: InjurySeverity | null;
+  readonly bodyRegion: InjuryBodyRegion | null;
+  readonly sourceKind: string | null;
+  readonly sourceRef: string | null;
+  readonly treatmentKey: string | null;
+  readonly treatmentDisplayName: string | null;
+  readonly treatmentSummary: string | null;
+  readonly recoveryReadyAt: string | null;
+  readonly permanentCandidate: boolean;
+  readonly canStartTreatment: boolean;
+  readonly updatedAt: string;
+}
+
+export interface MyInjuryEvent {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly eventType: InjuryEventType;
+  readonly injuryKey: string | null;
+  readonly injuryDisplayName: string | null;
+  readonly treatmentKey: string | null;
+  readonly treatmentDisplayName: string | null;
+  readonly permanentWoundKey: string | null;
+  readonly permanentWoundDisplayName: string | null;
+  readonly bodyRegion: InjuryBodyRegion | null;
+  readonly statusBefore: PartnerInjuryStatus;
+  readonly statusAfter: PartnerInjuryStatus;
+  readonly revisionBefore: number;
+  readonly revisionAfter: number;
+  readonly sourceKind: string;
+  readonly sourceRef: string | null;
+  readonly occurredAt: string;
+}
+
+export interface MyInjuryCall {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly injuryKey: string;
+  readonly status: 'offered' | 'resolved';
+  readonly displayName: string;
+  readonly summary: string;
+  readonly createdAt: string;
+  readonly graceDeadline: string;
+  readonly canGenerateCareMistake: false;
+  readonly resolvedAt: string | null;
+  readonly treatmentKey: string | null;
+}
+
+export interface MyPermanentWound {
+  readonly petId: PetId;
+  readonly woundKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly sourceInjuryKey: string;
+  readonly sourceInjuryDisplayName: string;
+  readonly bodyRegion: InjuryBodyRegion;
+  readonly sourceBattleId: string;
+  readonly stat: PermanentWoundStat;
+  readonly multiplierMilli: number;
+  readonly recordedAt: string;
+}
+
+export interface MyPvpInjuryRoll {
+  readonly id: string;
+  readonly battleId: string;
+  readonly petId: PetId;
+  readonly opponentPlayerId: PlayerId;
+  readonly eligibilityReason: string;
+  readonly eligible: boolean;
+  readonly injuryChancePermille: number;
+  readonly injuryRollPermille: number;
+  readonly permanentChancePermille: number;
+  readonly permanentRollPermille: number;
+  readonly injuryApplied: boolean;
+  readonly permanentApplied: boolean;
+  readonly injuryKey: string | null;
+  readonly injuryDisplayName: string | null;
+  readonly bodyRegion: InjuryBodyRegion | null;
+  readonly occurredAt: string;
+}
+
 export interface MyPartnerProgression {
   readonly petId: PetId;
   readonly revision: number;
@@ -1023,6 +1225,8 @@ export interface MyPartnerLibraryCapacity {
 }
 
 export type PartnerLibraryStatus = 'active' | 'resting' | 'deceased';
+export type PartnerLibraryStorageBlockReason =
+  'not_raising' | 'egg' | 'health_condition' | 'injury' | 'mortality_restriction';
 
 export type PartnerLifeStage = 'young' | 'mature' | 'senior' | 'frail';
 export type PartnerMortalityStatus = 'stable' | 'critical_pending_notice' | 'critical' | 'deceased';
@@ -1091,6 +1295,10 @@ export interface MyPartnerLibraryEntry {
   readonly experience: number;
   readonly level: number;
   readonly healthStatus: PartnerHealthStatus;
+  readonly injuryStatus: PartnerInjuryStatus;
+  readonly mortalityStatus: PartnerMortalityStatus;
+  readonly canMoveToLibrary: boolean;
+  readonly libraryBlockedReason: PartnerLibraryStorageBlockReason | null;
   readonly knownTechniqueCount: number;
   readonly bornAt: string;
 }
@@ -1231,6 +1439,12 @@ export interface UpdateCombatLoadoutInput {
 }
 
 export interface StartHealthTreatmentInput {
+  readonly commandId: CommandId;
+  readonly petId: PetId;
+  readonly treatmentKey: string;
+}
+
+export interface StartInjuryTreatmentInput {
   readonly commandId: CommandId;
   readonly petId: PetId;
   readonly treatmentKey: string;

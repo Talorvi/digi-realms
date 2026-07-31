@@ -4,7 +4,9 @@ import type {
   CommandId,
   HatchEggInput,
   MyActivePartner,
+  MyDailyRoutine,
   MyCareCall,
+  MyCareMistakeEvent,
   MyCareEvidenceSummary,
   MyChampionReadiness,
   MyCombatLoadout,
@@ -13,6 +15,8 @@ import type {
   MyHearthloomReadiness,
   MyHealthCall,
   MyHealthEvent,
+  MyInjuryCall,
+  MyInjuryEvent,
   MyLegacyRecord,
   MyLifecycleEvent,
   MyKnownTechnique,
@@ -20,13 +24,16 @@ import type {
   MyPartnerBond,
   MyPartnerEnvironment,
   MyPartnerEvolutionClock,
-  MyPartnerTerrarium,
   MyPartnerHealth,
+  MyPartnerInjury,
   MyPartnerLibraryCapacity,
   MyPartnerLibraryEntry,
   MyPartnerLifecycle,
+  MyPartnerRestState,
   MyPartnerProgression,
   MyPartnerTechniqueAvailability,
+  MyPartnerTerrarium,
+  MyPartnerWasteItem,
   MyPartnerArchiveEntry,
   MyPartnerPersonality,
   MyPartnerBattleRecord,
@@ -42,6 +49,9 @@ import type {
   MyTeamBattleCombatant,
   MyTeamBattleEvent,
   MyProgressionEvent,
+  MyPermanentWound,
+  MyPvpInjuryRoll,
+  MySanitationCall,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
   MyTechniqueLibraryEntry,
@@ -84,8 +94,10 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const identity = ref<string | null>(null);
   const moduleInfo = ref<FoundationModuleInfo | null>(null);
   const player = ref<MyPlayerProfile | null>(null);
+  const dailyRoutine = ref<MyDailyRoutine | null>(null);
   const eggs = ref<readonly MyOwnedEgg[]>(Object.freeze([]));
   const activePartner = ref<MyActivePartner | null>(null);
+  const partnerRestStates = ref<readonly MyPartnerRestState[]>(Object.freeze([]));
   const partnerEvolutionClocks = ref<readonly MyPartnerEvolutionClock[]>(Object.freeze([]));
   const partnerFormHistory = ref<readonly PartnerFormHistoryEntry[]>(Object.freeze([]));
   const championReadiness = ref<MyChampionReadiness | null>(null);
@@ -96,6 +108,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const careEvidenceSummary = ref<MyCareEvidenceSummary | null>(null);
   const trainingSessions = ref<readonly MyTrainingSession[]>(Object.freeze([]));
   const careCalls = ref<readonly MyCareCall[]>(Object.freeze([]));
+  const careMistakeEvents = ref<readonly MyCareMistakeEvent[]>(Object.freeze([]));
   const partnerBattleRecord = ref<MyPartnerBattleRecord | null>(null);
   const partnerVPetStatus = ref<MyPartnerVPetStatus | null>(null);
   const pollenCinderlynReadiness = ref<MyPollenCinderlynReadiness | null>(null);
@@ -104,6 +117,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const partnerPersonality = ref<MyPartnerPersonality | null>(null);
   const partnerEnvironment = ref<MyPartnerEnvironment | null>(null);
   const partnerTerrariums = ref<readonly MyPartnerTerrarium[]>(Object.freeze([]));
+  const partnerWasteItems = ref<readonly MyPartnerWasteItem[]>(Object.freeze([]));
+  const sanitationCalls = ref<readonly MySanitationCall[]>(Object.freeze([]));
   const randomEvent = ref<MyRandomEvent | null>(null);
   const randomEventChoices = ref<readonly MyRandomEventChoice[]>(Object.freeze([]));
   const randomEventOutcomes = ref<readonly MyRandomEventOutcome[]>(Object.freeze([]));
@@ -127,6 +142,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const partnerHealth = ref<MyPartnerHealth | null>(null);
   const healthEvents = ref<readonly MyHealthEvent[]>(Object.freeze([]));
   const healthCalls = ref<readonly MyHealthCall[]>(Object.freeze([]));
+  const partnerInjuries = ref<readonly MyPartnerInjury[]>(Object.freeze([]));
+  const injuryEvents = ref<readonly MyInjuryEvent[]>(Object.freeze([]));
+  const injuryCalls = ref<readonly MyInjuryCall[]>(Object.freeze([]));
+  const permanentWounds = ref<readonly MyPermanentWound[]>(Object.freeze([]));
+  const pvpInjuryRolls = ref<readonly MyPvpInjuryRoll[]>(Object.freeze([]));
   const partnerLifecycles = ref<readonly MyPartnerLifecycle[]>(Object.freeze([]));
   const lifecycleEvents = ref<readonly MyLifecycleEvent[]>(Object.freeze([]));
   const legacyRecords = ref<readonly MyLegacyRecord[]>(Object.freeze([]));
@@ -150,8 +170,10 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const teamBattleChallengeCommandPending = ref(false);
   const combatLoadoutCommandPending = ref(false);
   const healthCommandPending = ref(false);
+  const injuryCommandPending = ref(false);
   const libraryCommandPending = ref(false);
   const mortalityCommandPending = ref(false);
+  const routineCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -161,6 +183,52 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     if (!petId) return null;
     return partnerEvolutionClocks.value.find((clock) => clock.petId === petId) ?? null;
   });
+  const currentRestState = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (partnerRestStates.value.find((entry) => entry.petId === currentId) ?? null)
+      : null;
+  });
+  const currentPartnerTerrarium = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (partnerTerrariums.value.find((entry) => entry.petId === currentId) ?? null)
+      : null;
+  });
+  const currentPartnerWasteItems = computed<readonly MyPartnerWasteItem[]>(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? Object.freeze(partnerWasteItems.value.filter((entry) => entry.petId === currentId))
+      : Object.freeze([]);
+  });
+  const currentSanitationCall = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (sanitationCalls.value.find(
+          (entry) => entry.petId === currentId && entry.status === 'offered',
+        ) ?? null)
+      : null;
+  });
+  const currentPartnerInjury = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (partnerInjuries.value.find((entry) => entry.petId === currentId) ?? null)
+      : null;
+  });
+  const currentInjuryCall = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (injuryCalls.value.find(
+          (entry) => entry.petId === currentId && entry.status === 'offered',
+        ) ?? null)
+      : null;
+  });
+  const currentPermanentWound = computed(() => {
+    const currentId = activePartner.value?.petId;
+    return currentId
+      ? (permanentWounds.value.find((entry) => entry.petId === currentId) ?? null)
+      : null;
+  });
 
   function acceptSnapshot(snapshot: FoundationClientSnapshot): void {
     state.value = snapshot.state;
@@ -168,8 +236,10 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     identity.value = snapshot.identity;
     moduleInfo.value = snapshot.moduleInfo;
     player.value = snapshot.player;
+    dailyRoutine.value = snapshot.dailyRoutine;
     eggs.value = snapshot.eggs;
     activePartner.value = snapshot.activePartner;
+    partnerRestStates.value = snapshot.restStates;
     partnerEvolutionClocks.value = snapshot.partnerEvolutionClocks;
     partnerFormHistory.value = snapshot.partnerFormHistory;
     championReadiness.value = snapshot.championReadiness;
@@ -180,6 +250,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary.value = snapshot.careEvidenceSummary;
     trainingSessions.value = snapshot.trainingSessions;
     careCalls.value = snapshot.careCalls;
+    careMistakeEvents.value = snapshot.careMistakeEvents;
     partnerBattleRecord.value = snapshot.partnerBattleRecord;
     partnerVPetStatus.value = snapshot.partnerVPetStatus;
     pollenCinderlynReadiness.value = snapshot.pollenCinderlynReadiness;
@@ -188,6 +259,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerPersonality.value = snapshot.partnerPersonality;
     partnerEnvironment.value = snapshot.partnerEnvironment;
     partnerTerrariums.value = snapshot.partnerTerrariums;
+    partnerWasteItems.value = snapshot.partnerWasteItems;
+    sanitationCalls.value = snapshot.sanitationCalls;
     randomEvent.value = snapshot.randomEvent;
     randomEventChoices.value = snapshot.randomEventChoices;
     randomEventOutcomes.value = snapshot.randomEventOutcomes;
@@ -209,6 +282,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth.value = snapshot.partnerHealth;
     healthEvents.value = snapshot.healthEvents;
     healthCalls.value = snapshot.healthCalls;
+    partnerInjuries.value = snapshot.partnerInjuries;
+    injuryEvents.value = snapshot.injuryEvents;
+    injuryCalls.value = snapshot.injuryCalls;
+    permanentWounds.value = snapshot.permanentWounds;
+    pvpInjuryRolls.value = snapshot.pvpInjuryRolls;
     partnerLifecycles.value = snapshot.partnerLifecycles;
     lifecycleEvents.value = snapshot.lifecycleEvents;
     legacyRecords.value = snapshot.legacyRecords;
@@ -281,6 +359,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     teamBattleChallengeCommandPending.value = false;
     combatLoadoutCommandPending.value = false;
     healthCommandPending.value = false;
+    injuryCommandPending.value = false;
+    routineCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -300,6 +380,19 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       await client.value.updatePlayerProfile(input);
     } finally {
       profileCommandPending.value = false;
+    }
+  }
+
+  async function updateDailyRoutine(wakeLocalMinute: number): Promise<void> {
+    if (!client.value || !isReady.value || routineCommandPending.value) return;
+    routineCommandPending.value = true;
+    try {
+      await client.value.updateDailyRoutine({
+        commandId: crypto.randomUUID() as CommandId,
+        wakeLocalMinute,
+      });
+    } finally {
+      routineCommandPending.value = false;
     }
   }
 
@@ -838,6 +931,33 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function startInjuryTreatment(treatmentKey: string): Promise<void> {
+    const partner = activePartner.value;
+    const injury = currentPartnerInjury.value;
+    if (
+      !client.value ||
+      !isReady.value ||
+      !partner ||
+      !injury ||
+      injury.status !== 'untreated' ||
+      !injury.canStartTreatment ||
+      injuryCommandPending.value ||
+      !treatmentKey
+    ) {
+      return;
+    }
+    injuryCommandPending.value = true;
+    try {
+      await client.value.startInjuryTreatment({
+        commandId: crypto.randomUUID() as CommandId,
+        petId: partner.petId,
+        treatmentKey,
+      });
+    } finally {
+      injuryCommandPending.value = false;
+    }
+  }
+
   async function sendPing(): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
     const requestId = createRequestId();
@@ -857,8 +977,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     identity,
     moduleInfo,
     player,
+    dailyRoutine,
     eggs,
     activePartner,
+    partnerRestStates,
+    currentRestState,
     partnerEvolutionClocks,
     activePartnerEvolutionClock,
     partnerFormHistory,
@@ -870,6 +993,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     careEvidenceSummary,
     trainingSessions,
     careCalls,
+    careMistakeEvents,
     partnerBattleRecord,
     partnerVPetStatus,
     pollenCinderlynReadiness,
@@ -878,6 +1002,11 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerPersonality,
     partnerEnvironment,
     partnerTerrariums,
+    currentPartnerTerrarium,
+    partnerWasteItems,
+    currentPartnerWasteItems,
+    sanitationCalls,
+    currentSanitationCall,
     randomEvent,
     randomEventChoices,
     randomEventOutcomes,
@@ -899,6 +1028,14 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     partnerHealth,
     healthEvents,
     healthCalls,
+    partnerInjuries,
+    currentPartnerInjury,
+    injuryEvents,
+    injuryCalls,
+    currentInjuryCall,
+    permanentWounds,
+    currentPermanentWound,
+    pvpInjuryRolls,
     partnerLifecycles,
     lifecycleEvents,
     legacyRecords,
@@ -922,14 +1059,17 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     teamBattleChallengeCommandPending,
     combatLoadoutCommandPending,
     healthCommandPending,
+    injuryCommandPending,
     libraryCommandPending,
     mortalityCommandPending,
+    routineCommandPending,
     isReady,
     isPinging,
     connect,
     disconnect,
     registerPlayer,
     updatePlayerProfile,
+    updateDailyRoutine,
     chooseStarterEgg,
     acknowledgeEgg,
     hatchEgg,
@@ -961,6 +1101,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     cancelTeamBattleChallenge,
     updateCombatLoadout,
     startHealthTreatment,
+    startInjuryTreatment,
     sendPing,
   };
 });

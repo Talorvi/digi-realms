@@ -59,6 +59,7 @@ import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import SetTerrariumBackgroundReducer from "./set_terrarium_background_reducer";
 import SetTerrariumControlReducer from "./set_terrarium_control_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
+import StartInjuryTreatmentReducer from "./start_injury_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "./start_rich_practice_battle_reducer";
 import StartTeamPracticeBattleReducer from "./start_team_practice_battle_reducer";
@@ -66,6 +67,7 @@ import StartTrainingReducer from "./start_training_reducer";
 import SubmitMortalityRescueInputReducer from "./submit_mortality_rescue_input_reducer";
 import TrainPartnerReducer from "./train_partner_reducer";
 import UpdateCombatLoadoutReducer from "./update_combat_loadout_reducer";
+import UpdateDailyRoutineReducer from "./update_daily_routine_reducer";
 import UpdatePlayerProfileReducer from "./update_player_profile_reducer";
 import WakePartnerReducer from "./wake_partner_reducer";
 
@@ -76,14 +78,18 @@ import ModuleInfoRow from "./module_info_table";
 import MyActivePartnerRow from "./my_active_partner_table";
 import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
+import MyCareMistakeEventsRow from "./my_care_mistake_events_table";
 import MyChampionReadinessRow from "./my_champion_readiness_table";
 import MyCombatLoadoutRow from "./my_combat_loadout_table";
 import MyCombatLoadoutStatusRow from "./my_combat_loadout_status_table";
+import MyDailyRoutineRow from "./my_daily_routine_table";
 import MyEggsRow from "./my_eggs_table";
 import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
 import MyHealthCallsRow from "./my_health_calls_table";
 import MyHealthEventsRow from "./my_health_events_table";
 import MyHearthloomReadinessRow from "./my_hearthloom_readiness_table";
+import MyInjuryCallsRow from "./my_injury_calls_table";
+import MyInjuryEventsRow from "./my_injury_events_table";
 import MyKernoxReadinessRow from "./my_kernox_readiness_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyLegacyRecordsRow from "./my_legacy_records_table";
@@ -95,14 +101,18 @@ import MyPartnerEnvironmentRow from "./my_partner_environment_table";
 import MyPartnerEvolutionClocksRow from "./my_partner_evolution_clocks_table";
 import MyPartnerFormHistoryRow from "./my_partner_form_history_table";
 import MyPartnerHealthRow from "./my_partner_health_table";
+import MyPartnerInjuriesRow from "./my_partner_injuries_table";
 import MyPartnerLibraryRow from "./my_partner_library_table";
 import MyPartnerLibraryCapacityRow from "./my_partner_library_capacity_table";
 import MyPartnerLifecyclesRow from "./my_partner_lifecycles_table";
 import MyPartnerPersonalityRow from "./my_partner_personality_table";
 import MyPartnerProgressionRow from "./my_partner_progression_table";
+import MyPartnerRestStatesRow from "./my_partner_rest_states_table";
 import MyPartnerTechniqueAvailabilityRow from "./my_partner_technique_availability_table";
 import MyPartnerTerrariumsRow from "./my_partner_terrariums_table";
 import MyPartnerVPetStatusRow from "./my_partner_v_pet_status_table";
+import MyPartnerWasteItemsRow from "./my_partner_waste_items_table";
+import MyPermanentWoundsRow from "./my_permanent_wounds_table";
 import MyPlayerRow from "./my_player_table";
 import MyPollenCinderlynReadinessRow from "./my_pollen_cinderlyn_readiness_table";
 import MyPollenRookieRoutesRow from "./my_pollen_rookie_routes_table";
@@ -110,12 +120,14 @@ import MyPracticeBattleEventsRow from "./my_practice_battle_events_table";
 import MyPracticeBattlesRow from "./my_practice_battles_table";
 import MyPracticeEncountersRow from "./my_practice_encounters_table";
 import MyProgressionEventsRow from "./my_progression_events_table";
+import MyPvpInjuryRollsRow from "./my_pvp_injury_rolls_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
 import MyRichPracticeBattleEventsRow from "./my_rich_practice_battle_events_table";
 import MyRichPracticeBattlesRow from "./my_rich_practice_battles_table";
 import MyRichTechniqueCatalogRow from "./my_rich_technique_catalog_table";
+import MySanitationCallsRow from "./my_sanitation_calls_table";
 import MySpeciesJournalRow from "./my_species_journal_table";
 import MyTeamBattleChallengesRow from "./my_team_battle_challenges_table";
 import MyTeamBattleCombatantsRow from "./my_team_battle_combatants_table";
@@ -162,6 +174,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCareEvidenceSummaryRow),
+  myCareMistakeEvents: __table({
+    name: 'my_care_mistake_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyCareMistakeEventsRow),
   myChampionReadiness: __table({
     name: 'my_champion_readiness',
     indexes: [
@@ -183,6 +202,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyCombatLoadoutStatusRow),
+  myDailyRoutine: __table({
+    name: 'my_daily_routine',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyDailyRoutineRow),
   myEggs: __table({
     name: 'my_eggs',
     indexes: [
@@ -218,6 +244,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyHearthloomReadinessRow),
+  myInjuryCalls: __table({
+    name: 'my_injury_calls',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyInjuryCallsRow),
+  myInjuryEvents: __table({
+    name: 'my_injury_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyInjuryEventsRow),
   myKernoxReadiness: __table({
     name: 'my_kernox_readiness',
     indexes: [
@@ -295,6 +335,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerHealthRow),
+  myPartnerInjuries: __table({
+    name: 'my_partner_injuries',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerInjuriesRow),
   myPartnerLibrary: __table({
     name: 'my_partner_library',
     indexes: [
@@ -330,6 +377,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerProgressionRow),
+  myPartnerRestStates: __table({
+    name: 'my_partner_rest_states',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerRestStatesRow),
   myPartnerTechniqueAvailability: __table({
     name: 'my_partner_technique_availability',
     indexes: [
@@ -351,6 +405,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyPartnerVPetStatusRow),
+  myPartnerWasteItems: __table({
+    name: 'my_partner_waste_items',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPartnerWasteItemsRow),
+  myPermanentWounds: __table({
+    name: 'my_permanent_wounds',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPermanentWoundsRow),
   myPlayer: __table({
     name: 'my_player',
     indexes: [
@@ -400,6 +468,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyProgressionEventsRow),
+  myPvpInjuryRolls: __table({
+    name: 'my_pvp_injury_rolls',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyPvpInjuryRollsRow),
   myRandomEvent: __table({
     name: 'my_random_event',
     indexes: [
@@ -442,6 +517,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyRichTechniqueCatalogRow),
+  mySanitationCalls: __table({
+    name: 'my_sanitation_calls',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MySanitationCallsRow),
   mySpeciesJournal: __table({
     name: 'my_species_journal',
     indexes: [
@@ -534,6 +616,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_terrarium_background", SetTerrariumBackgroundReducer),
   __reducerSchema("set_terrarium_control", SetTerrariumControlReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
+  __reducerSchema("start_injury_treatment", StartInjuryTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),
   __reducerSchema("start_rich_practice_battle", StartRichPracticeBattleReducer),
   __reducerSchema("start_team_practice_battle", StartTeamPracticeBattleReducer),
@@ -541,6 +624,7 @@ const reducersSchema = __reducers(
   __reducerSchema("submit_mortality_rescue_input", SubmitMortalityRescueInputReducer),
   __reducerSchema("train_partner", TrainPartnerReducer),
   __reducerSchema("update_combat_loadout", UpdateCombatLoadoutReducer),
+  __reducerSchema("update_daily_routine", UpdateDailyRoutineReducer),
   __reducerSchema("update_player_profile", UpdatePlayerProfileReducer),
   __reducerSchema("wake_partner", WakePartnerReducer),
 );

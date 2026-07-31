@@ -215,6 +215,16 @@ export interface CareOptionDefinition {
   readonly moodDelta: number;
 }
 
+export interface ConditionHeartStageProfile {
+  readonly stage: Exclude<EvolutionStage, 'Egg'>;
+  readonly maximumConditionHearts: number;
+}
+
+export interface ConditionHeartSpeciesOverride {
+  readonly speciesKey: string;
+  readonly maximumConditionHearts: number;
+}
+
 export type TrainingIntensity = 'calm' | 'normal' | 'extreme';
 export type TrainingResultGrade = 'basic' | 'good' | 'excellent';
 export type TrainingMotionPattern = 'drift' | 'crossing' | 'pulse' | 'orbit';
@@ -266,13 +276,19 @@ export interface CareRuleset {
   readonly trainingPrograms: readonly TrainingProgramDefinition[];
   readonly trainingDrillPools: readonly TrainingDrillPoolDefinition[];
   readonly trainingActivities: readonly CareOptionDefinition[];
+  readonly conditionHeartProfiles: {
+    readonly stages: readonly ConditionHeartStageProfile[];
+    readonly speciesOverrides: readonly ConditionHeartSpeciesOverride[];
+  };
   readonly cleaning: CleaningDefinition;
 }
 
 export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
 export type CareCallScope = 'species' | 'universal';
-export type CareCallTrigger = 'form_entered' | 'stat_depleted';
+export type CareCallTrigger = 'form_entered' | 'stat_depleted' | 'daily_rest_preparation';
 export type CareCallTriggerStat = 'satiety' | 'energy';
+export type CareMistakeKind = 'hunger' | 'exhaustion' | 'sleep_preparation';
+export type CareCallRepeatPolicy = 'none' | 'while_need_unresolved' | 'daily';
 
 export interface CareCallDefinition {
   readonly key: string;
@@ -287,8 +303,14 @@ export interface CareCallDefinition {
   readonly graceSeconds: number;
   readonly severity: 'gentle' | 'normal' | 'urgent';
   readonly resolutionKinds: readonly CareCallResolutionKind[];
+  readonly resolutionActionKeys: readonly string[];
   readonly bondEventKey: string;
   readonly canGenerateCareMistake: boolean;
+  readonly mistakeKind: CareMistakeKind | null;
+  readonly repeatPolicy: CareCallRepeatPolicy;
+  readonly repeatAfterSeconds: number;
+  readonly maximumMistakesPerActiveWindow: number;
+  readonly routineLeadSeconds: number;
 }
 
 export interface CareCallRuleset {
@@ -1015,6 +1037,118 @@ export interface HealthRuleset {
   readonly careCall: HealthCareCallDefinition;
 }
 
+export type SanitationState = 'clean' | 'watch' | 'dirty' | 'hazardous';
+
+export interface SanitationStateValues {
+  readonly clean: number;
+  readonly watch: number;
+  readonly dirty: number;
+  readonly hazardous: number;
+}
+
+export interface SanitationDigestionSourceDefinition {
+  readonly foodKey: string;
+  readonly digestionUnits: number;
+}
+
+export interface WasteKindDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly visualVariantCount: number;
+}
+
+export interface SanitationCareCallDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly minimumActiveWasteItems: number;
+  readonly graceSeconds: number;
+  readonly canGenerateCareMistake: false;
+}
+
+export interface SanitationRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly digestionThresholdUnits: number;
+  readonly maximumVisibleWasteItems: number;
+  readonly spawnDelayMinimumSeconds: number;
+  readonly spawnDelayMaximumSeconds: number;
+  readonly staleAfterSeconds: number;
+  readonly decomposingAfterSeconds: number;
+  readonly hygieneDecayMultiplierMilli: SanitationStateValues;
+  readonly moodDecayPerHour: SanitationStateValues;
+  readonly digestionSources: readonly SanitationDigestionSourceDefinition[];
+  readonly wasteKinds: readonly WasteKindDefinition[];
+  readonly careCall: SanitationCareCallDefinition;
+}
+
+export type InjurySeverity = 'minor' | 'moderate' | 'severe';
+export type InjuryAction = 'train_extreme' | 'battle_pvp';
+export type InjuryBodyRegion =
+  'head' | 'torso' | 'forelimb' | 'hindlimb' | 'tail' | 'plate' | 'membrane';
+export type PermanentWoundStat = 'maximumHealth' | 'attack' | 'defence' | 'speed';
+
+export interface InjuryDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly symptomSummary: string;
+  readonly severity: InjurySeverity;
+  readonly eligibleBodyRegions: readonly InjuryBodyRegion[];
+  readonly blockedActions: readonly InjuryAction[];
+  readonly treatmentKeys: readonly string[];
+  readonly permanentWoundKey: string;
+}
+
+export interface InjuryTreatmentDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly eligibleInjuryKeys: readonly string[];
+  readonly recoverySeconds: number;
+}
+
+export interface PermanentWoundDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly sourceInjuryKeys: readonly string[];
+  readonly stat: PermanentWoundStat;
+  readonly multiplierMilli: number;
+}
+
+export interface InjuryAnatomyProfileDefinition {
+  readonly key: string;
+  readonly speciesKeys: readonly string[];
+  readonly bodyRegions: readonly InjuryBodyRegion[];
+}
+
+export interface InjuryRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly pvp: {
+    readonly minimumRounds: number;
+    readonly pairCooldownSeconds: number;
+    readonly defeatedChancePermille: number;
+    readonly lowHealthThresholdPermille: number;
+    readonly lowHealthChancePermille: number;
+    readonly permanentChanceWithinInjuryPermille: number;
+    readonly maximumPermanentWounds: number;
+  };
+  readonly injuries: readonly InjuryDefinition[];
+  readonly treatments: readonly InjuryTreatmentDefinition[];
+  readonly permanentWounds: readonly PermanentWoundDefinition[];
+  readonly anatomyProfiles: readonly InjuryAnatomyProfileDefinition[];
+  readonly careCall: HealthCareCallDefinition;
+}
+
 export interface LifecycleRuleset {
   readonly schemaVersion: string;
   readonly rulesetKey: string;
@@ -1052,6 +1186,23 @@ export interface LifecycleRuleset {
     readonly startingBondExperience: number;
     readonly startingExperience: number;
   };
+}
+
+export interface RestRuleset {
+  readonly schemaVersion: string;
+  readonly rulesetKey: string;
+  readonly rulesetVersion: string;
+  readonly contentRelease: string;
+  readonly status: ContentStatus;
+  readonly defaultWakeLocalMinute: number;
+  readonly activeDurationMinutes: number;
+  readonly restDurationMinutes: number;
+  readonly earlySleepLeadMinutes: number;
+  readonly routineChangeCooldownSeconds: number;
+  readonly pauseCareCallsDuringRest: boolean;
+  readonly pauseRandomEventDeadlinesDuringRest: boolean;
+  readonly continueBiologicalAgeDuringRest: boolean;
+  readonly continueEvolutionDuringRest: boolean;
 }
 
 export interface PartnerLevelDefinition {

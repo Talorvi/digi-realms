@@ -67,6 +67,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Shared technique library decision](docs/decisions/0033-shared-technique-library-and-multi-targeting.md)
 - [Automatic evolution windows decision](docs/decisions/0036-automatic-evolution-windows.md)
 - [V-Pet form care decision](docs/decisions/0037-vpet-form-care.md)
+- [Player-aligned daily rhythm decision](docs/decisions/0042-player-aligned-daily-rhythm.md)
+- [Typed recurring offline Care Mistakes decision](docs/decisions/0043-typed-recurring-care-mistakes.md)
+- [Universal healthy partner storage decision](docs/decisions/0046-universal-healthy-partner-storage.md)
 - [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
 - [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
@@ -90,6 +93,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 18 recovery sanctuary Ultimate roadmap](docs/agent-implementation-roadmap-phase-18.md)
 - [Shared techniques and multi-battle implementation program](docs/agent-implementation-roadmap-combat-technique-program.md)
 - [Phase 19 shared technique foundation roadmap](docs/agent-implementation-roadmap-phase-19.md)
+- [Phase 24 player-aligned daily rhythm roadmap](docs/agent-implementation-roadmap-phase-24.md)
+- [Phase 25 typed recurring Care Mistakes roadmap](docs/agent-implementation-roadmap-phase-25.md)
+- [Phase 28 universal healthy partner storage roadmap](docs/agent-implementation-roadmap-phase-28.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -121,6 +127,11 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G26 automatic Champion-to-Ultimate evolution](docs/gates/G26-automatic-champion-ultimate-evolution.md)
 - [G27 automatic Ultimate-to-Mega evolution](docs/gates/G27-automatic-ultimate-mega-evolution.md)
 - [G28 first complete partner lifecycle](docs/gates/G28-first-complete-partner-lifecycle.md)
+- [G29 first scheduled daily rest cycle](docs/gates/G29-first-scheduled-daily-rest-cycle.md)
+- [G30 first recurring offline Care Mistakes](docs/gates/G30-first-recurring-offline-care-mistakes.md)
+- [G31 organic waste and sanitation](docs/gates/G31-organic-waste-and-sanitation.md)
+- [G32 persistent injuries and PvP wounds](docs/gates/G32-persistent-injuries-and-pvp-wounds.md)
+- [G33 universal healthy partner storage](docs/gates/G33-universal-healthy-partner-storage.md)
 
 ## Status
 
@@ -241,3 +252,16 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] Schema-44 biological aging, mortality rescue, Memorial, and Legacy Egg verified
 - [x] G28 first complete partner lifecycle verified on isolated Maincloud desktop and mobile
 - [x] Schema-44 partner lifecycle deployed to permanent Maincloud staging and verified from Vercel
+- [x] Schema-45 player-aligned daily rhythm verified locally on desktop and mobile
+- [x] G29 first scheduled daily rest cycle verified locally
+- [x] Schema-46 typed recurring Care Mistakes verified locally on desktop and mobile
+- [x] Schema-44-to-46 no-data-loss migration verified locally
+- [x] G30 first recurring offline Care Mistakes verified locally
+- [x] Schema-47 organic waste, integrated cleaning, and offline sanitation verified locally
+- [x] Schema-48 persistent injuries and rare PvP-only wounds verified locally
+- [x] Schema-44-to-48 migration preserves partners and creates no retroactive waste or wounds
+- [x] G31 organic waste and sanitation verified locally
+- [x] G32 persistent injuries and PvP wounds verified locally
+- [x] G33 schema-49 universal healthy partner storage verified locally
+- [x] Final healthy partner may enter Library and leave zero raising partners
+- [x] Library freeze expanded to all partner-local clocks through G32

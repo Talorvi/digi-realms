@@ -25,6 +25,22 @@ export interface PartnerFreezeSnapshot {
   readonly accumulatedFrozenMilliseconds: number;
 }
 
+export type PartnerLibraryStorageBlockReason =
+  'not_raising' | 'egg' | 'health_condition' | 'injury' | 'mortality_restriction';
+
+export interface PartnerLibraryStorageEligibilityInput {
+  readonly stage: string;
+  readonly partnerStatus: string;
+  readonly healthStatus: string;
+  readonly injuryStatus: string;
+  readonly mortalityStatus: string;
+}
+
+export interface PartnerLibraryStorageEligibility {
+  readonly eligible: boolean;
+  readonly blockedReason: PartnerLibraryStorageBlockReason | null;
+}
+
 function assertSlotValue(value: number, field: string): void {
   if (!Number.isInteger(value) || value < 0) {
     throw new DomainInvariantError(
@@ -109,6 +125,51 @@ export function assertCanAddPartner(currentPartnerCount: number, librarySlots: n
       'library.capacity_reached',
       'The partner library has reached its current capacity',
     );
+  }
+}
+
+export function assessPartnerLibraryStorageEligibility(
+  input: PartnerLibraryStorageEligibilityInput,
+): PartnerLibraryStorageEligibility {
+  let blockedReason: PartnerLibraryStorageBlockReason | null = null;
+  if (input.partnerStatus !== 'active') blockedReason = 'not_raising';
+  else if (input.stage.toLowerCase() === 'egg') blockedReason = 'egg';
+  else if (input.healthStatus !== 'healthy') blockedReason = 'health_condition';
+  else if (input.injuryStatus !== 'healthy') blockedReason = 'injury';
+  else if (input.mortalityStatus !== 'stable') blockedReason = 'mortality_restriction';
+  return Object.freeze({ eligible: blockedReason === null, blockedReason });
+}
+
+export function assertPartnerCanEnterLibrary(input: PartnerLibraryStorageEligibilityInput): void {
+  const result = assessPartnerLibraryStorageEligibility(input);
+  switch (result.blockedReason) {
+    case null:
+      return;
+    case 'not_raising':
+      throw new DomainInvariantError(
+        'library.storage.partner_not_raising',
+        'Only a partner in a raising slot can enter the library',
+      );
+    case 'egg':
+      throw new DomainInvariantError(
+        'library.storage.egg_not_allowed',
+        'Eggs cannot be moved into partner storage',
+      );
+    case 'health_condition':
+      throw new DomainInvariantError(
+        'library.storage.health_condition',
+        'Resolve the active health condition before moving this partner into the library',
+      );
+    case 'injury':
+      throw new DomainInvariantError(
+        'library.storage.injury',
+        'Resolve the active injury before moving this partner into the library',
+      );
+    case 'mortality_restriction':
+      throw new DomainInvariantError(
+        'library.storage.mortality_restriction',
+        'A partner in a critical lifecycle state cannot enter the library',
+      );
   }
 }
 

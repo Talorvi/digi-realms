@@ -220,10 +220,10 @@ export const pulseglassCareRuleset = deepFreeze({
     "mood": -1000
   },
   "asleepRatesPerHour": {
-    "satiety": -3000,
-    "energy": 12000,
-    "hygiene": -1000,
-    "mood": 2000
+    "satiety": 0,
+    "energy": 12500,
+    "hygiene": 0,
+    "mood": 0
   },
   "foods": [
     {
@@ -398,6 +398,48 @@ export const pulseglassCareRuleset = deepFreeze({
   ],
   "trainingDrillPools": [],
   "trainingActivities": [],
+  "conditionHeartProfiles": {
+    "stages": [
+      {
+        "stage": "Fresh",
+        "maximumConditionHearts": 4
+      },
+      {
+        "stage": "In-Training",
+        "maximumConditionHearts": 4
+      },
+      {
+        "stage": "Rookie",
+        "maximumConditionHearts": 4
+      },
+      {
+        "stage": "Champion",
+        "maximumConditionHearts": 4
+      },
+      {
+        "stage": "Ultimate",
+        "maximumConditionHearts": 3
+      },
+      {
+        "stage": "Mega",
+        "maximumConditionHearts": 3
+      }
+    ],
+    "speciesOverrides": [
+      {
+        "speciesKey": "species.mirebit",
+        "maximumConditionHearts": 5
+      },
+      {
+        "speciesKey": "species.patchmire",
+        "maximumConditionHearts": 5
+      },
+      {
+        "speciesKey": "species.hearthloom",
+        "maximumConditionHearts": 5
+      }
+    ]
+  },
   "cleaning": {
     "hygieneTarget": 100000,
     "moodDelta": 3000

@@ -14,7 +14,10 @@ import {
   loadEvolutionLineManifestFile,
   loadEvolutionRequirementSetFile,
   loadHealthRulesetFile,
+  loadInjuryRulesetFile,
   loadLifecycleRulesetFile,
+  loadSanitationRulesetFile,
+  loadRestRulesetFile,
   loadLibraryRulesetFile,
   loadProgressionRulesetFile,
   loadRandomEventCatalogFile,
@@ -35,13 +38,31 @@ const personality = `${root}content/personality`;
 const environment = `${root}content/environment`;
 const events = `${root}content/events`;
 const health = `${root}content/health`;
+const injury = `${root}content/injury`;
 const lifecycle = `${root}content/lifecycle`;
+const sanitation = `${root}content/sanitation`;
+const rest = `${root}content/rest`;
 const library = `${root}content/library`;
 const progression = `${root}content/progression`;
 
 const growthRuleset = `${pulseglass}/growth-ruleset.json`;
 
 describe('content registry', () => {
+  it('loads the fixed 16-hour active and 8-hour rest routine', async () => {
+    const ruleset = await loadRestRulesetFile(`${rest}/pulseglass-foundation-1.json`);
+    expect(ruleset).toMatchObject({
+      rulesetKey: 'rest.pulseglass.foundation',
+      defaultWakeLocalMinute: 420,
+      activeDurationMinutes: 960,
+      restDurationMinutes: 480,
+      earlySleepLeadMinutes: 120,
+      pauseCareCallsDuringRest: true,
+      continueBiologicalAgeDuringRest: true,
+      continueEvolutionDuringRest: true,
+    });
+    expect(Object.isFrozen(ruleset)).toBe(true);
+  });
+
   it('loads the mortality and legacy lifecycle ruleset', async () => {
     const ruleset = await loadLifecycleRulesetFile(`${lifecycle}/pulseglass-foundation-1.json`);
     expect(ruleset).toMatchObject({
@@ -51,6 +72,47 @@ describe('content registry', () => {
       rescue: { requiredPoints: 100, windowSeconds: 120 },
       legacy: { traitKey: 'legacy_trait.remembered_pulse', minimumFinalFormSeconds: 172_800 },
     });
+  });
+
+  it('loads organic waste and integrated sanitation rules', async () => {
+    const ruleset = await loadSanitationRulesetFile(`${sanitation}/pulseglass-foundation-1.json`);
+    expect(ruleset).toMatchObject({
+      rulesetKey: 'sanitation.pulseglass.foundation',
+      digestionThresholdUnits: 250,
+      maximumVisibleWasteItems: 3,
+      staleAfterSeconds: 14_400,
+      decomposingAfterSeconds: 43_200,
+      hygieneDecayMultiplierMilli: { dirty: 1250, hazardous: 1500 },
+      careCall: { canGenerateCareMistake: false, minimumActiveWasteItems: 2 },
+    });
+    expect(ruleset.digestionSources).toContainEqual({
+      foodKey: 'food.dense_training_ration',
+      digestionUnits: 140,
+    });
+  });
+
+  it('loads rare PvP-only injury and permanent-wound rules', async () => {
+    const ruleset = await loadInjuryRulesetFile(`${injury}/pulseglass-foundation-1.json`);
+    expect(ruleset).toMatchObject({
+      rulesetKey: 'injury.pulseglass.foundation',
+      pvp: {
+        minimumRounds: 3,
+        pairCooldownSeconds: 86_400,
+        defeatedChancePermille: 20,
+        lowHealthChancePermille: 5,
+        permanentChanceWithinInjuryPermille: 50,
+        maximumPermanentWounds: 1,
+      },
+      careCall: { canGenerateCareMistake: false },
+    });
+    expect(ruleset.injuries).toHaveLength(4);
+    expect(ruleset.permanentWounds).toContainEqual(
+      expect.objectContaining({
+        key: 'permanent_wound.limited_limb',
+        stat: 'speed',
+        multiplierMilli: 970,
+      }),
+    );
   });
 
   it('loads the automatic growth-window ruleset', async () => {
@@ -351,7 +413,20 @@ describe('content registry', () => {
     expect(ruleset.trainingActivities[9]?.key).toBe('training.perimeter_coordination');
     expect(ruleset.trainingActivities[10]?.key).toBe('training.precision_release');
     expect(ruleset.trainingActivities[11]?.key).toBe('training.restorative_weaving');
-    expect(ruleset.asleepRatesPerHour.energy).toBeGreaterThan(0);
+    expect(ruleset.asleepRatesPerHour).toEqual({
+      satiety: 0,
+      energy: 12_500,
+      hygiene: 0,
+      mood: 0,
+    });
+    expect(ruleset.conditionHeartProfiles.stages).toContainEqual({
+      stage: 'Ultimate',
+      maximumConditionHearts: 3,
+    });
+    expect(ruleset.conditionHeartProfiles.speciesOverrides).toContainEqual({
+      speciesKey: 'species.mirebit',
+      maximumConditionHearts: 5,
+    });
     expect(Object.isFrozen(ruleset)).toBe(true);
   });
 
@@ -364,6 +439,7 @@ describe('content registry', () => {
       'care_call.pollen.followup_reply',
       'care_call.universal.hunger',
       'care_call.universal.strength',
+      'care_call.universal.prepare_for_sleep',
     ]);
     expect(ruleset.calls[0]).toMatchObject({
       scope: 'species',
@@ -381,8 +457,27 @@ describe('content registry', () => {
       triggerStat: 'satiety',
       graceSeconds: 600,
       canGenerateCareMistake: true,
+      mistakeKind: 'hunger',
+      repeatPolicy: 'while_need_unresolved',
+      repeatAfterSeconds: 3600,
+      maximumMistakesPerActiveWindow: 3,
     });
-    expect(ruleset.calls[3]).toMatchObject({ triggerStat: 'energy' });
+    expect(ruleset.calls[3]).toMatchObject({
+      triggerStat: 'energy',
+      mistakeKind: 'exhaustion',
+      resolutionKinds: ['feed', 'sleep'],
+      resolutionActionKeys: [
+        'food.balanced_meal',
+        'food.dense_training_ration',
+        'routine.prepare_for_sleep',
+      ],
+    });
+    expect(ruleset.calls[4]).toMatchObject({
+      trigger: 'daily_rest_preparation',
+      mistakeKind: 'sleep_preparation',
+      repeatPolicy: 'daily',
+      routineLeadSeconds: 7200,
+    });
     expect(Object.isFrozen(ruleset.calls)).toBe(true);
   });
 

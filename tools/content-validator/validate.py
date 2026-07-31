@@ -50,6 +50,13 @@ EVOLUTION_METRICS = {
     "care.dense_ration_count",
     "care.light_explorer_meal_count",
     "care.form_mistake_count",
+    "care.hunger_mistake_count",
+    "care.exhaustion_mistake_count",
+    "care.sleep_preparation_mistake_count",
+    "care.current_mistake_streak",
+    "care.longest_mistake_streak",
+    "care.successful_responses_since_mistake",
+    "care.recovery_after_mistake_count",
     "care.pulse_focus_count",
     "training.controlled_impact_count",
     "training.crosswind_balance_count",
@@ -1484,6 +1491,200 @@ def validate_health_rulesets(project_root: Path, report: ValidationReport) -> No
         report.error(f"duplicate health ruleset key {duplicate!r}")
 
 
+def validate_sanitation_rulesets(project_root: Path, report: ValidationReport) -> None:
+    sanitation_root = project_root / "content/sanitation"
+    schema_path = sanitation_root / "_schema/sanitation-ruleset.schema.json"
+    if not sanitation_root.exists():
+        report.error(f"{sanitation_root}: sanitation ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    food_keys: set[str] = set()
+    for care_path in sorted((project_root / "content/care").glob("*.json")):
+        care = load_json(care_path, report)
+        if not isinstance(care, dict):
+            continue
+        for food in care.get("foods", []):
+            if isinstance(food, dict) and isinstance(food.get("key"), str):
+                food_keys.add(food["key"])
+
+    ruleset_keys: list[str] = []
+    paths = sorted(path for path in sanitation_root.glob("*.json") if path.is_file())
+    if not paths:
+        report.error(f"{sanitation_root}: no sanitation rulesets found")
+        return
+    for path in paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+        minimum = data.get("spawnDelayMinimumSeconds")
+        maximum = data.get("spawnDelayMaximumSeconds")
+        if isinstance(minimum, int) and isinstance(maximum, int) and maximum < minimum:
+            report.error(f"{path}: maximum waste-spawn delay is below the minimum")
+        stale = data.get("staleAfterSeconds")
+        decomposing = data.get("decomposingAfterSeconds")
+        if isinstance(stale, int) and isinstance(decomposing, int) and decomposing <= stale:
+            report.error(f"{path}: decomposition must begin after stale waste")
+        source_keys: list[str] = []
+        for source in data.get("digestionSources", []):
+            if not isinstance(source, dict):
+                continue
+            food_key = source.get("foodKey")
+            if isinstance(food_key, str):
+                source_keys.append(food_key)
+                if food_key not in food_keys:
+                    report.error(
+                        f"{path}: sanitation digestion source references unknown food {food_key!r}"
+                    )
+        for duplicate in sorted(find_duplicate(source_keys)):
+            report.error(f"{path}: duplicate sanitation food key {duplicate!r}")
+        waste_keys = [
+            item["key"]
+            for item in data.get("wasteKinds", [])
+            if isinstance(item, dict) and isinstance(item.get("key"), str)
+        ]
+        for duplicate in sorted(find_duplicate(waste_keys)):
+            report.error(f"{path}: duplicate waste key {duplicate!r}")
+        call = data.get("careCall")
+        if isinstance(call, dict) and call.get("canGenerateCareMistake") is not False:
+            report.error(f"{path}: sanitation call must not generate a Care Mistake")
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate sanitation ruleset key {duplicate!r}")
+
+
+def validate_injury_rulesets(
+    project_root: Path, node_map: dict[str, dict[str, Any]], report: ValidationReport
+) -> None:
+    injury_root = project_root / "content/injury"
+    schema_path = injury_root / "_schema/injury-ruleset.schema.json"
+    if not injury_root.exists():
+        report.error(f"{injury_root}: injury ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    combat_species: set[str] = set()
+    for combat_path in sorted((project_root / "content/combat").glob("*.json")):
+        combat = load_json(combat_path, report)
+        if not isinstance(combat, dict):
+            continue
+        for profile in combat.get("combatantProfiles", []):
+            if isinstance(profile, dict) and isinstance(profile.get("speciesKey"), str):
+                combat_species.add(profile["speciesKey"])
+
+    ruleset_keys: list[str] = []
+    paths = sorted(path for path in injury_root.glob("*.json") if path.is_file())
+    if not paths:
+        report.error(f"{injury_root}: no injury rulesets found")
+        return
+    for path in paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+
+        injuries = [item for item in data.get("injuries", []) if isinstance(item, dict)]
+        treatments = [item for item in data.get("treatments", []) if isinstance(item, dict)]
+        wounds = [item for item in data.get("permanentWounds", []) if isinstance(item, dict)]
+        injury_keys = [item["key"] for item in injuries if isinstance(item.get("key"), str)]
+        treatment_keys = [
+            item["key"] for item in treatments if isinstance(item.get("key"), str)
+        ]
+        wound_keys = [item["key"] for item in wounds if isinstance(item.get("key"), str)]
+        known_injuries = set(injury_keys)
+        known_treatments = set(treatment_keys)
+        known_wounds = set(wound_keys)
+        for duplicate in sorted(find_duplicate(injury_keys)):
+            report.error(f"{path}: duplicate injury key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(treatment_keys)):
+            report.error(f"{path}: duplicate injury treatment key {duplicate!r}")
+        for duplicate in sorted(find_duplicate(wound_keys)):
+            report.error(f"{path}: duplicate permanent wound key {duplicate!r}")
+        for injury in injuries:
+            injury_key = injury.get("key")
+            wound_key = injury.get("permanentWoundKey")
+            if wound_key not in known_wounds:
+                report.error(
+                    f"{path}: injury {injury_key!r} references unknown permanent wound {wound_key!r}"
+                )
+            for treatment_key in injury.get("treatmentKeys", []):
+                if treatment_key not in known_treatments:
+                    report.error(
+                        f"{path}: injury {injury_key!r} references unknown treatment {treatment_key!r}"
+                    )
+        for treatment in treatments:
+            for injury_key in treatment.get("eligibleInjuryKeys", []):
+                if injury_key not in known_injuries:
+                    report.error(
+                        f"{path}: injury treatment references unknown injury {injury_key!r}"
+                    )
+        for wound in wounds:
+            for injury_key in wound.get("sourceInjuryKeys", []):
+                if injury_key not in known_injuries:
+                    report.error(
+                        f"{path}: permanent wound references unknown injury {injury_key!r}"
+                    )
+
+        anatomy_species: list[str] = []
+        for profile in data.get("anatomyProfiles", []):
+            if not isinstance(profile, dict):
+                continue
+            profile_key = profile.get("key")
+            for species_key in profile.get("speciesKeys", []):
+                if not isinstance(species_key, str):
+                    continue
+                anatomy_species.append(species_key)
+                if species_key not in combat_species or species_key not in node_map:
+                    report.error(
+                        f"{path}: injury anatomy {profile_key!r} references unknown combat species {species_key!r}"
+                    )
+        for duplicate in sorted(find_duplicate(anatomy_species)):
+            report.error(f"{path}: species {duplicate!r} appears in multiple injury anatomy profiles")
+        for species_key in sorted(combat_species - set(anatomy_species)):
+            report.error(f"{path}: missing injury anatomy profile for {species_key!r}")
+        call = data.get("careCall")
+        if isinstance(call, dict) and call.get("canGenerateCareMistake") is not False:
+            report.error(f"{path}: injury call must not generate a Care Mistake")
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate injury ruleset key {duplicate!r}")
+
+
 def validate_lifecycle_rulesets(project_root: Path, report: ValidationReport) -> None:
     lifecycle_root = project_root / "content/lifecycle"
     schema_path = lifecycle_root / "_schema/lifecycle-ruleset.schema.json"
@@ -1548,6 +1749,51 @@ def validate_lifecycle_rulesets(project_root: Path, report: ValidationReport) ->
 
     for duplicate in sorted(find_duplicate(ruleset_keys)):
         report.error(f"duplicate lifecycle ruleset key {duplicate!r}")
+
+
+def validate_rest_rulesets(project_root: Path, report: ValidationReport) -> None:
+    rest_root = project_root / "content/rest"
+    schema_path = rest_root / "_schema/rest-ruleset.schema.json"
+    if not rest_root.exists():
+        report.error(f"{rest_root}: rest ruleset directory is missing")
+        return
+    schema = load_json(schema_path, report)
+    if not isinstance(schema, dict):
+        return
+
+    starter_pairs: set[tuple[str, str]] = set()
+    for starter_path in sorted((project_root / "content/starters").glob("*.json")):
+        starter = load_json(starter_path, report)
+        if isinstance(starter, dict):
+            release = starter.get("contentRelease")
+            version = starter.get("rulesetVersion")
+            if isinstance(release, str) and isinstance(version, str):
+                starter_pairs.add((release, version))
+
+    ruleset_keys: list[str] = []
+    ruleset_paths = sorted(path for path in rest_root.glob("*.json") if path.is_file())
+    if not ruleset_paths:
+        report.error(f"{rest_root}: no rest rulesets found")
+        return
+    for path in ruleset_paths:
+        data = load_json(path, report)
+        if not isinstance(data, dict):
+            continue
+        validate_against_schema(data, schema, str(path), report)
+        key = data.get("rulesetKey")
+        if isinstance(key, str):
+            ruleset_keys.append(key)
+        if (data.get("contentRelease"), data.get("rulesetVersion")) not in starter_pairs:
+            report.error(
+                f"{path}: contentRelease/rulesetVersion does not match a starter catalog"
+            )
+        active = data.get("activeDurationMinutes")
+        resting = data.get("restDurationMinutes")
+        if isinstance(active, int) and isinstance(resting, int) and active + resting != 1440:
+            report.error(f"{path}: active and rest windows must total 1440 minutes")
+
+    for duplicate in sorted(find_duplicate(ruleset_keys)):
+        report.error(f"duplicate rest ruleset key {duplicate!r}")
 
 
 def validate_progression_rulesets(project_root: Path, report: ValidationReport) -> None:
@@ -2200,7 +2446,10 @@ def validate_project(project_root: Path) -> ValidationReport:
     validate_combat_rulesets(project_root, node_map, report)
     validate_shared_technique_catalogs(project_root, node_map, report)
     validate_health_rulesets(project_root, report)
+    validate_sanitation_rulesets(project_root, report)
+    validate_injury_rulesets(project_root, node_map, report)
     validate_lifecycle_rulesets(project_root, report)
+    validate_rest_rulesets(project_root, report)
     validate_progression_rulesets(project_root, report)
     validate_library_rulesets(project_root, report)
     validate_evolution_growth_rulesets(project_root, node_map, route_map, report)

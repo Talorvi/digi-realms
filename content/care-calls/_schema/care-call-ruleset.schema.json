@@ -47,8 +47,14 @@
         "graceSeconds",
         "severity",
         "resolutionKinds",
+        "resolutionActionKeys",
         "bondEventKey",
-        "canGenerateCareMistake"
+        "canGenerateCareMistake",
+        "mistakeKind",
+        "repeatPolicy",
+        "repeatAfterSeconds",
+        "maximumMistakesPerActiveWindow",
+        "routineLeadSeconds"
       ],
       "properties": {
         "key": { "type": "string", "pattern": "^care_call\\.[a-z0-9_.-]+$" },
@@ -69,7 +75,9 @@
             "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
           }
         },
-        "trigger": { "enum": ["form_entered", "stat_depleted"] },
+        "trigger": {
+          "enum": ["form_entered", "stat_depleted", "daily_rest_preparation"]
+        },
         "triggerStat": {
           "oneOf": [{ "type": "null" }, { "enum": ["satiety", "energy"] }]
         },
@@ -82,8 +90,27 @@
           "uniqueItems": true,
           "items": { "enum": ["feed", "train", "clean", "sleep", "wake", "environment"] }
         },
+        "resolutionActionKeys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9_.-]+$" }
+        },
         "bondEventKey": { "type": "string", "pattern": "^bond\\.[a-z0-9_.-]+$" },
-        "canGenerateCareMistake": { "type": "boolean" }
+        "canGenerateCareMistake": { "type": "boolean" },
+        "mistakeKind": {
+          "oneOf": [
+            { "type": "null" },
+            { "enum": ["hunger", "exhaustion", "sleep_preparation"] }
+          ]
+        },
+        "repeatPolicy": { "enum": ["none", "while_need_unresolved", "daily"] },
+        "repeatAfterSeconds": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "maximumMistakesPerActiveWindow": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        },
+        "routineLeadSeconds": { "type": "integer", "minimum": 0, "maximum": 14400 }
       },
       "allOf": [
         {
@@ -106,6 +133,27 @@
               "availableAfterSeconds": { "const": 0 }
             }
           }
+        },
+        {
+          "if": { "properties": { "trigger": { "const": "daily_rest_preparation" } } },
+          "then": {
+            "properties": {
+              "triggerStat": { "type": "null" },
+              "repeatPolicy": { "const": "daily" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "canGenerateCareMistake": { "const": true } } },
+          "then": {
+            "properties": {
+              "mistakeKind": { "enum": ["hunger", "exhaustion", "sleep_preparation"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "canGenerateCareMistake": { "const": false } } },
+          "then": { "properties": { "mistakeKind": { "type": "null" } } }
         }
       ]
     }

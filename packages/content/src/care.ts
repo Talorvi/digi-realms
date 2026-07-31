@@ -15,7 +15,10 @@ import type {
   CareRuleset,
   CareStatBlock,
   CleaningDefinition,
+  ConditionHeartSpeciesOverride,
+  ConditionHeartStageProfile,
   ContentStatus,
+  EvolutionStage,
   TrainingDrillPoolDefinition,
   TrainingIntensity,
   TrainingMotionPattern,
@@ -28,6 +31,7 @@ const contentStatuses = ['concept', 'review', 'approved', 'production', 'release
 const trainingIntensities = ['calm', 'normal', 'extreme'] as const;
 const trainingResultGrades = ['basic', 'good', 'excellent'] as const;
 const trainingMotionPatterns = ['drift', 'crossing', 'pulse', 'orbit'] as const;
+const careStages = ['Fresh', 'In-Training', 'Rookie', 'Champion', 'Ultimate', 'Mega'] as const;
 
 function parseStatBlock(value: unknown, path: string, context: ParseContext): CareStatBlock {
   const source = record(value, path, context);
@@ -183,6 +187,41 @@ function parseCleaning(value: unknown, path: string, context: ParseContext): Cle
   });
 }
 
+function parseConditionHeartStageProfile(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): ConditionHeartStageProfile {
+  const source = record(value, path, context);
+  return freezeRecord({
+    stage: enumValue(source.stage, careStages, `${path}.stage`, context) as Exclude<
+      EvolutionStage,
+      'Egg'
+    >,
+    maximumConditionHearts: integerValue(
+      source.maximumConditionHearts,
+      `${path}.maximumConditionHearts`,
+      context,
+    ),
+  });
+}
+
+function parseConditionHeartSpeciesOverride(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): ConditionHeartSpeciesOverride {
+  const source = record(value, path, context);
+  return freezeRecord({
+    speciesKey: stringValue(source.speciesKey, `${path}.speciesKey`, context),
+    maximumConditionHearts: integerValue(
+      source.maximumConditionHearts,
+      `${path}.maximumConditionHearts`,
+      context,
+    ),
+  });
+}
+
 export function parseCareRuleset(value: unknown, sourceName = 'care ruleset'): CareRuleset {
   const context = new ParseContext();
   const source = record(value, '$', context);
@@ -204,6 +243,30 @@ export function parseCareRuleset(value: unknown, sourceName = 'care ruleset'): C
   const trainingDrillPools = Object.freeze(
     arrayValue(source.trainingDrillPools, '$.trainingDrillPools', context).map((item, index) =>
       parseTrainingDrillPool(item, `$.trainingDrillPools[${index}]`, context),
+    ),
+  );
+  const conditionHeartProfilesSource = record(
+    source.conditionHeartProfiles,
+    '$.conditionHeartProfiles',
+    context,
+  );
+  const conditionHeartStages = Object.freeze(
+    arrayValue(conditionHeartProfilesSource.stages, '$.conditionHeartProfiles.stages', context).map(
+      (item, index) =>
+        parseConditionHeartStageProfile(item, `$.conditionHeartProfiles.stages[${index}]`, context),
+    ),
+  );
+  const conditionHeartSpeciesOverrides = Object.freeze(
+    arrayValue(
+      conditionHeartProfilesSource.speciesOverrides,
+      '$.conditionHeartProfiles.speciesOverrides',
+      context,
+    ).map((item, index) =>
+      parseConditionHeartSpeciesOverride(
+        item,
+        `$.conditionHeartProfiles.speciesOverrides[${index}]`,
+        context,
+      ),
     ),
   );
 
@@ -230,12 +293,51 @@ export function parseCareRuleset(value: unknown, sourceName = 'care ruleset'): C
     trainingPrograms,
     trainingDrillPools,
     trainingActivities,
+    conditionHeartProfiles: freezeRecord({
+      stages: conditionHeartStages,
+      speciesOverrides: conditionHeartSpeciesOverrides,
+    }),
     cleaning: parseCleaning(source.cleaning, '$.cleaning', context),
   });
 
   if (result.statScale !== 1000) context.issue('$.statScale', 'must equal 1000');
   if (!/^care\.[a-z0-9_.-]+$/.test(result.rulesetKey)) {
     context.issue('$.rulesetKey', 'must match care.<lowercase_key>');
+  }
+  const stageKeys = result.conditionHeartProfiles.stages.map((profile) => profile.stage);
+  if (
+    stageKeys.length !== careStages.length ||
+    careStages.some((stage) => !stageKeys.includes(stage)) ||
+    new Set(stageKeys).size !== stageKeys.length
+  ) {
+    context.issue(
+      '$.conditionHeartProfiles.stages',
+      'must define every non-Egg stage exactly once',
+    );
+  }
+  for (const [path, profiles] of [
+    ['$.conditionHeartProfiles.stages', result.conditionHeartProfiles.stages],
+    ['$.conditionHeartProfiles.speciesOverrides', result.conditionHeartProfiles.speciesOverrides],
+  ] as const) {
+    for (const [index, profile] of profiles.entries()) {
+      if (profile.maximumConditionHearts < 1 || profile.maximumConditionHearts > 8) {
+        context.issue(`${path}[${index}].maximumConditionHearts`, 'must be between 1 and 8');
+      }
+    }
+  }
+  const speciesKeys = result.conditionHeartProfiles.speciesOverrides.map(
+    (profile) => profile.speciesKey,
+  );
+  if (new Set(speciesKeys).size !== speciesKeys.length) {
+    context.issue('$.conditionHeartProfiles.speciesOverrides', 'species keys must be unique');
+  }
+  for (const [index, profile] of result.conditionHeartProfiles.speciesOverrides.entries()) {
+    if (!/^species\.[a-z0-9_]+$/.test(profile.speciesKey)) {
+      context.issue(
+        `$.conditionHeartProfiles.speciesOverrides[${index}].speciesKey`,
+        'must reference a stable species.* key',
+      );
+    }
   }
   if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);
   return result;

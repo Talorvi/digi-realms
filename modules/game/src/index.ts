@@ -59,9 +59,12 @@ import {
   pulseglassSharedTechniqueCatalog,
   pulseglassSharedTechniqueCompatibility,
   pulseglassHealthRuleset,
+  pulseglassInjuryRuleset,
   pulseglassLibraryRuleset,
   pulseglassLifecycleRuleset,
+  pulseglassRestRuleset,
   pulseglassProgressionRuleset,
+  pulseglassSanitationRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
   veilwingBastioraPolicy,
@@ -111,8 +114,37 @@ import {
   type PersistentHealthAction,
 } from '@digital-realms/domain/health';
 import {
+  applyDigestion,
+  clearSanitationPressure,
+  createPartnerDigestiveSnapshot,
+  deriveSanitationSnapshot,
+  deriveSanitationSnapshotFromFreshness,
+  resolveWasteSpawn,
+  wasteSpawnDelaySeconds,
+  type PartnerDigestiveSnapshot,
+  type SanitationSnapshot,
+  type WasteFreshness,
+  type WasteRules,
+} from '@digital-realms/domain/habitat';
+import {
+  applyPartnerInjury,
+  applyPermanentWoundModifier,
+  assertInjuryActionAllowed,
+  beginInjuryTreatment,
+  createHealthyPartnerInjurySnapshot,
+  deterministicIndex,
+  deterministicPermilleRoll,
+  reconcilePartnerInjury,
+  resolvePvpInjuryRoll,
+  type InjuryAction,
+  type InjuryBodyRegion,
+  type PartnerInjurySnapshot,
+} from '@digital-realms/domain/injury';
+import {
+  assessPartnerLibraryStorageEligibility,
   assertCanActivatePartner,
   assertCanAddPartner,
+  assertPartnerCanEnterLibrary,
   beginPartnerFreeze,
   endPartnerFreeze,
   resolveLibraryCapacity,
@@ -173,7 +205,7 @@ import {
   type RandomEventOutcomeDefinition,
 } from '@digital-realms/domain/random-events';
 import {
-  advancePartnerCareState,
+  advancePartnerCareAcrossRoutine,
   applyCareAction,
   applyCareEffect,
   applyCleaning,
@@ -191,11 +223,15 @@ import {
   legacyEggEligible,
   reconcileMortalityDeadline,
   recordConditionEpisode,
+  recordInjuryEpisode,
   resolvePartnerLifeStage,
+  recordVPetCareResponse,
   recordVPetTrainingCompletion,
-  vpetMaximumConditionHearts,
   vpetMaximumEffortHearts,
   vpetTrainingsPerEffortHeart,
+  type CareMistakeKind,
+  type CareElapsedRates,
+  type CareStatValues,
   type CareCallInstanceLifecycle,
   type CareCallResolutionKind,
   type CareEvidenceKind,
@@ -208,6 +244,10 @@ import {
   reconcileCareCallLifecycle,
   resolveOldestCareCall,
   setPartnerSleepState,
+  resolveDailyRoutineWindow,
+  splitDailyRoutineSegments,
+  formatLocalMinute,
+  type DailyRoutineConfig,
   summarizeCareCalls,
   summarizeCareEvidence,
 } from '@digital-realms/domain/lifecycle';
@@ -219,9 +259,22 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.44.0-partner-mortality';
-const SCHEMA_VERSION = 44;
+const MODULE_VERSION = '0.49.0-universal-library-freeze';
+const SCHEMA_VERSION = 49;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
+
+function maximumConditionHeartsForPet(currentPet: Pick<StoredPet, 'speciesKey' | 'stage'>): number {
+  const speciesOverride = pulseglassCareRuleset.conditionHeartProfiles.speciesOverrides.find(
+    (profile) => profile.speciesKey === currentPet.speciesKey,
+  );
+  if (speciesOverride) return speciesOverride.maximumConditionHearts;
+  return (
+    pulseglassCareRuleset.conditionHeartProfiles.stages.find(
+      (profile) => profile.stage === currentPet.stage,
+    )?.maximumConditionHearts ?? 4
+  );
+}
+
 const partnerMortalityRules: MortalityRules = Object.freeze({
   matureAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.matureAgeSeconds,
   seniorAgeSeconds: pulseglassLifecycleRuleset.biologicalAge.seniorAgeSeconds,
@@ -237,6 +290,17 @@ const partnerMortalityRules: MortalityRules = Object.freeze({
   rescueRequiredPoints: pulseglassLifecycleRuleset.rescue.requiredPoints,
   rescueExtensionSeconds: pulseglassLifecycleRuleset.rescue.naturalLifeExtensionSeconds,
   legacyMinimumFinalFormSeconds: pulseglassLifecycleRuleset.legacy.minimumFinalFormSeconds,
+});
+
+const partnerWasteRules: WasteRules = Object.freeze({
+  digestionThresholdUnits: pulseglassSanitationRuleset.digestionThresholdUnits,
+  maximumVisibleWasteItems: pulseglassSanitationRuleset.maximumVisibleWasteItems,
+  spawnDelayMinimumSeconds: pulseglassSanitationRuleset.spawnDelayMinimumSeconds,
+  spawnDelayMaximumSeconds: pulseglassSanitationRuleset.spawnDelayMaximumSeconds,
+  staleAfterSeconds: pulseglassSanitationRuleset.staleAfterSeconds,
+  decomposingAfterSeconds: pulseglassSanitationRuleset.decomposingAfterSeconds,
+  hygieneDecayMultiplierMilli: pulseglassSanitationRuleset.hygieneDecayMultiplierMilli,
+  moodDecayPerHour: pulseglassSanitationRuleset.moodDecayPerHour,
 });
 
 function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {
@@ -802,6 +866,117 @@ const partnerHealthCall = table(
   },
 );
 
+const partnerInjuryState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    revision: t.u32(),
+    status: t.string(),
+    injuryKey: t.option(t.string()),
+    severity: t.option(t.string()),
+    bodyRegion: t.option(t.string()),
+    sourceKind: t.option(t.string()),
+    sourceRef: t.option(t.string()),
+    startedAt: t.option(t.timestamp()),
+    treatmentKey: t.option(t.string()),
+    treatmentStartedAt: t.option(t.timestamp()),
+    recoveryReadyAt: t.option(t.timestamp()),
+    permanentCandidate: t.bool(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerInjuryEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    commandId: t.option(t.string()),
+    eventType: t.string(),
+    injuryKey: t.option(t.string()),
+    treatmentKey: t.option(t.string()),
+    permanentWoundKey: t.option(t.string()),
+    bodyRegion: t.option(t.string()),
+    statusBefore: t.string(),
+    statusAfter: t.string(),
+    revisionBefore: t.u32(),
+    revisionAfter: t.u32(),
+    sourceKind: t.string(),
+    sourceRef: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerInjuryCall = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    injuryKey: t.string(),
+    status: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    createdAt: t.timestamp(),
+    graceDeadline: t.timestamp(),
+    canGenerateCareMistake: t.bool(),
+    resolvedAt: t.option(t.timestamp()),
+    resolutionCommandId: t.option(t.string()),
+    treatmentKey: t.option(t.string()),
+    source: t.string(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerPermanentWound = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    woundKey: t.string(),
+    sourceInjuryKey: t.string(),
+    bodyRegion: t.string(),
+    sourceBattleId: t.string().index('hash'),
+    stat: t.string(),
+    multiplierMilli: t.u16(),
+    recordedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerPvpInjuryRoll = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    battleId: t.string().index('hash'),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    opponentPlayerId: t.uuid(),
+    pairKey: t.string().index('hash'),
+    eligibilityReason: t.string(),
+    eligible: t.bool(),
+    injuryChancePermille: t.u16(),
+    injuryRollPermille: t.u16(),
+    permanentChancePermille: t.u16(),
+    permanentRollPermille: t.u16(),
+    injuryApplied: t.bool(),
+    permanentApplied: t.bool(),
+    injuryKey: t.option(t.string()),
+    bodyRegion: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
 const partnerLifecycleState = table(
   {},
   {
@@ -977,6 +1152,75 @@ const playerLibraryRewardClaim = table(
     claimedAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
+  },
+);
+
+const playerDailyRoutine = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    timezone: t.string(),
+    wakeLocalMinute: t.u16(),
+    activeDurationMinutes: t.u16(),
+    restDurationMinutes: t.u16(),
+    pendingWakeLocalMinute: t.option(t.u16()),
+    pendingEffectiveAt: t.option(t.timestamp()),
+    effectiveFrom: t.timestamp(),
+    lastChangedAt: t.timestamp(),
+    revision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerRestState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    state: t.string(),
+    stateEnteredAt: t.timestamp(),
+    sleepStartedAt: t.option(t.timestamp()),
+    nextTransitionAt: t.timestamp(),
+    routineOffsetMilliseconds: t.u64().default(0n),
+    scheduleRevision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerRestEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    eventKind: t.string(),
+    stateBefore: t.string(),
+    stateAfter: t.string(),
+    transitionAt: t.timestamp(),
+    sourceKind: t.string(),
+    scheduleRevision: t.u32(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerRestSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledPartnerRest },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    expectedScheduleRevision: t.u32(),
+    scheduledFor: t.timestamp(),
   },
 );
 
@@ -1186,6 +1430,16 @@ const partnerCareCall = table(
     source: t.string(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
+    definitionKey: t.string().default(''),
+    trigger: t.string().default(''),
+    severity: t.string().default(''),
+    resolutionActionKeysJson: t.string().default('[]'),
+    mistakeKind: t.option(t.string()).default(undefined),
+    repeatPolicy: t.string().default('none'),
+    repeatAfterSeconds: t.u32().default(0),
+    maximumMistakesPerActiveWindow: t.u8().default(1),
+    episodeNumber: t.u16().default(1),
+    activeWindowStartedAt: t.option(t.timestamp()).default(undefined),
   },
 );
 
@@ -1216,6 +1470,37 @@ const partnerVPetState = table(
     completedTrainings: t.u32(),
     effortHearts: t.u8(),
     updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+    maximumConditionHearts: t.u8().default(4),
+    hungerMistakes: t.u32().default(0),
+    exhaustionMistakes: t.u32().default(0),
+    sleepPreparationMistakes: t.u32().default(0),
+    consecutiveMistakes: t.u32().default(0),
+    longestMistakeStreak: t.u32().default(0),
+    successfulResponsesSinceLastMistake: t.u32().default(0),
+    recoveryAfterMistakeCount: t.u32().default(0),
+    stableCareStartedAt: t.timestamp().default(Timestamp.fromDate(new Date(0))),
+  },
+);
+
+const partnerCareMistakeEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    formSequence: t.u16(),
+    callId: t.string(),
+    callKey: t.string(),
+    mistakeKind: t.string(),
+    severity: t.string(),
+    needValueAtExpiry: t.u32(),
+    conditionHeartsBefore: t.u8(),
+    conditionHeartsAfter: t.u8(),
+    totalMistakesAfter: t.u32(),
+    consecutiveMistakesAfter: t.u32(),
+    occurredAt: t.timestamp(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -1401,6 +1686,115 @@ const partnerTerrariumAppearanceEvent = table(
     stateRevisionBefore: t.u32(),
     stateRevisionAfter: t.u32(),
     occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerDigestiveState = table(
+  {},
+  {
+    petId: t.uuid().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    digestionUnits: t.u32(),
+    pendingWasteCount: t.u16(),
+    overflowPressure: t.u16(),
+    nextWasteSequence: t.u32(),
+    revision: t.u32(),
+    nextWasteAt: t.option(t.timestamp()),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerWasteItem = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    sequence: t.u32(),
+    wasteKey: t.string(),
+    freshness: t.string(),
+    spawnedAt: t.timestamp(),
+    staleAt: t.timestamp(),
+    decomposingAt: t.timestamp(),
+    positionXMilli: t.u16(),
+    positionYMilli: t.u16(),
+    visualVariant: t.u8(),
+    removedAt: t.option(t.timestamp()),
+    removedByCommandId: t.option(t.string()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerWasteEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    eventType: t.string(),
+    wasteItemId: t.option(t.string()),
+    activeWasteCount: t.u8(),
+    overflowPressureBefore: t.u16(),
+    overflowPressureAfter: t.u16(),
+    sourceRef: t.option(t.string()),
+    commandId: t.option(t.string()),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const partnerWasteSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledWaste },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    expectedRevision: t.u32(),
+    scheduledFor: t.timestamp(),
+  },
+);
+
+const partnerWasteAgeSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledWasteAge },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    wasteItemId: t.string().index('hash'),
+    petId: t.uuid().index('hash'),
+    playerId: t.uuid().index('hash'),
+    targetFreshness: t.string(),
+    scheduledFor: t.timestamp(),
+  },
+);
+
+const partnerSanitationCall = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    status: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    createdAt: t.timestamp(),
+    graceDeadline: t.timestamp(),
+    canGenerateCareMistake: t.bool(),
+    resolvedAt: t.option(t.timestamp()),
+    resolutionCommandId: t.option(t.string()),
+    source: t.string(),
     contentRelease: t.string(),
     rulesetVersion: t.string(),
   },
@@ -1896,9 +2290,15 @@ const myCareCallRow = t.row('MyCareCallRow', {
   id: t.string().primaryKey(),
   petId: t.uuid(),
   callKey: t.string(),
+  definitionKey: t.string(),
   status: t.string(),
   displayName: t.string(),
   summary: t.string(),
+  severity: t.string(),
+  mistakeKind: t.option(t.string()),
+  repeatPolicy: t.string(),
+  episodeNumber: t.u16(),
+  activeWindowStartedAt: t.option(t.timestamp()),
   availableAt: t.timestamp(),
   graceDeadline: t.timestamp(),
   resolvedAt: t.option(t.timestamp()),
@@ -1911,12 +2311,35 @@ const myPartnerVPetStatusRow = t.row('MyPartnerVPetStatusRow', {
   conditionHearts: t.u8(),
   maximumConditionHearts: t.u8(),
   careMistakes: t.u32(),
+  hungerMistakes: t.u32(),
+  exhaustionMistakes: t.u32(),
+  sleepPreparationMistakes: t.u32(),
+  consecutiveMistakes: t.u32(),
+  longestMistakeStreak: t.u32(),
+  successfulResponsesSinceLastMistake: t.u32(),
+  recoveryAfterMistakeCount: t.u32(),
+  stableCareStartedAt: t.timestamp(),
   completedTrainings: t.u32(),
   effortHearts: t.u8(),
   maximumEffortHearts: t.u8(),
   trainingsPerEffortHeart: t.u8(),
   trainingsUntilNextEffortHeart: t.u8(),
   updatedAt: t.timestamp(),
+});
+
+const myCareMistakeEventRow = t.row('MyCareMistakeEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  callId: t.string(),
+  callKey: t.string(),
+  mistakeKind: t.string(),
+  severity: t.string(),
+  needValueAtExpiry: t.u32(),
+  conditionHeartsBefore: t.u8(),
+  conditionHeartsAfter: t.u8(),
+  totalMistakesAfter: t.u32(),
+  consecutiveMistakesAfter: t.u32(),
+  occurredAt: t.timestamp(),
 });
 
 const myPartnerBattleRecordRow = t.row('MyPartnerBattleRecordRow', {
@@ -2045,9 +2468,46 @@ const myPartnerTerrariumRow = t.row('MyPartnerTerrariumRow', {
   comfortMilli: t.u16(),
   biologicalAgeRateMilli: t.u16(),
   effectsPaused: t.bool(),
+  sanitationState: t.string(),
+  activeWasteCount: t.u8(),
+  freshWasteCount: t.u8(),
+  staleWasteCount: t.u8(),
+  decomposingWasteCount: t.u8(),
+  overflowPressure: t.u16(),
+  hygieneDecayMultiplierMilli: t.u16(),
+  sanitationMoodDecayPerHour: t.i32(),
+  needsCleaning: t.bool(),
+  nextWasteAt: t.option(t.timestamp()),
   updatedAt: t.timestamp(),
   contentRelease: t.string(),
   rulesetVersion: t.string(),
+});
+
+const myPartnerWasteItemRow = t.row('MyPartnerWasteItemRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  sequence: t.u32(),
+  wasteKey: t.string(),
+  displayName: t.string(),
+  freshness: t.string(),
+  spawnedAt: t.timestamp(),
+  staleAt: t.timestamp(),
+  decomposingAt: t.timestamp(),
+  positionXMilli: t.u16(),
+  positionYMilli: t.u16(),
+  visualVariant: t.u8(),
+});
+
+const mySanitationCallRow = t.row('MySanitationCallRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  status: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  createdAt: t.timestamp(),
+  graceDeadline: t.timestamp(),
+  canGenerateCareMistake: t.bool(),
+  resolvedAt: t.option(t.timestamp()),
 });
 
 const myRandomEventRow = t.row('MyRandomEventRow', {
@@ -2357,6 +2817,94 @@ const myPartnerHealthRow = t.row('MyPartnerHealthRow', {
   updatedAt: t.timestamp(),
 });
 
+const myPartnerInjuryRow = t.row('MyPartnerInjuryRow', {
+  petId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  status: t.string(),
+  injuryKey: t.option(t.string()),
+  injuryDisplayName: t.option(t.string()),
+  injurySummary: t.option(t.string()),
+  symptomSummary: t.option(t.string()),
+  severity: t.option(t.string()),
+  bodyRegion: t.option(t.string()),
+  sourceKind: t.option(t.string()),
+  sourceRef: t.option(t.string()),
+  treatmentKey: t.option(t.string()),
+  treatmentDisplayName: t.option(t.string()),
+  treatmentSummary: t.option(t.string()),
+  recoveryReadyAt: t.option(t.timestamp()),
+  permanentCandidate: t.bool(),
+  canStartTreatment: t.bool(),
+  updatedAt: t.timestamp(),
+});
+
+const myInjuryEventRow = t.row('MyInjuryEventRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  eventType: t.string(),
+  injuryKey: t.option(t.string()),
+  injuryDisplayName: t.option(t.string()),
+  treatmentKey: t.option(t.string()),
+  treatmentDisplayName: t.option(t.string()),
+  permanentWoundKey: t.option(t.string()),
+  permanentWoundDisplayName: t.option(t.string()),
+  bodyRegion: t.option(t.string()),
+  statusBefore: t.string(),
+  statusAfter: t.string(),
+  revisionBefore: t.u32(),
+  revisionAfter: t.u32(),
+  sourceKind: t.string(),
+  sourceRef: t.option(t.string()),
+  occurredAt: t.timestamp(),
+});
+
+const myInjuryCallRow = t.row('MyInjuryCallRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  injuryKey: t.string(),
+  status: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  createdAt: t.timestamp(),
+  graceDeadline: t.timestamp(),
+  canGenerateCareMistake: t.bool(),
+  resolvedAt: t.option(t.timestamp()),
+  treatmentKey: t.option(t.string()),
+});
+
+const myPermanentWoundRow = t.row('MyPermanentWoundRow', {
+  petId: t.uuid().primaryKey(),
+  woundKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  sourceInjuryKey: t.string(),
+  sourceInjuryDisplayName: t.string(),
+  bodyRegion: t.string(),
+  sourceBattleId: t.string(),
+  stat: t.string(),
+  multiplierMilli: t.u16(),
+  recordedAt: t.timestamp(),
+});
+
+const myPvpInjuryRollRow = t.row('MyPvpInjuryRollRow', {
+  id: t.string().primaryKey(),
+  battleId: t.string(),
+  petId: t.uuid(),
+  opponentPlayerId: t.uuid(),
+  eligibilityReason: t.string(),
+  eligible: t.bool(),
+  injuryChancePermille: t.u16(),
+  injuryRollPermille: t.u16(),
+  permanentChancePermille: t.u16(),
+  permanentRollPermille: t.u16(),
+  injuryApplied: t.bool(),
+  permanentApplied: t.bool(),
+  injuryKey: t.option(t.string()),
+  injuryDisplayName: t.option(t.string()),
+  bodyRegion: t.option(t.string()),
+  occurredAt: t.timestamp(),
+});
+
 const myPartnerLifecycleRow = t.row('MyPartnerLifecycleRow', {
   petId: t.uuid().primaryKey(),
   biologicalAgeSeconds: t.u32(),
@@ -2372,6 +2920,35 @@ const myPartnerLifecycleRow = t.row('MyPartnerLifecycleRow', {
   rescueCount: t.u16(),
   canAcknowledgeNotice: t.bool(),
   canRescue: t.bool(),
+  updatedAt: t.timestamp(),
+});
+
+const myDailyRoutineRow = t.row('MyDailyRoutineRow', {
+  playerId: t.uuid().primaryKey(),
+  timezone: t.string(),
+  wakeLocalMinute: t.u16(),
+  wakeLocalTime: t.string(),
+  activeDurationMinutes: t.u16(),
+  restDurationMinutes: t.u16(),
+  pendingWakeLocalMinute: t.option(t.u16()),
+  pendingWakeLocalTime: t.option(t.string()),
+  pendingEffectiveAt: t.option(t.timestamp()),
+  effectiveFrom: t.timestamp(),
+  canChangeAt: t.timestamp(),
+  revision: t.u32(),
+  updatedAt: t.timestamp(),
+});
+
+const myPartnerRestStateRow = t.row('MyPartnerRestStateRow', {
+  petId: t.uuid().primaryKey(),
+  state: t.string(),
+  asleep: t.bool(),
+  stateEnteredAt: t.timestamp(),
+  sleepStartedAt: t.option(t.timestamp()),
+  nextTransitionAt: t.timestamp(),
+  nextWakeAt: t.timestamp(),
+  nextRestAt: t.timestamp(),
+  scheduleRevision: t.u32(),
   updatedAt: t.timestamp(),
 });
 
@@ -2539,6 +3116,10 @@ const myPartnerLibraryEntryRow = t.row('MyPartnerLibraryEntryRow', {
   experience: t.u32(),
   level: t.u16(),
   healthStatus: t.string(),
+  injuryStatus: t.string(),
+  mortalityStatus: t.string(),
+  canMoveToLibrary: t.bool(),
+  libraryBlockedReason: t.option(t.string()),
   knownTechniqueCount: t.u16(),
   bornAt: t.timestamp(),
 });
@@ -2589,6 +3170,10 @@ const spacetimedb = schema({
   activePartner,
   playerLibraryMilestoneGrant,
   playerLibraryRewardClaim,
+  playerDailyRoutine,
+  partnerRestState,
+  partnerRestEvent,
+  partnerRestSchedule,
   partnerTimeFreeze,
   partnerEvolutionClock,
   partnerEvolutionSchedule,
@@ -2601,6 +3186,7 @@ const spacetimedb = schema({
   partnerCareCallSchedule,
   partnerVPetState,
   partnerVPetEvent,
+  partnerCareMistakeEvent,
   partnerBondState,
   partnerBondEvent,
   partnerPersonalityState,
@@ -2610,6 +3196,12 @@ const spacetimedb = schema({
   partnerTerrariumState,
   partnerTerrariumEvent,
   partnerTerrariumAppearanceEvent,
+  partnerDigestiveState,
+  partnerWasteItem,
+  partnerWasteEvent,
+  partnerWasteSchedule,
+  partnerWasteAgeSchedule,
+  partnerSanitationCall,
   partnerProvenance,
   randomEventSelection,
   randomEventSelectionCandidate,
@@ -2640,6 +3232,11 @@ const spacetimedb = schema({
   partnerHealthState,
   partnerHealthEvent,
   partnerHealthCall,
+  partnerInjuryState,
+  partnerInjuryEvent,
+  partnerInjuryCall,
+  partnerPermanentWound,
+  partnerPvpInjuryRoll,
   partnerLifecycleState,
   partnerLifecycleEvent,
   partnerMortalitySchedule,
@@ -2687,6 +3284,7 @@ function reducerError(code: string, message: string): never {
 }
 
 type GameReducerContext = Parameters<typeof developmentPing>[0];
+type GameDatabase = GameReducerContext['db'];
 type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['identity']['find']>>;
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
 type StoredTrainingSession = NonNullable<
@@ -2700,6 +3298,15 @@ type StoredPartnerCareCall = NonNullable<
 >;
 type StoredPartnerCareCallSchedule = NonNullable<
   ReturnType<GameReducerContext['db']['partnerCareCallSchedule']['scheduledId']['find']>
+>;
+type StoredPlayerDailyRoutine = NonNullable<
+  ReturnType<GameReducerContext['db']['playerDailyRoutine']['playerId']['find']>
+>;
+type StoredPartnerRestState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerRestState']['petId']['find']>
+>;
+type StoredPartnerRestSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerRestSchedule']['scheduledId']['find']>
 >;
 type StoredPartnerVPetState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerVPetState']['petId']['find']>
@@ -2728,6 +3335,18 @@ type StoredPartnerEnvironmentEvent = NonNullable<
 type StoredPartnerTerrariumState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerTerrariumState']['petId']['find']>
 >;
+type StoredPartnerDigestiveState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerDigestiveState']['petId']['find']>
+>;
+type StoredPartnerWasteItem = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerWasteItem']['id']['find']>
+>;
+type StoredPartnerWasteSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerWasteSchedule']['scheduledId']['find']>
+>;
+type StoredPartnerWasteAgeSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerWasteAgeSchedule']['scheduledId']['find']>
+>;
 type StoredPartnerProvenance = NonNullable<
   ReturnType<GameReducerContext['db']['partnerProvenance']['petId']['find']>
 >;
@@ -2742,6 +3361,9 @@ type StoredPartnerCombatLoadout = NonNullable<
 >;
 type StoredPartnerHealthState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerHealthState']['petId']['find']>
+>;
+type StoredPartnerInjuryState = NonNullable<
+  ReturnType<GameReducerContext['db']['partnerInjuryState']['petId']['find']>
 >;
 type StoredPartnerLifecycleState = NonNullable<
   ReturnType<GameReducerContext['db']['partnerLifecycleState']['petId']['find']>
@@ -3160,6 +3782,8 @@ function finalizePartnerDeathSideEffects(
   if (currentPet.status === 'deceased') return currentPet;
   deletePartnerMortalitySchedules(ctx, currentPet);
   deletePartnerCareCallSchedules(ctx, currentPet);
+  deletePartnerWasteSchedule(ctx, currentPet);
+  deletePartnerWasteAgeSchedules(ctx, currentPet);
   deletePartnerEvolutionSchedule(ctx, currentPet, currentFormSequence(ctx, currentPet));
   for (const session of ctx.db.trainingSession.petId.filter(currentPet.id)) {
     if (session.status !== 'active') continue;
@@ -3255,6 +3879,7 @@ function reconcilePartnerLifecycleState(
     if (after.mortalityStatus === 'critical_pending_notice') {
       deletePartnerCareCallSchedules(ctx, currentPet);
       deletePartnerEvolutionSchedule(ctx, currentPet, currentFormSequence(ctx, currentPet));
+      deletePartnerRestSchedule(ctx, currentPet);
     }
     if (after.mortalityStatus === 'deceased') {
       finalizePartnerDeathSideEffects(ctx, currentPlayer, currentPet, current);
@@ -3326,6 +3951,36 @@ function recordPartnerConditionEpisode(
   reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'health_condition', sourceRef);
 }
 
+function recordPartnerInjuryEpisode(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  sourceRef: string,
+): void {
+  const current = reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'injury',
+    sourceRef,
+  );
+  if (current.mortalityStatus !== 'stable') return;
+  const before = partnerMortalitySnapshotFromRow(current);
+  const after = recordInjuryEpisode(before);
+  persistPartnerLifecycleSnapshot(ctx, current, after);
+  recordPartnerLifecycleEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'injury_episode_recorded',
+    before,
+    after,
+    'injury',
+    sourceRef,
+  );
+  reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'injury', sourceRef);
+}
+
 function assertPartnerLifecycleActionAllowed(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -3381,10 +4036,443 @@ function clearPartnerHealthAfterMortalityRescue(
   }
 }
 
+function clearPartnerInjuryAfterMortalityRescue(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  const current = ensurePartnerInjuryState(ctx, currentPlayer, currentPet);
+  const before = injurySnapshotFromRow(current);
+  if (before.status === 'healthy') return;
+  const healthy = createHealthyPartnerInjurySnapshot();
+  const after: PartnerInjurySnapshot = Object.freeze({
+    ...healthy,
+    revision: before.revision + 1,
+  });
+  persistPartnerInjurySnapshot(ctx, current, after);
+  recordPartnerInjuryEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${currentPet.id.toString()}:mortality-rescue-injury:${after.revision}`,
+    'recovered',
+    before,
+    after,
+    'mortality_rescue',
+    before.sourceRef,
+  );
+  for (const call of ctx.db.partnerInjuryCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerInjuryCall.id.update({
+      ...call,
+      status: 'resolved',
+      resolvedAt: ctx.timestamp,
+      resolutionCommandId: 'mortality-rescue',
+      treatmentKey: 'injury_treatment.emergency_stabilization',
+    });
+  }
+}
+
 const careRates = Object.freeze({
   awake: pulseglassCareRuleset.awakeRatesPerHour,
   asleep: pulseglassCareRuleset.asleepRatesPerHour,
 });
+
+type PartnerRestStateName = 'awake' | 'scheduled_rest' | 'early_rest';
+
+function routineConfigFromRow(
+  currentPlayer: StoredPlayer,
+  routine: StoredPlayerDailyRoutine | null | undefined,
+): DailyRoutineConfig {
+  return Object.freeze({
+    timezone: routine?.timezone ?? currentPlayer.timezone,
+    wakeLocalMinute: routine?.wakeLocalMinute ?? pulseglassRestRuleset.defaultWakeLocalMinute,
+    activeDurationMinutes:
+      routine?.activeDurationMinutes ?? pulseglassRestRuleset.activeDurationMinutes,
+    restDurationMinutes: routine?.restDurationMinutes ?? pulseglassRestRuleset.restDurationMinutes,
+  });
+}
+
+function ensurePlayerDailyRoutine(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): StoredPlayerDailyRoutine {
+  const existing = ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id);
+  if (existing) return existing;
+  return ctx.db.playerDailyRoutine.insert({
+    playerId: currentPlayer.id,
+    timezone: currentPlayer.timezone,
+    wakeLocalMinute: pulseglassRestRuleset.defaultWakeLocalMinute,
+    activeDurationMinutes: pulseglassRestRuleset.activeDurationMinutes,
+    restDurationMinutes: pulseglassRestRuleset.restDurationMinutes,
+    pendingWakeLocalMinute: undefined,
+    pendingEffectiveAt: undefined,
+    effectiveFrom: ctx.timestamp,
+    lastChangedAt: ctx.timestamp,
+    revision: 1,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassRestRuleset.contentRelease,
+    rulesetVersion: pulseglassRestRuleset.rulesetVersion,
+  });
+}
+
+function dailyRoutineForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): DailyRoutineConfig {
+  return routineConfigFromRow(
+    currentPlayer,
+    ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id),
+  );
+}
+
+function partnerRoutineOffsetMilliseconds(db: GameDatabase, currentPet: StoredPet): number {
+  return Number(db.partnerRestState.petId.find(currentPet.id)?.routineOffsetMilliseconds ?? 0n);
+}
+
+function resolvePartnerDailyRoutineWindow(
+  db: GameDatabase,
+  currentPet: StoredPet,
+  wallClockMilliseconds: number,
+  routine: DailyRoutineConfig,
+): ReturnType<typeof resolveDailyRoutineWindow> {
+  const offset = partnerRoutineOffsetMilliseconds(db, currentPet);
+  const window = resolveDailyRoutineWindow(wallClockMilliseconds - offset, routine);
+  return Object.freeze({
+    ...window,
+    startedAt: window.startedAt + offset,
+    endsAt: window.endsAt + offset,
+    nextWakeAt: window.nextWakeAt + offset,
+  });
+}
+
+function pendingRoutineConfig(
+  currentPlayer: StoredPlayer,
+  routine: StoredPlayerDailyRoutine,
+): DailyRoutineConfig | null {
+  if (routine.pendingWakeLocalMinute === undefined) return null;
+  return Object.freeze({
+    timezone: routine.timezone || currentPlayer.timezone,
+    wakeLocalMinute: routine.pendingWakeLocalMinute,
+    activeDurationMinutes: routine.activeDurationMinutes,
+    restDurationMinutes: routine.restDurationMinutes,
+  });
+}
+
+function activatePendingDailyRoutineIfDue(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): StoredPlayerDailyRoutine {
+  let routine = ensurePlayerDailyRoutine(ctx, currentPlayer);
+  if (
+    routine.pendingWakeLocalMinute === undefined ||
+    !routine.pendingEffectiveAt ||
+    routine.pendingEffectiveAt.toMillis() > ctx.timestamp.toMillis()
+  ) {
+    return routine;
+  }
+
+  const activePets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id)).filter(
+    (pet) => pet.status === 'active',
+  );
+  for (const currentPet of activePets) {
+    const care = calculateCurrentCareFromDb(ctx.db, currentPet, ctx.timestamp);
+    persistCurrentCare(ctx, currentPet, care, 1);
+  }
+  routine = ctx.db.playerDailyRoutine.playerId.update({
+    ...routine,
+    wakeLocalMinute: routine.pendingWakeLocalMinute,
+    pendingWakeLocalMinute: undefined,
+    pendingEffectiveAt: undefined,
+    effectiveFrom: routine.pendingEffectiveAt,
+    revision: routine.revision + 1,
+    updatedAt: ctx.timestamp,
+  });
+  for (const currentPet of activePets) {
+    const latestPet = ctx.db.pet.id.find(currentPet.id) ?? currentPet;
+    reconcilePartnerRestState(ctx, currentPlayer, latestPet, 'routine_activated');
+  }
+  return routine;
+}
+
+function partnerRestScheduleKey(currentPet: StoredPet): string {
+  return `partner-rest:${currentPet.id.toString()}`;
+}
+
+function deletePartnerRestSchedule(ctx: GameReducerContext, currentPet: StoredPet): void {
+  const current = ctx.db.partnerRestSchedule.scheduleKey.find(partnerRestScheduleKey(currentPet));
+  if (current) ctx.db.partnerRestSchedule.delete(current);
+}
+
+function persistPartnerRestSchedule(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  rest: StoredPartnerRestState,
+): void {
+  deletePartnerRestSchedule(ctx, currentPet);
+  const lifecycle = ctx.db.partnerLifecycleState.petId.find(currentPet.id);
+  if (currentPet.status !== 'active' || (lifecycle && lifecycle.mortalityStatus !== 'stable')) {
+    return;
+  }
+  ctx.db.partnerRestSchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(rest.nextTransitionAt.microsSinceUnixEpoch + 1_000n),
+    scheduleKey: partnerRestScheduleKey(currentPet),
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    expectedScheduleRevision: rest.scheduleRevision,
+    scheduledFor: rest.nextTransitionAt,
+  });
+}
+
+function partnerForcedRestInterval(
+  rest: StoredPartnerRestState | null | undefined,
+): { readonly from: number; readonly to: number } | null {
+  if (rest?.state !== 'early_rest' || !rest.sleepStartedAt) return null;
+  return Object.freeze({
+    from: Number(rest.sleepStartedAt.toMillis()),
+    to: Number(rest.nextTransitionAt.toMillis()),
+  });
+}
+
+function shiftPartnerDeadlinesForRest(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  restStartedAt: number,
+  restEndsAt: number,
+): void {
+  const duration = Math.max(0, restEndsAt - restStartedAt);
+  if (duration === 0) return;
+  for (const call of careCallsForCurrentForm(ctx, currentPet)) {
+    if (call.status === 'resolved' || call.status === 'expired') continue;
+    const availableAt = Number(call.availableAt.toMillis());
+    const graceDeadline = Number(call.graceDeadline.toMillis());
+    if (graceDeadline <= restStartedAt) continue;
+    const updated = ctx.db.partnerCareCall.id.update({
+      ...call,
+      availableAt:
+        availableAt >= restStartedAt
+          ? Timestamp.fromDate(new Date(availableAt + duration))
+          : call.availableAt,
+      graceDeadline: Timestamp.fromDate(new Date(graceDeadline + duration)),
+    });
+    persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, updated);
+  }
+  for (const instance of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
+    if (instance.status !== 'offered' || !instance.responseDeadline) continue;
+    const deadline = Number(instance.responseDeadline.toMillis());
+    if (deadline <= restStartedAt) continue;
+    ctx.db.randomEventInstance.id.update({
+      ...instance,
+      responseDeadline: Timestamp.fromDate(new Date(deadline + duration)),
+    });
+  }
+}
+
+function partnerRestEventId(
+  currentPet: StoredPet,
+  eventKind: string,
+  transitionAt: number,
+): string {
+  return `${currentPet.id.toString()}:rest:${eventKind}:${transitionAt}`;
+}
+
+function recordPartnerRestTransition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  eventKind: string,
+  stateBefore: PartnerRestStateName,
+  stateAfter: PartnerRestStateName,
+  transitionAt: number,
+  sourceKind: string,
+  scheduleRevision: number,
+  restEndsAt: number | null,
+): void {
+  const id = partnerRestEventId(currentPet, eventKind, transitionAt);
+  if (ctx.db.partnerRestEvent.id.find(id)) return;
+  if (stateAfter !== 'awake' && restEndsAt !== null) {
+    preparePartnerCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
+    shiftPartnerDeadlinesForRest(ctx, currentPlayer, currentPet, transitionAt, restEndsAt);
+  }
+  ctx.db.partnerRestEvent.insert({
+    id,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    eventKind,
+    stateBefore,
+    stateAfter,
+    transitionAt: Timestamp.fromDate(new Date(transitionAt)),
+    sourceKind,
+    scheduleRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassRestRuleset.contentRelease,
+    rulesetVersion: pulseglassRestRuleset.rulesetVersion,
+  });
+}
+
+function desiredPartnerRestState(
+  current: StoredPartnerRestState | undefined,
+  at: number,
+  routine: DailyRoutineConfig,
+): {
+  readonly state: PartnerRestStateName;
+  readonly stateEnteredAt: number;
+  readonly sleepStartedAt: number | null;
+  readonly nextTransitionAt: number;
+} {
+  if (
+    current?.state === 'early_rest' &&
+    current.sleepStartedAt &&
+    at < Number(current.nextTransitionAt.toMillis())
+  ) {
+    return Object.freeze({
+      state: 'early_rest',
+      stateEnteredAt: Number(current.stateEnteredAt.toMillis()),
+      sleepStartedAt: Number(current.sleepStartedAt.toMillis()),
+      nextTransitionAt: Number(current.nextTransitionAt.toMillis()),
+    });
+  }
+  const routineOffsetMilliseconds = Number(current?.routineOffsetMilliseconds ?? 0n);
+  const window = resolveDailyRoutineWindow(at - routineOffsetMilliseconds, routine);
+  return Object.freeze({
+    state: window.state,
+    stateEnteredAt: window.startedAt + routineOffsetMilliseconds,
+    sleepStartedAt:
+      window.state === 'scheduled_rest' ? window.startedAt + routineOffsetMilliseconds : null,
+    nextTransitionAt: window.endsAt + routineOffsetMilliseconds,
+  });
+}
+
+function ensurePartnerRestState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerRestState {
+  const existing = ctx.db.partnerRestState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const desired = desiredPartnerRestState(
+    undefined,
+    Number(ctx.timestamp.toMillis()),
+    dailyRoutineForPlayer(ctx, currentPlayer),
+  );
+  const inserted = ctx.db.partnerRestState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    state: desired.state,
+    stateEnteredAt: Timestamp.fromDate(new Date(desired.stateEnteredAt)),
+    sleepStartedAt:
+      desired.sleepStartedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(desired.sleepStartedAt)),
+    nextTransitionAt: Timestamp.fromDate(new Date(desired.nextTransitionAt)),
+    routineOffsetMilliseconds: 0n,
+    scheduleRevision: 1,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassRestRuleset.contentRelease,
+    rulesetVersion: pulseglassRestRuleset.rulesetVersion,
+  });
+  persistPartnerRestSchedule(ctx, currentPlayer, currentPet, inserted);
+  return inserted;
+}
+
+function reconcilePartnerRestStateAt(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  at: Timestamp,
+  sourceKind: string,
+): StoredPartnerRestState {
+  let current = ensurePartnerRestState(ctx, currentPlayer, currentPet);
+  const atMilliseconds = Number(at.toMillis());
+  const routine = dailyRoutineForPlayer(ctx, currentPlayer);
+  const routineOffsetMilliseconds = Number(current.routineOffsetMilliseconds);
+  const from =
+    Math.min(Number(current.updatedAt.toMillis()), atMilliseconds) - routineOffsetMilliseconds;
+  const virtualAt = atMilliseconds - routineOffsetMilliseconds;
+  const forcedRest = partnerForcedRestInterval(current);
+  const segments = splitDailyRoutineSegments({
+    from,
+    to: virtualAt,
+    config: routine,
+    ...(forcedRest
+      ? {
+          forcedRest: {
+            from: forcedRest.from - routineOffsetMilliseconds,
+            to: forcedRest.to - routineOffsetMilliseconds,
+          },
+        }
+      : {}),
+  });
+  let previousState: PartnerRestStateName = current.state as PartnerRestStateName;
+  let previousNormalized: 'awake' | 'scheduled_rest' =
+    previousState === 'early_rest' ? 'scheduled_rest' : previousState;
+  for (const segment of segments) {
+    if (segment.state === previousNormalized) continue;
+    const nextState: PartnerRestStateName = segment.state;
+    const eventKind = nextState === 'awake' ? 'scheduled_wake' : 'scheduled_rest_started';
+    const window = resolveDailyRoutineWindow(segment.from, routine);
+    const transitionAt = segment.from + routineOffsetMilliseconds;
+    recordPartnerRestTransition(
+      ctx,
+      currentPlayer,
+      currentPet,
+      eventKind,
+      previousState,
+      nextState,
+      transitionAt,
+      sourceKind,
+      current.scheduleRevision + 1,
+      nextState === 'awake' ? null : window.endsAt + routineOffsetMilliseconds,
+    );
+    previousState = nextState;
+    previousNormalized = nextState;
+  }
+
+  const desired = desiredPartnerRestState(current, atMilliseconds, routine);
+  const changed =
+    current.state !== desired.state ||
+    Number(current.stateEnteredAt.toMillis()) !== desired.stateEnteredAt ||
+    Number(current.nextTransitionAt.toMillis()) !== desired.nextTransitionAt;
+  if (changed) {
+    current = ctx.db.partnerRestState.petId.update({
+      ...current,
+      state: desired.state,
+      stateEnteredAt: Timestamp.fromDate(new Date(desired.stateEnteredAt)),
+      sleepStartedAt:
+        desired.sleepStartedAt === null
+          ? undefined
+          : Timestamp.fromDate(new Date(desired.sleepStartedAt)),
+      nextTransitionAt: Timestamp.fromDate(new Date(desired.nextTransitionAt)),
+      scheduleRevision: current.scheduleRevision + 1,
+      updatedAt: at,
+    });
+  } else if (Number(current.updatedAt.toMillis()) !== atMilliseconds) {
+    current = ctx.db.partnerRestState.petId.update({ ...current, updatedAt: at });
+  }
+  const shouldSleep = desired.state !== 'awake';
+  const latestPet = ctx.db.pet.id.find(currentPet.id) ?? currentPet;
+  if (latestPet.asleep !== shouldSleep) {
+    ctx.db.pet.id.update({
+      ...latestPet,
+      asleep: shouldSleep,
+      stateRevision: latestPet.stateRevision + 1,
+    });
+  }
+  persistPartnerRestSchedule(ctx, currentPlayer, currentPet, current);
+  return current;
+}
+
+function reconcilePartnerRestState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  sourceKind: string,
+): StoredPartnerRestState {
+  return reconcilePartnerRestStateAt(ctx, currentPlayer, currentPet, ctx.timestamp, sourceKind);
+}
 
 const personalityLabelDefinitions = Object.freeze(
   pulseglassPersonalityRuleset.axes.map((axis) =>
@@ -3417,6 +4505,7 @@ function requirePlayer(ctx: GameReducerContext): StoredPlayer {
 }
 
 function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer): StoredPet {
+  activatePendingDailyRoutineIfDue(ctx, currentPlayer);
   const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
   if (!selection) {
     reducerError('partner.active_missing', 'This player does not have an active partner');
@@ -3434,7 +4523,9 @@ function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer):
     );
   }
   assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
-  return currentPet;
+  reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'interactive_command');
+  reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
+  return ctx.db.pet.id.find(currentPet.id) ?? currentPet;
 }
 
 function libraryMilestoneGrantId(currentPlayer: StoredPlayer, milestoneKey: string): string {
@@ -3532,6 +4623,20 @@ function currentRaisingPartners(ctx: GameReducerContext, currentPlayer: StoredPl
     );
 }
 
+function partnerLibraryStorageEligibility(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): ReturnType<typeof assessPartnerLibraryStorageEligibility> {
+  return assessPartnerLibraryStorageEligibility({
+    stage: currentPet.stage,
+    partnerStatus: currentPet.status,
+    healthStatus: ctx.db.partnerHealthState.petId.find(currentPet.id)?.status ?? 'healthy',
+    injuryStatus: ctx.db.partnerInjuryState.petId.find(currentPet.id)?.status ?? 'healthy',
+    mortalityStatus:
+      ctx.db.partnerLifecycleState.petId.find(currentPet.id)?.mortalityStatus ?? 'stable',
+  });
+}
+
 function ensurePartnerTimeFreeze(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -3610,6 +4715,52 @@ function shiftPartnerFrozenTimers(
         shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
     });
   }
+  const injury = ctx.db.partnerInjuryState.petId.find(currentPet.id);
+  if (injury) {
+    ctx.db.partnerInjuryState.petId.update({
+      ...injury,
+      startedAt: shiftTimestamp(injury.startedAt, frozenDurationMilliseconds),
+      treatmentStartedAt: shiftTimestamp(injury.treatmentStartedAt, frozenDurationMilliseconds),
+      recoveryReadyAt: shiftTimestamp(injury.recoveryReadyAt, frozenDurationMilliseconds),
+      updatedAt: ctx.timestamp,
+    });
+  }
+  for (const call of ctx.db.partnerInjuryCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerInjuryCall.id.update({
+      ...call,
+      createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
+      graceDeadline:
+        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+    });
+  }
+  const digestive = ctx.db.partnerDigestiveState.petId.find(currentPet.id);
+  if (digestive) {
+    ctx.db.partnerDigestiveState.petId.update({
+      ...digestive,
+      nextWasteAt: shiftTimestamp(digestive.nextWasteAt, frozenDurationMilliseconds),
+      updatedAt: ctx.timestamp,
+    });
+  }
+  for (const item of ctx.db.partnerWasteItem.petId.filter(currentPet.id)) {
+    if (item.removedAt !== undefined) continue;
+    ctx.db.partnerWasteItem.id.update({
+      ...item,
+      spawnedAt: shiftTimestamp(item.spawnedAt, frozenDurationMilliseconds) ?? item.spawnedAt,
+      staleAt: shiftTimestamp(item.staleAt, frozenDurationMilliseconds) ?? item.staleAt,
+      decomposingAt:
+        shiftTimestamp(item.decomposingAt, frozenDurationMilliseconds) ?? item.decomposingAt,
+    });
+  }
+  for (const call of ctx.db.partnerSanitationCall.petId.filter(currentPet.id)) {
+    if (call.status !== 'offered') continue;
+    ctx.db.partnerSanitationCall.id.update({
+      ...call,
+      createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
+      graceDeadline:
+        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+    });
+  }
   for (const call of ctx.db.partnerCareCall.petId.filter(currentPet.id)) {
     if (call.status === 'resolved' || call.status === 'expired') continue;
     ctx.db.partnerCareCall.id.update({
@@ -3617,6 +4768,39 @@ function shiftPartnerFrozenTimers(
       availableAt: shiftTimestamp(call.availableAt, frozenDurationMilliseconds) ?? call.availableAt,
       graceDeadline:
         shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+      activeWindowStartedAt: shiftTimestamp(call.activeWindowStartedAt, frozenDurationMilliseconds),
+    });
+  }
+  const rest = ctx.db.partnerRestState.petId.find(currentPet.id);
+  if (rest) {
+    ctx.db.partnerRestState.petId.update({
+      ...rest,
+      stateEnteredAt:
+        shiftTimestamp(rest.stateEnteredAt, frozenDurationMilliseconds) ?? rest.stateEnteredAt,
+      sleepStartedAt: shiftTimestamp(rest.sleepStartedAt, frozenDurationMilliseconds),
+      nextTransitionAt:
+        shiftTimestamp(rest.nextTransitionAt, frozenDurationMilliseconds) ?? rest.nextTransitionAt,
+      routineOffsetMilliseconds:
+        rest.routineOffsetMilliseconds + BigInt(frozenDurationMilliseconds),
+      updatedAt: ctx.timestamp,
+    });
+  }
+  const vpet = ctx.db.partnerVPetState.petId.find(currentPet.id);
+  if (vpet) {
+    ctx.db.partnerVPetState.petId.update({
+      ...vpet,
+      stableCareStartedAt:
+        shiftTimestamp(vpet.stableCareStartedAt, frozenDurationMilliseconds) ??
+        vpet.stableCareStartedAt,
+      updatedAt: ctx.timestamp,
+    });
+  }
+  for (const session of ctx.db.trainingSession.petId.filter(currentPet.id)) {
+    if (session.status !== 'active') continue;
+    ctx.db.trainingSession.id.update({
+      ...session,
+      startedAt: shiftTimestamp(session.startedAt, frozenDurationMilliseconds) ?? session.startedAt,
+      expiresAt: shiftTimestamp(session.expiresAt, frozenDurationMilliseconds) ?? session.expiresAt,
     });
   }
   for (const instance of ctx.db.randomEventInstance.petId.filter(currentPet.id)) {
@@ -3855,25 +5039,182 @@ function resumePartnerEvolutionWindow(
   persistPartnerEvolutionSchedule(ctx, currentPlayer, currentPet, resumed);
 }
 
-function calculateCurrentCare(currentPet: StoredPet, now: Timestamp) {
-  return advancePartnerCareState({
-    snapshot: {
-      satiety: currentPet.satietyMilli,
-      energy: currentPet.energyMilli,
-      hygiene: currentPet.hygieneMilli,
-      mood: currentPet.moodMilli,
-      asleep: currentPet.asleep,
-    },
-    remainders: {
-      satiety: currentPet.satietyRemainder,
-      energy: currentPet.energyRemainder,
-      hygiene: currentPet.hygieneRemainder,
-      mood: currentPet.moodRemainder,
-    },
-    from: Number(currentPet.lastStateAt.toMillis()),
-    to: Number(now.toMillis()),
-    rates: careRates,
+function digestiveSnapshotFromRow(row: StoredPartnerDigestiveState): PartnerDigestiveSnapshot {
+  return Object.freeze({
+    digestionUnits: row.digestionUnits,
+    pendingWasteCount: row.pendingWasteCount,
+    overflowPressure: row.overflowPressure,
+    nextWasteSequence: row.nextWasteSequence,
+    revision: row.revision,
   });
+}
+
+function ensurePartnerDigestiveState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerDigestiveState {
+  const existing = ctx.db.partnerDigestiveState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const initial = createPartnerDigestiveSnapshot();
+  return ctx.db.partnerDigestiveState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    digestionUnits: initial.digestionUnits,
+    pendingWasteCount: initial.pendingWasteCount,
+    overflowPressure: initial.overflowPressure,
+    nextWasteSequence: initial.nextWasteSequence,
+    revision: initial.revision,
+    nextWasteAt: undefined,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassSanitationRuleset.contentRelease,
+    rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+  });
+}
+
+function persistPartnerDigestiveSnapshot(
+  ctx: GameReducerContext,
+  current: StoredPartnerDigestiveState,
+  snapshot: PartnerDigestiveSnapshot,
+  nextWasteAt = current.nextWasteAt,
+): StoredPartnerDigestiveState {
+  return ctx.db.partnerDigestiveState.petId.update({
+    ...current,
+    digestionUnits: snapshot.digestionUnits,
+    pendingWasteCount: snapshot.pendingWasteCount,
+    overflowPressure: snapshot.overflowPressure,
+    nextWasteSequence: snapshot.nextWasteSequence,
+    revision: snapshot.revision,
+    nextWasteAt,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassSanitationRuleset.contentRelease,
+    rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+  });
+}
+
+function wasteScheduleKey(currentPet: StoredPet): string {
+  return `waste-schedule:${currentPet.id.toString()}`;
+}
+
+function activeWasteItemsFromDb(db: GameDatabase, currentPet: StoredPet): StoredPartnerWasteItem[] {
+  return Array.from(db.partnerWasteItem.petId.filter(currentPet.id)).filter(
+    (item) => item.removedAt === undefined,
+  );
+}
+
+function sanitationSnapshotFromDb(
+  db: GameDatabase,
+  currentPet: StoredPet,
+  atMilliseconds: number,
+): SanitationSnapshot {
+  const digestive = db.partnerDigestiveState.petId.find(currentPet.id);
+  const items = Array.from(db.partnerWasteItem.petId.filter(currentPet.id)).map((item) => ({
+    spawnedAt: Number(item.spawnedAt.toMillis()),
+    removedAt: item.removedAt ? Number(item.removedAt.toMillis()) : null,
+  }));
+  return deriveSanitationSnapshot(
+    items,
+    digestive?.overflowPressure ?? 0,
+    atMilliseconds,
+    partnerWasteRules,
+  );
+}
+
+function sanitationAdjustedCareRates(snapshot: SanitationSnapshot): CareElapsedRates {
+  const adjust = (rates: CareStatValues): CareStatValues =>
+    Object.freeze({
+      ...rates,
+      hygiene: Math.trunc((rates.hygiene * snapshot.hygieneDecayMultiplierMilli) / 1000),
+      mood: rates.mood + snapshot.moodDecayPerHour,
+    });
+  return Object.freeze({
+    awake: adjust(careRates.awake),
+    asleep: adjust(careRates.asleep),
+  });
+}
+
+function calculateCurrentCareFromDb(db: GameDatabase, currentPet: StoredPet, now: Timestamp) {
+  const currentPlayer = db.player.id.find(currentPet.playerId);
+  const routineRow = currentPlayer ? db.playerDailyRoutine.playerId.find(currentPlayer.id) : null;
+  const routine = currentPlayer
+    ? routineConfigFromRow(currentPlayer, routineRow)
+    : Object.freeze({
+        timezone: 'UTC',
+        wakeLocalMinute: pulseglassRestRuleset.defaultWakeLocalMinute,
+        activeDurationMinutes: pulseglassRestRuleset.activeDurationMinutes,
+        restDurationMinutes: pulseglassRestRuleset.restDurationMinutes,
+      });
+  const rest = db.partnerRestState.petId.find(currentPet.id);
+  const forcedRest = partnerForcedRestInterval(rest);
+  const routineOffsetMilliseconds = Number(rest?.routineOffsetMilliseconds ?? 0n);
+  const from = Number(currentPet.lastStateAt.toMillis());
+  const to = Number(now.toMillis());
+  const snapshot = Object.freeze({
+    satiety: currentPet.satietyMilli,
+    energy: currentPet.energyMilli,
+    hygiene: currentPet.hygieneMilli,
+    mood: currentPet.moodMilli,
+    asleep: currentPet.asleep,
+  });
+  const remainders = Object.freeze({
+    satiety: currentPet.satietyRemainder,
+    energy: currentPet.energyRemainder,
+    hygiene: currentPet.hygieneRemainder,
+    mood: currentPet.moodRemainder,
+  });
+  const pending =
+    currentPlayer && routineRow ? pendingRoutineConfig(currentPlayer, routineRow) : null;
+  const pendingEffectiveAt = routineRow?.pendingEffectiveAt
+    ? Number(routineRow.pendingEffectiveAt.toMillis())
+    : null;
+  const boundaries = new Set<number>([from, to]);
+  const partnerPendingEffectiveAt =
+    pendingEffectiveAt === null ? null : pendingEffectiveAt + routineOffsetMilliseconds;
+  if (
+    partnerPendingEffectiveAt !== null &&
+    partnerPendingEffectiveAt > from &&
+    partnerPendingEffectiveAt < to
+  ) {
+    boundaries.add(partnerPendingEffectiveAt);
+  }
+  for (const item of db.partnerWasteItem.petId.filter(currentPet.id)) {
+    const staleAt = Number(item.staleAt.toMillis());
+    const decomposingAt = Number(item.decomposingAt.toMillis());
+    if (staleAt > from && staleAt < to) boundaries.add(staleAt);
+    if (decomposingAt > from && decomposingAt < to) boundaries.add(decomposingAt);
+  }
+  const timeline = [...boundaries].sort((left, right) => left - right);
+  let current = Object.freeze({ snapshot, remainders });
+  for (let index = 0; index < timeline.length - 1; index += 1) {
+    const segmentFrom = timeline[index]!;
+    const segmentTo = timeline[index + 1]!;
+    const effectiveRoutine =
+      pending && partnerPendingEffectiveAt !== null && segmentFrom >= partnerPendingEffectiveAt
+        ? pending
+        : routine;
+    const sanitation = sanitationSnapshotFromDb(db, currentPet, segmentFrom);
+    current = advancePartnerCareAcrossRoutine({
+      snapshot: current.snapshot,
+      remainders: current.remainders,
+      from: segmentFrom - routineOffsetMilliseconds,
+      to: segmentTo - routineOffsetMilliseconds,
+      rates: sanitationAdjustedCareRates(sanitation),
+      routine: effectiveRoutine,
+      ...(forcedRest
+        ? {
+            forcedRest: {
+              from: forcedRest.from - routineOffsetMilliseconds,
+              to: forcedRest.to - routineOffsetMilliseconds,
+            },
+          }
+        : {}),
+    });
+  }
+  return current;
+}
+
+function calculateCurrentCare(ctx: GameReducerContext, currentPet: StoredPet, now: Timestamp) {
+  return calculateCurrentCareFromDb(ctx.db, currentPet, now);
 }
 
 function persistCurrentCare(
@@ -3896,6 +5237,234 @@ function persistCurrentCare(
     moodRemainder: care.remainders.mood,
     asleep: care.snapshot.asleep,
   });
+}
+
+function deletePartnerWasteSchedule(ctx: GameReducerContext, currentPet: StoredPet): void {
+  const existing = ctx.db.partnerWasteSchedule.scheduleKey.find(wasteScheduleKey(currentPet));
+  if (existing) ctx.db.partnerWasteSchedule.delete(existing);
+}
+
+function wasteAgeScheduleKey(wasteItemId: string, targetFreshness: WasteFreshness): string {
+  return `waste-age:${wasteItemId}:${targetFreshness}`;
+}
+
+function deleteWasteAgeScheduleForItem(
+  ctx: GameReducerContext,
+  item: StoredPartnerWasteItem,
+): void {
+  for (const targetFreshness of ['stale', 'decomposing'] as const) {
+    const existing = ctx.db.partnerWasteAgeSchedule.scheduleKey.find(
+      wasteAgeScheduleKey(item.id, targetFreshness),
+    );
+    if (existing) ctx.db.partnerWasteAgeSchedule.delete(existing);
+  }
+}
+
+function deletePartnerWasteAgeSchedules(ctx: GameReducerContext, currentPet: StoredPet): void {
+  for (const schedule of ctx.db.partnerWasteAgeSchedule.petId.filter(currentPet.id)) {
+    ctx.db.partnerWasteAgeSchedule.delete(schedule);
+  }
+}
+
+function scheduleWasteAgeTransition(
+  ctx: GameReducerContext,
+  item: StoredPartnerWasteItem,
+  targetFreshness: Exclude<WasteFreshness, 'fresh'>,
+): void {
+  if (item.removedAt !== undefined) return;
+  const scheduleKey = wasteAgeScheduleKey(item.id, targetFreshness);
+  if (ctx.db.partnerWasteAgeSchedule.scheduleKey.find(scheduleKey)) return;
+  const scheduledFor = targetFreshness === 'stale' ? item.staleAt : item.decomposingAt;
+  ctx.db.partnerWasteAgeSchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(scheduledFor.microsSinceUnixEpoch),
+    scheduleKey,
+    wasteItemId: item.id,
+    petId: item.petId,
+    playerId: item.playerId,
+    targetFreshness,
+    scheduledFor,
+  });
+}
+
+function scheduleNextWasteAgeTransition(
+  ctx: GameReducerContext,
+  item: StoredPartnerWasteItem,
+): void {
+  if (item.freshness === 'fresh') {
+    scheduleWasteAgeTransition(ctx, item, 'stale');
+    return;
+  }
+  if (item.freshness === 'stale') {
+    scheduleWasteAgeTransition(ctx, item, 'decomposing');
+  }
+}
+
+function schedulePendingPartnerWaste(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  currentState: StoredPartnerDigestiveState,
+): StoredPartnerDigestiveState {
+  if (currentPet.status !== 'active' || currentState.pendingWasteCount === 0) {
+    return currentState;
+  }
+  const existing = ctx.db.partnerWasteSchedule.scheduleKey.find(wasteScheduleKey(currentPet));
+  if (existing) {
+    return ctx.db.partnerDigestiveState.petId.update({
+      ...currentState,
+      nextWasteAt: existing.scheduledFor,
+      updatedAt: ctx.timestamp,
+    });
+  }
+  if (currentState.nextWasteAt !== undefined) {
+    ctx.db.partnerWasteSchedule.insert({
+      scheduledId: 0n,
+      scheduledAt: ScheduleAt.time(currentState.nextWasteAt.microsSinceUnixEpoch),
+      scheduleKey: wasteScheduleKey(currentPet),
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      expectedRevision: currentState.revision,
+      scheduledFor: currentState.nextWasteAt,
+    });
+    return currentState;
+  }
+  const delaySeconds = wasteSpawnDelaySeconds(ctx.random.integerInRange(0, 999), partnerWasteRules);
+  const scheduledFor = Timestamp.fromDate(
+    new Date(Number(ctx.timestamp.toMillis()) + delaySeconds * 1000),
+  );
+  const updated = ctx.db.partnerDigestiveState.petId.update({
+    ...currentState,
+    nextWasteAt: scheduledFor,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerWasteSchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(scheduledFor.microsSinceUnixEpoch),
+    scheduleKey: wasteScheduleKey(currentPet),
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    expectedRevision: updated.revision,
+    scheduledFor,
+  });
+  return updated;
+}
+
+function digestionUnitsForFood(foodKey: string): number {
+  return (
+    pulseglassSanitationRuleset.digestionSources.find((source) => source.foodKey === foodKey)
+      ?.digestionUnits ?? 0
+  );
+}
+
+function applyFoodDigestion(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  foodKey: string,
+): void {
+  const units = digestionUnitsForFood(foodKey);
+  if (units <= 0) return;
+  const current = ensurePartnerDigestiveState(ctx, currentPlayer, currentPet);
+  const result = applyDigestion(digestiveSnapshotFromRow(current), units, partnerWasteRules);
+  const updated = persistPartnerDigestiveSnapshot(ctx, current, result.snapshot);
+  schedulePendingPartnerWaste(ctx, currentPlayer, currentPet, updated);
+}
+
+function currentSanitationCall(ctx: GameReducerContext, currentPet: StoredPet) {
+  return Array.from(ctx.db.partnerSanitationCall.petId.filter(currentPet.id))
+    .filter((call) => call.status === 'offered')
+    .sort((left, right) => Number(left.createdAt.toMillis() - right.createdAt.toMillis()))[0];
+}
+
+function maybeOfferSanitationCall(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): void {
+  if (currentSanitationCall(ctx, currentPet)) return;
+  const sanitation = sanitationSnapshotFromDb(ctx.db, currentPet, Number(ctx.timestamp.toMillis()));
+  if (
+    sanitation.activeWasteCount < pulseglassSanitationRuleset.careCall.minimumActiveWasteItems &&
+    sanitation.state !== 'hazardous'
+  ) {
+    return;
+  }
+  const definition = pulseglassSanitationRuleset.careCall;
+  const id = `${currentPet.id.toString()}:sanitation-call:${Number(ctx.timestamp.toMillis())}`;
+  ctx.db.partnerSanitationCall.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    status: 'offered',
+    displayName: definition.displayName,
+    summary: definition.summary,
+    createdAt: ctx.timestamp,
+    graceDeadline: Timestamp.fromDate(
+      new Date(Number(ctx.timestamp.toMillis()) + definition.graceSeconds * 1000),
+    ),
+    canGenerateCareMistake: definition.canGenerateCareMistake,
+    resolvedAt: undefined,
+    resolutionCommandId: undefined,
+    source: 'waste_accumulation',
+    contentRelease: pulseglassSanitationRuleset.contentRelease,
+    rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+  });
+}
+
+function resolveSanitationCallForCleaning(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  commandId: string,
+): void {
+  const call = currentSanitationCall(ctx, currentPet);
+  if (!call) return;
+  ctx.db.partnerSanitationCall.id.update({
+    ...call,
+    status: 'resolved',
+    resolvedAt: ctx.timestamp,
+    resolutionCommandId: commandId.trim().toLowerCase(),
+  });
+}
+
+function cleanPartnerAndTerrariumWaste(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandId: string,
+): number {
+  const activeItems = activeWasteItemsFromDb(ctx.db, currentPet);
+  const digestive = ensurePartnerDigestiveState(ctx, currentPlayer, currentPet);
+  const overflowBefore = digestive.overflowPressure;
+  for (const item of activeItems) {
+    deleteWasteAgeScheduleForItem(ctx, item);
+    ctx.db.partnerWasteItem.id.update({
+      ...item,
+      removedAt: ctx.timestamp,
+      removedByCommandId: commandId.trim().toLowerCase(),
+    });
+  }
+  const cleared = clearSanitationPressure(digestiveSnapshotFromRow(digestive));
+  persistPartnerDigestiveSnapshot(ctx, digestive, cleared);
+  resolveSanitationCallForCleaning(ctx, currentPet, commandId);
+  if (activeItems.length > 0 || overflowBefore > 0) {
+    ctx.db.partnerWasteEvent.insert({
+      id: `${currentPet.id.toString()}:waste-cleaned:${commandId.trim().toLowerCase()}`,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      eventType: 'removed',
+      wasteItemId: undefined,
+      activeWasteCount: 0,
+      overflowPressureBefore: overflowBefore,
+      overflowPressureAfter: 0,
+      sourceRef: undefined,
+      commandId: commandId.trim().toLowerCase(),
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassSanitationRuleset.contentRelease,
+      rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+    });
+  }
+  return activeItems.length;
 }
 
 function commandIdentity(playerId: { toString(): string }, commandId: string): string {
@@ -3941,7 +5510,16 @@ function recordProcessedCommand(
   });
 }
 
-type CombatProfile = (typeof pulseglassCombatRuleset.combatantProfiles)[number];
+type ContentCombatProfile = (typeof pulseglassCombatRuleset.combatantProfiles)[number];
+type CombatProfile = Omit<
+  ContentCombatProfile,
+  'maximumHealth' | 'attack' | 'defence' | 'speed'
+> & {
+  readonly maximumHealth: number;
+  readonly attack: number;
+  readonly defence: number;
+  readonly speed: number;
+};
 type CombatTechnique = (typeof pulseglassCombatRuleset.techniques)[number];
 type SharedTechnique = (typeof pulseglassSharedTechniqueCatalog.techniques)[number];
 
@@ -4636,6 +6214,7 @@ function preparePlayerTeamEntries(
   petIds: readonly StoredPet['id'][],
   side: 'alpha' | 'beta',
   targetPreferences: readonly string[],
+  mode: 'pvp' | 'pve',
 ) {
   if (
     petIds.length === 0 ||
@@ -4697,8 +6276,15 @@ function preparePlayerTeamEntries(
         reducerError('combat.team.partner_frozen', 'A resting partner cannot enter team combat');
       }
       assertHealthActionAllowedForPet(ctx, owner, currentPet, 'battle');
+      if (mode === 'pvp') {
+        assertInjuryActionAllowedForPet(ctx, owner, currentPet, 'battle_pvp');
+      }
       ensureSharedTechniqueStateForPartner(ctx, owner, currentPet);
-      const profile = requirePartnerCombatProfile(currentPet);
+      const profile = permanentWoundAdjustedProfile(
+        ctx,
+        currentPet,
+        requirePartnerCombatProfile(currentPet),
+      );
       const techniqueKey = primaryTeamTechniqueKey(currentPet.speciesKey);
       ensureTeamSharedTechniqueGrant(ctx, owner, currentPet, techniqueKey);
       const targetPreference = targetPreferenceByPetId.get(currentPet.id.toString());
@@ -5052,6 +6638,173 @@ interface PersistedTeamCombatantInput {
   readonly ordinal: number;
 }
 
+function pvpPlayerPairKey(left: StoredPlayer, right: StoredPlayer): string {
+  return [left.id.toString(), right.id.toString()].sort().join(':');
+}
+
+function pvpPairCooldownEligible(
+  ctx: GameReducerContext,
+  pairKey: string,
+  battleId: string,
+): boolean {
+  const cutoff =
+    Number(ctx.timestamp.toMillis()) - pulseglassInjuryRuleset.pvp.pairCooldownSeconds * 1000;
+  return !Array.from(ctx.db.partnerPvpInjuryRoll.pairKey.filter(pairKey)).some(
+    (roll) =>
+      roll.battleId !== battleId && roll.eligible && Number(roll.occurredAt.toMillis()) > cutoff,
+  );
+}
+
+function injurySelectionForPvp(
+  currentPet: StoredPet,
+  battleId: string,
+  seed: number,
+): {
+  readonly injury: (typeof pulseglassInjuryRuleset.injuries)[number];
+  readonly bodyRegion: InjuryBodyRegion;
+} {
+  const anatomy = pulseglassInjuryRuleset.anatomyProfiles.find((profile) =>
+    profile.speciesKeys.some((speciesKey) => speciesKey === currentPet.speciesKey),
+  );
+  if (!anatomy) {
+    throw new Error(`injury.anatomy_missing: no anatomy profile for ${currentPet.speciesKey}`);
+  }
+  const candidates = pulseglassInjuryRuleset.injuries.flatMap((injury) => {
+    const compatibleRegions = injury.eligibleBodyRegions.filter((region) =>
+      anatomy.bodyRegions.some((candidate) => candidate === region),
+    );
+    return compatibleRegions.length > 0 ? [{ injury, compatibleRegions }] : [];
+  });
+  if (candidates.length === 0) {
+    throw new Error(`injury.definition_missing: no compatible injury for ${currentPet.speciesKey}`);
+  }
+  const selectionSalt = `${battleId}:${seed}:${currentPet.id.toString()}:${pulseglassInjuryRuleset.rulesetVersion}`;
+  const selected = candidates[deterministicIndex(`${selectionSalt}:injury`, candidates.length)];
+  if (!selected) throw new Error('injury.selection_missing: injury selection failed');
+  const bodyRegion =
+    selected.compatibleRegions[
+      deterministicIndex(`${selectionSalt}:region`, selected.compatibleRegions.length)
+    ];
+  if (!bodyRegion) throw new Error('injury.region_missing: body-region selection failed');
+  return Object.freeze({ injury: selected.injury, bodyRegion });
+}
+
+function resolvePostPvpInjuryForPet(
+  ctx: GameReducerContext,
+  input: {
+    readonly battleId: string;
+    readonly seed: number;
+    readonly roundsCompleted: number;
+    readonly currentPlayer: StoredPlayer;
+    readonly opponentPlayer: StoredPlayer;
+    readonly currentPet: StoredPet;
+    readonly combatantResult: {
+      readonly maximumHealth: number;
+      readonly finalHealth: number;
+      readonly defeated: boolean;
+    };
+  },
+): void {
+  const rollId = `${input.battleId}:${input.currentPet.id.toString()}`;
+  if (ctx.db.partnerPvpInjuryRoll.id.find(rollId)) return;
+  const pairKey = pvpPlayerPairKey(input.currentPlayer, input.opponentPlayer);
+  const lifecycle = reconcilePartnerLifecycleState(
+    ctx,
+    input.currentPlayer,
+    input.currentPet,
+    'post_pvp_injury',
+    input.battleId,
+  );
+  const injuryState = reconcilePartnerInjuryState(ctx, input.currentPlayer, input.currentPet);
+  const salt = `${input.battleId}:${input.seed}:${input.currentPet.id.toString()}:${pulseglassInjuryRuleset.rulesetVersion}`;
+  const injuryRollPermille = deterministicPermilleRoll(`${salt}:injury-roll`);
+  const permanentRollPermille = deterministicPermilleRoll(`${salt}:permanent-roll`);
+  const roll = resolvePvpInjuryRoll({
+    mode: 'pvp',
+    completed: true,
+    roundsCompleted: input.roundsCompleted,
+    defeated: input.combatantResult.defeated,
+    finalHealth: input.combatantResult.finalHealth,
+    maximumHealth: input.combatantResult.maximumHealth,
+    hasActiveInjury: injuryState.status !== 'healthy',
+    mortalityStable: lifecycle.mortalityStatus === 'stable',
+    pairCooldownEligible: pvpPairCooldownEligible(ctx, pairKey, input.battleId),
+    hasPermanentWound: Boolean(ctx.db.partnerPermanentWound.petId.find(input.currentPet.id)),
+    injuryRollPermille,
+    permanentRollPermille,
+    rules: pulseglassInjuryRuleset.pvp,
+  });
+  const selection = roll.injuryApplied
+    ? injurySelectionForPvp(input.currentPet, input.battleId, input.seed)
+    : null;
+  ctx.db.partnerPvpInjuryRoll.insert({
+    id: rollId,
+    battleId: input.battleId,
+    petId: input.currentPet.id,
+    playerId: input.currentPlayer.id,
+    opponentPlayerId: input.opponentPlayer.id,
+    pairKey,
+    eligibilityReason: roll.eligibilityReason,
+    eligible: roll.eligible,
+    injuryChancePermille: roll.injuryChancePermille,
+    injuryRollPermille: roll.injuryRollPermille,
+    permanentChancePermille: roll.permanentChancePermille,
+    permanentRollPermille: roll.permanentRollPermille,
+    injuryApplied: roll.injuryApplied,
+    permanentApplied: roll.permanentApplied,
+    injuryKey: selection?.injury.key,
+    bodyRegion: selection?.bodyRegion,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassInjuryRuleset.contentRelease,
+    rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+  });
+  if (!roll.injuryApplied || !selection) return;
+  const before = injurySnapshotFromRow(injuryState);
+  const after = applyPartnerInjury(
+    before,
+    selection.injury,
+    selection.bodyRegion,
+    'pvp_battle',
+    input.battleId,
+    roll.permanentApplied,
+    Number(ctx.timestamp.toMillis()),
+  );
+  persistPartnerInjurySnapshot(ctx, injuryState, after);
+  recordPartnerInjuryEvent(
+    ctx,
+    input.currentPlayer,
+    input.currentPet,
+    `${rollId}:injury-started`,
+    'injury_started',
+    before,
+    after,
+    'pvp_battle',
+    input.battleId,
+  );
+  const callDefinition = pulseglassInjuryRuleset.careCall;
+  ctx.db.partnerInjuryCall.insert({
+    id: `${rollId}:injury-call`,
+    playerId: input.currentPlayer.id,
+    petId: input.currentPet.id,
+    injuryKey: selection.injury.key,
+    status: 'offered',
+    displayName: callDefinition.displayName,
+    summary: callDefinition.summary,
+    createdAt: ctx.timestamp,
+    graceDeadline: Timestamp.fromDate(
+      new Date(Number(ctx.timestamp.toMillis()) + callDefinition.graceSeconds * 1000),
+    ),
+    canGenerateCareMistake: callDefinition.canGenerateCareMistake,
+    resolvedAt: undefined,
+    resolutionCommandId: undefined,
+    treatmentKey: undefined,
+    source: 'pvp_battle',
+    contentRelease: pulseglassInjuryRuleset.contentRelease,
+    rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+  });
+  recordPartnerInjuryEpisode(ctx, input.currentPlayer, input.currentPet, input.battleId);
+}
+
 function persistResolvedTeamBattle(
   ctx: GameReducerContext,
   input: {
@@ -5179,6 +6932,41 @@ function persistResolvedTeamBattle(
       contentRelease: pulseglassSharedTeamEffectCatalog.contentRelease,
       rulesetVersion: pulseglassSharedTeamEffectCatalog.rulesetVersion,
     });
+  }
+  if (input.mode === 'pvp') {
+    const alphaPlayer = input.participants.find(
+      (participant) => participant.side === 'alpha',
+    )?.player;
+    const betaPlayer = input.participants.find(
+      (participant) => participant.side === 'beta',
+    )?.player;
+    if (!alphaPlayer || !betaPlayer) {
+      reducerError(
+        'combat.team.pvp_participant_missing',
+        'PvP injury resolution requires two players',
+      );
+    }
+    for (const entry of input.roster) {
+      if (!entry.petId) continue;
+      const currentPet = ctx.db.pet.id.find(entry.petId);
+      const combatantResult = resultByCombatantId.get(entry.snapshot.combatantId);
+      if (!currentPet || !combatantResult) continue;
+      const currentPlayer = entry.snapshot.side === 'alpha' ? alphaPlayer : betaPlayer;
+      const opponentPlayer = entry.snapshot.side === 'alpha' ? betaPlayer : alphaPlayer;
+      resolvePostPvpInjuryForPet(ctx, {
+        battleId: input.battleId,
+        seed: input.result.seed,
+        roundsCompleted: input.result.roundsCompleted,
+        currentPlayer,
+        opponentPlayer,
+        currentPet,
+        combatantResult: {
+          maximumHealth: entry.snapshot.maximumHealth,
+          finalHealth: combatantResult.health,
+          defeated: combatantResult.defeated,
+        },
+      });
+    }
   }
 }
 
@@ -5501,6 +7289,12 @@ function assertHealthActionAllowedForPet(
   currentPet: StoredPet,
   action: PersistentHealthAction,
 ): void {
+  if (action !== 'sleep' && action !== 'wake' && currentPet.asleep) {
+    reducerError(
+      'partner.scheduled_rest',
+      'This partner is resting until the configured wake time',
+    );
+  }
   const state = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
   const snapshot = healthSnapshotFromRow(state);
   try {
@@ -5509,6 +7303,253 @@ function assertHealthActionAllowedForPet(
     if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
     throw error;
   }
+}
+
+function injuryDefinition(injuryKey: string | null) {
+  if (injuryKey === null) return null;
+  return pulseglassInjuryRuleset.injuries.find((injury) => injury.key === injuryKey) ?? null;
+}
+
+function injuryTreatment(treatmentKey: string) {
+  return (
+    pulseglassInjuryRuleset.treatments.find((treatment) => treatment.key === treatmentKey) ?? null
+  );
+}
+
+function permanentWoundDefinition(woundKey: string | null) {
+  if (woundKey === null) return null;
+  return pulseglassInjuryRuleset.permanentWounds.find((wound) => wound.key === woundKey) ?? null;
+}
+
+function injurySnapshotFromRow(row: StoredPartnerInjuryState): PartnerInjurySnapshot {
+  return Object.freeze({
+    status: row.status as PartnerInjurySnapshot['status'],
+    injuryKey: row.injuryKey ?? null,
+    severity: (row.severity as PartnerInjurySnapshot['severity'] | undefined) ?? null,
+    bodyRegion: (row.bodyRegion as InjuryBodyRegion | undefined) ?? null,
+    sourceKind: row.sourceKind ?? null,
+    sourceRef: row.sourceRef ?? null,
+    startedAt: row.startedAt ? Number(row.startedAt.toMillis()) : null,
+    treatmentKey: row.treatmentKey ?? null,
+    treatmentStartedAt: row.treatmentStartedAt ? Number(row.treatmentStartedAt.toMillis()) : null,
+    recoveryReadyAt: row.recoveryReadyAt ? Number(row.recoveryReadyAt.toMillis()) : null,
+    permanentCandidate: row.permanentCandidate,
+    revision: row.revision,
+  });
+}
+
+function ensurePartnerInjuryState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerInjuryState {
+  const existing = ctx.db.partnerInjuryState.petId.find(currentPet.id);
+  if (existing) return existing;
+  const healthy = createHealthyPartnerInjurySnapshot();
+  return ctx.db.partnerInjuryState.insert({
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    revision: healthy.revision,
+    status: healthy.status,
+    injuryKey: undefined,
+    severity: undefined,
+    bodyRegion: undefined,
+    sourceKind: undefined,
+    sourceRef: undefined,
+    startedAt: undefined,
+    treatmentKey: undefined,
+    treatmentStartedAt: undefined,
+    recoveryReadyAt: undefined,
+    permanentCandidate: false,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassInjuryRuleset.contentRelease,
+    rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+  });
+}
+
+function persistPartnerInjurySnapshot(
+  ctx: GameReducerContext,
+  row: StoredPartnerInjuryState,
+  snapshot: PartnerInjurySnapshot,
+): StoredPartnerInjuryState {
+  return ctx.db.partnerInjuryState.petId.update({
+    ...row,
+    revision: snapshot.revision,
+    status: snapshot.status,
+    injuryKey: snapshot.injuryKey ?? undefined,
+    severity: snapshot.severity ?? undefined,
+    bodyRegion: snapshot.bodyRegion ?? undefined,
+    sourceKind: snapshot.sourceKind ?? undefined,
+    sourceRef: snapshot.sourceRef ?? undefined,
+    startedAt:
+      snapshot.startedAt === null ? undefined : Timestamp.fromDate(new Date(snapshot.startedAt)),
+    treatmentKey: snapshot.treatmentKey ?? undefined,
+    treatmentStartedAt:
+      snapshot.treatmentStartedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(snapshot.treatmentStartedAt)),
+    recoveryReadyAt:
+      snapshot.recoveryReadyAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(snapshot.recoveryReadyAt)),
+    permanentCandidate: snapshot.permanentCandidate,
+    updatedAt: ctx.timestamp,
+    contentRelease: pulseglassInjuryRuleset.contentRelease,
+    rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+  });
+}
+
+function recordPartnerInjuryEvent(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  id: string,
+  eventType: string,
+  before: PartnerInjurySnapshot,
+  after: PartnerInjurySnapshot,
+  sourceKind: string,
+  sourceRef: string | null,
+  commandId: string | null = null,
+  permanentWoundKey: string | null = null,
+): void {
+  if (ctx.db.partnerInjuryEvent.id.find(id)) return;
+  ctx.db.partnerInjuryEvent.insert({
+    id,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    commandId: commandId ?? undefined,
+    eventType,
+    injuryKey: after.injuryKey ?? before.injuryKey ?? undefined,
+    treatmentKey: after.treatmentKey ?? before.treatmentKey ?? undefined,
+    permanentWoundKey: permanentWoundKey ?? undefined,
+    bodyRegion: after.bodyRegion ?? before.bodyRegion ?? undefined,
+    statusBefore: before.status,
+    statusAfter: after.status,
+    revisionBefore: before.revision,
+    revisionAfter: after.revision,
+    sourceKind,
+    sourceRef: sourceRef ?? undefined,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassInjuryRuleset.contentRelease,
+    rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+  });
+}
+
+function resolveInjuryCallForTreatment(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  commandId: string,
+  treatmentKey: string,
+): void {
+  const call = Array.from(ctx.db.partnerInjuryCall.petId.filter(currentPet.id))
+    .filter((candidate) => candidate.status === 'offered')
+    .sort((left, right) => Number(left.createdAt.toMillis() - right.createdAt.toMillis()))[0];
+  if (!call) return;
+  ctx.db.partnerInjuryCall.id.update({
+    ...call,
+    status: 'resolved',
+    resolvedAt: ctx.timestamp,
+    resolutionCommandId: commandId.trim().toLowerCase(),
+    treatmentKey,
+  });
+}
+
+function reconcilePartnerInjuryState(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerInjuryState {
+  const current = ensurePartnerInjuryState(ctx, currentPlayer, currentPet);
+  const before = injurySnapshotFromRow(current);
+  const reconciliation = reconcilePartnerInjury(
+    before,
+    injuryDefinition(before.injuryKey),
+    Number(ctx.timestamp.toMillis()),
+  );
+  if (!reconciliation.recovered) return current;
+  const updated = persistPartnerInjurySnapshot(ctx, current, reconciliation.snapshot);
+  let recordedPermanentWoundKey: string | null = null;
+  if (
+    reconciliation.permanentWoundKey !== null &&
+    !ctx.db.partnerPermanentWound.petId.find(currentPet.id)
+  ) {
+    const wound = permanentWoundDefinition(reconciliation.permanentWoundKey);
+    if (wound && before.injuryKey && before.bodyRegion && before.sourceRef) {
+      ctx.db.partnerPermanentWound.insert({
+        petId: currentPet.id,
+        playerId: currentPlayer.id,
+        woundKey: wound.key,
+        sourceInjuryKey: before.injuryKey,
+        bodyRegion: before.bodyRegion,
+        sourceBattleId: before.sourceRef,
+        stat: wound.stat,
+        multiplierMilli: wound.multiplierMilli,
+        recordedAt: ctx.timestamp,
+        contentRelease: pulseglassInjuryRuleset.contentRelease,
+        rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+      });
+      recordedPermanentWoundKey = wound.key;
+    }
+  }
+  recordPartnerInjuryEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${currentPet.id.toString()}:injury-recovered:${reconciliation.snapshot.revision}`,
+    recordedPermanentWoundKey ? 'permanent_wound_recorded' : 'recovered',
+    before,
+    reconciliation.snapshot,
+    'elapsed_recovery',
+    before.sourceRef,
+    null,
+    recordedPermanentWoundKey,
+  );
+  reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'injury_recovered',
+    before.sourceRef,
+  );
+  return updated;
+}
+
+function assertInjuryActionAllowedForPet(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  action: InjuryAction,
+): void {
+  const state = reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
+  const snapshot = injurySnapshotFromRow(state);
+  try {
+    assertInjuryActionAllowed(snapshot, injuryDefinition(snapshot.injuryKey), action);
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+}
+
+function permanentWoundForPet(ctx: GameReducerContext, currentPet: StoredPet) {
+  const row = ctx.db.partnerPermanentWound.petId.find(currentPet.id);
+  return row ? permanentWoundDefinition(row.woundKey) : null;
+}
+
+function permanentWoundAdjustedProfile(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+  profile: CombatProfile,
+) {
+  const adjusted = applyPermanentWoundModifier(
+    {
+      maximumHealth: profile.maximumHealth,
+      attack: profile.attack,
+      defence: profile.defence,
+      speed: profile.speed,
+    },
+    permanentWoundForPet(ctx, currentPet),
+  );
+  return Object.freeze({ ...profile, ...adjusted });
 }
 
 function ensurePartnerProgressionState(
@@ -5803,6 +7844,15 @@ function careCallResolutionKinds(row: StoredPartnerCareCall): readonly CareCallR
 }
 
 function careCallLifecycleFromRow(row: StoredPartnerCareCall): CareCallInstanceLifecycle {
+  let resolutionActionKeys: readonly string[] = Object.freeze([]);
+  try {
+    const parsed = JSON.parse(row.resolutionActionKeysJson) as unknown;
+    if (Array.isArray(parsed) && parsed.every((value) => typeof value === 'string')) {
+      resolutionActionKeys = Object.freeze([...parsed]);
+    }
+  } catch {
+    resolutionActionKeys = Object.freeze([]);
+  }
   return Object.freeze({
     callKey: row.callKey,
     displayName: row.displayName,
@@ -5812,13 +7862,79 @@ function careCallLifecycleFromRow(row: StoredPartnerCareCall): CareCallInstanceL
     availableAt: Number(row.availableAt.toMillis()),
     graceDeadline: Number(row.graceDeadline.toMillis()),
     resolutionKinds: careCallResolutionKinds(row),
+    resolutionActionKeys,
     bondEventKey: row.bondEventKey,
     canGenerateCareMistake: row.canGenerateCareMistake,
+    mistakeKind: (row.mistakeKind as CareMistakeKind | undefined) ?? null,
+    severity: row.severity as CareCallInstanceLifecycle['severity'],
+    repeatPolicy: row.repeatPolicy as CareCallInstanceLifecycle['repeatPolicy'],
+    repeatAfterSeconds: row.repeatAfterSeconds,
+    maximumMistakesPerActiveWindow: row.maximumMistakesPerActiveWindow,
     resolvedAt: row.resolvedAt ? Number(row.resolvedAt.toMillis()) : null,
     resolutionCommandId: row.resolutionCommandId ?? null,
     resolutionKind: (row.resolutionKind as CareCallResolutionKind | undefined) ?? null,
     resolutionActionKey: row.resolutionActionKey ?? null,
   });
+}
+
+function insertPartnerCareCall(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  lifecycle: CareCallInstanceLifecycle,
+  input: {
+    readonly definitionKey: string;
+    readonly trigger: string;
+    readonly source: string;
+    readonly episodeNumber: number;
+    readonly activeWindowStartedAt: number | null;
+  },
+): StoredPartnerCareCall {
+  const id = careCallId(currentPet, lifecycle.formSequence, lifecycle.callKey);
+  const existing = ctx.db.partnerCareCall.id.find(id);
+  if (existing) return existing;
+  const inserted = ctx.db.partnerCareCall.insert({
+    id,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    formSequence: lifecycle.formSequence,
+    callKey: lifecycle.callKey,
+    definitionKey: input.definitionKey,
+    trigger: input.trigger,
+    status: lifecycle.status,
+    displayName: lifecycle.displayName,
+    summary: lifecycle.summary,
+    severity: lifecycle.severity,
+    availableAt: Timestamp.fromDate(new Date(lifecycle.availableAt)),
+    graceDeadline: Timestamp.fromDate(new Date(lifecycle.graceDeadline)),
+    resolvesFeed: lifecycle.resolutionKinds.includes('feed'),
+    resolvesTrain: lifecycle.resolutionKinds.includes('train'),
+    resolvesClean: lifecycle.resolutionKinds.includes('clean'),
+    resolvesSleep: lifecycle.resolutionKinds.includes('sleep'),
+    resolvesWake: lifecycle.resolutionKinds.includes('wake'),
+    resolvesEnvironment: lifecycle.resolutionKinds.includes('environment'),
+    resolutionActionKeysJson: JSON.stringify(lifecycle.resolutionActionKeys),
+    bondEventKey: lifecycle.bondEventKey,
+    canGenerateCareMistake: lifecycle.canGenerateCareMistake,
+    mistakeKind: lifecycle.mistakeKind ?? undefined,
+    repeatPolicy: lifecycle.repeatPolicy,
+    repeatAfterSeconds: lifecycle.repeatAfterSeconds,
+    maximumMistakesPerActiveWindow: lifecycle.maximumMistakesPerActiveWindow,
+    episodeNumber: input.episodeNumber,
+    activeWindowStartedAt:
+      input.activeWindowStartedAt === null
+        ? undefined
+        : Timestamp.fromDate(new Date(input.activeWindowStartedAt)),
+    resolvedAt: undefined,
+    resolutionCommandId: undefined,
+    resolutionKind: undefined,
+    resolutionActionKey: undefined,
+    source: input.source,
+    contentRelease: pulseglassCareCallRuleset.contentRelease,
+    rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+  });
+  persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, inserted);
+  return inserted;
 }
 
 function persistCareCallLifecycle(
@@ -5841,7 +7957,7 @@ function persistCareCallLifecycle(
 
 function careCallDefinitionsForPet(
   currentPet: StoredPet,
-  trigger: 'form_entered' | 'stat_depleted',
+  trigger: 'form_entered' | 'stat_depleted' | 'daily_rest_preparation',
 ) {
   return pulseglassCareCallRuleset.calls.filter(
     (call) =>
@@ -5852,13 +7968,93 @@ function careCallDefinitionsForPet(
   );
 }
 
+function careCallDefinitionKey(row: StoredPartnerCareCall): string {
+  if (row.definitionKey) return row.definitionKey;
+  const episodeMarker = row.callKey.lastIndexOf('.episode_');
+  if (episodeMarker !== -1) return row.callKey.slice(0, episodeMarker);
+  const windowMarker = row.callKey.lastIndexOf('.window_');
+  return windowMarker === -1 ? row.callKey : row.callKey.slice(0, windowMarker);
+}
+
+function normalizePartnerCareCall(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  row: StoredPartnerCareCall,
+): StoredPartnerCareCall {
+  const definitionKey = careCallDefinitionKey(row);
+  const definition = pulseglassCareCallRuleset.calls.find((call) => call.key === definitionKey);
+  if (!definition) return row;
+  const trigger = row.trigger || definition.trigger;
+  const severity = row.severity || definition.severity;
+  const resolutionActionKeysJson = JSON.stringify(definition.resolutionActionKeys);
+  const mistakeKind = row.mistakeKind ?? definition.mistakeKind ?? undefined;
+  const repeatPolicy = row.repeatPolicy === 'none' ? definition.repeatPolicy : row.repeatPolicy;
+  const repeatAfterSeconds =
+    row.repeatAfterSeconds === 0 ? definition.repeatAfterSeconds : row.repeatAfterSeconds;
+  const maximumMistakesPerActiveWindow =
+    row.maximumMistakesPerActiveWindow === 1
+      ? definition.maximumMistakesPerActiveWindow
+      : row.maximumMistakesPerActiveWindow;
+  const episodeNumber =
+    row.episodeNumber === 1
+      ? Number(row.callKey.match(/\.episode_(\d+)$/)?.[1] ?? 1)
+      : row.episodeNumber;
+  let activeWindowStartedAt = row.activeWindowStartedAt;
+  if (!activeWindowStartedAt && trigger === 'stat_depleted') {
+    const window = resolvePartnerDailyRoutineWindow(
+      ctx.db,
+      currentPet,
+      Number(row.availableAt.toMillis()),
+      dailyRoutineForPlayer(ctx, currentPlayer),
+    );
+    if (window.state === 'awake') {
+      activeWindowStartedAt = Timestamp.fromDate(new Date(window.startedAt));
+    }
+  }
+  if (
+    row.definitionKey === definitionKey &&
+    row.trigger === trigger &&
+    row.severity === severity &&
+    row.resolutionActionKeysJson === resolutionActionKeysJson &&
+    row.mistakeKind === mistakeKind &&
+    row.repeatPolicy === repeatPolicy &&
+    row.repeatAfterSeconds === repeatAfterSeconds &&
+    row.maximumMistakesPerActiveWindow === maximumMistakesPerActiveWindow &&
+    row.episodeNumber === episodeNumber &&
+    Number(row.activeWindowStartedAt?.toMillis() ?? -1n) ===
+      Number(activeWindowStartedAt?.toMillis() ?? -1n)
+  ) {
+    return row;
+  }
+  return ctx.db.partnerCareCall.id.update({
+    ...row,
+    definitionKey,
+    trigger,
+    severity,
+    resolutionActionKeysJson,
+    mistakeKind,
+    repeatPolicy,
+    repeatAfterSeconds,
+    maximumMistakesPerActiveWindow,
+    episodeNumber,
+    activeWindowStartedAt,
+    contentRelease: pulseglassCareCallRuleset.contentRelease,
+    rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+  });
+}
+
 function careCallsForCurrentForm(
   ctx: GameReducerContext,
   currentPet: StoredPet,
 ): StoredPartnerCareCall[] {
   const formSequence = currentFormSequence(ctx, currentPet);
+  const currentPlayer = ctx.db.player.id.find(currentPet.playerId);
   return Array.from(ctx.db.partnerCareCall.petId.filter(currentPet.id))
     .filter((row) => row.formSequence === formSequence)
+    .map((row) =>
+      currentPlayer ? normalizePartnerCareCall(ctx, currentPlayer, currentPet, row) : row,
+    )
     .sort(
       (left, right) =>
         Number(left.availableAt.toMillis() - right.availableAt.toMillis()) ||
@@ -5869,8 +8065,16 @@ function careCallsForCurrentForm(
 function vpetSnapshotFromRow(row: StoredPartnerVPetState): FormVPetSnapshot {
   return Object.freeze({
     formSequence: row.formSequence,
+    maximumConditionHearts: row.maximumConditionHearts,
     conditionHearts: row.conditionHearts,
     careMistakes: row.careMistakes,
+    hungerMistakes: row.hungerMistakes,
+    exhaustionMistakes: row.exhaustionMistakes,
+    sleepPreparationMistakes: row.sleepPreparationMistakes,
+    consecutiveMistakes: row.consecutiveMistakes,
+    longestMistakeStreak: row.longestMistakeStreak,
+    successfulResponsesSinceLastMistake: row.successfulResponsesSinceLastMistake,
+    recoveryAfterMistakeCount: row.recoveryAfterMistakeCount,
     completedTrainings: row.completedTrainings,
     effortHearts: row.effortHearts,
   });
@@ -5930,16 +8134,74 @@ function ensurePartnerVPetState(
 ): StoredPartnerVPetState {
   const formSequence = currentFormSequence(ctx, currentPet);
   const existing = ctx.db.partnerVPetState.petId.find(currentPet.id);
-  if (existing?.formSequence === formSequence) return existing;
+  const currentForm = currentPetFormHistory(ctx, currentPet);
+  if (existing?.formSequence === formSequence) {
+    const maximumConditionHearts = maximumConditionHeartsForPet(currentPet);
+    const stableCareStartedAt =
+      Number(existing.stableCareStartedAt.toMillis()) === 0
+        ? (currentForm?.enteredAt ?? ctx.timestamp)
+        : existing.stableCareStartedAt;
+    const legacyMistakeEvents = Array.from(ctx.db.partnerVPetEvent.petId.filter(currentPet.id))
+      .filter((event) => event.formSequence === formSequence && event.eventKind === 'care_mistake')
+      .map((event) =>
+        event.sourceRef ? ctx.db.partnerCareCall.id.find(event.sourceRef) : undefined,
+      )
+      .filter((call): call is StoredPartnerCareCall => call !== undefined);
+    const typedCount =
+      existing.hungerMistakes + existing.exhaustionMistakes + existing.sleepPreparationMistakes;
+    const needsTypedBackfill = existing.careMistakes > 0 && typedCount === 0;
+    const hungerMistakes = needsTypedBackfill
+      ? legacyMistakeEvents.filter((call) => call.callKey.includes('universal.hunger')).length
+      : existing.hungerMistakes;
+    const exhaustionMistakes = needsTypedBackfill
+      ? legacyMistakeEvents.filter((call) => call.callKey.includes('universal.strength')).length
+      : existing.exhaustionMistakes;
+    const sleepPreparationMistakes = needsTypedBackfill
+      ? legacyMistakeEvents.filter((call) => call.callKey.includes('prepare_for_sleep')).length
+      : existing.sleepPreparationMistakes;
+    const conditionHearts = Math.max(0, maximumConditionHearts - existing.careMistakes);
+    if (
+      existing.maximumConditionHearts === maximumConditionHearts &&
+      existing.conditionHearts === conditionHearts &&
+      existing.hungerMistakes === hungerMistakes &&
+      existing.exhaustionMistakes === exhaustionMistakes &&
+      existing.sleepPreparationMistakes === sleepPreparationMistakes &&
+      Number(existing.stableCareStartedAt.toMillis()) === Number(stableCareStartedAt.toMillis())
+    ) {
+      return existing;
+    }
+    return ctx.db.partnerVPetState.petId.update({
+      ...existing,
+      maximumConditionHearts,
+      conditionHearts,
+      hungerMistakes,
+      exhaustionMistakes,
+      sleepPreparationMistakes,
+      stableCareStartedAt,
+      updatedAt: ctx.timestamp,
+      contentRelease: pulseglassCareRuleset.contentRelease,
+      rulesetVersion: pulseglassCareRuleset.rulesetVersion,
+    });
+  }
   const snapshot = deriveFormVPetSnapshot(formSequence, {
+    maximumConditionHearts: maximumConditionHeartsForPet(currentPet),
     completedTrainings: currentFormTrainingEvidenceCount(ctx, currentPet, formSequence),
   });
   const next = {
     petId: currentPet.id,
     playerId: currentPlayer.id,
     formSequence,
+    maximumConditionHearts: snapshot.maximumConditionHearts,
     conditionHearts: snapshot.conditionHearts,
     careMistakes: snapshot.careMistakes,
+    hungerMistakes: snapshot.hungerMistakes,
+    exhaustionMistakes: snapshot.exhaustionMistakes,
+    sleepPreparationMistakes: snapshot.sleepPreparationMistakes,
+    consecutiveMistakes: snapshot.consecutiveMistakes,
+    longestMistakeStreak: snapshot.longestMistakeStreak,
+    successfulResponsesSinceLastMistake: snapshot.successfulResponsesSinceLastMistake,
+    recoveryAfterMistakeCount: snapshot.recoveryAfterMistakeCount,
+    stableCareStartedAt: currentForm?.enteredAt ?? ctx.timestamp,
     completedTrainings: snapshot.completedTrainings,
     effortHearts: snapshot.effortHearts,
     updatedAt: ctx.timestamp,
@@ -5952,6 +8214,7 @@ function ensurePartnerVPetState(
   const before = existing
     ? vpetSnapshotFromRow(existing)
     : deriveFormVPetSnapshot(formSequence, {
+        maximumConditionHearts: snapshot.maximumConditionHearts,
         completedTrainings: snapshot.completedTrainings,
       });
   insertPartnerVPetEvent(
@@ -5983,8 +8246,17 @@ function persistPartnerVPetTransition(
   const updated = ctx.db.partnerVPetState.petId.update({
     ...current,
     formSequence: after.formSequence,
+    maximumConditionHearts: after.maximumConditionHearts,
     conditionHearts: after.conditionHearts,
     careMistakes: after.careMistakes,
+    hungerMistakes: after.hungerMistakes,
+    exhaustionMistakes: after.exhaustionMistakes,
+    sleepPreparationMistakes: after.sleepPreparationMistakes,
+    consecutiveMistakes: after.consecutiveMistakes,
+    longestMistakeStreak: after.longestMistakeStreak,
+    successfulResponsesSinceLastMistake: after.successfulResponsesSinceLastMistake,
+    recoveryAfterMistakeCount: after.recoveryAfterMistakeCount,
+    stableCareStartedAt: eventKind === 'care_mistake' ? ctx.timestamp : current.stableCareStartedAt,
     completedTrainings: after.completedTrainings,
     effortHearts: after.effortHearts,
     updatedAt: ctx.timestamp,
@@ -6026,6 +8298,12 @@ function recordPartnerVPetCareMistake(
   currentPet: StoredPet,
   call: StoredPartnerCareCall,
 ): StoredPartnerVPetState {
+  const mistakeKind = call.mistakeKind as CareMistakeKind | undefined;
+  if (!mistakeKind) {
+    reducerError('care_call.mistake_kind_missing', 'The expired care call has no mistake kind');
+  }
+  const current = ensurePartnerVPetState(ctx, currentPlayer, currentPet, 'migration_backfill');
+  const before = vpetSnapshotFromRow(current);
   const stored = persistPartnerVPetTransition(
     ctx,
     currentPlayer,
@@ -6033,10 +8311,55 @@ function recordPartnerVPetCareMistake(
     `vpet:care_mistake:${call.id}`,
     'care_mistake',
     call.id,
-    applyVPetCareMistake,
+    (snapshot) => applyVPetCareMistake(snapshot, mistakeKind),
   );
+  const after = vpetSnapshotFromRow(stored);
+  if (!ctx.db.partnerCareMistakeEvent.id.find(call.id)) {
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp).snapshot;
+    const needValueAtExpiry =
+      mistakeKind === 'hunger'
+        ? currentCare.satiety
+        : mistakeKind === 'exhaustion'
+          ? currentCare.energy
+          : 0;
+    ctx.db.partnerCareMistakeEvent.insert({
+      id: call.id,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      formSequence: call.formSequence,
+      callId: call.id,
+      callKey: call.definitionKey,
+      mistakeKind,
+      severity: call.severity,
+      needValueAtExpiry,
+      conditionHeartsBefore: before.conditionHearts,
+      conditionHeartsAfter: after.conditionHearts,
+      totalMistakesAfter: after.careMistakes,
+      consecutiveMistakesAfter: after.consecutiveMistakes,
+      occurredAt: ctx.timestamp,
+      contentRelease: pulseglassCareCallRuleset.contentRelease,
+      rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+    });
+  }
   reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'care_mistake', call.id);
   return stored;
+}
+
+function recordPartnerVPetCareResponse(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  call: StoredPartnerCareCall,
+): StoredPartnerVPetState {
+  return persistPartnerVPetTransition(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `vpet:care_response:${call.id}`,
+    'care_response',
+    call.id,
+    recordVPetCareResponse,
+  );
 }
 
 function ensureFormEnteredCareCalls(
@@ -6069,41 +8392,15 @@ function ensureFormEnteredCareCalls(
     const id = careCallId(currentPet, formSequence, definition.key);
     if (ctx.db.partnerCareCall.id.find(id)) continue;
     const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);
-    const inserted = ctx.db.partnerCareCall.insert({
-      id,
-      petId: currentPet.id,
-      playerId: currentPlayer.id,
-      formSequence,
-      callKey: lifecycle.callKey,
-      status: lifecycle.status,
-      displayName: lifecycle.displayName,
-      summary: lifecycle.summary,
-      availableAt: Timestamp.fromDate(new Date(lifecycle.availableAt)),
-      graceDeadline: Timestamp.fromDate(new Date(lifecycle.graceDeadline)),
-      resolvesFeed: lifecycle.resolutionKinds.includes('feed'),
-      resolvesTrain: lifecycle.resolutionKinds.includes('train'),
-      resolvesClean: lifecycle.resolutionKinds.includes('clean'),
-      resolvesSleep: lifecycle.resolutionKinds.includes('sleep'),
-      resolvesWake: lifecycle.resolutionKinds.includes('wake'),
-      resolvesEnvironment: lifecycle.resolutionKinds.includes('environment'),
-      bondEventKey: lifecycle.bondEventKey,
-      canGenerateCareMistake: lifecycle.canGenerateCareMistake,
-      resolvedAt: undefined,
-      resolutionCommandId: undefined,
-      resolutionKind: undefined,
-      resolutionActionKey: undefined,
+    insertPartnerCareCall(ctx, currentPlayer, currentPet, lifecycle, {
+      definitionKey: definition.key,
+      trigger: definition.trigger,
       source,
-      contentRelease: pulseglassCareCallRuleset.contentRelease,
-      rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+      episodeNumber: 1,
+      activeWindowStartedAt: null,
     });
-    persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, inserted);
   }
   return careCallsForCurrentForm(ctx, currentPet);
-}
-
-function careCallDefinitionKey(row: StoredPartnerCareCall): string {
-  const episodeMarker = row.callKey.lastIndexOf('.episode_');
-  return episodeMarker === -1 ? row.callKey : row.callKey.slice(0, episodeMarker);
 }
 
 function careStatValue(
@@ -6118,6 +8415,7 @@ function storedCareStatValue(currentPet: StoredPet, stat: 'satiety' | 'energy'):
 }
 
 function findCareStatDepletionAt(
+  db: GameDatabase,
   currentPet: StoredPet,
   stat: 'satiety' | 'energy',
   nowMilliseconds: number,
@@ -6128,7 +8426,7 @@ function findCareStatDepletionAt(
   let high = nowMilliseconds;
   while (low < high) {
     const middle = low + Math.floor((high - low) / 2);
-    const care = calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(middle)));
+    const care = calculateCurrentCareFromDb(db, currentPet, Timestamp.fromDate(new Date(middle)));
     if (careStatValue(care.snapshot, stat) === 0) high = middle;
     else low = middle + 1;
   }
@@ -6141,10 +8439,20 @@ function ensureStatDepletionCareCalls(
   currentPet: StoredPet,
   care: ReturnType<typeof calculateCurrentCare>,
 ): StoredPartnerCareCall[] {
+  const rest = ctx.db.partnerRestState.petId.find(currentPet.id);
+  if (rest && rest.state !== 'awake') return careCallsForCurrentForm(ctx, currentPet);
   const definitions = careCallDefinitionsForPet(currentPet, 'stat_depleted');
   if (definitions.length === 0) return careCallsForCurrentForm(ctx, currentPet);
   const formSequence = currentFormSequence(ctx, currentPet);
   const nowMilliseconds = Number(ctx.timestamp.toMillis());
+  const routine = dailyRoutineForPlayer(ctx, currentPlayer);
+  const activeWindow = resolvePartnerDailyRoutineWindow(
+    ctx.db,
+    currentPet,
+    nowMilliseconds,
+    routine,
+  );
+  if (activeWindow.state !== 'awake') return careCallsForCurrentForm(ctx, currentPet);
   for (const definition of definitions) {
     const stat = definition.triggerStat;
     if (!stat || careStatValue(care.snapshot, stat) > 0) continue;
@@ -6155,9 +8463,20 @@ function ensureStatDepletionCareCalls(
           Number(left.availableAt.toMillis() - right.availableAt.toMillis()) ||
           left.callKey.localeCompare(right.callKey),
       );
-    const latest = existing.at(-1);
+    const currentWindowRows = existing.filter(
+      (row) => Number(row.activeWindowStartedAt?.toMillis() ?? -1n) === activeWindow.startedAt,
+    );
+    const latest = currentWindowRows.at(-1);
     if (latest && latest.status !== 'resolved' && latest.status !== 'expired') continue;
-    if (latest) {
+    if (
+      latest &&
+      latest.repeatPolicy === 'while_need_unresolved' &&
+      currentWindowRows.filter((row) => row.status === 'expired').length >=
+        latest.maximumMistakesPerActiveWindow
+    ) {
+      continue;
+    }
+    if (latest && latest.repeatPolicy !== 'while_need_unresolved') {
       const terminalAt = latest.resolvedAt ?? latest.graceDeadline;
       const replenishedAfterEpisode = Array.from(
         ctx.db.careEvidenceEvent.petId.filter(currentPet.id),
@@ -6169,57 +8488,108 @@ function ensureStatDepletionCareCalls(
       );
       if (!replenishedAfterEpisode) continue;
     }
-    const callKey = `${definition.key}.episode_${existing.length + 1}`;
+    const episodeNumber = existing.length + 1;
+    const callKey = `${definition.key}.episode_${episodeNumber}`;
     const id = careCallId(currentPet, formSequence, callKey);
     if (ctx.db.partnerCareCall.id.find(id)) continue;
-    const depletedAt = findCareStatDepletionAt(currentPet, stat, nowMilliseconds);
+    const depletedAt = latest
+      ? Number(latest.graceDeadline.toMillis()) + latest.repeatAfterSeconds * 1000
+      : Math.max(
+          activeWindow.startedAt,
+          findCareStatDepletionAt(ctx.db, currentPet, stat, nowMilliseconds),
+        );
     const lifecycle = createCareCallLifecycle(
       { ...definition, key: callKey },
       formSequence,
       depletedAt,
     );
-    const inserted = ctx.db.partnerCareCall.insert({
-      id,
-      petId: currentPet.id,
-      playerId: currentPlayer.id,
-      formSequence,
-      callKey,
-      status: lifecycle.status,
-      displayName: lifecycle.displayName,
-      summary: lifecycle.summary,
-      availableAt: Timestamp.fromDate(new Date(lifecycle.availableAt)),
-      graceDeadline: Timestamp.fromDate(new Date(lifecycle.graceDeadline)),
-      resolvesFeed: lifecycle.resolutionKinds.includes('feed'),
-      resolvesTrain: lifecycle.resolutionKinds.includes('train'),
-      resolvesClean: lifecycle.resolutionKinds.includes('clean'),
-      resolvesSleep: lifecycle.resolutionKinds.includes('sleep'),
-      resolvesWake: lifecycle.resolutionKinds.includes('wake'),
-      resolvesEnvironment: lifecycle.resolutionKinds.includes('environment'),
-      bondEventKey: lifecycle.bondEventKey,
-      canGenerateCareMistake: lifecycle.canGenerateCareMistake,
-      resolvedAt: undefined,
-      resolutionCommandId: undefined,
-      resolutionKind: undefined,
-      resolutionActionKey: undefined,
-      source: 'stat_depleted',
-      contentRelease: pulseglassCareCallRuleset.contentRelease,
-      rulesetVersion: pulseglassCareCallRuleset.rulesetVersion,
+    const reconciled = reconcileCareCallLifecycle(lifecycle, nowMilliseconds);
+    insertPartnerCareCall(ctx, currentPlayer, currentPet, reconciled, {
+      definitionKey: definition.key,
+      trigger: definition.trigger,
+      source: latest ? 'stat_depleted_repeat' : 'stat_depleted',
+      episodeNumber,
+      activeWindowStartedAt: activeWindow.startedAt,
     });
-    persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, inserted);
   }
   return careCallsForCurrentForm(ctx, currentPet);
 }
 
-function reconcilePartnerCareCalls(
+function ensureDailyRestPreparationCareCalls(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
+  throughMilliseconds = Number(ctx.timestamp.toMillis()),
 ): StoredPartnerCareCall[] {
-  const rows = careCallsForCurrentForm(ctx, currentPet).map((row) => {
-    const lifecycle = reconcileCareCallLifecycle(
-      careCallLifecycleFromRow(row),
-      Number(ctx.timestamp.toMillis()),
+  const definitions = careCallDefinitionsForPet(currentPet, 'daily_rest_preparation');
+  if (definitions.length === 0) return careCallsForCurrentForm(ctx, currentPet);
+  const currentForm = currentPetFormHistory(ctx, currentPet);
+  const formSequence = currentForm?.sequence ?? currentFormSequence(ctx, currentPet);
+  const formEnteredAt = Number((currentForm?.enteredAt ?? currentPet.bornAt).toMillis());
+  if (throughMilliseconds < formEnteredAt) return careCallsForCurrentForm(ctx, currentPet);
+  const routine = dailyRoutineForPlayer(ctx, currentPlayer);
+  const routineOffsetMilliseconds = partnerRoutineOffsetMilliseconds(ctx.db, currentPet);
+  const segments = splitDailyRoutineSegments({
+    from: formEnteredAt - routineOffsetMilliseconds,
+    to: throughMilliseconds + 1 - routineOffsetMilliseconds,
+    config: routine,
+  });
+  const activeWindowStarts = new Set<number>();
+  for (const segment of segments) {
+    if (segment.state !== 'awake') continue;
+    activeWindowStarts.add(
+      resolveDailyRoutineWindow(segment.from, routine).startedAt + routineOffsetMilliseconds,
     );
+  }
+  for (const activeWindowStartedAt of activeWindowStarts) {
+    const window = resolvePartnerDailyRoutineWindow(
+      ctx.db,
+      currentPet,
+      activeWindowStartedAt,
+      routine,
+    );
+    for (const definition of definitions) {
+      const callKey = `${definition.key}.window_${activeWindowStartedAt}`;
+      const id = careCallId(currentPet, formSequence, callKey);
+      if (ctx.db.partnerCareCall.id.find(id)) continue;
+      const configuredAvailableAt = window.endsAt - definition.routineLeadSeconds * 1000;
+      const availableAt = Math.max(formEnteredAt, configuredAvailableAt);
+      if (availableAt >= window.endsAt) continue;
+      const lifecycle = reconcileCareCallLifecycle(
+        createCareCallLifecycle(
+          {
+            ...definition,
+            key: callKey,
+            availableAfterSeconds: 0,
+            graceSeconds: Math.max(1, Math.floor((window.endsAt - availableAt) / 1000)),
+          },
+          formSequence,
+          availableAt,
+        ),
+        throughMilliseconds,
+      );
+      insertPartnerCareCall(ctx, currentPlayer, currentPet, lifecycle, {
+        definitionKey: definition.key,
+        trigger: definition.trigger,
+        source: 'daily_routine',
+        episodeNumber: 1,
+        activeWindowStartedAt,
+      });
+    }
+  }
+  return careCallsForCurrentForm(ctx, currentPet);
+}
+
+function reconcilePartnerCareCallsAt(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  nowMilliseconds: number,
+): StoredPartnerCareCall[] {
+  const rest = ctx.db.partnerRestState.petId.find(currentPet.id);
+  const rows = careCallsForCurrentForm(ctx, currentPet).map((row) => {
+    if (rest && rest.state !== 'awake' && row.trigger !== 'daily_rest_preparation') return row;
+    const lifecycle = reconcileCareCallLifecycle(careCallLifecycleFromRow(row), nowMilliseconds);
     return lifecycle.status === row.status ? row : persistCareCallLifecycle(ctx, row, lifecycle);
   });
   for (const row of rows) {
@@ -6235,6 +8605,19 @@ function reconcilePartnerCareCalls(
   return rows;
 }
 
+function reconcilePartnerCareCalls(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPartnerCareCall[] {
+  return reconcilePartnerCareCallsAt(
+    ctx,
+    currentPlayer,
+    currentPet,
+    Number(ctx.timestamp.toMillis()),
+  );
+}
+
 function preparePartnerCareCalls(
   ctx: GameReducerContext,
   currentPlayer: StoredPlayer,
@@ -6243,12 +8626,17 @@ function preparePartnerCareCalls(
 ): StoredPartnerCareCall[] {
   ensurePartnerVPetState(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensureFormEnteredCareCalls(ctx, currentPlayer, currentPet, source);
-  ensureStatDepletionCareCalls(
-    ctx,
-    currentPlayer,
-    currentPet,
-    calculateCurrentCare(currentPet, ctx.timestamp),
-  );
+  ensureDailyRestPreparationCareCalls(ctx, currentPlayer, currentPet);
+  let rows = careCallsForCurrentForm(ctx, currentPet);
+  for (let iteration = 0; iteration < 24; iteration += 1) {
+    const countBefore = rows.length;
+    const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
+    ensureStatDepletionCareCalls(ctx, currentPlayer, currentPet, care);
+    reconcilePartnerCareCalls(ctx, currentPlayer, currentPet);
+    ensureStatDepletionCareCalls(ctx, currentPlayer, currentPet, care);
+    rows = careCallsForCurrentForm(ctx, currentPet);
+    if (rows.length === countBefore) break;
+  }
   return reconcilePartnerCareCalls(ctx, currentPlayer, currentPet);
 }
 
@@ -6284,9 +8672,13 @@ function resolvePartnerCareCallForAction(
   }
   if (!resolution.resolvedCall) return null;
   recordBondEvent(ctx, currentPlayer, currentPet, commandId, resolution.resolvedCall.bondEventKey);
-  return ctx.db.partnerCareCall.id.find(
+  const resolved = ctx.db.partnerCareCall.id.find(
     careCallId(currentPet, resolution.resolvedCall.formSequence, resolution.resolvedCall.callKey),
   );
+  if (resolved?.canGenerateCareMistake) {
+    recordPartnerVPetCareResponse(ctx, currentPlayer, currentPet, resolved);
+  }
+  return resolved;
 }
 
 function initialBondProgress() {
@@ -6961,7 +9353,7 @@ function persistTerrariumConfiguration(
     moodDeltaPerComfortPoint: pulseglassEnvironmentRuleset.terrarium.moodDeltaPerComfortPoint,
     maximumMoodDelta: pulseglassEnvironmentRuleset.terrarium.maximumMoodDelta,
   });
-  const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+  const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
   const nextCare = applyCareEffect(currentCare.snapshot, {
     satiety: 0,
     energy: 0,
@@ -7582,7 +9974,7 @@ function applyRandomEventOutcome(
     case 'care_delta': {
       const latestPet = ctx.db.pet.id.find(currentPet.id);
       if (!latestPet) throw new Error('random_event.outcome.pet_missing');
-      const currentCare = calculateCurrentCare(latestPet, ctx.timestamp);
+      const currentCare = calculateCurrentCare(ctx, latestPet, ctx.timestamp);
       const nextSnapshot = applyCareEffect(currentCare.snapshot, {
         satiety: definition.satiety,
         energy: definition.energy,
@@ -7744,6 +10136,8 @@ function reconcileRandomEventExpiry(
   currentPlayer: StoredPlayer,
   currentPet: StoredPet,
 ): StoredRandomEventInstance | null {
+  const rest = ctx.db.partnerRestState.petId.find(currentPet.id);
+  if (rest && rest.state !== 'awake') return activeRandomEventInstance(ctx, currentPet);
   const instance = activeRandomEventInstance(ctx, currentPet);
   if (
     !instance ||
@@ -7864,7 +10258,7 @@ function selectRandomEventForFormTransition(
   if (reconcileRandomEventExpiry(ctx, currentPlayer, currentPet)) return;
 
   const provenance = ensurePartnerProvenance(ctx, currentPlayer, currentPet, 'migration_backfill');
-  const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+  const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
   const bond = ensurePartnerBondState(ctx, currentPlayer, currentPet);
   const personality = ensurePartnerPersonalityState(ctx, currentPlayer, currentPet);
   const environment = ensurePartnerEnvironmentState(ctx, currentPlayer, currentPet);
@@ -8270,6 +10664,36 @@ interface MegaRouteEvaluationResult {
   readonly healthReady: boolean;
 }
 
+function careMistakeMetricsForForm(
+  db: GameReducerContext['db'],
+  currentPet: StoredPet,
+  formSequence: number,
+): EvolutionMetricSnapshot {
+  const vpet = db.partnerVPetState.petId.find(currentPet.id);
+  if (!vpet || vpet.formSequence !== formSequence) {
+    return Object.freeze({
+      'care.form_mistake_count': 0,
+      'care.hunger_mistake_count': 0,
+      'care.exhaustion_mistake_count': 0,
+      'care.sleep_preparation_mistake_count': 0,
+      'care.current_mistake_streak': 0,
+      'care.longest_mistake_streak': 0,
+      'care.successful_responses_since_mistake': 0,
+      'care.recovery_after_mistake_count': 0,
+    });
+  }
+  return Object.freeze({
+    'care.form_mistake_count': vpet.careMistakes,
+    'care.hunger_mistake_count': vpet.hungerMistakes,
+    'care.exhaustion_mistake_count': vpet.exhaustionMistakes,
+    'care.sleep_preparation_mistake_count': vpet.sleepPreparationMistakes,
+    'care.current_mistake_streak': vpet.consecutiveMistakes,
+    'care.longest_mistake_streak': vpet.longestMistakeStreak,
+    'care.successful_responses_since_mistake': vpet.successfulResponsesSinceLastMistake,
+    'care.recovery_after_mistake_count': vpet.recoveryAfterMistakeCount,
+  });
+}
+
 function pollenRookieEvaluation(
   db: GameReducerContext['db'],
   currentPlayer: StoredPlayer,
@@ -8286,7 +10710,12 @@ function pollenRookieEvaluation(
         ? careCallLifecycleFromRow(row)
         : reconcileCareCallLifecycle(careCallLifecycleFromRow(row), nowMilliseconds),
     );
-  const careCallSummary = summarizeCareCalls(careCalls);
+  const careCallSummary = summarizeCareCalls(
+    careCalls.filter((call) => {
+      const row = db.partnerCareCall.id.find(careCallId(currentPet, formSequence, call.callKey));
+      return row?.trigger === 'form_entered';
+    }),
+  );
   const currentFormCareEvidence = Array.from(
     db.careEvidenceEvent.petId.filter(currentPet.id),
   ).filter((event) => event.formSequence === formSequence);
@@ -8340,6 +10769,7 @@ function pollenRookieEvaluation(
   const axisScale = pulseglassPersonalityRuleset.axisScale;
   const affinityScale = pulseglassEnvironmentRuleset.affinityScale;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'care.response_consistency': careCallSummary.responseConsistency,
@@ -8448,6 +10878,7 @@ function cinderlynRampartuskEvaluation(
   const bond = db.partnerBondState.petId.find(currentPet.id);
   const axisScale = pulseglassPersonalityRuleset.axisScale;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -8557,9 +10988,10 @@ function cinderlynGravemawEvaluation(
   const currentSatiety =
     nowMilliseconds === null
       ? currentPet.satietyMilli
-      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot
-          .satiety;
+      : calculateCurrentCareFromDb(db, currentPet, Timestamp.fromDate(new Date(nowMilliseconds)))
+          .snapshot.satiety;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -8671,6 +11103,7 @@ function patchmireEvaluation(
   const recoverySignalReady =
     signalStrainCount >= 1 || overclockSprintCount >= 2 || normalizedResilience >= 0.15;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -8776,6 +11209,7 @@ function mirebitTidecoilEvaluation(
       axisScale,
   );
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -8887,9 +11321,10 @@ function mirebitSkyribbonEvaluation(
   const currentSatiety =
     nowMilliseconds === null
       ? currentPet.satietyMilli
-      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot
-          .satiety;
+      : calculateCurrentCareFromDb(db, currentPet, Timestamp.fromDate(new Date(nowMilliseconds)))
+          .snapshot.satiety;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -9020,6 +11455,7 @@ function veilwingEvaluation(
       axisScale,
   );
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -9137,9 +11573,10 @@ function kilnkinEvaluation(
   const currentEnergy =
     nowMilliseconds === null
       ? currentPet.energyMilli
-      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot
-          .energy;
+      : calculateCurrentCareFromDb(db, currentPet, Timestamp.fromDate(new Date(nowMilliseconds)))
+          .snapshot.energy;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -9618,6 +12055,7 @@ function bastioraEvaluation(
   const bond = db.partnerBondState.petId.find(currentPet.id);
   const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -9719,6 +12157,7 @@ function kernoxEvaluation(
   const bond = db.partnerBondState.petId.find(currentPet.id);
   const normalizedBond = Math.min(1, (bond?.experience ?? 0) / 1_000);
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -9829,11 +12268,13 @@ function hearthloomEvaluation(
           hygiene: currentPet.hygieneMilli,
           mood: currentPet.moodMilli,
         }
-      : calculateCurrentCare(currentPet, Timestamp.fromDate(new Date(nowMilliseconds))).snapshot;
+      : calculateCurrentCareFromDb(db, currentPet, Timestamp.fromDate(new Date(nowMilliseconds)))
+          .snapshot;
   const careStability =
     Math.min(careSnapshot.satiety, careSnapshot.energy, careSnapshot.hygiene, careSnapshot.mood) /
     100_000;
   const metrics = Object.freeze({
+    ...careMistakeMetricsForForm(db, currentPet, formSequence),
     'lifecycle.stage_elapsed_seconds': elapsedSeconds,
     'lifecycle.is_active': currentPet.status === 'active',
     'progression.level': currentLevel,
@@ -10134,7 +12575,7 @@ function applyAutomaticEvolutionTransition(
   const transitionMilliseconds = Number(transitionAt.toMillis());
   const careAtTransition =
     transitionMilliseconds > Number(currentPet.lastStateAt.toMillis())
-      ? calculateCurrentCare(currentPet, transitionAt)
+      ? calculateCurrentCare(ctx, currentPet, transitionAt)
       : currentCareWithoutAdvancement(currentPet);
   const petAtTransition: StoredPet = {
     ...currentPet,
@@ -10155,7 +12596,7 @@ function applyAutomaticEvolutionTransition(
   };
   const careAtResolution =
     Number(ctx.timestamp.toMillis()) > transitionMilliseconds
-      ? calculateCurrentCare(petAtTransition, ctx.timestamp)
+      ? calculateCurrentCare(ctx, petAtTransition, ctx.timestamp)
       : careAtTransition;
 
   ctx.db.partnerEvolutionWindowResult.insert({
@@ -10268,7 +12709,7 @@ function applyAutomaticBlinkseedTransition(
 
   const careAtTransition =
     transitionMilliseconds > Number(currentPet.lastStateAt.toMillis())
-      ? calculateCurrentCare(currentPet, transitionAt)
+      ? calculateCurrentCare(ctx, currentPet, transitionAt)
       : currentCareWithoutAdvancement(currentPet);
   const petAtTransition: StoredPet = {
     ...currentPet,
@@ -10289,7 +12730,7 @@ function applyAutomaticBlinkseedTransition(
   };
   const careAtResolution =
     Number(ctx.timestamp.toMillis()) > transitionMilliseconds
-      ? calculateCurrentCare(petAtTransition, ctx.timestamp)
+      ? calculateCurrentCare(ctx, petAtTransition, ctx.timestamp)
       : careAtTransition;
 
   ctx.db.partnerEvolutionWindowResult.insert({
@@ -10870,8 +13311,13 @@ function resolveAutomaticCareCallSchedule(
   }
   const currentPet = ctx.db.pet.id.find(row.petId);
   const currentPlayer = ctx.db.player.id.find(row.playerId);
-  const call = ctx.db.partnerCareCall.id.find(row.callId);
-  if (!currentPet || !currentPlayer || !call) return;
+  const storedCall = ctx.db.partnerCareCall.id.find(row.callId);
+  if (!currentPet || !currentPlayer || !storedCall) return;
+  const call = normalizePartnerCareCall(ctx, currentPlayer, currentPet, storedCall);
+  if (call.trigger !== 'daily_rest_preparation') {
+    const rest = reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'scheduled_care_call');
+    if (rest.state !== 'awake') return;
+  }
   if (
     currentPet.status !== 'active' ||
     currentFormSequence(ctx, currentPet) !== row.formSequence ||
@@ -10889,6 +13335,14 @@ function resolveAutomaticCareCallSchedule(
   const expired = persistCareCallLifecycle(ctx, call, lifecycle);
   if (expired.canGenerateCareMistake) {
     recordPartnerVPetCareMistake(ctx, currentPlayer, currentPet, expired);
+  }
+  if (expired.trigger === 'stat_depleted') {
+    ensureStatDepletionCareCalls(
+      ctx,
+      currentPlayer,
+      currentPet,
+      calculateCurrentCare(ctx, currentPet, ctx.timestamp),
+    );
   }
 }
 
@@ -10919,6 +13373,213 @@ function resolveAutomaticMortalitySchedule(
   reconcilePartnerLifecycleState(ctx, currentPlayer, currentPet, 'scheduled_mortality', row.kind);
 }
 
+function resolveAutomaticPartnerRestSchedule(
+  ctx: GameReducerContext,
+  row: StoredPartnerRestSchedule,
+): void {
+  const persisted = ctx.db.partnerRestSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.petId.toString() !== row.petId.toString() ||
+    persisted.playerId.toString() !== row.playerId.toString() ||
+    persisted.expectedScheduleRevision !== row.expectedScheduleRevision ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  const currentPlayer = ctx.db.player.id.find(row.playerId);
+  if (!currentPlayer) return;
+  activatePendingDailyRoutineIfDue(ctx, currentPlayer);
+  const currentPet = ctx.db.pet.id.find(row.petId);
+  const rest = ctx.db.partnerRestState.petId.find(row.petId);
+  if (!currentPet || !rest || currentPet.status !== 'active') return;
+  if (rest.scheduleRevision !== row.expectedScheduleRevision) {
+    persistPartnerRestSchedule(ctx, currentPlayer, currentPet, rest);
+    return;
+  }
+  const lifecycle = ctx.db.partnerLifecycleState.petId.find(currentPet.id);
+  if (lifecycle && lifecycle.mortalityStatus !== 'stable') {
+    deletePartnerRestSchedule(ctx, currentPet);
+    return;
+  }
+  const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
+  const materialized = persistCurrentCare(ctx, currentPet, care, 1);
+  reconcilePartnerRestState(ctx, currentPlayer, materialized, 'scheduled_rest');
+}
+
+function resolveAutomaticWasteSchedule(
+  ctx: GameReducerContext,
+  row: StoredPartnerWasteSchedule,
+): void {
+  const persisted = ctx.db.partnerWasteSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.petId.toString() !== row.petId.toString() ||
+    persisted.playerId.toString() !== row.playerId.toString() ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  if (Number(ctx.timestamp.toMillis()) < Number(row.scheduledFor.toMillis())) return;
+  const currentPet = ctx.db.pet.id.find(row.petId);
+  const currentPlayer = ctx.db.player.id.find(row.playerId);
+  const digestive = ctx.db.partnerDigestiveState.petId.find(row.petId);
+  if (!currentPet || !currentPlayer || !digestive) return;
+  deletePartnerWasteSchedule(ctx, currentPet);
+  if (currentPet.status !== 'active') {
+    ctx.db.partnerDigestiveState.petId.update({
+      ...digestive,
+      nextWasteAt: undefined,
+      updatedAt: ctx.timestamp,
+    });
+    return;
+  }
+  const lifecycle = reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'scheduled_waste',
+    row.scheduleKey,
+  );
+  if (lifecycle.mortalityStatus !== 'stable') {
+    ctx.db.partnerDigestiveState.petId.update({
+      ...digestive,
+      nextWasteAt: undefined,
+      updatedAt: ctx.timestamp,
+    });
+    return;
+  }
+
+  const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
+  persistCurrentCare(ctx, currentPet, care, 1);
+  const activeBefore = activeWasteItemsFromDb(ctx.db, currentPet).length;
+  const before = digestiveSnapshotFromRow(digestive);
+  const result = resolveWasteSpawn(before, activeBefore, partnerWasteRules);
+  const updated = persistPartnerDigestiveSnapshot(ctx, digestive, result.snapshot, undefined);
+  let wasteItemId: string | undefined;
+  if (result.spawned && result.sequence !== null) {
+    const definition = pulseglassSanitationRuleset.wasteKinds[0];
+    if (!definition) throw new Error('sanitation.waste_kind_missing: no waste kind configured');
+    wasteItemId = `${currentPet.id.toString()}:waste:${result.sequence}`;
+    const spawnedAt = ctx.timestamp;
+    const insertedWasteItem = ctx.db.partnerWasteItem.insert({
+      id: wasteItemId,
+      petId: currentPet.id,
+      playerId: currentPlayer.id,
+      sequence: result.sequence,
+      wasteKey: definition.key,
+      freshness: 'fresh',
+      spawnedAt,
+      staleAt: Timestamp.fromDate(
+        new Date(Number(spawnedAt.toMillis()) + partnerWasteRules.staleAfterSeconds * 1000),
+      ),
+      decomposingAt: Timestamp.fromDate(
+        new Date(Number(spawnedAt.toMillis()) + partnerWasteRules.decomposingAfterSeconds * 1000),
+      ),
+      positionXMilli: ctx.random.integerInRange(100, 900),
+      positionYMilli: ctx.random.integerInRange(620, 900),
+      visualVariant: ctx.random.integerInRange(0, definition.visualVariantCount - 1),
+      removedAt: undefined,
+      removedByCommandId: undefined,
+      contentRelease: pulseglassSanitationRuleset.contentRelease,
+      rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+    });
+    scheduleNextWasteAgeTransition(ctx, insertedWasteItem);
+  }
+  ctx.db.partnerWasteEvent.insert({
+    id: `${currentPet.id.toString()}:waste-resolution:${result.snapshot.revision}`,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    eventType: result.spawned ? 'spawned' : 'overflowed',
+    wasteItemId,
+    activeWasteCount: Math.min(
+      partnerWasteRules.maximumVisibleWasteItems,
+      activeBefore + (result.spawned ? 1 : 0),
+    ),
+    overflowPressureBefore: before.overflowPressure,
+    overflowPressureAfter: result.snapshot.overflowPressure,
+    sourceRef: row.scheduleKey,
+    commandId: undefined,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassSanitationRuleset.contentRelease,
+    rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+  });
+  maybeOfferSanitationCall(ctx, currentPlayer, currentPet);
+  if (updated.pendingWasteCount > 0) {
+    schedulePendingPartnerWaste(ctx, currentPlayer, currentPet, updated);
+  }
+}
+
+function resolveAutomaticWasteAgeSchedule(
+  ctx: GameReducerContext,
+  row: StoredPartnerWasteAgeSchedule,
+): void {
+  const persisted = ctx.db.partnerWasteAgeSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.wasteItemId !== row.wasteItemId ||
+    persisted.petId.toString() !== row.petId.toString() ||
+    persisted.playerId.toString() !== row.playerId.toString() ||
+    persisted.targetFreshness !== row.targetFreshness ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  if (Number(ctx.timestamp.toMillis()) < Number(row.scheduledFor.toMillis())) return;
+  ctx.db.partnerWasteAgeSchedule.delete(persisted);
+
+  const item = ctx.db.partnerWasteItem.id.find(row.wasteItemId);
+  const currentPet = ctx.db.pet.id.find(row.petId);
+  const currentPlayer = ctx.db.player.id.find(row.playerId);
+  if (!item || item.removedAt !== undefined || !currentPet || !currentPlayer) return;
+  if (currentPet.status !== 'active') return;
+  const lifecycle = reconcilePartnerLifecycleState(
+    ctx,
+    currentPlayer,
+    currentPet,
+    'scheduled_waste_age',
+    row.scheduleKey,
+  );
+  if (lifecycle.mortalityStatus !== 'stable') return;
+
+  const targetFreshness = row.targetFreshness as WasteFreshness;
+  const validTransition =
+    (item.freshness === 'fresh' && targetFreshness === 'stale') ||
+    (item.freshness === 'stale' && targetFreshness === 'decomposing');
+  if (!validTransition) return;
+
+  const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
+  persistCurrentCare(ctx, currentPet, care, 1);
+  const updatedItem = ctx.db.partnerWasteItem.id.update({
+    ...item,
+    freshness: targetFreshness,
+  });
+  const digestive = ensurePartnerDigestiveState(ctx, currentPlayer, currentPet);
+  ctx.db.partnerWasteEvent.insert({
+    id: `${item.id}:aged:${targetFreshness}`,
+    petId: currentPet.id,
+    playerId: currentPlayer.id,
+    eventType: 'aged',
+    wasteItemId: item.id,
+    activeWasteCount: Math.min(
+      partnerWasteRules.maximumVisibleWasteItems,
+      activeWasteItemsFromDb(ctx.db, currentPet).length,
+    ),
+    overflowPressureBefore: digestive.overflowPressure,
+    overflowPressureAfter: digestive.overflowPressure,
+    sourceRef: targetFreshness,
+    commandId: undefined,
+    occurredAt: ctx.timestamp,
+    contentRelease: pulseglassSanitationRuleset.contentRelease,
+    rulesetVersion: pulseglassSanitationRuleset.rulesetVersion,
+  });
+  maybeOfferSanitationCall(ctx, currentPlayer, currentPet);
+  scheduleNextWasteAgeTransition(ctx, updatedItem);
+}
+
 export const resolveScheduledCareCall = spacetimedb.reducer(
   { arg: partnerCareCallSchedule.rowType },
   (ctx, { arg }) => {
@@ -10937,6 +13598,27 @@ export const resolveScheduledMortality = spacetimedb.reducer(
   { arg: partnerMortalitySchedule.rowType },
   (ctx, { arg }) => {
     resolveAutomaticMortalitySchedule(ctx, arg);
+  },
+);
+
+export const resolveScheduledPartnerRest = spacetimedb.reducer(
+  { arg: partnerRestSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticPartnerRestSchedule(ctx, arg);
+  },
+);
+
+export const resolveScheduledWaste = spacetimedb.reducer(
+  { arg: partnerWasteSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticWasteSchedule(ctx, arg);
+  },
+);
+
+export const resolveScheduledWasteAge = spacetimedb.reducer(
+  { arg: partnerWasteAgeSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticWasteAgeSchedule(ctx, arg);
   },
 );
 
@@ -10988,7 +13670,7 @@ export const registerPlayer = spacetimedb.reducer(
       reducerError('player.username_unavailable', 'This username is already in use');
     }
 
-    ctx.db.player.insert({
+    const inserted = ctx.db.player.insert({
       id: ctx.newUuidV7(),
       identity: ctx.sender,
       username: profile.username,
@@ -11001,6 +13683,7 @@ export const registerPlayer = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       lastSeenAt: ctx.timestamp,
     });
+    ensurePlayerDailyRoutine(ctx, inserted);
   },
 );
 
@@ -11017,7 +13700,17 @@ export const updatePlayerProfile = spacetimedb.reducer(
     }
 
     const profile = normalizeProfileUpdate(input);
-    ctx.db.player.id.update({
+    activatePendingDailyRoutineIfDue(ctx, current);
+    const activePets = Array.from(ctx.db.pet.playerId.filter(current.id)).filter(
+      (pet) => pet.status === 'active',
+    );
+    for (const currentPet of activePets) {
+      const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
+      persistCurrentCare(ctx, currentPet, care, 1);
+      const rest = ctx.db.partnerRestState.petId.find(currentPet.id);
+      if (rest) ctx.db.partnerRestState.petId.update({ ...rest, updatedAt: ctx.timestamp });
+    }
+    const updatedPlayer = ctx.db.player.id.update({
       ...current,
       displayName: profile.displayName,
       timezone: profile.timezone,
@@ -11025,6 +13718,21 @@ export const updatePlayerProfile = spacetimedb.reducer(
       updatedAt: ctx.timestamp,
       lastSeenAt: ctx.timestamp,
     });
+    const routine = ensurePlayerDailyRoutine(ctx, current);
+    ctx.db.playerDailyRoutine.playerId.update({
+      ...routine,
+      timezone: profile.timezone,
+      pendingWakeLocalMinute: undefined,
+      pendingEffectiveAt: undefined,
+      effectiveFrom: ctx.timestamp,
+      lastChangedAt: ctx.timestamp,
+      revision: routine.revision + 1,
+      updatedAt: ctx.timestamp,
+    });
+    for (const currentPet of activePets) {
+      const latestPet = ctx.db.pet.id.find(currentPet.id) ?? currentPet;
+      reconcilePartnerRestState(ctx, updatedPlayer, latestPet, 'timezone_changed');
+    }
   },
 );
 
@@ -11046,6 +13754,132 @@ export const myPlayer = spacetimedb.view(
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
     };
+  },
+);
+
+export const myDailyRoutine = spacetimedb.view(
+  { name: 'my_daily_routine', public: true },
+  t.option(myDailyRoutineRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return undefined;
+    const routine = ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id);
+    if (!routine) return undefined;
+    return {
+      playerId: routine.playerId,
+      timezone: routine.timezone,
+      wakeLocalMinute: routine.wakeLocalMinute,
+      wakeLocalTime: formatLocalMinute(routine.wakeLocalMinute),
+      activeDurationMinutes: routine.activeDurationMinutes,
+      restDurationMinutes: routine.restDurationMinutes,
+      pendingWakeLocalMinute: routine.pendingWakeLocalMinute,
+      pendingWakeLocalTime:
+        routine.pendingWakeLocalMinute === undefined
+          ? undefined
+          : formatLocalMinute(routine.pendingWakeLocalMinute),
+      pendingEffectiveAt: routine.pendingEffectiveAt,
+      effectiveFrom: routine.effectiveFrom,
+      canChangeAt: Timestamp.fromDate(
+        new Date(
+          Number(routine.lastChangedAt.toMillis()) +
+            pulseglassRestRuleset.routineChangeCooldownSeconds * 1_000,
+        ),
+      ),
+      revision: routine.revision,
+      updatedAt: routine.updatedAt,
+    };
+  },
+);
+
+export const myPartnerRestStates = spacetimedb.view(
+  { name: 'my_partner_rest_states', public: true },
+  t.array(myPartnerRestStateRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const routine = routineConfigFromRow(
+      currentPlayer,
+      ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id),
+    );
+    return Array.from(ctx.db.partnerRestState.playerId.filter(currentPlayer.id)).map((rest) => {
+      const transitionAt = Number(rest.nextTransitionAt.toMillis());
+      const routineOffsetMilliseconds = Number(rest.routineOffsetMilliseconds);
+      const afterTransition = resolveDailyRoutineWindow(
+        transitionAt - routineOffsetMilliseconds,
+        routine,
+      );
+      const asleep = rest.state !== 'awake';
+      return {
+        petId: rest.petId,
+        state: rest.state,
+        asleep,
+        stateEnteredAt: rest.stateEnteredAt,
+        sleepStartedAt: rest.sleepStartedAt,
+        nextTransitionAt: rest.nextTransitionAt,
+        nextWakeAt: asleep
+          ? rest.nextTransitionAt
+          : Timestamp.fromDate(new Date(afterTransition.endsAt + routineOffsetMilliseconds)),
+        nextRestAt: asleep
+          ? Timestamp.fromDate(new Date(afterTransition.endsAt + routineOffsetMilliseconds))
+          : rest.nextTransitionAt,
+        scheduleRevision: rest.scheduleRevision,
+        updatedAt: rest.updatedAt,
+      };
+    });
+  },
+);
+
+export const updateDailyRoutine = spacetimedb.reducer(
+  { commandId: t.string(), wakeLocalMinute: t.u16() },
+  (ctx, { commandId, wakeLocalMinute }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'update_daily_routine');
+    if (command.duplicate) return;
+    if (wakeLocalMinute >= 1_440) {
+      reducerError('routine.wake_time_invalid', 'Wake time must be a minute within the local day');
+    }
+    let routine = activatePendingDailyRoutineIfDue(ctx, currentPlayer);
+    const now = Number(ctx.timestamp.toMillis());
+    const canChangeAt =
+      Number(routine.lastChangedAt.toMillis()) +
+      pulseglassRestRuleset.routineChangeCooldownSeconds * 1_000;
+    if (routine.revision > 1 && now < canChangeAt) {
+      reducerError(
+        'routine.change_cooldown',
+        'The daily routine can be changed once every 24 hours',
+      );
+    }
+    if (
+      routine.wakeLocalMinute === wakeLocalMinute &&
+      routine.pendingWakeLocalMinute === undefined
+    ) {
+      reducerError('routine.unchanged', 'The requested wake time is already active');
+    }
+    const effectiveAt = resolveDailyRoutineWindow(
+      now,
+      routineConfigFromRow(currentPlayer, routine),
+    ).nextWakeAt;
+    routine = ctx.db.playerDailyRoutine.playerId.update({
+      ...routine,
+      pendingWakeLocalMinute: wakeLocalMinute,
+      pendingEffectiveAt: Timestamp.fromDate(new Date(effectiveAt)),
+      lastChangedAt: ctx.timestamp,
+      revision: routine.revision + 1,
+      updatedAt: ctx.timestamp,
+    });
+    for (const currentPet of ctx.db.pet.playerId.filter(currentPlayer.id)) {
+      if (currentPet.status !== 'active') continue;
+      const rest = reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'routine_updated');
+      persistPartnerRestSchedule(ctx, currentPlayer, currentPet, rest);
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'update_daily_routine',
+      `${routine.playerId.toString()}:${routine.revision}`,
+    );
   },
 );
 
@@ -11317,6 +14151,8 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
         : 'hatch',
   );
   ensurePartnerHealthState(ctx, currentPlayer, insertedPet);
+  ensurePartnerInjuryState(ctx, currentPlayer, insertedPet);
+  ensurePartnerDigestiveState(ctx, currentPlayer, insertedPet);
   ensurePartnerProgressionState(ctx, currentPlayer, insertedPet);
   if (legacyRecord) applyLegacyProgressionBonus(ctx, currentPlayer, insertedPet, legacyRecord);
   ctx.db.petFormHistory.insert({
@@ -11376,8 +14212,24 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
   ensurePartnerTimeFreeze(ctx, currentPlayer, insertedPet);
   ensurePartnerVPetState(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerLifecycleState(ctx, currentPlayer, insertedPet, 'hatch');
+  ensurePlayerDailyRoutine(ctx, currentPlayer);
+  const initialRest = reconcilePartnerRestState(ctx, currentPlayer, insertedPet, 'hatch');
   ensurePartnerBattleRecord(ctx, currentPlayer, insertedPet);
   preparePartnerCareCalls(ctx, currentPlayer, insertedPet, 'hatch');
+  if (initialRest.state !== 'awake') {
+    recordPartnerRestTransition(
+      ctx,
+      currentPlayer,
+      insertedPet,
+      'rest_initialized',
+      'awake',
+      initialRest.state as PartnerRestStateName,
+      Number(ctx.timestamp.toMillis()),
+      'hatch',
+      initialRest.scheduleRevision,
+      Number(initialRest.nextTransitionAt.toMillis()),
+    );
+  }
   ensurePartnerEvolutionClock(ctx, currentPlayer, insertedPet, 'hatch');
   if (!ctx.db.activePartner.playerId.find(currentPlayer.id)) {
     ctx.db.activePartner.insert({
@@ -11967,9 +14819,15 @@ export const myCareCalls = spacetimedb.view(
         id: row.id,
         petId: row.petId,
         callKey: row.callKey,
+        definitionKey: row.definitionKey,
         status: row.status,
         displayName: row.displayName,
         summary: row.summary,
+        severity: row.severity,
+        mistakeKind: row.mistakeKind,
+        repeatPolicy: row.repeatPolicy,
+        episodeNumber: row.episodeNumber,
+        activeWindowStartedAt: row.activeWindowStartedAt,
         availableAt: row.availableAt,
         graceDeadline: row.graceDeadline,
         resolvedAt: row.resolvedAt,
@@ -11996,8 +14854,16 @@ export const myPartnerVPetStatus = spacetimedb.view(
       petId: currentPet.id,
       formSequence: status.formSequence,
       conditionHearts: status.conditionHearts,
-      maximumConditionHearts: vpetMaximumConditionHearts,
+      maximumConditionHearts: status.maximumConditionHearts,
       careMistakes: status.careMistakes,
+      hungerMistakes: status.hungerMistakes,
+      exhaustionMistakes: status.exhaustionMistakes,
+      sleepPreparationMistakes: status.sleepPreparationMistakes,
+      consecutiveMistakes: status.consecutiveMistakes,
+      longestMistakeStreak: status.longestMistakeStreak,
+      successfulResponsesSinceLastMistake: status.successfulResponsesSinceLastMistake,
+      recoveryAfterMistakeCount: status.recoveryAfterMistakeCount,
+      stableCareStartedAt: status.stableCareStartedAt,
       completedTrainings: status.completedTrainings,
       effortHearts: status.effortHearts,
       maximumEffortHearts: vpetMaximumEffortHearts,
@@ -12008,6 +14874,37 @@ export const myPartnerVPetStatus = spacetimedb.view(
           : vpetTrainingsPerEffortHeart - remainder,
       updatedAt: status.updatedAt,
     };
+  },
+);
+
+export const myCareMistakeEvents = spacetimedb.view(
+  { name: 'my_care_mistake_events', public: true },
+  t.array(myCareMistakeEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+    if (!selection) return [];
+    const currentPet = ctx.db.pet.id.find(selection.petId);
+    if (!currentPet) return [];
+    const formSequence = currentFormSequence(ctx as unknown as GameReducerContext, currentPet);
+    return Array.from(ctx.db.partnerCareMistakeEvent.petId.filter(currentPet.id))
+      .filter((event) => event.formSequence === formSequence)
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((event) => ({
+        id: event.id,
+        petId: event.petId,
+        callId: event.callId,
+        callKey: event.callKey,
+        mistakeKind: event.mistakeKind,
+        severity: event.severity,
+        needValueAtExpiry: event.needValueAtExpiry,
+        conditionHeartsBefore: event.conditionHeartsBefore,
+        conditionHeartsAfter: event.conditionHeartsAfter,
+        totalMistakesAfter: event.totalMistakesAfter,
+        consecutiveMistakesAfter: event.consecutiveMistakesAfter,
+        occurredAt: event.occurredAt,
+      }));
   },
 );
 
@@ -12302,6 +15199,14 @@ export const myPartnerTerrariums = spacetimedb.view(
       )
       .map((currentPet) => {
         const state = ctx.db.partnerTerrariumState.petId.find(currentPet.id);
+        const digestive = ctx.db.partnerDigestiveState.petId.find(currentPet.id);
+        const sanitation = deriveSanitationSnapshotFromFreshness(
+          Array.from(ctx.db.partnerWasteItem.petId.filter(currentPet.id))
+            .filter((item) => item.removedAt === undefined)
+            .map((item) => item.freshness as WasteFreshness),
+          digestive?.overflowPressure ?? 0,
+          partnerWasteRules,
+        );
         const snapshot = derivePartnerTerrariumSnapshot(
           currentPet as StoredPet,
           state as StoredPartnerTerrariumState | undefined,
@@ -12335,11 +15240,82 @@ export const myPartnerTerrariums = spacetimedb.view(
           comfortMilli: snapshot.comfortMilli,
           biologicalAgeRateMilli: snapshot.biologicalAgeRateMilli,
           effectsPaused: currentPet.status !== 'active',
+          sanitationState: sanitation.state,
+          activeWasteCount: sanitation.activeWasteCount,
+          freshWasteCount: sanitation.freshWasteCount,
+          staleWasteCount: sanitation.staleWasteCount,
+          decomposingWasteCount: sanitation.decomposingWasteCount,
+          overflowPressure: sanitation.overflowPressure,
+          hygieneDecayMultiplierMilli: sanitation.hygieneDecayMultiplierMilli,
+          sanitationMoodDecayPerHour: sanitation.moodDecayPerHour,
+          needsCleaning: sanitation.needsCleaning,
+          nextWasteAt: digestive?.nextWasteAt,
           updatedAt: state?.updatedAt ?? currentPet.bornAt,
           contentRelease: state?.contentRelease ?? pulseglassEnvironmentRuleset.contentRelease,
           rulesetVersion: state?.rulesetVersion ?? pulseglassEnvironmentRuleset.rulesetVersion,
         };
       });
+  },
+);
+
+export const myPartnerWasteItems = spacetimedb.view(
+  { name: 'my_partner_waste_items', public: true },
+  t.array(myPartnerWasteItemRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerWasteItem.playerId.filter(currentPlayer.id))
+      .filter((item) => item.removedAt === undefined)
+      .sort(
+        (left, right) =>
+          Number(left.spawnedAt.toMillis() - right.spawnedAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((item) => {
+        const definition = pulseglassSanitationRuleset.wasteKinds.find(
+          (candidate) => candidate.key === item.wasteKey,
+        );
+        return {
+          id: item.id,
+          petId: item.petId,
+          sequence: item.sequence,
+          wasteKey: item.wasteKey,
+          displayName: definition?.displayName ?? item.wasteKey,
+          freshness: item.freshness,
+          spawnedAt: item.spawnedAt,
+          staleAt: item.staleAt,
+          decomposingAt: item.decomposingAt,
+          positionXMilli: item.positionXMilli,
+          positionYMilli: item.positionYMilli,
+          visualVariant: item.visualVariant,
+        };
+      });
+  },
+);
+
+export const mySanitationCalls = spacetimedb.view(
+  { name: 'my_sanitation_calls', public: true },
+  t.array(mySanitationCallRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerSanitationCall.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(right.createdAt.toMillis() - left.createdAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((call) => ({
+        id: call.id,
+        petId: call.petId,
+        status: call.status,
+        displayName: call.displayName,
+        summary: call.summary,
+        createdAt: call.createdAt,
+        graceDeadline: call.graceDeadline,
+        canGenerateCareMistake: call.canGenerateCareMistake,
+        resolvedAt: call.resolvedAt,
+      }));
   },
 );
 
@@ -13186,6 +16162,159 @@ export const myHealthCalls = spacetimedb.view(
   },
 );
 
+export const myPartnerInjuries = spacetimedb.view(
+  { name: 'my_partner_injuries', public: true },
+  t.array(myPartnerInjuryRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerInjuryState.playerId.filter(currentPlayer.id))
+      .sort((left, right) => left.petId.toString().localeCompare(right.petId.toString()))
+      .map((state) => {
+        const definition = injuryDefinition(state.injuryKey ?? null);
+        const recommendedTreatmentKey = state.treatmentKey ?? definition?.treatmentKeys[0];
+        const treatment = recommendedTreatmentKey ? injuryTreatment(recommendedTreatmentKey) : null;
+        return {
+          petId: state.petId,
+          revision: state.revision,
+          status: state.status,
+          injuryKey: state.injuryKey,
+          injuryDisplayName: definition?.displayName,
+          injurySummary: definition?.summary,
+          symptomSummary: definition?.symptomSummary,
+          severity: state.severity,
+          bodyRegion: state.bodyRegion,
+          sourceKind: state.sourceKind,
+          sourceRef: state.sourceRef,
+          treatmentKey: recommendedTreatmentKey,
+          treatmentDisplayName: treatment?.displayName,
+          treatmentSummary: treatment?.summary,
+          recoveryReadyAt: state.recoveryReadyAt,
+          permanentCandidate: state.permanentCandidate,
+          canStartTreatment: state.status === 'untreated' && treatment !== null,
+          updatedAt: state.updatedAt,
+        };
+      });
+  },
+);
+
+export const myInjuryEvents = spacetimedb.view(
+  { name: 'my_injury_events', public: true },
+  t.array(myInjuryEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerInjuryEvent.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((event) => ({
+        id: event.id,
+        petId: event.petId,
+        eventType: event.eventType,
+        injuryKey: event.injuryKey,
+        injuryDisplayName: injuryDefinition(event.injuryKey ?? null)?.displayName,
+        treatmentKey: event.treatmentKey,
+        treatmentDisplayName: event.treatmentKey
+          ? injuryTreatment(event.treatmentKey)?.displayName
+          : undefined,
+        permanentWoundKey: event.permanentWoundKey,
+        permanentWoundDisplayName: permanentWoundDefinition(event.permanentWoundKey ?? null)
+          ?.displayName,
+        bodyRegion: event.bodyRegion,
+        statusBefore: event.statusBefore,
+        statusAfter: event.statusAfter,
+        revisionBefore: event.revisionBefore,
+        revisionAfter: event.revisionAfter,
+        sourceKind: event.sourceKind,
+        sourceRef: event.sourceRef,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const myInjuryCalls = spacetimedb.view(
+  { name: 'my_injury_calls', public: true },
+  t.array(myInjuryCallRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerInjuryCall.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(left.createdAt.toMillis() - right.createdAt.toMillis()))
+      .map((call) => ({
+        id: call.id,
+        petId: call.petId,
+        injuryKey: call.injuryKey,
+        status: call.status,
+        displayName: call.displayName,
+        summary: call.summary,
+        createdAt: call.createdAt,
+        graceDeadline: call.graceDeadline,
+        canGenerateCareMistake: call.canGenerateCareMistake,
+        resolvedAt: call.resolvedAt,
+        treatmentKey: call.treatmentKey,
+      }));
+  },
+);
+
+export const myPermanentWounds = spacetimedb.view(
+  { name: 'my_permanent_wounds', public: true },
+  t.array(myPermanentWoundRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerPermanentWound.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(left.recordedAt.toMillis() - right.recordedAt.toMillis()))
+      .flatMap((row) => {
+        const wound = permanentWoundDefinition(row.woundKey);
+        const source = injuryDefinition(row.sourceInjuryKey);
+        if (!wound || !source) return [];
+        return [
+          {
+            petId: row.petId,
+            woundKey: row.woundKey,
+            displayName: wound.displayName,
+            summary: wound.summary,
+            sourceInjuryKey: row.sourceInjuryKey,
+            sourceInjuryDisplayName: source.displayName,
+            bodyRegion: row.bodyRegion,
+            sourceBattleId: row.sourceBattleId,
+            stat: row.stat,
+            multiplierMilli: row.multiplierMilli,
+            recordedAt: row.recordedAt,
+          },
+        ];
+      });
+  },
+);
+
+export const myPvpInjuryRolls = spacetimedb.view(
+  { name: 'my_pvp_injury_rolls', public: true },
+  t.array(myPvpInjuryRollRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerPvpInjuryRoll.playerId.filter(currentPlayer.id))
+      .sort((left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()))
+      .map((row) => ({
+        id: row.id,
+        battleId: row.battleId,
+        petId: row.petId,
+        opponentPlayerId: row.opponentPlayerId,
+        eligibilityReason: row.eligibilityReason,
+        eligible: row.eligible,
+        injuryChancePermille: row.injuryChancePermille,
+        injuryRollPermille: row.injuryRollPermille,
+        permanentChancePermille: row.permanentChancePermille,
+        permanentRollPermille: row.permanentRollPermille,
+        injuryApplied: row.injuryApplied,
+        permanentApplied: row.permanentApplied,
+        injuryKey: row.injuryKey,
+        injuryDisplayName: injuryDefinition(row.injuryKey ?? null)?.displayName,
+        bodyRegion: row.bodyRegion,
+        occurredAt: row.occurredAt,
+      }));
+  },
+);
+
 export const myPartnerProgression = spacetimedb.view(
   { name: 'my_partner_progression', public: true },
   t.array(myPartnerProgressionRow),
@@ -13573,6 +16702,12 @@ export const myPartnerLibrary = spacetimedb.view(
         const freeze = ctx.db.partnerTimeFreeze.petId.find(currentPet.id);
         const progression = ctx.db.partnerProgressionState.petId.find(currentPet.id);
         const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
+        const injury = ctx.db.partnerInjuryState.petId.find(currentPet.id);
+        const lifecycle = ctx.db.partnerLifecycleState.petId.find(currentPet.id);
+        const storageEligibility = partnerLibraryStorageEligibility(
+          ctx as unknown as GameReducerContext,
+          currentPet as StoredPet,
+        );
         const knownTechniqueCount = Array.from(
           ctx.db.partnerTechniqueKnowledge.petId.filter(currentPet.id),
         ).length;
@@ -13592,6 +16727,10 @@ export const myPartnerLibrary = spacetimedb.view(
           experience: progression?.experience ?? 0,
           level: progression?.level ?? 1,
           healthStatus: health?.status ?? 'healthy',
+          injuryStatus: injury?.status ?? 'healthy',
+          mortalityStatus: lifecycle?.mortalityStatus ?? 'stable',
+          canMoveToLibrary: storageEligibility.eligible,
+          libraryBlockedReason: storageEligibility.blockedReason ?? undefined,
           knownTechniqueCount,
           bornAt: currentPet.bornAt,
         };
@@ -13628,7 +16767,7 @@ export const selectPartner = spacetimedb.reducer(
       materializedPet = persistCurrentCare(
         ctx,
         currentPet,
-        calculateCurrentCare(currentPet, ctx.timestamp),
+        calculateCurrentCare(ctx, currentPet, ctx.timestamp),
         1,
       );
     }
@@ -13703,24 +16842,45 @@ export const setPartnerLibraryState = spacetimedb.reducer(
     const capacity = libraryCapacityForPlayer(ctx, currentPlayer);
     if (targetStatus === 'resting') {
       const raisingPartners = currentRaisingPartners(ctx, currentPlayer);
-      if (raisingPartners.length <= 1) {
-        reducerError('library.last_raising_partner', 'At least one partner must remain in raising');
-      }
       let materializedPet = currentPet;
       const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
       if (elapsed > 0) {
         materializedPet = persistCurrentCare(
           ctx,
           currentPet,
-          calculateCurrentCare(currentPet, ctx.timestamp),
+          calculateCurrentCare(ctx, currentPet, ctx.timestamp),
           1,
         );
       }
-      reconcilePartnerHealthState(ctx, currentPlayer, materializedPet);
+      const health = reconcilePartnerHealthState(ctx, currentPlayer, materializedPet);
+      const injury = reconcilePartnerInjuryState(ctx, currentPlayer, materializedPet);
+      const lifecycle = reconcilePartnerLifecycleState(
+        ctx,
+        currentPlayer,
+        materializedPet,
+        'library_storage_eligibility',
+      );
+      try {
+        assertPartnerCanEnterLibrary({
+          stage: materializedPet.stage,
+          partnerStatus: materializedPet.status,
+          healthStatus: health.status,
+          injuryStatus: injury.status,
+          mortalityStatus: lifecycle.mortalityStatus,
+        });
+      } catch (error) {
+        if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+        throw error;
+      }
       setPartnerLifecycleRate(ctx, currentPlayer, materializedPet, 0, 'library_rest');
       preparePartnerCareCalls(ctx, currentPlayer, materializedPet, 'migration_backfill');
       reconcileRandomEventExpiry(ctx, currentPlayer, materializedPet);
       deletePartnerCareCallSchedules(ctx, materializedPet);
+      deletePartnerWasteSchedule(ctx, materializedPet);
+      deletePartnerWasteAgeSchedules(ctx, materializedPet);
+      const rest = ensurePartnerRestState(ctx, currentPlayer, materializedPet);
+      ctx.db.partnerRestState.petId.update({ ...rest, updatedAt: ctx.timestamp });
+      deletePartnerRestSchedule(ctx, materializedPet);
       pausePartnerEvolutionWindow(ctx, currentPlayer, materializedPet);
 
       const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, materializedPet);
@@ -13750,14 +16910,15 @@ export const setPartnerLibraryState = spacetimedb.reducer(
         const fallback = raisingPartners.find(
           (candidate) => candidate.id.toString() !== materializedPet.id.toString(),
         );
-        if (!fallback) {
-          reducerError('library.last_raising_partner', 'No raising partner is available for focus');
+        if (fallback) {
+          ctx.db.activePartner.playerId.update({
+            ...selection,
+            petId: fallback.id,
+            selectedAt: ctx.timestamp,
+          });
+        } else {
+          ctx.db.activePartner.delete(selection);
         }
-        ctx.db.activePartner.playerId.update({
-          ...selection,
-          petId: fallback.id,
-          selectedAt: ctx.timestamp,
-        });
       }
     } else {
       try {
@@ -13790,6 +16951,10 @@ export const setPartnerLibraryState = spacetimedb.reducer(
         lastStateAt: ctx.timestamp,
         stateRevision: currentPet.stateRevision + 1,
       });
+      const digestive = ensurePartnerDigestiveState(ctx, currentPlayer, activatedPet);
+      reconcilePartnerInjuryState(ctx, currentPlayer, activatedPet);
+      const previousRest = ensurePartnerRestState(ctx, currentPlayer, activatedPet);
+      ctx.db.partnerRestState.petId.update({ ...previousRest, updatedAt: ctx.timestamp });
       setPartnerLifecycleRate(
         ctx,
         currentPlayer,
@@ -13801,8 +16966,32 @@ export const setPartnerLibraryState = spacetimedb.reducer(
         'library_resume',
       );
       resumePartnerEvolutionWindow(ctx, currentPlayer, activatedPet);
+      const resumedRest = reconcilePartnerRestState(
+        ctx,
+        currentPlayer,
+        activatedPet,
+        'library_resume',
+      );
+      if (resumedRest.state !== 'awake' && previousRest.state === 'awake') {
+        recordPartnerRestTransition(
+          ctx,
+          currentPlayer,
+          activatedPet,
+          'scheduled_rest_started',
+          'awake',
+          resumedRest.state as PartnerRestStateName,
+          Number(ctx.timestamp.toMillis()),
+          'library_resume',
+          resumedRest.scheduleRevision,
+          Number(resumedRest.nextTransitionAt.toMillis()),
+        );
+      }
       for (const call of careCallsForCurrentForm(ctx, activatedPet)) {
         persistPartnerCareCallSchedule(ctx, currentPlayer, activatedPet, call);
+      }
+      schedulePendingPartnerWaste(ctx, currentPlayer, activatedPet, digestive);
+      for (const item of activeWasteItemsFromDb(ctx.db, activatedPet)) {
+        scheduleNextWasteAgeTransition(ctx, item);
       }
       if (!ctx.db.activePartner.playerId.find(currentPlayer.id)) {
         ctx.db.activePartner.insert({
@@ -13841,12 +17030,16 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   }
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
+  ensurePlayerDailyRoutine(ctx, currentPlayer);
+  activatePendingDailyRoutineIfDue(ctx, currentPlayer);
   ensureAutomaticLibraryMilestones(ctx, currentPlayer);
   const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
   for (const currentPet of pets) {
     ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
     if (currentPet.status === 'deceased') continue;
     ensurePartnerVPetState(ctx, currentPlayer, currentPet, 'migration_backfill');
+    const digestive = ensurePartnerDigestiveState(ctx, currentPlayer, currentPet);
+    ensurePartnerInjuryState(ctx, currentPlayer, currentPet);
     const lifecycle = ensurePartnerLifecycleState(
       ctx,
       currentPlayer,
@@ -13861,6 +17054,14 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
       lifecycle.mortalityStatus === 'deceased'
     ) {
       continue;
+    }
+    reconcilePartnerInjuryState(ctx, currentPlayer, refreshedPet);
+    if (refreshedPet.status === 'active') {
+      reconcilePartnerRestState(ctx, currentPlayer, refreshedPet, 'client_connected');
+      schedulePendingPartnerWaste(ctx, currentPlayer, refreshedPet, digestive);
+      for (const item of activeWasteItemsFromDb(ctx.db, refreshedPet)) {
+        scheduleNextWasteAgeTransition(ctx, item);
+      }
     }
     ensurePartnerEvolutionClock(ctx, currentPlayer, currentPet, 'migration_backfill');
     ensurePartnerBattleRecord(ctx, currentPlayer, currentPet);
@@ -13918,7 +17119,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
 
   const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
   if (elapsed > 0) {
-    const care = calculateCurrentCare(currentPet, ctx.timestamp);
+    const care = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     currentPet = persistCurrentCare(ctx, currentPet, care, 1);
   }
 
@@ -13929,6 +17130,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
   preparePartnerCareCalls(ctx, currentPlayer, currentPet, 'migration_backfill');
   ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
   reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+  reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
   ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
   reconcilePartnerTechniqueUnlocks(ctx, currentPlayer, currentPet);
   reconcileRandomEventExpiry(ctx, currentPlayer, currentPet);
@@ -14098,7 +17300,30 @@ export const submitMortalityRescueInput = spacetimedb.reducer(
       finalizePartnerDeathSideEffects(ctx, currentPlayer, currentPet, lifecycle);
     } else if (result.rescued) {
       clearPartnerHealthAfterMortalityRescue(ctx, currentPlayer, currentPet);
+      clearPartnerInjuryAfterMortalityRescue(ctx, currentPlayer, currentPet);
       ensurePartnerEvolutionClock(ctx, currentPlayer, currentPet, 'migration_backfill');
+      const previousRest = ensurePartnerRestState(ctx, currentPlayer, currentPet);
+      ctx.db.partnerRestState.petId.update({ ...previousRest, updatedAt: ctx.timestamp });
+      const resumedRest = reconcilePartnerRestState(
+        ctx,
+        currentPlayer,
+        currentPet,
+        'mortality_rescue',
+      );
+      if (previousRest.state === 'awake' && resumedRest.state !== 'awake') {
+        recordPartnerRestTransition(
+          ctx,
+          currentPlayer,
+          currentPet,
+          'scheduled_rest_started',
+          'awake',
+          resumedRest.state as PartnerRestStateName,
+          Number(ctx.timestamp.toMillis()),
+          'mortality_rescue',
+          resumedRest.scheduleRevision,
+          Number(resumedRest.nextTransitionAt.toMillis()),
+        );
+      }
       for (const call of careCallsForCurrentForm(ctx, currentPet)) {
         persistPartnerCareCallSchedule(ctx, currentPlayer, currentPet, call);
       }
@@ -14172,6 +17397,63 @@ export const startHealthTreatment = spacetimedb.reducer(
       command.key,
       commandId,
       'start_health_treatment',
+      currentPet.id.toString(),
+    );
+  },
+);
+
+export const startInjuryTreatment = spacetimedb.reducer(
+  { commandId: t.string(), petId: t.uuid(), treatmentKey: t.string() },
+  (ctx, { commandId, petId, treatmentKey }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(
+      ctx,
+      currentPlayer,
+      commandId,
+      'start_injury_treatment',
+    );
+    if (command.duplicate) return;
+    const currentPet = requireActivePet(ctx, currentPlayer);
+    if (currentPet.id.toString() !== petId.toString()) {
+      reducerError('partner.not_active', 'The requested partner is not active');
+    }
+    const treatment = injuryTreatment(treatmentKey);
+    if (!treatment) {
+      reducerError('injury.treatment.unknown', 'The requested injury treatment is unavailable');
+    }
+    const current = reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
+    const before = injurySnapshotFromRow(current);
+    const definition = injuryDefinition(before.injuryKey);
+    if (!definition) {
+      reducerError('injury.definition_missing', 'The active injury definition is unavailable');
+    }
+    let after: PartnerInjurySnapshot;
+    try {
+      after = beginInjuryTreatment(before, definition, treatment, Number(ctx.timestamp.toMillis()));
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    persistPartnerInjurySnapshot(ctx, current, after);
+    recordPartnerInjuryEvent(
+      ctx,
+      currentPlayer,
+      currentPet,
+      `${command.key}:injury-treatment`,
+      'treatment_started',
+      before,
+      after,
+      'treatment',
+      treatment.key,
+      commandId.trim().toLowerCase(),
+    );
+    resolveInjuryCallForTreatment(ctx, currentPet, commandId, treatment.key);
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_injury_treatment',
       currentPet.id.toString(),
     );
   },
@@ -14284,7 +17566,11 @@ export const startPracticeBattle = spacetimedb.reducer(
       reducerError('combat.encounter.invalid_reward', 'Practice encounters cannot grant rewards');
     }
 
-    const playerProfile = requirePartnerCombatProfile(currentPet);
+    const playerProfile = permanentWoundAdjustedProfile(
+      ctx,
+      currentPet,
+      requirePartnerCombatProfile(currentPet),
+    );
     const loadout = ensurePartnerCombatState(ctx, currentPlayer, currentPet, 'migration_backfill');
     if (!loadout) {
       reducerError('combat.loadout.missing', 'The active partner has no combat loadout');
@@ -14487,7 +17773,11 @@ export const startRichPracticeBattle = spacetimedb.reducer(
       );
     }
 
-    const playerProfile = requirePartnerCombatProfile(currentPet);
+    const playerProfile = permanentWoundAdjustedProfile(
+      ctx,
+      currentPet,
+      requirePartnerCombatProfile(currentPet),
+    );
     const opponentProfile = requireCombatProfile('combatant.practice.signal_droid');
     const opponentTechniqueKey = 'technique.shared.body.quick_claw';
     if (!richCombatTechnique(opponentTechniqueKey)) {
@@ -14647,6 +17937,7 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       petIds,
       'alpha',
       targetPreferences,
+      'pve',
     );
 
     const opponentProfile = requireCombatProfile('combatant.practice.signal_droid');
@@ -14875,6 +18166,7 @@ export const createTeamBattleChallenge = spacetimedb.reducer(
       petIds,
       'alpha',
       targetPreferences,
+      'pvp',
     );
     const challengeId = `${command.key}:team-pvp-challenge`;
     const expiresAt = Timestamp.fromDate(
@@ -14980,6 +18272,7 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
       challengerPetIds,
       'alpha',
       challengerTargetPreferences,
+      'pvp',
     );
     const challengerRosterJson = JSON.stringify(challengerEntries.map((entry) => entry.snapshot));
     if (challengerRosterJson !== challenge.challengerRosterJson) {
@@ -14994,6 +18287,7 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
       petIds,
       'beta',
       targetPreferences,
+      'pvp',
     );
 
     const teams = Object.freeze([
@@ -15495,7 +18789,7 @@ export const evolvePartner = spacetimedb.reducer(
       reducerError('evolution.route.source_mismatch', 'The active partner cannot use this route');
     }
 
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     if (evolutionDecision) {
       recordPartnerEvolutionDecision(
         ctx,
@@ -15970,7 +19264,7 @@ export const interactWithEnvironment = spacetimedb.reducer(
       reducerError('partner.not_active', 'The requested partner is not active');
     }
 
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     if (currentCare.snapshot.asleep) {
       reducerError('partner.asleep', 'Wake the partner before an environment interaction');
     }
@@ -16017,7 +19311,7 @@ export const feedPartner = spacetimedb.reducer(
     const food = pulseglassCareRuleset.foods.find((candidate) => candidate.key === foodKey);
     if (!food) reducerError('care.food_unknown', 'The requested food is not available');
 
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     let nextSnapshot;
     try {
       nextSnapshot = applyCareAction(currentCare.snapshot, {
@@ -16045,6 +19339,7 @@ export const feedPartner = spacetimedb.reducer(
       food.key,
       updatedPet.stateRevision,
     );
+    applyFoodDigestion(ctx, currentPlayer, updatedPet, food.key);
     resolvePartnerCareCallForAction(ctx, currentPlayer, updatedPet, commandId, 'feed', food.key);
     recordProcessedCommand(
       ctx,
@@ -16072,7 +19367,10 @@ export const startTraining = spacetimedb.reducer(
       reducerError('training.session_active', 'Finish the current training minigame first');
     }
     const program = requireTrainingProgram(programKey);
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    if (program.intensity === 'extreme') {
+      assertInjuryActionAllowedForPet(ctx, currentPlayer, currentPet, 'train_extreme');
+    }
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     try {
       applyCareAction(currentCare.snapshot, {
         satiety: program.satietyDelta,
@@ -16164,6 +19462,9 @@ export const completeTraining = spacetimedb.reducer(
       reducerError('training.session_not_active', 'The training minigame is no longer active');
     }
     const program = requireTrainingProgram(activeSession.programKey);
+    if (program.intensity === 'extreme') {
+      assertInjuryActionAllowedForPet(ctx, currentPlayer, currentPet, 'train_extreme');
+    }
     const receivedElapsedMilliseconds = Math.max(
       0,
       Number(ctx.timestamp.toMillis() - activeSession.startedAt.toMillis()),
@@ -16200,6 +19501,7 @@ export const completeTraining = spacetimedb.reducer(
     if (!outcome) {
       reducerError('training.outcome_missing', 'The training result grade is not configured');
     }
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     const deltas = applyTrainingQuality(
       {
         satiety: program.satietyDelta,
@@ -16209,7 +19511,6 @@ export const completeTraining = spacetimedb.reducer(
       },
       outcome.positiveEffectMultiplierMilli,
     );
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
     let nextSnapshot;
     try {
       nextSnapshot = applyCareAction(currentCare.snapshot, deltas);
@@ -16317,8 +19618,11 @@ export const trainPartner = spacetimedb.reducer(
       (candidate) => candidate.key === trainingKey,
     );
     if (!training) reducerError('care.training_unknown', 'The requested training is not available');
+    if (training.key === 'training.overclock_sprint') {
+      assertInjuryActionAllowedForPet(ctx, currentPlayer, currentPet, 'train_extreme');
+    }
 
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     let nextSnapshot;
     try {
       nextSnapshot = applyCareAction(currentCare.snapshot, {
@@ -16395,7 +19699,7 @@ export const cleanPartner = spacetimedb.reducer(
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     let nextSnapshot;
     try {
       nextSnapshot = applyCleaning(
@@ -16412,6 +19716,7 @@ export const cleanPartner = spacetimedb.reducer(
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
     );
+    cleanPartnerAndTerrariumWaste(ctx, currentPlayer, updatedPet, commandId);
     recordCareEvidence(
       ctx,
       currentPlayer,
@@ -16445,7 +19750,36 @@ export const putPartnerToSleep = spacetimedb.reducer(
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
+    const rest = reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'early_rest_requested');
+    if (rest.state !== 'awake') {
+      reducerError('partner.already_asleep', 'The partner is already resting');
+    }
+    const now = Number(ctx.timestamp.toMillis());
+    const window = resolvePartnerDailyRoutineWindow(
+      ctx.db,
+      currentPet,
+      now,
+      dailyRoutineForPlayer(ctx, currentPlayer),
+    );
+    const remainingUntilRest = window.nextRestAt - now;
+    if (
+      remainingUntilRest < 0 ||
+      remainingUntilRest > pulseglassRestRuleset.earlySleepLeadMinutes * 60_000
+    ) {
+      reducerError(
+        'routine.early_rest_unavailable',
+        `Early rest is available during the final ${pulseglassRestRuleset.earlySleepLeadMinutes} minutes of the active window`,
+      );
+    }
+    resolvePartnerCareCallForAction(
+      ctx,
+      currentPlayer,
+      currentPet,
+      commandId,
+      'sleep',
+      'routine.prepare_for_sleep',
+    );
+    const currentCare = calculateCurrentCare(ctx, currentPet, ctx.timestamp);
     let nextSnapshot;
     try {
       nextSnapshot = setPartnerSleepState(currentCare.snapshot, true);
@@ -16458,17 +19792,28 @@ export const putPartnerToSleep = spacetimedb.reducer(
       { snapshot: nextSnapshot, remainders: currentCare.remainders },
       1,
     );
-    recordCareEvidence(
+    const updatedRest = ctx.db.partnerRestState.petId.update({
+      ...rest,
+      state: 'early_rest',
+      stateEnteredAt: ctx.timestamp,
+      sleepStartedAt: ctx.timestamp,
+      nextTransitionAt: Timestamp.fromDate(new Date(window.nextWakeAt)),
+      scheduleRevision: rest.scheduleRevision + 1,
+      updatedAt: ctx.timestamp,
+    });
+    recordPartnerRestTransition(
       ctx,
       currentPlayer,
-      currentPet,
-      command.key,
-      commandId,
-      'sleep',
-      null,
-      updatedPet.stateRevision,
+      updatedPet,
+      'early_rest_started',
+      'awake',
+      'early_rest',
+      now,
+      'player_command',
+      updatedRest.scheduleRevision,
+      window.nextWakeAt,
     );
-    resolvePartnerCareCallForAction(ctx, currentPlayer, updatedPet, commandId, 'sleep', null);
+    persistPartnerRestSchedule(ctx, currentPlayer, updatedPet, updatedRest);
     recordProcessedCommand(
       ctx,
       currentPlayer,
@@ -16487,41 +19832,15 @@ export const wakePartner = spacetimedb.reducer(
     const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'wake_partner');
     if (command.duplicate) return;
     const currentPet = requireActivePet(ctx, currentPlayer);
-    assertHealthActionAllowedForPet(ctx, currentPlayer, currentPet, 'wake');
     if (currentPet.id.toString() !== petId.toString()) {
       reducerError('partner.not_active', 'The requested partner is not active');
     }
-    const currentCare = calculateCurrentCare(currentPet, ctx.timestamp);
-    let nextSnapshot;
-    try {
-      nextSnapshot = setPartnerSleepState(currentCare.snapshot, false);
-    } catch (error) {
-      careReducerError(error);
-    }
-    const updatedPet = persistCurrentCare(
-      ctx,
-      currentPet,
-      { snapshot: nextSnapshot, remainders: currentCare.remainders },
-      1,
-    );
-    recordCareEvidence(
-      ctx,
-      currentPlayer,
-      currentPet,
-      command.key,
-      commandId,
-      'wake',
-      null,
-      updatedPet.stateRevision,
-    );
-    resolvePartnerCareCallForAction(ctx, currentPlayer, updatedPet, commandId, 'wake', null);
-    recordProcessedCommand(
-      ctx,
-      currentPlayer,
-      command.key,
-      commandId,
-      'wake_partner',
-      currentPet.id.toString(),
+    const rest = reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'wake_requested');
+    reducerError(
+      rest.state === 'awake' ? 'partner.already_awake' : 'routine.automatic_wake',
+      rest.state === 'awake'
+        ? 'The partner is already awake'
+        : `The partner will wake automatically at ${rest.nextTransitionAt.toDate().toISOString()}`,
     );
   },
 );

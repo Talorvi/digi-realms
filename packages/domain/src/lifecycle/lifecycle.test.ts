@@ -120,16 +120,20 @@ describe('elapsed-time partner care', () => {
     expect(second).toEqual(direct);
   });
 
-  it('recovers energy during sleep while still consuming satiety', () => {
+  it('recovers energy during sleep while freezing routine care decay', () => {
+    const restRates = {
+      ...rates,
+      asleep: { satiety: 0, energy: 12_500, hygiene: 0, mood: 0 },
+    } as const;
     const result = advancePartnerCareState({
       snapshot: { ...snapshot, asleep: true },
       remainders,
       from: 0,
       to: 3_600_000,
-      rates,
+      rates: restRates,
     });
 
-    expect(result.snapshot).toMatchObject({ satiety: 77_000, energy: 92_000, asleep: true });
+    expect(result.snapshot).toMatchObject({ satiety: 80_000, energy: 92_500, asleep: true });
   });
 
   it('clamps action effects and rejects training without enough energy', () => {

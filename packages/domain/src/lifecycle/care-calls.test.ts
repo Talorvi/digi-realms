@@ -83,6 +83,7 @@ describe('care-call lifecycle', () => {
           ...firstCall,
           key: 'care_call.universal.hunger',
           canGenerateCareMistake: true,
+          mistakeKind: 'hunger',
         },
         1,
         2_000,
@@ -96,6 +97,40 @@ describe('care-call lifecycle', () => {
     });
 
     expect(result.resolvedCall?.callKey).toBe('care_call.universal.hunger');
+  });
+
+  it('requires a configured restorative action for exhaustion calls', () => {
+    const exhaustion = createCareCallLifecycle(
+      {
+        ...firstCall,
+        key: 'care_call.universal.strength',
+        canGenerateCareMistake: true,
+        mistakeKind: 'exhaustion',
+        resolutionKinds: ['feed', 'sleep'],
+        resolutionActionKeys: ['food.balanced_meal', 'routine.prepare_for_sleep'],
+        repeatPolicy: 'while_need_unresolved',
+        repeatAfterSeconds: 3_600,
+        maximumMistakesPerActiveWindow: 3,
+      },
+      1,
+      1_000,
+    );
+    const weakFood = resolveOldestCareCall([exhaustion], {
+      now: 2_000,
+      commandId: 'command-treat',
+      kind: 'feed',
+      actionKey: 'food.comfort_treat',
+    });
+    const restorativeFood = resolveOldestCareCall([exhaustion], {
+      now: 2_000,
+      commandId: 'command-meal',
+      kind: 'feed',
+      actionKey: 'food.balanced_meal',
+    });
+
+    expect(weakFood.resolvedCall).toBeNull();
+    expect(restorativeFood.resolvedCall?.mistakeKind).toBe('exhaustion');
+    expect(restorativeFood.resolvedCall?.repeatPolicy).toBe('while_need_unresolved');
   });
 
   it('does not resolve a late or incompatible call', () => {

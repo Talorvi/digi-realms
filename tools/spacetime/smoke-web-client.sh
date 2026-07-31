@@ -109,12 +109,12 @@ if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" != "1" ]]; then
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.config.ts \
-    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
+    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|records an exhaustion care mistake while the player is offline'
 
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.mobile.config.ts \
-    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn'
+    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window'
 fi
 
 RESULT="$(spacetime sql \
@@ -266,8 +266,6 @@ spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
 TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 SECOND_TRAIN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 CLEAN_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
-SLEEP_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
-WAKE_COMMAND_ID="$(cat /proc/sys/kernel/random/uuid)"
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   train_partner "$TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
@@ -276,23 +274,6 @@ spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   train_partner "$SECOND_TRAIN_COMMAND_ID" "$CLI_PET_ARG" training.pulse_focus
 spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
   clean_partner "$CLEAN_COMMAND_ID" "$CLI_PET_ARG"
-spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
-  put_partner_to_sleep "$SLEEP_COMMAND_ID" "$CLI_PET_ARG"
-
-set +e
-ASLEEP_FEED="$(spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
-  feed_partner "$(cat /proc/sys/kernel/random/uuid)" "$CLI_PET_ARG" food.comfort_treat 2>&1)"
-ASLEEP_FEED_STATUS=$?
-set -e
-if [[ "$ASLEEP_FEED_STATUS" -eq 0 ]]; then
-  printf '%s\n' 'Feeding an asleep partner unexpectedly succeeded.' >&2
-  exit 1
-fi
-grep -q 'partner.asleep' <<<"$ASLEEP_FEED"
-
-sleep 2
-spacetime call --no-config --server "$DB_SERVER" --yes "$DATABASE" \
-  wake_partner "$WAKE_COMMAND_ID" "$CLI_PET_ARG"
 
 for _ in {1..40}; do
   CLI_SPECIES_RESULT="$(spacetime sql \
@@ -553,11 +534,11 @@ CARE_EVIDENCE_RESULT="$(spacetime sql \
   "$DATABASE" \
   "SELECT care_evidence_event.command_id, care_evidence_event.kind, care_evidence_event.action_key, care_evidence_event.form_sequence, care_evidence_event.state_revision_before, care_evidence_event.state_revision_after FROM care_evidence_event JOIN player ON care_evidence_event.player_id = player.id WHERE player.username = '$CLI_USERNAME'")"
 printf '%s\n' "$CARE_EVIDENCE_RESULT"
-for kind in feed train clean sleep wake; do
+for kind in feed train clean; do
   grep -q "\"$kind\"" <<<"$CARE_EVIDENCE_RESULT"
 done
-if [[ "$(grep -cE '"(feed|train|clean|sleep|wake)"' <<<"$CARE_EVIDENCE_RESULT")" -ne 6 ]]; then
-  printf '%s\n' 'The CLI partner did not receive exactly six successful care evidence events.' >&2
+if [[ "$(grep -cE '"(feed|train|clean)"' <<<"$CARE_EVIDENCE_RESULT")" -ne 4 ]]; then
+  printf '%s\n' 'The CLI partner did not receive exactly four successful care evidence events.' >&2
   exit 1
 fi
 if [[ "$(grep -c "$FEED_COMMAND_ID" <<<"$CARE_EVIDENCE_RESULT")" -ne 1 ]]; then
@@ -873,6 +854,14 @@ PARTNER_RESULT="$(spacetime sql \
   "$DATABASE" \
   'SELECT species_key, stage, status, state_revision, satiety_milli, energy_milli, hygiene_milli, mood_milli, asleep, last_state_at FROM pet')"
 printf '%s\n' "$PARTNER_RESULT"
+GLOBAL_PARTNER_COUNT_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT COUNT(*) AS partner_count FROM pet')"
+GLOBAL_PARTNER_COUNT="$(tail -n 1 <<<"$GLOBAL_PARTNER_COUNT_RESULT" | tr -d '[:space:]')"
+printf '%s\n' "$GLOBAL_PARTNER_COUNT_RESULT"
+if ! [[ "$GLOBAL_PARTNER_COUNT" =~ ^[0-9]+$ ]] || [[ "$GLOBAL_PARTNER_COUNT" -lt 1 ]]; then
+  printf 'Unable to resolve the persisted partner count: %s\n' "$GLOBAL_PARTNER_COUNT" >&2
+  exit 1
+fi
 grep -q '"species.cinderlyn"' <<<"$PARTNER_RESULT"
 grep -q '"Rookie"' <<<"$PARTNER_RESULT"
 if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" != "1" ]]; then
@@ -887,7 +876,7 @@ FORM_HISTORY_RESULT="$(spacetime sql \
   --no-config \
   --server "$DB_SERVER" \
   "$DATABASE" \
-  'SELECT species_key, stage, sequence, entered_via_route_key, requirement_set_key, exited_at FROM pet_form_history')"
+  'SELECT pet_id, species_key, stage, sequence, entered_via_route_key, requirement_set_key, exited_at FROM pet_form_history')"
 printf '%s\n' "$FORM_HISTORY_RESULT"
 grep -q '"species.blinkseed"' <<<"$FORM_HISTORY_RESULT"
 grep -q '"species.pollen"' <<<"$FORM_HISTORY_RESULT"
@@ -1060,8 +1049,9 @@ GLOBAL_PROGRESSION_STATE="$(spacetime sql --no-config --server "$DB_SERVER" "$DA
 GLOBAL_PROGRESSION_EVENTS="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT reward_key, experience_delta, experience_before, experience_after, level_before, level_after FROM partner_progression_event')"
 printf '%s\n%s\n' "$GLOBAL_PROGRESSION_STATE" "$GLOBAL_PROGRESSION_EVENTS"
-if [[ "$(grep -cE '^[[:space:]]*[012][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 15 ]]; then
-  printf '%s\n' 'Expected one progression snapshot for each of fifteen partners.' >&2
+if [[ "$(grep -cE '^[[:space:]]*[012][[:space:]]*\|' <<<"$GLOBAL_PROGRESSION_STATE")" -ne "$GLOBAL_PARTNER_COUNT" ]]; then
+  printf 'Expected one progression snapshot for each of %s persisted partners.\n' \
+    "$GLOBAL_PARTNER_COUNT" >&2
   exit 1
 fi
 if [[ "$(grep -cE '^[[:space:]]*1[[:space:]]*\|[[:space:]]300[[:space:]]*\|[[:space:]]3[[:space:]]*$' <<<"$GLOBAL_PROGRESSION_STATE")" -ne 7 ]]; then
@@ -1102,7 +1092,7 @@ printf '%s\n%s\n%s\n%s\n' \
   "$HEALTH_EVENT_RESULT" \
   "$HEALTH_CALL_RESULT" \
   "$HEALTH_COMMAND_RESULT"
-if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne 15 ]]; then
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne "$GLOBAL_PARTNER_COUNT" ]]; then
   printf '%s\n' 'Every verified library partner did not finish with a healthy persistent state.' >&2
   exit 1
 fi
@@ -1135,8 +1125,15 @@ if [[ "$(grep -c '"tutorial_companion_hatch"' <<<"$LIBRARY_PROVENANCE_RESULT")" 
   printf '%s\n' 'Expected strict provenance for exactly four tutorial companion hatches.' >&2
   exit 1
 fi
-if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne 15 ]]; then
-  printf '%s\n' 'All partner clocks were not resumed at the end of the library flow.' >&2
+EXPECTED_STORED_LIBRARY_PARTNERS=2
+EXPECTED_RESUMED_LIBRARY_PARTNERS=$((GLOBAL_PARTNER_COUNT - EXPECTED_STORED_LIBRARY_PARTNERS))
+if [[ "$(grep -cE '^[[:space:]]*\(none = \(\)\)[[:space:]]*\|' <<<"$LIBRARY_FREEZE_RESULT")" -ne "$EXPECTED_RESUMED_LIBRARY_PARTNERS" ]]; then
+  printf '%s\n' 'Unexpected number of resumed partner clocks at the end of the Library flow.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '^[[:space:]]*\(some = ' <<<"$LIBRARY_FREEZE_RESULT")" -ne "$EXPECTED_STORED_LIBRARY_PARTNERS" ]] || \
+  [[ "$(grep -cE '\|[[:space:]]*"species.blinkseed"[[:space:]]*\|[[:space:]]*"resting"' <<<"$LIBRARY_FREEZE_RESULT")" -ne "$EXPECTED_STORED_LIBRARY_PARTNERS" ]]; then
+  printf '%s\n' 'Expected the two tutorial Blinkseeds to remain stored with frozen clocks.' >&2
   exit 1
 fi
 if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"species.rampartusk"' <<<"$LIBRARY_FREEZE_RESULT")" -ne 2 ]]; then
@@ -1149,7 +1146,7 @@ if [[ "$(grep -cE '\|[[:space:]]*[1-9][0-9]{3,}[[:space:]]*\|[[:space:]]*"specie
 fi
 if [[ "$(grep -c '"claim_tutorial_companion_egg"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 4 ]] || \
   [[ "$(grep -c '"select_partner"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 8 ]] || \
-  [[ "$(grep -c '"set_partner_library_state"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 8 ]]; then
+  [[ "$(grep -c '"set_partner_library_state"' <<<"$LIBRARY_COMMAND_RESULT")" -ne 18 ]]; then
   printf '%s\n' 'Partner library command ledger counts do not match the four browser library flows.' >&2
   exit 1
 fi
@@ -1190,18 +1187,55 @@ GLOBAL_SELECTION_RESULT="$(spacetime sql \
   --server "$DB_SERVER" \
   "$DATABASE" \
   'SELECT trigger_reason, selected_event_key FROM random_event_selection')"
-printf '%s\n' "$GLOBAL_SELECTION_RESULT"
-if [[ "$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
-  printf '%s\n' 'Reload or duplicate commands changed the expected one-selection-per-Pollen-transition count.' >&2
+GLOBAL_SELECTION_IDENTITY_RESULT="$(spacetime sql \
+  --no-config \
+  --server "$DB_SERVER" \
+  "$DATABASE" \
+  'SELECT pet_id, form_sequence FROM random_event_selection')"
+printf '%s\n%s\n' "$GLOBAL_SELECTION_RESULT" "$GLOBAL_SELECTION_IDENTITY_RESULT"
+GLOBAL_SELECTION_COUNT="$(grep -c '"evolution.entered_form"' <<<"$GLOBAL_SELECTION_RESULT" || true)"
+GLOBAL_SELECTION_PAIRS="$(awk -F'|' '
+  /^[[:space:]]*"/ {
+    pet = $1;
+    sequence = $2;
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", pet);
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", sequence);
+    gsub(/"/, "", pet);
+    print pet "|" sequence;
+  }
+' <<<"$GLOBAL_SELECTION_IDENTITY_RESULT" | sort)"
+UNIQUE_GLOBAL_SELECTION_COUNT="$(sort -u <<<"$GLOBAL_SELECTION_PAIRS" | grep -c . || true)"
+POLLEN_FORM_PAIRS="$(awk -F'|' '
+  /"species.pollen"/ {
+    pet = $1;
+    sequence = $4;
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", pet);
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", sequence);
+    gsub(/"/, "", pet);
+    print pet "|" sequence;
+  }
+' <<<"$FORM_HISTORY_RESULT" | sort -u)"
+UNMATCHED_SELECTION_PAIRS="$(comm -23 \
+  <(printf '%s\n' "$GLOBAL_SELECTION_PAIRS" | sort -u) \
+  <(printf '%s\n' "$POLLEN_FORM_PAIRS" | sort -u))"
+if [[ "$GLOBAL_SELECTION_COUNT" -ne "$UNIQUE_GLOBAL_SELECTION_COUNT" ]]; then
+  printf '%s\n' 'A form transition produced more than one random-event selection.' >&2
   exit 1
 fi
+if [[ "$GLOBAL_SELECTION_COUNT" -gt "$POLLEN_FORM_COUNT" ]] || [[ -n "$UNMATCHED_SELECTION_PAIRS" ]]; then
+  printf '%s\n' 'A random-event selection does not belong to a persisted Pollen form transition.' >&2
+  exit 1
+fi
+# A transition may legitimately produce no selection when no definition is eligible or an existing
+# event suppresses another offer. The contract is therefore at most one selection per Pollen form.
 if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" == "1" ]]; then
   if [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne 1 ]]; then
     printf '%s\n' 'The CLI-only flow did not retain its deterministic Pollen event.' >&2
     exit 1
   fi
 else
-  if [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne $((POLLEN_FORM_COUNT - 2)) ]]; then
+  if [[ "$GLOBAL_SELECTION_COUNT" -lt 2 ]] || \
+    [[ "$(grep -c '"event.pollen.repeated_reply"' <<<"$GLOBAL_SELECTION_RESULT")" -ne $((GLOBAL_SELECTION_COUNT - 2)) ]]; then
     printf '%s\n' 'The shared engine did not retain the expected independently selected Pollen events.' >&2
     exit 1
   fi
@@ -1218,11 +1252,11 @@ fi
 GLOBAL_INSTANCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   'SELECT event_key, shape, status FROM random_event_instance')"
 printf '%s\n' "$GLOBAL_INSTANCE_RESULT"
-if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
+if [[ "$(grep -c '"event\.' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$GLOBAL_SELECTION_COUNT" ]]; then
   printf '%s\n' 'Each selected definition did not produce exactly one persistent event instance.' >&2
   exit 1
 fi
-if [[ "$(grep -Ec '"(dismissed|offered)"' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$POLLEN_FORM_COUNT" ]]; then
+if [[ "$(grep -Ec '"(offered|resolved|expired|dismissed)"' <<<"$GLOBAL_INSTANCE_RESULT")" -ne "$GLOBAL_SELECTION_COUNT" ]]; then
   printf '%s\n' 'A persisted random event ended in an unexpected lifecycle state.' >&2
   exit 1
 fi

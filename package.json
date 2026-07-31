@@ -77,6 +77,8 @@
     "smoke:automatic-mega-evolution": "bash tools/spacetime/smoke-shared-fast-g27.sh",
     "smoke:migration:automatic-mega-evolution": "bash tools/spacetime/smoke-automatic-mega-evolution-migration.sh",
     "smoke:migration:partner-mortality": "bash tools/spacetime/smoke-partner-mortality-migration.sh",
+    "smoke:migration:care-mistakes": "bash tools/spacetime/smoke-care-mistake-migration.sh",
+    "smoke:migration:sanitation-injuries": "bash tools/spacetime/smoke-sanitation-injury-migration.sh",
     "smoke:shared-techniques:g20-matrix": "bash tools/spacetime/smoke-shared-technique-g20-matrix.sh",
     "smoke:shared-techniques:g19-matrix": "corepack pnpm smoke:shared-techniques:g20-matrix",
     "smoke:migration:collection-journal": "bash tools/spacetime/smoke-collection-journal-migration.sh",

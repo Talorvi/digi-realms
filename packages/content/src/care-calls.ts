@@ -12,8 +12,10 @@ import {
 } from './parse-utils.js';
 import type {
   CareCallDefinition,
+  CareCallRepeatPolicy,
   CareCallResolutionKind,
   CareCallRuleset,
+  CareMistakeKind,
   ContentStatus,
   EvolutionStage,
 } from './types.js';
@@ -31,8 +33,10 @@ const evolutionStages = [
 const resolutionKinds = ['feed', 'train', 'clean', 'sleep', 'wake', 'environment'] as const;
 const severities = ['gentle', 'normal', 'urgent'] as const;
 const scopes = ['species', 'universal'] as const;
-const triggers = ['form_entered', 'stat_depleted'] as const;
+const triggers = ['form_entered', 'stat_depleted', 'daily_rest_preparation'] as const;
 const triggerStats = ['satiety', 'energy'] as const;
+const mistakeKinds = ['hunger', 'exhaustion', 'sleep_preparation'] as const;
+const repeatPolicies = ['none', 'while_need_unresolved', 'daily'] as const;
 
 function parseCareCall(value: unknown, path: string, context: ParseContext): CareCallDefinition {
   const source = record(value, path, context);
@@ -46,12 +50,20 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
       enumValue(kind, resolutionKinds, `${path}.resolutionKinds[${index}]`, context),
     ),
   ) as readonly CareCallResolutionKind[];
+  const resolutionActionKeys = stringArray(
+    source.resolutionActionKeys,
+    `${path}.resolutionActionKeys`,
+    context,
+  );
 
   if (new Set(eligibleStages).size !== eligibleStages.length) {
     context.issue(`${path}.eligibleStages`, 'values must be unique');
   }
   if (new Set(parsedResolutionKinds).size !== parsedResolutionKinds.length) {
     context.issue(`${path}.resolutionKinds`, 'values must be unique');
+  }
+  if (new Set(resolutionActionKeys).size !== resolutionActionKeys.length) {
+    context.issue(`${path}.resolutionActionKeys`, 'values must be unique');
   }
 
   const result = freezeRecord({
@@ -78,10 +90,41 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
     graceSeconds: integerValue(source.graceSeconds, `${path}.graceSeconds`, context),
     severity: enumValue(source.severity, severities, `${path}.severity`, context),
     resolutionKinds: parsedResolutionKinds,
+    resolutionActionKeys,
     bondEventKey: stringValue(source.bondEventKey, `${path}.bondEventKey`, context),
     canGenerateCareMistake: booleanValue(
       source.canGenerateCareMistake,
       `${path}.canGenerateCareMistake`,
+      context,
+    ),
+    mistakeKind:
+      source.mistakeKind === null
+        ? null
+        : (enumValue(
+            source.mistakeKind,
+            mistakeKinds,
+            `${path}.mistakeKind`,
+            context,
+          ) as CareMistakeKind),
+    repeatPolicy: enumValue(
+      source.repeatPolicy,
+      repeatPolicies,
+      `${path}.repeatPolicy`,
+      context,
+    ) as CareCallRepeatPolicy,
+    repeatAfterSeconds: integerValue(
+      source.repeatAfterSeconds,
+      `${path}.repeatAfterSeconds`,
+      context,
+    ),
+    maximumMistakesPerActiveWindow: integerValue(
+      source.maximumMistakesPerActiveWindow,
+      `${path}.maximumMistakesPerActiveWindow`,
+      context,
+    ),
+    routineLeadSeconds: integerValue(
+      source.routineLeadSeconds,
+      `${path}.routineLeadSeconds`,
       context,
     ),
   });
@@ -116,11 +159,56 @@ function parseCareCall(value: unknown, path: string, context: ParseContext): Car
   if (result.trigger === 'form_entered' && result.triggerStat !== null) {
     context.issue(`${path}.triggerStat`, 'must be null for form_entered calls');
   }
+  if (result.trigger === 'daily_rest_preparation' && result.triggerStat !== null) {
+    context.issue(`${path}.triggerStat`, 'must be null for daily_rest_preparation calls');
+  }
   if (result.trigger === 'stat_depleted' && result.triggerStat === null) {
     context.issue(`${path}.triggerStat`, 'must identify the depleted stat');
   }
   if (result.trigger === 'stat_depleted' && result.availableAfterSeconds !== 0) {
     context.issue(`${path}.availableAfterSeconds`, 'must be zero for stat_depleted calls');
+  }
+  if (result.canGenerateCareMistake && result.mistakeKind === null) {
+    context.issue(`${path}.mistakeKind`, 'is required when the call can generate a care mistake');
+  }
+  if (!result.canGenerateCareMistake && result.mistakeKind !== null) {
+    context.issue(`${path}.mistakeKind`, 'must be null for informational calls');
+  }
+  if (result.repeatAfterSeconds < 0 || result.repeatAfterSeconds > 86_400) {
+    context.issue(`${path}.repeatAfterSeconds`, 'must be between 0 and 86400');
+  }
+  if (result.maximumMistakesPerActiveWindow < 1 || result.maximumMistakesPerActiveWindow > 24) {
+    context.issue(`${path}.maximumMistakesPerActiveWindow`, 'must be between 1 and 24');
+  }
+  if (result.routineLeadSeconds < 0 || result.routineLeadSeconds > 14_400) {
+    context.issue(`${path}.routineLeadSeconds`, 'must be between 0 and 14400');
+  }
+  if (result.repeatPolicy === 'while_need_unresolved' && result.trigger !== 'stat_depleted') {
+    context.issue(`${path}.repeatPolicy`, 'while_need_unresolved requires stat_depleted');
+  }
+  if (result.repeatPolicy === 'daily' && result.trigger !== 'daily_rest_preparation') {
+    context.issue(`${path}.repeatPolicy`, 'daily requires daily_rest_preparation');
+  }
+  if (result.trigger === 'daily_rest_preparation') {
+    if (result.repeatPolicy !== 'daily') {
+      context.issue(`${path}.repeatPolicy`, 'must be daily for daily_rest_preparation');
+    }
+    if (result.routineLeadSeconds < result.graceSeconds) {
+      context.issue(
+        `${path}.routineLeadSeconds`,
+        'must be at least the grace window for daily_rest_preparation',
+      );
+    }
+  } else if (result.routineLeadSeconds !== 0) {
+    context.issue(`${path}.routineLeadSeconds`, 'must be zero outside daily_rest_preparation');
+  }
+  if (result.repeatPolicy === 'none' && result.repeatAfterSeconds !== 0) {
+    context.issue(`${path}.repeatAfterSeconds`, 'must be zero when repeatPolicy is none');
+  }
+  for (const [index, actionKey] of result.resolutionActionKeys.entries()) {
+    if (!/^[a-z]+\.[a-z0-9_.-]+$/.test(actionKey)) {
+      context.issue(`${path}.resolutionActionKeys[${index}]`, 'must be a stable action key');
+    }
   }
   return result;
 }

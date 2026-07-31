@@ -1,10 +1,17 @@
 import type { EpochMilliseconds } from '../common/clock.js';
 import { DomainInvariantError } from '../common/errors.js';
+import {
+  resolveDailyRoutineWindow,
+  splitDailyRoutineSegments,
+  type DailyRoutineConfig,
+  type ForcedRestInterval,
+} from './daily-rhythm.js';
 
 export * from './care-evidence.js';
 export * from './care-calls.js';
 export * from './vpet.js';
 export * from './mortality.js';
+export * from './daily-rhythm.js';
 
 export type EggLifecycleStatus = 'incubating' | 'hatched';
 export type HatchBlocker = 'egg.already_hatched' | 'egg.not_mature' | 'egg.acknowledgement_missing';
@@ -59,6 +66,16 @@ export interface AdvancePartnerCareInput {
 export interface AdvancePartnerCareResult {
   readonly snapshot: PartnerCareSnapshot;
   readonly remainders: CareStatRemainders;
+}
+
+export interface AdvancePartnerCareAcrossRoutineInput {
+  readonly snapshot: PartnerCareSnapshot;
+  readonly remainders: CareStatRemainders;
+  readonly from: EpochMilliseconds;
+  readonly to: EpochMilliseconds;
+  readonly rates: CareElapsedRates;
+  readonly routine: DailyRoutineConfig;
+  readonly forcedRest?: ForcedRestInterval | null;
 }
 
 export type CareActionDelta = CareStatValues;
@@ -128,6 +145,45 @@ export function advancePartnerCareState(input: AdvancePartnerCareInput): Advance
       hygiene: hygiene.remainder,
       mood: mood.remainder,
     }),
+  });
+}
+
+export function advancePartnerCareAcrossRoutine(
+  input: AdvancePartnerCareAcrossRoutineInput,
+): AdvancePartnerCareResult {
+  const segments = splitDailyRoutineSegments({
+    from: input.from,
+    to: input.to,
+    config: input.routine,
+    ...(input.forcedRest === undefined ? {} : { forcedRest: input.forcedRest }),
+  });
+  let current: AdvancePartnerCareResult = Object.freeze({
+    snapshot: input.snapshot,
+    remainders: input.remainders,
+  });
+  for (const segment of segments) {
+    current = advancePartnerCareState({
+      snapshot: Object.freeze({
+        ...current.snapshot,
+        asleep: segment.state === 'scheduled_rest',
+      }),
+      remainders: current.remainders,
+      from: segment.from,
+      to: segment.to,
+      rates: input.rates,
+    });
+  }
+  const stateAtEnd =
+    input.to === input.from
+      ? input.snapshot.asleep
+      : Boolean(
+          input.forcedRest && input.to > input.forcedRest.from && input.to <= input.forcedRest.to,
+        ) ||
+        resolveDailyRoutineWindow(Math.max(input.from, input.to - 1), input.routine).state ===
+          'scheduled_rest';
+  return Object.freeze({
+    snapshot: Object.freeze({ ...current.snapshot, asleep: stateAtEnd }),
+    remainders: current.remainders,
   });
 }
 

@@ -6,7 +6,10 @@ import { parseCareCallRuleset } from './care-calls.js';
 import { parseCombatRuleset } from './combat.js';
 import { parseEnvironmentRuleset } from './environment.js';
 import { parseHealthRuleset } from './health.js';
+import { parseInjuryRuleset } from './injury.js';
 import { parseLifecycleRuleset } from './lifecycle.js';
+import { parseSanitationRuleset } from './sanitation.js';
+import { parseRestRuleset } from './rest.js';
 import { parseEvolutionGrowthRuleset } from './growth.js';
 import { parseLibraryRuleset } from './library.js';
 import { parseProgressionRuleset } from './progression.js';
@@ -31,7 +34,10 @@ import type {
   EvolutionGrowthRuleset,
   EvolutionRequirementSet,
   HealthRuleset,
+  InjuryRuleset,
   LifecycleRuleset,
+  SanitationRuleset,
+  RestRuleset,
   LibraryRuleset,
   ProgressionRuleset,
   RandomEventCatalog,
@@ -96,8 +102,20 @@ export async function loadHealthRulesetFile(path: string): Promise<HealthRuleset
   return parseHealthRuleset(await loadJson(path), path);
 }
 
+export async function loadInjuryRulesetFile(path: string): Promise<InjuryRuleset> {
+  return parseInjuryRuleset(await loadJson(path), path);
+}
+
 export async function loadLifecycleRulesetFile(path: string): Promise<LifecycleRuleset> {
   return parseLifecycleRuleset(await loadJson(path), path);
+}
+
+export async function loadSanitationRulesetFile(path: string): Promise<SanitationRuleset> {
+  return parseSanitationRuleset(await loadJson(path), path);
+}
+
+export async function loadRestRulesetFile(path: string): Promise<RestRuleset> {
+  return parseRestRuleset(await loadJson(path), path);
 }
 
 export async function loadProgressionRulesetFile(path: string): Promise<ProgressionRuleset> {

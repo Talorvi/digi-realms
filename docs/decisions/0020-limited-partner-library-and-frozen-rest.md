@@ -52,8 +52,9 @@ Partner status semantics are:
 - `resting` — occupies only total library capacity and all authoritative partner time is frozen;
 - `active_partner` — one focused raising partner used by Habitat, Battle, and care commands.
 
-At least one partner must remain in raising. A resting partner cannot be focused. If the focused
-partner moves to rest, focus changes deterministically to another raised partner.
+A resting partner cannot be focused. The original foundation required at least one partner to remain
+in raising. ADR 0046 removes that restriction: the final eligible partner may also enter storage,
+leaving no focused partner until one returns to raising.
 
 While resting, no elapsed time advances for:
 
@@ -62,6 +63,10 @@ While resting, no elapsed time advances for:
 - health recovery;
 - health and lifecycle care-call deadlines;
 - random-event response deadlines.
+
+ADR 0046 expands this list to every partner-owned clock added after the original foundation,
+including biological age, daily-rest phase, active training expiry, digestion, sanitation aging,
+injury timing, recurring Care Mistake windows, and all future partner-local elapsed-time systems.
 
 On entering rest, current elapsed state is materialized and the freeze starts. On returning to
 raising, deadlines are shifted by the frozen duration, the care snapshot restarts at the resume

@@ -78,9 +78,15 @@ export const MyCareCallRow = __t.object("MyCareCallRow", {
   id: __t.string(),
   petId: __t.uuid(),
   callKey: __t.string(),
+  definitionKey: __t.string(),
   status: __t.string(),
   displayName: __t.string(),
   summary: __t.string(),
+  severity: __t.string(),
+  mistakeKind: __t.option(__t.string()),
+  repeatPolicy: __t.string(),
+  episodeNumber: __t.u16(),
+  activeWindowStartedAt: __t.option(__t.timestamp()),
   availableAt: __t.timestamp(),
   graceDeadline: __t.timestamp(),
   resolvedAt: __t.option(__t.timestamp()),
@@ -110,6 +116,25 @@ export const MyCareEvidenceSummaryRow = __t.object("MyCareEvidenceSummaryRow", {
   lastActionAt: __t.option(__t.timestamp()),
 });
 export type MyCareEvidenceSummaryRow = __Infer<typeof MyCareEvidenceSummaryRow>;
+
+export const MyCareMistakeEventRow = __t.object("MyCareMistakeEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  callId: __t.string(),
+  callKey: __t.string(),
+  mistakeKind: __t.string(),
+  severity: __t.string(),
+  needValueAtExpiry: __t.u32(),
+  conditionHeartsBefore: __t.u8(),
+  conditionHeartsAfter: __t.u8(),
+  totalMistakesAfter: __t.u32(),
+  consecutiveMistakesAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+});
+export type MyCareMistakeEventRow = __Infer<typeof MyCareMistakeEventRow>;
+
+export const MyCareMistakeEvents = __t.object("MyCareMistakeEvents", {});
+export type MyCareMistakeEvents = __Infer<typeof MyCareMistakeEvents>;
 
 export const MyChampionReadiness = __t.object("MyChampionReadiness", {});
 export type MyChampionReadiness = __Infer<typeof MyChampionReadiness>;
@@ -178,6 +203,26 @@ export const MyCombatLoadoutStatusRow = __t.object("MyCombatLoadoutStatusRow", {
   incompatibleTechniqueKeysJson: __t.string(),
 });
 export type MyCombatLoadoutStatusRow = __Infer<typeof MyCombatLoadoutStatusRow>;
+
+export const MyDailyRoutine = __t.object("MyDailyRoutine", {});
+export type MyDailyRoutine = __Infer<typeof MyDailyRoutine>;
+
+export const MyDailyRoutineRow = __t.object("MyDailyRoutineRow", {
+  playerId: __t.uuid(),
+  timezone: __t.string(),
+  wakeLocalMinute: __t.u16(),
+  wakeLocalTime: __t.string(),
+  activeDurationMinutes: __t.u16(),
+  restDurationMinutes: __t.u16(),
+  pendingWakeLocalMinute: __t.option(__t.u16()),
+  pendingWakeLocalTime: __t.option(__t.string()),
+  pendingEffectiveAt: __t.option(__t.timestamp()),
+  effectiveFrom: __t.timestamp(),
+  canChangeAt: __t.timestamp(),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+});
+export type MyDailyRoutineRow = __Infer<typeof MyDailyRoutineRow>;
 
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
@@ -272,6 +317,48 @@ export const MyHearthloomReadinessRow = __t.object("MyHearthloomReadinessRow", {
   healthReady: __t.bool(),
 });
 export type MyHearthloomReadinessRow = __Infer<typeof MyHearthloomReadinessRow>;
+
+export const MyInjuryCallRow = __t.object("MyInjuryCallRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  injuryKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  treatmentKey: __t.option(__t.string()),
+});
+export type MyInjuryCallRow = __Infer<typeof MyInjuryCallRow>;
+
+export const MyInjuryCalls = __t.object("MyInjuryCalls", {});
+export type MyInjuryCalls = __Infer<typeof MyInjuryCalls>;
+
+export const MyInjuryEventRow = __t.object("MyInjuryEventRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  eventType: __t.string(),
+  injuryKey: __t.option(__t.string()),
+  injuryDisplayName: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentDisplayName: __t.option(__t.string()),
+  permanentWoundKey: __t.option(__t.string()),
+  permanentWoundDisplayName: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  statusBefore: __t.string(),
+  statusAfter: __t.string(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  sourceKind: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+});
+export type MyInjuryEventRow = __Infer<typeof MyInjuryEventRow>;
+
+export const MyInjuryEvents = __t.object("MyInjuryEvents", {});
+export type MyInjuryEvents = __Infer<typeof MyInjuryEvents>;
 
 export const MyKernoxReadiness = __t.object("MyKernoxReadiness", {});
 export type MyKernoxReadiness = __Infer<typeof MyKernoxReadiness>;
@@ -521,6 +608,31 @@ export const MyPartnerHealthRow = __t.object("MyPartnerHealthRow", {
 });
 export type MyPartnerHealthRow = __Infer<typeof MyPartnerHealthRow>;
 
+export const MyPartnerInjuries = __t.object("MyPartnerInjuries", {});
+export type MyPartnerInjuries = __Infer<typeof MyPartnerInjuries>;
+
+export const MyPartnerInjuryRow = __t.object("MyPartnerInjuryRow", {
+  petId: __t.uuid(),
+  revision: __t.u32(),
+  status: __t.string(),
+  injuryKey: __t.option(__t.string()),
+  injuryDisplayName: __t.option(__t.string()),
+  injurySummary: __t.option(__t.string()),
+  symptomSummary: __t.option(__t.string()),
+  severity: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  sourceKind: __t.option(__t.string()),
+  sourceRef: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentDisplayName: __t.option(__t.string()),
+  treatmentSummary: __t.option(__t.string()),
+  recoveryReadyAt: __t.option(__t.timestamp()),
+  permanentCandidate: __t.bool(),
+  canStartTreatment: __t.bool(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerInjuryRow = __Infer<typeof MyPartnerInjuryRow>;
+
 export const MyPartnerLibrary = __t.object("MyPartnerLibrary", {});
 export type MyPartnerLibrary = __Infer<typeof MyPartnerLibrary>;
 
@@ -554,6 +666,10 @@ export const MyPartnerLibraryEntryRow = __t.object("MyPartnerLibraryEntryRow", {
   experience: __t.u32(),
   level: __t.u16(),
   healthStatus: __t.string(),
+  injuryStatus: __t.string(),
+  mortalityStatus: __t.string(),
+  canMoveToLibrary: __t.bool(),
+  libraryBlockedReason: __t.option(__t.string()),
   knownTechniqueCount: __t.u16(),
   bornAt: __t.timestamp(),
 });
@@ -623,6 +739,23 @@ export const MyPartnerProgressionRow = __t.object("MyPartnerProgressionRow", {
 });
 export type MyPartnerProgressionRow = __Infer<typeof MyPartnerProgressionRow>;
 
+export const MyPartnerRestStateRow = __t.object("MyPartnerRestStateRow", {
+  petId: __t.uuid(),
+  state: __t.string(),
+  asleep: __t.bool(),
+  stateEnteredAt: __t.timestamp(),
+  sleepStartedAt: __t.option(__t.timestamp()),
+  nextTransitionAt: __t.timestamp(),
+  nextWakeAt: __t.timestamp(),
+  nextRestAt: __t.timestamp(),
+  scheduleRevision: __t.u32(),
+  updatedAt: __t.timestamp(),
+});
+export type MyPartnerRestStateRow = __Infer<typeof MyPartnerRestStateRow>;
+
+export const MyPartnerRestStates = __t.object("MyPartnerRestStates", {});
+export type MyPartnerRestStates = __Infer<typeof MyPartnerRestStates>;
+
 export const MyPartnerTechniqueAvailability = __t.object("MyPartnerTechniqueAvailability", {});
 export type MyPartnerTechniqueAvailability = __Infer<typeof MyPartnerTechniqueAvailability>;
 
@@ -674,6 +807,16 @@ export const MyPartnerTerrariumRow = __t.object("MyPartnerTerrariumRow", {
   comfortMilli: __t.u16(),
   biologicalAgeRateMilli: __t.u16(),
   effectsPaused: __t.bool(),
+  sanitationState: __t.string(),
+  activeWasteCount: __t.u8(),
+  freshWasteCount: __t.u8(),
+  staleWasteCount: __t.u8(),
+  decomposingWasteCount: __t.u8(),
+  overflowPressure: __t.u16(),
+  hygieneDecayMultiplierMilli: __t.u16(),
+  sanitationMoodDecayPerHour: __t.i32(),
+  needsCleaning: __t.bool(),
+  nextWasteAt: __t.option(__t.timestamp()),
   updatedAt: __t.timestamp(),
   contentRelease: __t.string(),
   rulesetVersion: __t.string(),
@@ -692,6 +835,14 @@ export const MyPartnerVPetStatusRow = __t.object("MyPartnerVPetStatusRow", {
   conditionHearts: __t.u8(),
   maximumConditionHearts: __t.u8(),
   careMistakes: __t.u32(),
+  hungerMistakes: __t.u32(),
+  exhaustionMistakes: __t.u32(),
+  sleepPreparationMistakes: __t.u32(),
+  consecutiveMistakes: __t.u32(),
+  longestMistakeStreak: __t.u32(),
+  successfulResponsesSinceLastMistake: __t.u32(),
+  recoveryAfterMistakeCount: __t.u32(),
+  stableCareStartedAt: __t.timestamp(),
   completedTrainings: __t.u32(),
   effortHearts: __t.u8(),
   maximumEffortHearts: __t.u8(),
@@ -700,6 +851,43 @@ export const MyPartnerVPetStatusRow = __t.object("MyPartnerVPetStatusRow", {
   updatedAt: __t.timestamp(),
 });
 export type MyPartnerVPetStatusRow = __Infer<typeof MyPartnerVPetStatusRow>;
+
+export const MyPartnerWasteItemRow = __t.object("MyPartnerWasteItemRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  sequence: __t.u32(),
+  wasteKey: __t.string(),
+  displayName: __t.string(),
+  freshness: __t.string(),
+  spawnedAt: __t.timestamp(),
+  staleAt: __t.timestamp(),
+  decomposingAt: __t.timestamp(),
+  positionXMilli: __t.u16(),
+  positionYMilli: __t.u16(),
+  visualVariant: __t.u8(),
+});
+export type MyPartnerWasteItemRow = __Infer<typeof MyPartnerWasteItemRow>;
+
+export const MyPartnerWasteItems = __t.object("MyPartnerWasteItems", {});
+export type MyPartnerWasteItems = __Infer<typeof MyPartnerWasteItems>;
+
+export const MyPermanentWoundRow = __t.object("MyPermanentWoundRow", {
+  petId: __t.uuid(),
+  woundKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  sourceInjuryKey: __t.string(),
+  sourceInjuryDisplayName: __t.string(),
+  bodyRegion: __t.string(),
+  sourceBattleId: __t.string(),
+  stat: __t.string(),
+  multiplierMilli: __t.u16(),
+  recordedAt: __t.timestamp(),
+});
+export type MyPermanentWoundRow = __Infer<typeof MyPermanentWoundRow>;
+
+export const MyPermanentWounds = __t.object("MyPermanentWounds", {});
+export type MyPermanentWounds = __Infer<typeof MyPermanentWounds>;
 
 export const MyPlayer = __t.object("MyPlayer", {});
 export type MyPlayer = __Infer<typeof MyPlayer>;
@@ -833,6 +1021,29 @@ export type MyProgressionEventRow = __Infer<typeof MyProgressionEventRow>;
 export const MyProgressionEvents = __t.object("MyProgressionEvents", {});
 export type MyProgressionEvents = __Infer<typeof MyProgressionEvents>;
 
+export const MyPvpInjuryRollRow = __t.object("MyPvpInjuryRollRow", {
+  id: __t.string(),
+  battleId: __t.string(),
+  petId: __t.uuid(),
+  opponentPlayerId: __t.uuid(),
+  eligibilityReason: __t.string(),
+  eligible: __t.bool(),
+  injuryChancePermille: __t.u16(),
+  injuryRollPermille: __t.u16(),
+  permanentChancePermille: __t.u16(),
+  permanentRollPermille: __t.u16(),
+  injuryApplied: __t.bool(),
+  permanentApplied: __t.bool(),
+  injuryKey: __t.option(__t.string()),
+  injuryDisplayName: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+});
+export type MyPvpInjuryRollRow = __Infer<typeof MyPvpInjuryRollRow>;
+
+export const MyPvpInjuryRolls = __t.object("MyPvpInjuryRolls", {});
+export type MyPvpInjuryRolls = __Infer<typeof MyPvpInjuryRolls>;
+
 export const MyRandomEvent = __t.object("MyRandomEvent", {});
 export type MyRandomEvent = __Infer<typeof MyRandomEvent>;
 
@@ -958,6 +1169,22 @@ export const MyRichTechniqueCatalogRow = __t.object("MyRichTechniqueCatalogRow",
   known: __t.bool(),
 });
 export type MyRichTechniqueCatalogRow = __Infer<typeof MyRichTechniqueCatalogRow>;
+
+export const MySanitationCallRow = __t.object("MySanitationCallRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+});
+export type MySanitationCallRow = __Infer<typeof MySanitationCallRow>;
+
+export const MySanitationCalls = __t.object("MySanitationCalls", {});
+export type MySanitationCalls = __Infer<typeof MySanitationCalls>;
 
 export const MySpeciesJournal = __t.object("MySpeciesJournal", {});
 export type MySpeciesJournal = __Infer<typeof MySpeciesJournal>;
@@ -1269,6 +1496,16 @@ export const PartnerCareCall = __t.object("PartnerCareCall", {
   source: __t.string(),
   contentRelease: __t.string(),
   rulesetVersion: __t.string(),
+  definitionKey: __t.string(),
+  trigger: __t.string(),
+  severity: __t.string(),
+  resolutionActionKeysJson: __t.string(),
+  mistakeKind: __t.option(__t.string()),
+  repeatPolicy: __t.string(),
+  repeatAfterSeconds: __t.u32(),
+  maximumMistakesPerActiveWindow: __t.u8(),
+  episodeNumber: __t.u16(),
+  activeWindowStartedAt: __t.option(__t.timestamp()),
 });
 export type PartnerCareCall = __Infer<typeof PartnerCareCall>;
 
@@ -1283,6 +1520,26 @@ export const PartnerCareCallSchedule = __t.object("PartnerCareCallSchedule", {
   graceDeadline: __t.timestamp(),
 });
 export type PartnerCareCallSchedule = __Infer<typeof PartnerCareCallSchedule>;
+
+export const PartnerCareMistakeEvent = __t.object("PartnerCareMistakeEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  formSequence: __t.u16(),
+  callId: __t.string(),
+  callKey: __t.string(),
+  mistakeKind: __t.string(),
+  severity: __t.string(),
+  needValueAtExpiry: __t.u32(),
+  conditionHeartsBefore: __t.u8(),
+  conditionHeartsAfter: __t.u8(),
+  totalMistakesAfter: __t.u32(),
+  consecutiveMistakesAfter: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerCareMistakeEvent = __Infer<typeof PartnerCareMistakeEvent>;
 
 export const PartnerCombatLoadout = __t.object("PartnerCombatLoadout", {
   petId: __t.uuid(),
@@ -1301,6 +1558,21 @@ export const PartnerCombatLoadout = __t.object("PartnerCombatLoadout", {
   rulesetVersion: __t.string(),
 });
 export type PartnerCombatLoadout = __Infer<typeof PartnerCombatLoadout>;
+
+export const PartnerDigestiveState = __t.object("PartnerDigestiveState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  digestionUnits: __t.u32(),
+  pendingWasteCount: __t.u16(),
+  overflowPressure: __t.u16(),
+  nextWasteSequence: __t.u32(),
+  revision: __t.u32(),
+  nextWasteAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerDigestiveState = __Infer<typeof PartnerDigestiveState>;
 
 export const PartnerEnvironmentEvent = __t.object("PartnerEnvironmentEvent", {
   id: __t.string(),
@@ -1530,6 +1802,69 @@ export const PartnerHealthState = __t.object("PartnerHealthState", {
 });
 export type PartnerHealthState = __Infer<typeof PartnerHealthState>;
 
+export const PartnerInjuryCall = __t.object("PartnerInjuryCall", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  injuryKey: __t.string(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  resolutionCommandId: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  source: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerInjuryCall = __Infer<typeof PartnerInjuryCall>;
+
+export const PartnerInjuryEvent = __t.object("PartnerInjuryEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  commandId: __t.option(__t.string()),
+  eventType: __t.string(),
+  injuryKey: __t.option(__t.string()),
+  treatmentKey: __t.option(__t.string()),
+  permanentWoundKey: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  statusBefore: __t.string(),
+  statusAfter: __t.string(),
+  revisionBefore: __t.u32(),
+  revisionAfter: __t.u32(),
+  sourceKind: __t.string(),
+  sourceRef: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerInjuryEvent = __Infer<typeof PartnerInjuryEvent>;
+
+export const PartnerInjuryState = __t.object("PartnerInjuryState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  status: __t.string(),
+  injuryKey: __t.option(__t.string()),
+  severity: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  sourceKind: __t.option(__t.string()),
+  sourceRef: __t.option(__t.string()),
+  startedAt: __t.option(__t.timestamp()),
+  treatmentKey: __t.option(__t.string()),
+  treatmentStartedAt: __t.option(__t.timestamp()),
+  recoveryReadyAt: __t.option(__t.timestamp()),
+  permanentCandidate: __t.bool(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerInjuryState = __Infer<typeof PartnerInjuryState>;
+
 export const PartnerJournalObservation = __t.object("PartnerJournalObservation", {
   id: __t.string(),
   instanceId: __t.string(),
@@ -1624,6 +1959,21 @@ export const PartnerMortalitySchedule = __t.object("PartnerMortalitySchedule", {
   scheduledFor: __t.timestamp(),
 });
 export type PartnerMortalitySchedule = __Infer<typeof PartnerMortalitySchedule>;
+
+export const PartnerPermanentWound = __t.object("PartnerPermanentWound", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  woundKey: __t.string(),
+  sourceInjuryKey: __t.string(),
+  bodyRegion: __t.string(),
+  sourceBattleId: __t.string(),
+  stat: __t.string(),
+  multiplierMilli: __t.u16(),
+  recordedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerPermanentWound = __Infer<typeof PartnerPermanentWound>;
 
 export const PartnerPersonalityEvent = __t.object("PartnerPersonalityEvent", {
   id: __t.string(),
@@ -1721,6 +2071,29 @@ export const PartnerProvenance = __t.object("PartnerProvenance", {
 });
 export type PartnerProvenance = __Infer<typeof PartnerProvenance>;
 
+export const PartnerPvpInjuryRoll = __t.object("PartnerPvpInjuryRoll", {
+  id: __t.string(),
+  battleId: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  opponentPlayerId: __t.uuid(),
+  pairKey: __t.string(),
+  eligibilityReason: __t.string(),
+  eligible: __t.bool(),
+  injuryChancePermille: __t.u16(),
+  injuryRollPermille: __t.u16(),
+  permanentChancePermille: __t.u16(),
+  permanentRollPermille: __t.u16(),
+  injuryApplied: __t.bool(),
+  permanentApplied: __t.bool(),
+  injuryKey: __t.option(__t.string()),
+  bodyRegion: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerPvpInjuryRoll = __Infer<typeof PartnerPvpInjuryRoll>;
+
 export const PartnerRescueInput = __t.object("PartnerRescueInput", {
   id: __t.string(),
   playerId: __t.uuid(),
@@ -1748,6 +2121,66 @@ export const PartnerResearchClue = __t.object("PartnerResearchClue", {
   rulesetVersion: __t.string(),
 });
 export type PartnerResearchClue = __Infer<typeof PartnerResearchClue>;
+
+export const PartnerRestEvent = __t.object("PartnerRestEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  eventKind: __t.string(),
+  stateBefore: __t.string(),
+  stateAfter: __t.string(),
+  transitionAt: __t.timestamp(),
+  sourceKind: __t.string(),
+  scheduleRevision: __t.u32(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerRestEvent = __Infer<typeof PartnerRestEvent>;
+
+export const PartnerRestSchedule = __t.object("PartnerRestSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  expectedScheduleRevision: __t.u32(),
+  scheduledFor: __t.timestamp(),
+});
+export type PartnerRestSchedule = __Infer<typeof PartnerRestSchedule>;
+
+export const PartnerRestState = __t.object("PartnerRestState", {
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  state: __t.string(),
+  stateEnteredAt: __t.timestamp(),
+  sleepStartedAt: __t.option(__t.timestamp()),
+  nextTransitionAt: __t.timestamp(),
+  routineOffsetMilliseconds: __t.u64(),
+  scheduleRevision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerRestState = __Infer<typeof PartnerRestState>;
+
+export const PartnerSanitationCall = __t.object("PartnerSanitationCall", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  status: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  createdAt: __t.timestamp(),
+  graceDeadline: __t.timestamp(),
+  canGenerateCareMistake: __t.bool(),
+  resolvedAt: __t.option(__t.timestamp()),
+  resolutionCommandId: __t.option(__t.string()),
+  source: __t.string(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerSanitationCall = __Infer<typeof PartnerSanitationCall>;
 
 export const PartnerTechniqueKnowledge = __t.object("PartnerTechniqueKnowledge", {
   id: __t.string(),
@@ -1867,8 +2300,77 @@ export const PartnerVPetState = __t.object("PartnerVPetState", {
   updatedAt: __t.timestamp(),
   contentRelease: __t.string(),
   rulesetVersion: __t.string(),
+  maximumConditionHearts: __t.u8(),
+  hungerMistakes: __t.u32(),
+  exhaustionMistakes: __t.u32(),
+  sleepPreparationMistakes: __t.u32(),
+  consecutiveMistakes: __t.u32(),
+  longestMistakeStreak: __t.u32(),
+  successfulResponsesSinceLastMistake: __t.u32(),
+  recoveryAfterMistakeCount: __t.u32(),
+  stableCareStartedAt: __t.timestamp(),
 });
 export type PartnerVPetState = __Infer<typeof PartnerVPetState>;
+
+export const PartnerWasteAgeSchedule = __t.object("PartnerWasteAgeSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  wasteItemId: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  targetFreshness: __t.string(),
+  scheduledFor: __t.timestamp(),
+});
+export type PartnerWasteAgeSchedule = __Infer<typeof PartnerWasteAgeSchedule>;
+
+export const PartnerWasteEvent = __t.object("PartnerWasteEvent", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  eventType: __t.string(),
+  wasteItemId: __t.option(__t.string()),
+  activeWasteCount: __t.u8(),
+  overflowPressureBefore: __t.u16(),
+  overflowPressureAfter: __t.u16(),
+  sourceRef: __t.option(__t.string()),
+  commandId: __t.option(__t.string()),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerWasteEvent = __Infer<typeof PartnerWasteEvent>;
+
+export const PartnerWasteItem = __t.object("PartnerWasteItem", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  sequence: __t.u32(),
+  wasteKey: __t.string(),
+  freshness: __t.string(),
+  spawnedAt: __t.timestamp(),
+  staleAt: __t.timestamp(),
+  decomposingAt: __t.timestamp(),
+  positionXMilli: __t.u16(),
+  positionYMilli: __t.u16(),
+  visualVariant: __t.u8(),
+  removedAt: __t.option(__t.timestamp()),
+  removedByCommandId: __t.option(__t.string()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PartnerWasteItem = __Infer<typeof PartnerWasteItem>;
+
+export const PartnerWasteSchedule = __t.object("PartnerWasteSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  petId: __t.uuid(),
+  playerId: __t.uuid(),
+  expectedRevision: __t.u32(),
+  scheduledFor: __t.timestamp(),
+});
+export type PartnerWasteSchedule = __Infer<typeof PartnerWasteSchedule>;
 
 export const Pet = __t.object("Pet", {
   id: __t.uuid(),
@@ -1925,6 +2427,23 @@ export const Player = __t.object("Player", {
   lastSeenAt: __t.timestamp(),
 });
 export type Player = __Infer<typeof Player>;
+
+export const PlayerDailyRoutine = __t.object("PlayerDailyRoutine", {
+  playerId: __t.uuid(),
+  timezone: __t.string(),
+  wakeLocalMinute: __t.u16(),
+  activeDurationMinutes: __t.u16(),
+  restDurationMinutes: __t.u16(),
+  pendingWakeLocalMinute: __t.option(__t.u16()),
+  pendingEffectiveAt: __t.option(__t.timestamp()),
+  effectiveFrom: __t.timestamp(),
+  lastChangedAt: __t.timestamp(),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PlayerDailyRoutine = __Infer<typeof PlayerDailyRoutine>;
 
 export const PlayerLibraryMilestoneGrant = __t.object("PlayerLibraryMilestoneGrant", {
   id: __t.string(),

@@ -19,6 +19,7 @@
     "trainingPrograms",
     "trainingDrillPools",
     "trainingActivities",
+    "conditionHeartProfiles",
     "cleaning"
   ],
   "properties": {
@@ -54,6 +55,23 @@
       "type": "array",
       "minItems": 2,
       "items": { "$ref": "#/$defs/careOption" }
+    },
+    "conditionHeartProfiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stages", "speciesOverrides"],
+      "properties": {
+        "stages": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/conditionHeartStageProfile" }
+        },
+        "speciesOverrides": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/conditionHeartSpeciesOverride" }
+        }
+      }
     },
     "cleaning": {
       "type": "object",
@@ -209,6 +227,26 @@
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^health_condition\\.[a-z0-9_.-]+$" }
         }
+      }
+    },
+    "conditionHeartStageProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "maximumConditionHearts"],
+      "properties": {
+        "stage": {
+          "enum": ["Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+        },
+        "maximumConditionHearts": { "type": "integer", "minimum": 1, "maximum": 8 }
+      }
+    },
+    "conditionHeartSpeciesOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["speciesKey", "maximumConditionHearts"],
+      "properties": {
+        "speciesKey": { "type": "string", "pattern": "^species\\.[a-z0-9_]+$" },
+        "maximumConditionHearts": { "type": "integer", "minimum": 1, "maximum": 8 }
       }
     }
   }

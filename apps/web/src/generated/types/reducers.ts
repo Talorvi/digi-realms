@@ -31,6 +31,7 @@ import SetPartnerLibraryStateReducer from "../set_partner_library_state_reducer"
 import SetTerrariumBackgroundReducer from "../set_terrarium_background_reducer";
 import SetTerrariumControlReducer from "../set_terrarium_control_reducer";
 import StartHealthTreatmentReducer from "../start_health_treatment_reducer";
+import StartInjuryTreatmentReducer from "../start_injury_treatment_reducer";
 import StartPracticeBattleReducer from "../start_practice_battle_reducer";
 import StartRichPracticeBattleReducer from "../start_rich_practice_battle_reducer";
 import StartTeamPracticeBattleReducer from "../start_team_practice_battle_reducer";
@@ -38,6 +39,7 @@ import StartTrainingReducer from "../start_training_reducer";
 import SubmitMortalityRescueInputReducer from "../submit_mortality_rescue_input_reducer";
 import TrainPartnerReducer from "../train_partner_reducer";
 import UpdateCombatLoadoutReducer from "../update_combat_loadout_reducer";
+import UpdateDailyRoutineReducer from "../update_daily_routine_reducer";
 import UpdatePlayerProfileReducer from "../update_player_profile_reducer";
 import WakePartnerReducer from "../wake_partner_reducer";
 
@@ -66,6 +68,7 @@ export type SetPartnerLibraryStateParams = __Infer<typeof SetPartnerLibraryState
 export type SetTerrariumBackgroundParams = __Infer<typeof SetTerrariumBackgroundReducer>;
 export type SetTerrariumControlParams = __Infer<typeof SetTerrariumControlReducer>;
 export type StartHealthTreatmentParams = __Infer<typeof StartHealthTreatmentReducer>;
+export type StartInjuryTreatmentParams = __Infer<typeof StartInjuryTreatmentReducer>;
 export type StartPracticeBattleParams = __Infer<typeof StartPracticeBattleReducer>;
 export type StartRichPracticeBattleParams = __Infer<typeof StartRichPracticeBattleReducer>;
 export type StartTeamPracticeBattleParams = __Infer<typeof StartTeamPracticeBattleReducer>;
@@ -73,6 +76,7 @@ export type StartTrainingParams = __Infer<typeof StartTrainingReducer>;
 export type SubmitMortalityRescueInputParams = __Infer<typeof SubmitMortalityRescueInputReducer>;
 export type TrainPartnerParams = __Infer<typeof TrainPartnerReducer>;
 export type UpdateCombatLoadoutParams = __Infer<typeof UpdateCombatLoadoutReducer>;
+export type UpdateDailyRoutineParams = __Infer<typeof UpdateDailyRoutineReducer>;
 export type UpdatePlayerProfileParams = __Infer<typeof UpdatePlayerProfileReducer>;
 export type WakePartnerParams = __Infer<typeof WakePartnerReducer>;
 

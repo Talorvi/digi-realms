@@ -1,8 +1,10 @@
 import type { EpochMilliseconds } from '../common/clock.js';
 import { DomainInvariantError } from '../common/errors.js';
+import type { CareMistakeKind } from './vpet.js';
 
 export type CareCallStatus = 'scheduled' | 'offered' | 'resolved' | 'expired';
 export type CareCallResolutionKind = 'feed' | 'train' | 'clean' | 'sleep' | 'wake' | 'environment';
+export type CareCallRepeatPolicy = 'none' | 'while_need_unresolved' | 'daily';
 
 export interface CareCallScheduleDefinition {
   readonly key: string;
@@ -11,8 +13,14 @@ export interface CareCallScheduleDefinition {
   readonly availableAfterSeconds: number;
   readonly graceSeconds: number;
   readonly resolutionKinds: readonly CareCallResolutionKind[];
+  readonly resolutionActionKeys?: readonly string[];
   readonly bondEventKey: string;
   readonly canGenerateCareMistake: boolean;
+  readonly mistakeKind?: CareMistakeKind | null;
+  readonly severity?: 'gentle' | 'normal' | 'urgent';
+  readonly repeatPolicy?: CareCallRepeatPolicy;
+  readonly repeatAfterSeconds?: number;
+  readonly maximumMistakesPerActiveWindow?: number;
 }
 
 export interface CareCallInstanceLifecycle {
@@ -24,8 +32,14 @@ export interface CareCallInstanceLifecycle {
   readonly availableAt: EpochMilliseconds;
   readonly graceDeadline: EpochMilliseconds;
   readonly resolutionKinds: readonly CareCallResolutionKind[];
+  readonly resolutionActionKeys: readonly string[];
   readonly bondEventKey: string;
   readonly canGenerateCareMistake: boolean;
+  readonly mistakeKind: CareMistakeKind | null;
+  readonly severity: 'gentle' | 'normal' | 'urgent';
+  readonly repeatPolicy: CareCallRepeatPolicy;
+  readonly repeatAfterSeconds: number;
+  readonly maximumMistakesPerActiveWindow: number;
   readonly resolvedAt: EpochMilliseconds | null;
   readonly resolutionCommandId: string | null;
   readonly resolutionKind: CareCallResolutionKind | null;
@@ -84,6 +98,35 @@ function validateDefinition(definition: CareCallScheduleDefinition): void {
       'Care calls require unique resolution kinds',
     );
   }
+  if (
+    definition.resolutionActionKeys &&
+    new Set(definition.resolutionActionKeys).size !== definition.resolutionActionKeys.length
+  ) {
+    throw new DomainInvariantError(
+      'care_call.invalid_resolution_action_keys',
+      'Care-call action keys must be unique',
+    );
+  }
+  if (definition.canGenerateCareMistake && !definition.mistakeKind) {
+    throw new DomainInvariantError(
+      'care_call.mistake_kind_required',
+      'Mistake-generating calls require a mistake kind',
+    );
+  }
+  const repeatAfterSeconds = definition.repeatAfterSeconds ?? 0;
+  const maximumMistakesPerActiveWindow = definition.maximumMistakesPerActiveWindow ?? 1;
+  if (!Number.isSafeInteger(repeatAfterSeconds) || repeatAfterSeconds < 0) {
+    throw new DomainInvariantError(
+      'care_call.invalid_repeat_delay',
+      'Care-call repeat delay must be a non-negative number of seconds',
+    );
+  }
+  if (!Number.isSafeInteger(maximumMistakesPerActiveWindow) || maximumMistakesPerActiveWindow < 1) {
+    throw new DomainInvariantError(
+      'care_call.invalid_repeat_limit',
+      'Care-call repeat limit must be at least one',
+    );
+  }
   if (!/^bond\.[a-z0-9_.-]+$/.test(definition.bondEventKey)) {
     throw new DomainInvariantError(
       'care_call.invalid_bond_event',
@@ -102,6 +145,8 @@ export function createCareCallLifecycle(
     throw new DomainInvariantError('care_call.invalid_form_sequence', 'Form sequence is invalid');
   }
   assertEpoch(formEnteredAt, 'Form entry');
+  const repeatAfterSeconds = definition.repeatAfterSeconds ?? 0;
+  const maximumMistakesPerActiveWindow = definition.maximumMistakesPerActiveWindow ?? 1;
   const availableAt = formEnteredAt + definition.availableAfterSeconds * 1000;
   const graceDeadline = availableAt + definition.graceSeconds * 1000;
   assertEpoch(availableAt, 'Care-call availability');
@@ -115,8 +160,14 @@ export function createCareCallLifecycle(
     availableAt,
     graceDeadline,
     resolutionKinds: Object.freeze([...definition.resolutionKinds]),
+    resolutionActionKeys: Object.freeze([...(definition.resolutionActionKeys ?? [])]),
     bondEventKey: definition.bondEventKey,
     canGenerateCareMistake: definition.canGenerateCareMistake,
+    mistakeKind: definition.mistakeKind ?? null,
+    severity: definition.severity ?? 'normal',
+    repeatPolicy: definition.repeatPolicy ?? 'none',
+    repeatAfterSeconds,
+    maximumMistakesPerActiveWindow,
     resolvedAt: null,
     resolutionCommandId: null,
     resolutionKind: null,
@@ -156,6 +207,11 @@ export function resolveOldestCareCall(
     .filter(
       (call) =>
         call.status === 'offered' && call.resolutionKinds.some((kind) => kind === input.kind),
+    )
+    .filter(
+      (call) =>
+        call.resolutionActionKeys.length === 0 ||
+        (input.actionKey !== null && call.resolutionActionKeys.includes(input.actionKey)),
     )
     .sort(
       (left, right) =>

@@ -84,6 +84,11 @@ for _ in {1..80}; do
   sleep 0.25
 done
 grep -q '"species.pollen"' <<<"$FIRST_SPECIES"
+FIRST_PET_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT id FROM pet WHERE origin_egg_id = '$FIRST_EGG_ID'")"
+FIRST_PET_ID="$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' <<<"$FIRST_PET_RESULT" | head -n 1)"
+[[ -n "$FIRST_PET_ID" ]]
+FIRST_PET_ARG="$(uuid_call_arg "$FIRST_PET_ID")"
 
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
   claim_tutorial_companion_egg "$(cat /proc/sys/kernel/random/uuid)"
@@ -115,6 +120,41 @@ if grep -q 'evolution-schedule:' <<<"$PAUSED_SCHEDULE"; then
   printf '%s\n' 'Paused partner retained an active evolution schedule.' >&2
   exit 1
 fi
+
+spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
+  set_partner_library_state "$(cat /proc/sys/kernel/random/uuid)" "$FIRST_PET_ARG" resting
+ZERO_RAISING_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS raising_count FROM pet JOIN player ON pet.player_id = player.id WHERE player.username = '$USERNAME' AND pet.status = 'active'")"
+ZERO_FOCUS_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT COUNT(*) AS focus_count FROM active_partner JOIN player ON active_partner.player_id = player.id WHERE player.username = '$USERNAME'")"
+FROZEN_REST_BEFORE="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT state, next_transition_at, routine_offset_milliseconds FROM partner_rest_state WHERE pet_id = '$FIRST_PET_ID'")"
+FROZEN_AGE_BEFORE="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT biological_age_milliseconds FROM partner_lifecycle_state WHERE pet_id = '$FIRST_PET_ID'")"
+printf '%s\n%s\n%s\n%s\n' \
+  "$ZERO_RAISING_RESULT" "$ZERO_FOCUS_RESULT" "$FROZEN_REST_BEFORE" "$FROZEN_AGE_BEFORE"
+grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$ZERO_RAISING_RESULT")"
+grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$ZERO_FOCUS_RESULT")"
+
+sleep 2
+FROZEN_REST_AFTER="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT state, next_transition_at, routine_offset_milliseconds FROM partner_rest_state WHERE pet_id = '$FIRST_PET_ID'")"
+FROZEN_AGE_AFTER="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT biological_age_milliseconds FROM partner_lifecycle_state WHERE pet_id = '$FIRST_PET_ID'")"
+[[ "$FROZEN_REST_AFTER" == "$FROZEN_REST_BEFORE" ]]
+[[ "$FROZEN_AGE_AFTER" == "$FROZEN_AGE_BEFORE" ]]
+
+spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
+  set_partner_library_state "$(cat /proc/sys/kernel/random/uuid)" "$FIRST_PET_ARG" raising
+RESTORED_FOCUS_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT active_partner.pet_id FROM active_partner JOIN player ON active_partner.player_id = player.id WHERE player.username = '$USERNAME'")"
+RESUMED_REST_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  "SELECT routine_offset_milliseconds FROM partner_rest_state WHERE pet_id = '$FIRST_PET_ID'")"
+printf '%s\n%s\n' "$RESTORED_FOCUS_RESULT" "$RESUMED_REST_RESULT"
+grep -q "$FIRST_PET_ID" <<<"$RESTORED_FOCUS_RESULT"
+RESUMED_ROUTINE_OFFSET="$(tail -n 1 <<<"$RESUMED_REST_RESULT" | tr -d '[:space:]')"
+[[ "$RESUMED_ROUTINE_OFFSET" =~ ^[0-9]+$ ]]
+[[ "$RESUMED_ROUTINE_OFFSET" -ge 1900 ]]
 
 sleep 9
 RESTING_SPECIES="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
@@ -150,4 +190,4 @@ printf '%s\n' "$WINDOW_RESULT"
 grep -q '"route.blinkseed.pollen"' <<<"$WINDOW_RESULT"
 
 printf '%s\n' \
-  'Resting paused the Blinkseed evolution window, removed its schedule, and resumed the exact remaining window after raising.'
+  'Library storage allowed zero raising partners, removed focus, froze lifecycle and daily-rest time, restored focus with a virtual-time offset, and resumed the exact remaining Blinkseed evolution window.'

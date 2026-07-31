@@ -1,0 +1,17 @@
+{
+  "$schema": "./_schema/rest-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "rest.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "production",
+  "defaultWakeLocalMinute": 420,
+  "activeDurationMinutes": 960,
+  "restDurationMinutes": 480,
+  "earlySleepLeadMinutes": 120,
+  "routineChangeCooldownSeconds": 86400,
+  "pauseCareCallsDuringRest": true,
+  "pauseRandomEventDeadlinesDuringRest": true,
+  "continueBiologicalAgeDuringRest": true,
+  "continueEvolutionDuringRest": true
+}

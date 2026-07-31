@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://digital-realms.local/schemas/injury-ruleset.schema.json",
+  "title": "Digital Realms injury ruleset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "rulesetKey",
+    "rulesetVersion",
+    "contentRelease",
+    "status",
+    "pvp",
+    "injuries",
+    "treatments",
+    "permanentWounds",
+    "anatomyProfiles",
+    "careCall"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "type": "string", "minLength": 1 },
+    "rulesetKey": { "type": "string", "pattern": "^injury\\.[a-z0-9_.-]+$" },
+    "rulesetVersion": { "type": "string", "minLength": 1 },
+    "contentRelease": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": ["concept", "review", "approved", "production", "released"]
+    },
+    "pvp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumRounds",
+        "pairCooldownSeconds",
+        "defeatedChancePermille",
+        "lowHealthThresholdPermille",
+        "lowHealthChancePermille",
+        "permanentChanceWithinInjuryPermille",
+        "maximumPermanentWounds"
+      ],
+      "properties": {
+        "minimumRounds": { "type": "integer", "minimum": 1 },
+        "pairCooldownSeconds": { "type": "integer", "minimum": 0 },
+        "defeatedChancePermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "lowHealthThresholdPermille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "lowHealthChancePermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "permanentChanceWithinInjuryPermille": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "maximumPermanentWounds": { "const": 1 }
+      }
+    },
+    "injuries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/injury" }
+    },
+    "treatments": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/treatment" }
+    },
+    "permanentWounds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/permanentWound" }
+    },
+    "anatomyProfiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/anatomyProfile" }
+    },
+    "careCall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "graceSeconds", "canGenerateCareMistake"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^injury_call\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "graceSeconds": { "type": "integer", "minimum": 0 },
+        "canGenerateCareMistake": { "const": false }
+      }
+    }
+  },
+  "$defs": {
+    "bodyRegion": {
+      "enum": ["head", "torso", "forelimb", "hindlimb", "tail", "plate", "membrane"]
+    },
+    "injury": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "displayName",
+        "summary",
+        "symptomSummary",
+        "severity",
+        "eligibleBodyRegions",
+        "blockedActions",
+        "treatmentKeys",
+        "permanentWoundKey"
+      ],
+      "properties": {
+        "key": { "type": "string", "pattern": "^injury\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "symptomSummary": { "type": "string", "minLength": 1 },
+        "severity": { "enum": ["minor", "moderate", "severe"] },
+        "eligibleBodyRegions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/bodyRegion" }
+        },
+        "blockedActions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["train_extreme", "battle_pvp"] }
+        },
+        "treatmentKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^injury_treatment\\.[a-z0-9_.-]+$" }
+        },
+        "permanentWoundKey": {
+          "type": "string",
+          "pattern": "^permanent_wound\\.[a-z0-9_.-]+$"
+        }
+      }
+    },
+    "treatment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "eligibleInjuryKeys", "recoverySeconds"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^injury_treatment\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "eligibleInjuryKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^injury\\.[a-z0-9_.-]+$" }
+        },
+        "recoverySeconds": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "permanentWound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "displayName", "summary", "sourceInjuryKeys", "stat", "multiplierMilli"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^permanent_wound\\.[a-z0-9_.-]+$" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "sourceInjuryKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^injury\\.[a-z0-9_.-]+$" }
+        },
+        "stat": { "enum": ["maximumHealth", "attack", "defence", "speed"] },
+        "multiplierMilli": { "type": "integer", "minimum": 900, "maximum": 1000 }
+      }
+    },
+    "anatomyProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "speciesKeys", "bodyRegions"],
+      "properties": {
+        "key": { "type": "string", "pattern": "^injury_anatomy\\.[a-z0-9_.-]+$" },
+        "speciesKeys": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^species\\.[a-z0-9_.-]+$" }
+        },
+        "bodyRegions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/bodyRegion" }
+        }
+      }
+    }
+  }
+}

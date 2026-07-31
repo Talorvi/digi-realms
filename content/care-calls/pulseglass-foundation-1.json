@@ -19,8 +19,14 @@
       "graceSeconds": 300,
       "severity": "gentle",
       "resolutionKinds": ["feed", "train", "clean", "sleep", "wake", "environment"],
+      "resolutionActionKeys": [],
       "bondEventKey": "bond.care_call.timely_response",
-      "canGenerateCareMistake": false
+      "canGenerateCareMistake": false,
+      "mistakeKind": null,
+      "repeatPolicy": "none",
+      "repeatAfterSeconds": 0,
+      "maximumMistakesPerActiveWindow": 1,
+      "routineLeadSeconds": 0
     },
     {
       "key": "care_call.pollen.followup_reply",
@@ -35,8 +41,14 @@
       "graceSeconds": 300,
       "severity": "gentle",
       "resolutionKinds": ["feed", "train", "clean", "sleep", "wake", "environment"],
+      "resolutionActionKeys": [],
       "bondEventKey": "bond.care_call.timely_response",
-      "canGenerateCareMistake": false
+      "canGenerateCareMistake": false,
+      "mistakeKind": null,
+      "repeatPolicy": "none",
+      "repeatAfterSeconds": 0,
+      "maximumMistakesPerActiveWindow": 1,
+      "routineLeadSeconds": 0
     },
     {
       "key": "care_call.universal.hunger",
@@ -51,13 +63,19 @@
       "graceSeconds": 600,
       "severity": "urgent",
       "resolutionKinds": ["feed"],
+      "resolutionActionKeys": [],
       "bondEventKey": "bond.care_call.timely_response",
-      "canGenerateCareMistake": true
+      "canGenerateCareMistake": true,
+      "mistakeKind": "hunger",
+      "repeatPolicy": "while_need_unresolved",
+      "repeatAfterSeconds": 3600,
+      "maximumMistakesPerActiveWindow": 3,
+      "routineLeadSeconds": 0
     },
     {
       "key": "care_call.universal.strength",
-      "displayName": "Strength is empty",
-      "summary": "The partner has exhausted its usable energy and needs restorative food before the call window closes.",
+      "displayName": "The partner is exhausted",
+      "summary": "The partner has no usable energy left. Give it a restorative meal or prepare it for sleep before the call window closes.",
       "scope": "universal",
       "eligibleSpeciesKeys": [],
       "eligibleStages": ["Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"],
@@ -66,9 +84,41 @@
       "availableAfterSeconds": 0,
       "graceSeconds": 600,
       "severity": "urgent",
-      "resolutionKinds": ["feed"],
+      "resolutionKinds": ["feed", "sleep"],
+      "resolutionActionKeys": [
+        "food.balanced_meal",
+        "food.dense_training_ration",
+        "routine.prepare_for_sleep"
+      ],
       "bondEventKey": "bond.care_call.timely_response",
-      "canGenerateCareMistake": true
+      "canGenerateCareMistake": true,
+      "mistakeKind": "exhaustion",
+      "repeatPolicy": "while_need_unresolved",
+      "repeatAfterSeconds": 3600,
+      "maximumMistakesPerActiveWindow": 3,
+      "routineLeadSeconds": 0
+    },
+    {
+      "key": "care_call.universal.prepare_for_sleep",
+      "displayName": "Prepare for sleep",
+      "summary": "The active window is ending. Settle the partner before its scheduled rest begins.",
+      "scope": "universal",
+      "eligibleSpeciesKeys": [],
+      "eligibleStages": ["Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"],
+      "trigger": "daily_rest_preparation",
+      "triggerStat": null,
+      "availableAfterSeconds": 0,
+      "graceSeconds": 7200,
+      "severity": "normal",
+      "resolutionKinds": ["sleep"],
+      "resolutionActionKeys": ["routine.prepare_for_sleep"],
+      "bondEventKey": "bond.care_call.timely_response",
+      "canGenerateCareMistake": true,
+      "mistakeKind": "sleep_preparation",
+      "repeatPolicy": "daily",
+      "repeatAfterSeconds": 0,
+      "maximumMistakesPerActiveWindow": 1,
+      "routineLeadSeconds": 7200
     }
   ]
 }

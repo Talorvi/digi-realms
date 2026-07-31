@@ -1,0 +1,48 @@
+{
+  "$schema": "./_schema/sanitation-ruleset.schema.json",
+  "schemaVersion": "1.0.0",
+  "rulesetKey": "sanitation.pulseglass.foundation",
+  "rulesetVersion": "pulseglass-foundation-1",
+  "contentRelease": "pulseglass-foundation-1",
+  "status": "review",
+  "digestionThresholdUnits": 250,
+  "maximumVisibleWasteItems": 3,
+  "spawnDelayMinimumSeconds": 3600,
+  "spawnDelayMaximumSeconds": 10800,
+  "staleAfterSeconds": 14400,
+  "decomposingAfterSeconds": 43200,
+  "hygieneDecayMultiplierMilli": {
+    "clean": 1000,
+    "watch": 1000,
+    "dirty": 1250,
+    "hazardous": 1500
+  },
+  "moodDecayPerHour": {
+    "clean": 0,
+    "watch": 0,
+    "dirty": -250,
+    "hazardous": -750
+  },
+  "digestionSources": [
+    { "foodKey": "food.balanced_meal", "digestionUnits": 100 },
+    { "foodKey": "food.comfort_treat", "digestionUnits": 30 },
+    { "foodKey": "food.dense_training_ration", "digestionUnits": 140 },
+    { "foodKey": "food.light_explorer_meal", "digestionUnits": 70 }
+  ],
+  "wasteKinds": [
+    {
+      "key": "waste.organic_remains",
+      "displayName": "Organic remains",
+      "summary": "Biological waste left in the partner's terrarium after digestion.",
+      "visualVariantCount": 4
+    }
+  ],
+  "careCall": {
+    "key": "sanitation_call.terrarium_needs_cleaning",
+    "displayName": "Terrarium needs cleaning",
+    "summary": "Wash the partner and clean its living space before sanitation declines further.",
+    "minimumActiveWasteItems": 2,
+    "graceSeconds": 1800,
+    "canGenerateCareMistake": false
+  }
+}

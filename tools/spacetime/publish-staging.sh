@@ -121,6 +121,11 @@ for table_name in (
     "partner_health_state",
     "partner_health_event",
     "partner_health_call",
+    "partner_injury_state",
+    "partner_injury_event",
+    "partner_injury_call",
+    "partner_permanent_wound",
+    "partner_pvp_injury_roll",
     "partner_lifecycle_state",
     "partner_lifecycle_event",
     "partner_mortality_schedule",
@@ -130,11 +135,25 @@ for table_name in (
     "partner_progression_event",
     "player_library_milestone_grant",
     "player_library_reward_claim",
+    "player_daily_routine",
+    "partner_rest_state",
+    "partner_rest_event",
+    "partner_rest_schedule",
     "partner_time_freeze",
     "partner_evolution_clock",
     "partner_evolution_schedule",
     "partner_evolution_window_result",
     "partner_evolution_decision",
+    "partner_care_call_schedule",
+    "partner_v_pet_state",
+    "partner_care_mistake_event",
+    "partner_v_pet_event",
+    "partner_digestive_state",
+    "partner_waste_item",
+    "partner_waste_event",
+    "partner_waste_schedule",
+    "partner_waste_age_schedule",
+    "partner_sanitation_call",
     "active_partner",
     "processed_command",
 ):
@@ -147,6 +166,7 @@ for table_name in (
 for reducer_name in (
     "register_player",
     "update_player_profile",
+    "update_daily_routine",
     "choose_starter_egg",
     "acknowledge_egg",
     "hatch_egg",
@@ -173,6 +193,7 @@ for reducer_name in (
     "cancel_team_battle_challenge",
     "update_combat_loadout",
     "start_health_treatment",
+    "start_injury_treatment",
     "acknowledge_mortality_notice",
     "submit_mortality_rescue_input",
     "claim_tutorial_companion_egg",
@@ -190,12 +211,18 @@ for view_name in (
     "my_care_evidence_summary",
     "my_training_sessions",
     "my_care_calls",
+    "my_daily_routine",
+    "my_partner_rest_states",
+    "my_care_mistake_events",
     "my_pollen_cinderlyn_readiness",
     "my_pollen_rookie_routes",
     "my_partner_bond",
     "my_partner_personality",
     "my_partner_environment",
     "my_partner_terrariums",
+    "my_partner_v_pet_status",
+    "my_partner_waste_items",
+    "my_sanitation_calls",
     "my_random_event",
     "my_random_event_choices",
     "my_random_event_outcomes",
@@ -217,6 +244,11 @@ for view_name in (
     "my_partner_health",
     "my_health_events",
     "my_health_calls",
+    "my_partner_injuries",
+    "my_injury_events",
+    "my_injury_calls",
+    "my_permanent_wounds",
+    "my_pvp_injury_rolls",
     "my_partner_lifecycles",
     "my_lifecycle_events",
     "my_legacy_records",
@@ -251,7 +283,8 @@ if errors:
 print(
     "Published staging schema contains automatic Fresh-to-Mega evolution clocks, "
     "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
-    "terrariums, moving training, biological aging, mortality rescue, Memorial records, and Legacy Eggs."
+    "terrariums, moving training, daily rest, recurring Care Mistakes, sanitation, injuries, "
+    "universal healthy partner storage, biological aging, mortality rescue, Memorial records, and Legacy Eggs."
 )
 PYSCHEMA
 
@@ -276,7 +309,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.44.0-partner-mortality' <<<"$RESULT"
-grep -Eq '[|[:space:]]44[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.49.0-universal-library-freeze' <<<"$RESULT"
+grep -Eq '[|[:space:]]49[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

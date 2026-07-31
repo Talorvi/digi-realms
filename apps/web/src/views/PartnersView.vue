@@ -65,6 +65,23 @@ function frozenLabel(partner: MyPartnerLibraryEntry): string {
   return `Frozen since ${new Date(partner.frozenAt).toLocaleString()}`;
 }
 
+function libraryBlockLabel(partner: MyPartnerLibraryEntry): string | null {
+  switch (partner.libraryBlockedReason) {
+    case 'egg':
+      return 'Eggs use the incubation habitat and cannot enter partner storage.';
+    case 'health_condition':
+      return 'Treat the active health condition before storing this partner.';
+    case 'injury':
+      return 'Treat the active injury before storing this partner.';
+    case 'mortality_restriction':
+      return 'Resolve the critical lifecycle state before storing this partner.';
+    case 'not_raising':
+      return 'This partner is not currently occupying a raising slot.';
+    default:
+      return null;
+  }
+}
+
 function biologicalAgeLabel(seconds: number): string {
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);
@@ -96,9 +113,9 @@ function mortalityCauseLabel(cause: string | null | undefined): string {
     <p class="text-sm font-semibold text-cyan-700">Partner library</p>
     <h1 id="partners-heading" class="mt-2 text-3xl font-semibold tracking-tight">Partners</h1>
     <p class="mt-3 max-w-3xl leading-7 text-stone-600">
-      Raise a limited group simultaneously and move the others into the library. Resting partners
-      are fully time-frozen: care decay, recovery, calls, random-event deadlines, and evolution
-      maturity do not advance until they return to raising.
+      Every non-Egg partner without an active illness, injury, or critical lifecycle status can be
+      moved into the library. All partner clocks freeze there, including care, biological age, sleep
+      rhythm, training sessions, digestion, sanitation, calls, events, and evolution.
     </p>
 
     <div
@@ -207,6 +224,7 @@ function mortalityCauseLabel(cause: string | null | undefined): string {
             </div>
           </dl>
           <p class="mt-3 text-sm text-stone-600">Health: {{ partner.healthStatus }}</p>
+          <p class="mt-1 text-sm text-stone-600">Injury: {{ partner.injuryStatus }}</p>
           <p
             v-if="lifecycleByPetId.get(partner.petId)"
             class="mt-1 text-sm"
@@ -247,13 +265,28 @@ function mortalityCauseLabel(cause: string | null | undefined): string {
               class="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50"
               type="button"
               :data-testid="`rest-partner-${partner.petId}`"
-              :disabled="session.libraryCommandPending || raisingPartners.length <= 1"
+              :disabled="session.libraryCommandPending || !partner.canMoveToLibrary"
               @click="changeState(partner, 'resting')"
             >
               Move to library
             </button>
           </div>
+          <p
+            v-if="libraryBlockLabel(partner)"
+            class="mt-3 text-xs font-medium text-amber-800"
+            :data-testid="`library-block-reason-${partner.petId}`"
+          >
+            {{ libraryBlockLabel(partner) }}
+          </p>
         </article>
+        <p
+          v-if="raisingPartners.length === 0"
+          class="rounded-2xl border border-dashed border-cyan-300 bg-cyan-50 p-5 text-cyan-900 md:col-span-2 xl:col-span-3"
+          data-testid="no-raising-partners"
+        >
+          Every partner is safely stored. Return any healthy partner to raising when you want its
+          clocks and terrarium activity to resume.
+        </p>
       </div>
     </section>
 
@@ -304,7 +337,8 @@ function mortalityCauseLabel(cause: string | null | undefined): string {
         </article>
       </div>
       <p v-else class="mt-4 rounded-2xl border border-dashed border-stone-300 p-5 text-stone-500">
-        No partner is resting. Move one here after another partner can remain in raising.
+        No partner is stored. Any healthy non-Egg partner can be moved here, including the final
+        partner currently occupying a raising slot.
       </p>
     </section>
 

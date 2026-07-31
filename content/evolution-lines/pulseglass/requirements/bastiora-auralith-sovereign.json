@@ -157,6 +157,18 @@
       "cap": 20,
       "group": "care",
       "evidenceKey": "auralith.care_without_instability"
+    },
+    {
+      "id": "care_pattern_recovered",
+      "condition": {
+        "metric": "care.recovery_after_mistake_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "care",
+      "evidenceKey": "auralith.care_pattern_recovered"
     }
   ],
   "resonanceThreshold": 70,
@@ -276,6 +288,13 @@
       "visibility": "approximate",
       "aggregation": "count",
       "labelKey": "evolution.evidence.care_stability"
+    },
+    {
+      "key": "auralith.care_pattern_recovered",
+      "metric": "care.recovery_after_mistake_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_recovery"
     }
   ]
 }

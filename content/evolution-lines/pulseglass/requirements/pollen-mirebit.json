@@ -137,6 +137,18 @@
       "cap": 10,
       "group": "adaptation",
       "evidenceKey": "mirebit.irregular_reply_adaptation"
+    },
+    {
+      "id": "recovered_care_pattern",
+      "condition": {
+        "metric": "care.recovery_after_mistake_count",
+        "operator": "gte",
+        "value": 1
+      },
+      "weight": 10,
+      "cap": 10,
+      "group": "adaptation",
+      "evidenceKey": "mirebit.recovered_care_pattern"
     }
   ],
   "resonanceThreshold": 95,
@@ -148,8 +160,8 @@
   "publicHints": {
     "recognized": "Its signal is beginning to listen before it answers.",
     "observed": "Moisture, exploration, patient observation, and varied surroundings strengthen this route.",
-    "researched": "Environmental affinity and patient adaptation are central, while bond, focused training, stable mood, remembered listening, and irregular replies add resonance.",
-    "mastered": "Reach 95 Mirebit resonance after 600 seconds as Pollen. Build moisture and exploration affinity, patient adaptation, and environmental breadth; focused observation, bond, stable mood, adaptive-listening memories, or an expired call can complete the route. Missing a call is optional and never creates a care mistake."
+    "researched": "Environmental affinity and patient adaptation are central, while bond, focused training, stable mood, remembered listening, irregular informational replies, and a corrected care pattern add resonance.",
+    "mastered": "Reach 95 Mirebit resonance after 600 seconds as Pollen. Build moisture and exploration affinity, patient adaptation, and environmental breadth; focused observation, bond, stable mood, adaptive-listening memories, an expired informational reply, or a recovered care pattern can complete the route."
   },
   "evidence": [
     {
@@ -228,6 +240,13 @@
       "visibility": "exact",
       "aggregation": "count",
       "labelKey": "evolution.evidence.irregular_reply_adaptation"
+    },
+    {
+      "key": "mirebit.recovered_care_pattern",
+      "metric": "care.recovery_after_mistake_count",
+      "visibility": "exact",
+      "aggregation": "count",
+      "labelKey": "evolution.evidence.care_recovery"
     }
   ]
 }

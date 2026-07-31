@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  assessPartnerLibraryStorageEligibility,
   assertCanActivatePartner,
+  assertPartnerCanEnterLibrary,
   beginPartnerFreeze,
   endPartnerFreeze,
   resolveLibraryCapacity,
@@ -43,5 +45,49 @@ describe('partner library capacity', () => {
       frozenDurationMilliseconds: 600,
       snapshot: { frozenAt: null, accumulatedFrozenMilliseconds: 650 },
     });
+  });
+
+  it('allows every healthy non-Egg raising partner to enter storage', () => {
+    expect(
+      assessPartnerLibraryStorageEligibility({
+        stage: 'Fresh',
+        partnerStatus: 'active',
+        healthStatus: 'healthy',
+        injuryStatus: 'healthy',
+        mortalityStatus: 'stable',
+      }),
+    ).toEqual({ eligible: true, blockedReason: null });
+  });
+
+  it.each([
+    ['Egg', 'active', 'healthy', 'healthy', 'stable', 'egg'],
+    ['Rookie', 'active', 'condition', 'healthy', 'stable', 'health_condition'],
+    ['Champion', 'active', 'healthy', 'recovering', 'stable', 'injury'],
+    ['Ultimate', 'active', 'healthy', 'healthy', 'critical', 'mortality_restriction'],
+  ] as const)(
+    'blocks storage for %s with reason %s',
+    (stage, partnerStatus, healthStatus, injuryStatus, mortalityStatus, blockedReason) => {
+      expect(
+        assessPartnerLibraryStorageEligibility({
+          stage,
+          partnerStatus,
+          healthStatus,
+          injuryStatus,
+          mortalityStatus,
+        }),
+      ).toEqual({ eligible: false, blockedReason });
+    },
+  );
+
+  it('reports an actionable invariant for active injuries', () => {
+    expect(() =>
+      assertPartnerCanEnterLibrary({
+        stage: 'Rookie',
+        partnerStatus: 'active',
+        healthStatus: 'healthy',
+        injuryStatus: 'untreated',
+        mortalityStatus: 'stable',
+      }),
+    ).toThrowError(/Resolve the active injury/);
   });
 });
