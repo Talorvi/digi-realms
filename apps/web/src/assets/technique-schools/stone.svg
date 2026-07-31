@@ -1,3 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Stone technique school icon">
-  <path d="M 96 131 L 60 222 L 144 275 L 186 280 L 157 297 L 151 328 L 146 317 L 144 299 L 140 295 L 55 240 L 52 240 L 52 243 L 54 244 L 83 368 L 106 378 L 183 404 L 205 414 L 245 426 L 235 403 L 233 390 L 250 332 L 211 275 L 211 271 L 239 222 L 245 207 L 203 160 L 233 87 L 233 83 Z M 259 81 L 234 148 L 234 153 L 257 186 L 279 212 L 245 268 L 273 320 L 253 389 L 253 396 L 269 428 L 437 363 L 442 351 L 457 263 L 398 295 L 394 300 L 390 317 L 381 339 L 378 338 L 375 314 L 369 318 L 342 320 L 340 318 L 344 315 L 368 306 L 394 285 L 456 245 L 455 239 L 419 151 L 405 184 L 398 191 L 351 221 L 347 219 L 388 175 L 408 127 Z M 320 230 L 322 232 L 318 239 L 301 259 L 280 296 L 277 267 Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Stone technique school</title>
+  <path fill="#4a4947" d="m55 34 75-16 68 34 24 70-28 77-67 39-73-27-27-67Z"/>
+  <path fill="#6d6b68" d="m130 18 68 34-18 57-55-16Z"/>
+  <path fill="#5b5956" d="m55 34 75-16-5 75-62 19Z"/>
+  <path fill="#3c3b3a" d="m27 144 36-32 57 27-17 75-49-3Z"/>
+  <path fill="#7a7772" d="m125 93 55 16 42 13-28 77-66-22Z"/>
+  <path fill="#30302f" d="m103 214 17-75 8 38 66 22-67 39Z"/>
+  <path fill="none" stroke="#f4f1eb" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" d="m119 22 6 71-62 19m62-19-5 46-57-27m57 27 8 38-25 37m25-37 66 22"/>
+  <path fill="none" stroke="#c9a55a" stroke-linecap="round" stroke-width="5" d="m125 93 32 9 23 7"/>
 </svg>
