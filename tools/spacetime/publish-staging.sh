@@ -220,7 +220,7 @@ for view_name in (
     "my_partner_personality",
     "my_partner_environment",
     "my_partner_terrariums",
-    "my_partner_v_pet_status",
+    "my_partner_vpet_status",
     "my_partner_waste_items",
     "my_sanitation_calls",
     "my_random_event",
