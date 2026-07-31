@@ -3893,7 +3893,11 @@ export class FoundationSpacetimeClient {
 
   #mapPracticeBattle(row: MyPracticeBattleRowLike): MyPracticeBattle {
     const winnerSides: readonly PracticeBattleWinnerSide[] = ['player', 'opponent'];
-    const reasons: readonly PracticeBattleReason[] = ['combatant_defeated', 'maximum_rounds'];
+    const reasons: readonly PracticeBattleReason[] = [
+      'combatant_defeated',
+      'decision',
+      'maximum_rounds',
+    ];
     if (row.status !== 'completed') {
       throw new Error(`Unsupported practice battle status: ${row.status}`);
     }
@@ -3981,7 +3985,11 @@ export class FoundationSpacetimeClient {
 
   #mapRichPracticeBattle(row: MyRichPracticeBattleRowLike): MyRichPracticeBattle {
     const winnerSides: readonly PracticeBattleWinnerSide[] = ['player', 'opponent'];
-    const reasons: readonly PracticeBattleReason[] = ['combatant_defeated', 'maximum_rounds'];
+    const reasons: readonly PracticeBattleReason[] = [
+      'combatant_defeated',
+      'decision',
+      'maximum_rounds',
+    ];
     if (row.status !== 'completed') {
       throw new Error(`Unsupported rich practice battle status: ${row.status}`);
     }
@@ -4079,7 +4087,7 @@ export class FoundationSpacetimeClient {
     const modes: readonly TeamBattleMode[] = ['pvp', 'pve'];
     const sides: readonly TeamBattleSide[] = ['alpha', 'beta'];
     const controllers: readonly TeamBattleController[] = ['player', 'computer'];
-    const reasons: readonly TeamBattleReason[] = ['team_defeated', 'maximum_rounds'];
+    const reasons: readonly TeamBattleReason[] = ['team_defeated', 'decision', 'maximum_rounds'];
     if (!modes.includes(row.mode as TeamBattleMode)) {
       throw new Error(`Unsupported team battle mode: ${row.mode}`);
     }

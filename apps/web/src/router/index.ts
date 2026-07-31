@@ -49,6 +49,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Battle' },
   },
   {
+    path: '/battle/replay/:kind/:battleId',
+    name: 'battle-replay',
+    component: () => import('../views/BattleReplayView.vue'),
+    meta: { title: 'Battle replay', immersive: true },
+  },
+  {
     path: '/journal',
     name: 'journal',
     component: () => import('../views/JournalView.vue'),

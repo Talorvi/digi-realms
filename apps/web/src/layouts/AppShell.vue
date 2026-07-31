@@ -26,12 +26,14 @@ const shortLabels: Record<(typeof primaryRoutes)[number]['name'], string> = {
 };
 
 const isHabitatRoute = computed(() => route.name === 'habitat');
+const isBattleReplayRoute = computed(() => route.name === 'battle-replay');
+const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.value);
 </script>
 
 <template>
   <div
     class="min-h-dvh transition-colors"
-    :class="isHabitatRoute ? 'bg-[#07100f] text-stone-100' : 'bg-stone-100 text-stone-900'"
+    :class="isDarkRoute ? 'bg-[#07100f] text-stone-100' : 'bg-stone-100 text-stone-900'"
   >
     <a
       href="#main-content"
@@ -40,8 +42,16 @@ const isHabitatRoute = computed(() => route.name === 'habitat');
       Skip to content
     </a>
 
-    <div class="mx-auto grid min-h-dvh max-w-[1900px] lg:grid-cols-[15rem_1fr]">
+    <div
+      class="mx-auto grid min-h-dvh"
+      :class="
+        isBattleReplayRoute
+          ? 'max-w-none lg:grid-cols-1'
+          : 'max-w-[1900px] lg:grid-cols-[15rem_1fr]'
+      "
+    >
       <aside
+        v-if="!isBattleReplayRoute"
         class="hidden border-r border-emerald-950/80 bg-[radial-gradient(circle_at_top,#153025_0%,#090f0e_42%,#050908_100%)] px-5 py-7 text-stone-100 lg:flex lg:flex-col"
         aria-label="Primary navigation"
         data-testid="desktop-primary-navigation"
@@ -73,9 +83,10 @@ const isHabitatRoute = computed(() => route.name === 'habitat');
         </div>
       </aside>
 
-      <div class="min-w-0 pb-24 lg:pb-0">
+      <div class="min-w-0" :class="isBattleReplayRoute ? 'pb-0' : 'pb-24 lg:pb-0'">
         <ConnectionBanner />
         <header
+          v-if="!isBattleReplayRoute"
           class="border-b px-5 py-4 backdrop-blur lg:px-8"
           :class="
             isHabitatRoute
@@ -116,9 +127,11 @@ const isHabitatRoute = computed(() => route.name === 'habitat');
           id="main-content"
           class="mx-auto"
           :class="
-            isHabitatRoute
-              ? 'max-w-[1450px] px-3 py-4 lg:px-5 lg:py-5'
-              : 'max-w-6xl px-5 py-8 lg:px-8 lg:py-10'
+            isBattleReplayRoute
+              ? 'w-full max-w-none p-0'
+              : isHabitatRoute
+                ? 'max-w-[1450px] px-3 py-4 lg:px-5 lg:py-5'
+                : 'max-w-6xl px-5 py-8 lg:px-8 lg:py-10'
           "
           tabindex="-1"
         >
@@ -131,6 +144,7 @@ const isHabitatRoute = computed(() => route.name === 'habitat');
     </div>
 
     <nav
+      v-if="!isBattleReplayRoute"
       class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] backdrop-blur lg:hidden"
       :class="
         isHabitatRoute ? 'border-emerald-950 bg-[#091311]/95' : 'border-stone-200 bg-white/95'

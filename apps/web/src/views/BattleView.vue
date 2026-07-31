@@ -490,6 +490,17 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             </div>
           </div>
 
+          <RouterLink
+            :to="{
+              name: 'battle-replay',
+              params: { kind: 'practice', battleId: latestBattle.id },
+            }"
+            class="mt-4 block rounded-xl bg-emerald-800 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-emerald-700"
+            data-testid="watch-practice-battle-replay"
+          >
+            Watch animated replay
+          </RouterLink>
+
           <div
             v-if="latestProgressionReward"
             class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4"
@@ -1149,6 +1160,17 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             </p>
           </div>
         </div>
+
+        <RouterLink
+          :to="{
+            name: 'battle-replay',
+            params: { kind: 'rich', battleId: latestRichBattle.id },
+          }"
+          class="mt-4 block rounded-xl bg-cyan-800 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-cyan-700"
+          data-testid="watch-rich-battle-replay"
+        >
+          Watch animated replay
+        </RouterLink>
 
         <ol
           class="mt-5 max-h-[28rem] space-y-2 overflow-y-auto"

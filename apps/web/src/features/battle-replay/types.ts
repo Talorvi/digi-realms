@@ -1,0 +1,110 @@
+export type BattleReplayKind = 'practice' | 'rich';
+export type BattleReplaySide = 'player' | 'opponent';
+export type BattleReplaySchool =
+  'body' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance';
+export type BattleReplayArchetype =
+  'contact' | 'projectile' | 'wave' | 'barrier' | 'healing' | 'field' | 'status';
+
+export interface BattleReplaySummary {
+  readonly id: string;
+  readonly kind: BattleReplayKind;
+  readonly playerSpeciesKey: string;
+  readonly playerDisplayName: string;
+  readonly opponentDisplayName: string;
+  readonly winnerSide: BattleReplaySide | null;
+  readonly reason: string;
+  readonly roundsCompleted: number;
+  readonly eventCount: number;
+  readonly playerMaximumHealth: number;
+  readonly playerFinalHealth: number;
+  readonly playerFinalEnergy: number;
+  readonly playerFinalBarrier: number;
+  readonly opponentMaximumHealth: number;
+  readonly opponentFinalHealth: number;
+  readonly opponentFinalEnergy: number;
+  readonly opponentFinalBarrier: number;
+}
+
+export interface BattleReplayStoredEvent {
+  readonly id: string;
+  readonly sequence: number;
+  readonly kind: string;
+  readonly round: number | null;
+  readonly eventJson: string;
+}
+
+export interface BattleReplayStatusState {
+  readonly key: string;
+  readonly remainingRounds: number;
+  readonly stacks: number;
+}
+
+export interface BattleReplayCombatantState {
+  readonly combatantId: string;
+  readonly displayName: string;
+  readonly speciesKey: string;
+  readonly maximumHealth: number;
+  readonly health: number;
+  readonly energy: number;
+  readonly barrier: number;
+  readonly statuses: readonly BattleReplayStatusState[];
+}
+
+export interface BattleReplayState {
+  readonly round: number;
+  readonly player: BattleReplayCombatantState;
+  readonly opponent: BattleReplayCombatantState;
+}
+
+export interface BattleReplayStatusChange {
+  readonly side: BattleReplaySide;
+  readonly statusKey: string;
+  readonly change: string;
+  readonly remainingRounds: number;
+  readonly stacks: number;
+}
+
+export interface BattleReplayAction {
+  readonly actorSide: BattleReplaySide;
+  readonly targetSide: BattleReplaySide;
+  readonly techniqueKey: string;
+  readonly techniqueName: string;
+  readonly hit: boolean;
+  readonly damage: number;
+  readonly barrierAbsorbed: number;
+  readonly healing: number;
+  readonly barrierGain: number;
+  readonly statusChanges: readonly BattleReplayStatusChange[];
+  readonly reactionTriggered: boolean;
+  readonly school: BattleReplaySchool;
+  readonly archetype: BattleReplayArchetype;
+}
+
+export type BattleReplayBeatKind = 'intro' | 'round' | 'action' | 'wait' | 'finish';
+
+export interface BattleReplayBeat {
+  readonly id: string;
+  readonly kind: BattleReplayBeatKind;
+  readonly round: number;
+  readonly durationMs: number;
+  readonly narration: string;
+  readonly pressureLevel: number;
+  readonly stateBefore: BattleReplayState;
+  readonly stateAfter: BattleReplayState;
+  readonly action: BattleReplayAction | null;
+  readonly rawEvents: readonly Readonly<Record<string, unknown>>[];
+}
+
+export interface BattleReplayInsight {
+  readonly label: string;
+  readonly value: string;
+  readonly detail: string;
+}
+
+export interface BattleReplayTimeline {
+  readonly battleId: string;
+  readonly playerCombatantId: string;
+  readonly opponentCombatantId: string;
+  readonly beats: readonly BattleReplayBeat[];
+  readonly insights: readonly BattleReplayInsight[];
+}

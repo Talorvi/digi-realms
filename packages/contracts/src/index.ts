@@ -678,7 +678,7 @@ export interface MyRandomEventOutcome {
 }
 
 export type PracticeBattleWinnerSide = 'player' | 'opponent';
-export type PracticeBattleReason = 'combatant_defeated' | 'maximum_rounds';
+export type PracticeBattleReason = 'combatant_defeated' | 'decision' | 'maximum_rounds';
 export type PracticeBattleEventKind =
   | 'battle_started'
   | 'round_started'
@@ -766,7 +766,7 @@ export interface MyRichPracticeBattleEvent {
 export type TeamBattleMode = 'pvp' | 'pve';
 export type TeamBattleSide = 'alpha' | 'beta';
 export type TeamBattleController = 'player' | 'computer';
-export type TeamBattleReason = 'team_defeated' | 'maximum_rounds';
+export type TeamBattleReason = 'team_defeated' | 'decision' | 'maximum_rounds';
 export type TeamBattleTargetPreference = 'lowest_health' | 'highest_health' | 'lowest_id';
 export type TeamBattleEventKind =
   | 'battle_started'
