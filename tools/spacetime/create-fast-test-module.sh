@@ -40,10 +40,12 @@ replacements = {
     "const deltas = applyTrainingQuality(\n      {\n        satiety: program.satietyDelta,\n        energy: program.energyDelta,": "const deltas = applyTrainingQuality(\n      {\n        satiety: program.satietyDelta,\n        energy: currentPlayer.username.startsWith('care_') ? -currentCare.snapshot.energy : program.energyDelta, // fast-test exact exhaustion application",
     "blinkseedPollenPolicy.minimumStageElapsedSeconds * 1000 +": "1 * 1000 + // fast-test growth override",
     "const form = configuredForm;": """const form =
-    configuredForm && currentPet.stage === 'Ultimate' && !currentPlayer.username.startsWith('mega_')
+    configuredForm && currentPet.stage === 'Rookie' && currentPlayer.username.startsWith('replay_')
       ? { ...configuredForm, enabled: false }
-      : configuredForm; // fast-test isolates automatic Mega windows""",
-    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('bast_rampartusk_') || currentPlayer.username.startsWith('bast_veilwing_') ? 45 : 30) : currentPet.stage === 'Ultimate' ? 80 : form.sourceSpeciesKey === patchmireHearthloomPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('hearth_') ? 80 : 20) : 20, // fast-test automatic growth override",
+      : configuredForm && currentPet.stage === 'Ultimate' && !currentPlayer.username.startsWith('mega_')
+        ? { ...configuredForm, enabled: false }
+        : configuredForm; // fast-test isolates replay and automatic Mega windows""",
+    "evaluationAfterSeconds: form.evaluationAfterSeconds,": "evaluationAfterSeconds: form.sourceSpeciesKey === blinkseedPollenPolicy.fromSpeciesKey ? 8 : form.sourceSpeciesKey === pollenCinderlynPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('replay_') ? 2 : currentPlayer.username.startsWith('bast_rampartusk_') || currentPlayer.username.startsWith('bast_veilwing_') ? 45 : 30) : currentPet.stage === 'Ultimate' ? 80 : form.sourceSpeciesKey === patchmireHearthloomPolicy.fromSpeciesKey ? (currentPlayer.username.startsWith('hearth_') ? 80 : 20) : 20, // fast-test automatic growth override",
     "const dueAt =\n    source === 'migration_backfill'\n      ? Math.max(\n          canonicalDueAt,\n          Number(ctx.timestamp.toMillis()) +\n            pulseglassEvolutionGrowthRuleset.migrationGraceSeconds * 1_000,\n        )\n      : canonicalDueAt;": """const effectiveCanonicalDueAt =
     source === 'evolution' && currentPet.stage === 'Ultimate'
       ? Number(ctx.timestamp.toMillis()) + 80_000
@@ -69,6 +71,31 @@ replacements = {
       ),
     },
     {""",
+    "  const selection = selectEvolutionRoute(\n    [\n      {\n        definition: pollenCinderlynRequirementSet,\n        priority: pollenCinderlynRequirementSet.tieBreak.priority,\n      },\n      {\n        definition: pollenMirebitRequirementSet,\n        priority: pollenMirebitRequirementSet.tieBreak.priority,\n      },\n    ],\n    metrics,\n  );": """const replayCinderlynRequirement = currentPlayer.username.startsWith('replay_')
+    ? {
+        ...pollenCinderlynRequirementSet,
+        hardGates: pollenCinderlynRequirementSet.hardGates.map((gate) =>
+          gate.id === 'stage_maturity'
+            ? { ...gate, condition: { ...gate.condition, value: 1 } }
+            : gate,
+        ),
+        resonanceThreshold: 0,
+        tieBreak: { ...pollenCinderlynRequirementSet.tieBreak, priority: 10_000 },
+      }
+    : pollenCinderlynRequirementSet;
+  const selection = selectEvolutionRoute(
+    [
+      {
+        definition: replayCinderlynRequirement,
+        priority: replayCinderlynRequirement.tieBreak.priority,
+      },
+      {
+        definition: pollenMirebitRequirementSet,
+        priority: pollenMirebitRequirementSet.tieBreak.priority,
+      },
+    ],
+    metrics,
+  );""",
     "nextInteger: (maxExclusive) => ctx.random.integerInRange(0, maxExclusive - 1),": """nextInteger: (maxExclusive) =>
         currentPlayer.username.startsWith('event_universal_')
           ? 0

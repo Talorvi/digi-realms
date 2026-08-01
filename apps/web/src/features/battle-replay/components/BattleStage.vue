@@ -45,6 +45,9 @@ const stageClasses = computed(() => [
   `school-${action.value?.school ?? 'body'}`,
   `beat-${props.beat.kind}`,
   `pressure-${Math.min(5, props.beat.pressureLevel)}`,
+  `importance-${props.beat.importance}`,
+  `camera-${props.beat.cameraCue}`,
+  `actor-${action.value?.actorSide ?? 'none'}`,
   {
     'is-reduced': props.reducedMotion,
     'is-critical':
@@ -60,6 +63,8 @@ const stageClasses = computed(() => [
     :class="stageClasses"
     :aria-label="`Round ${beat.round || 1}: ${beat.narration}`"
     data-testid="battle-replay-stage"
+    :data-importance="beat.importance"
+    :data-camera-cue="beat.cameraCue"
   >
     <div class="battle-stage__canopy" aria-hidden="true" />
     <div class="battle-stage__mist battle-stage__mist--far" aria-hidden="true" />
@@ -175,6 +180,33 @@ const stageClasses = computed(() => [
   box-shadow:
     0 32px 80px rgb(0 0 0 / 0.42),
     inset 0 0 90px rgb(0 0 0 / 0.42);
+}
+
+.importance-critical,
+.importance-finisher {
+  box-shadow:
+    0 32px 90px rgb(0 0 0 / 0.5),
+    inset 0 0 110px rgb(127 29 29 / 0.2);
+}
+
+.camera-actor_focus .battle-stage__field,
+.camera-target_focus .battle-stage__field,
+.camera-critical_closeup .battle-stage__field,
+.camera-finisher .battle-stage__field {
+  animation: battle-camera-focus 1.5s ease-in-out both;
+}
+
+.camera-tracking_contact .battle-stage__field,
+.camera-tracking_projectile .battle-stage__field {
+  animation: battle-camera-track 1.35s ease-out both;
+}
+
+.camera-area_overview .battle-stage__field {
+  animation: battle-camera-wide 1.6s ease-out both;
+}
+
+.camera-finisher .battle-stage__field {
+  animation-duration: 2.2s;
 }
 
 .school-ember {
@@ -679,6 +711,39 @@ const stageClasses = computed(() => [
   }
   to {
     transform: translateX(4%);
+  }
+}
+
+@keyframes battle-camera-focus {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40%,
+  68% {
+    transform: scale(1.045);
+  }
+}
+
+@keyframes battle-camera-track {
+  0%,
+  100% {
+    transform: scale(1) translateX(0);
+  }
+  38% {
+    transform: scale(1.035) translateX(1.2%);
+  }
+  64% {
+    transform: scale(1.055) translateX(-0.8%);
+  }
+}
+
+@keyframes battle-camera-wide {
+  0% {
+    transform: scale(1.035);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 

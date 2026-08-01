@@ -18,6 +18,12 @@ introducing client-side combat authority.
 8. Temporary runtime use of tracked Underbloom Covenant atlas previews for current combatants.
 9. Reduced-motion support and a responsive mobile layout.
 10. Client-contract support for Combat Balance V2 `decision` results.
+11. Adaptive scene importance for barrier breaks, health thresholds, critical recovery, reactions,
+    major impacts, and defeating actions.
+12. Camera cues for wide framing, actor or target focus, contact and projectile tracking, area
+    overview, critical close-ups, and finishers.
+13. Repetition compression that shortens routine second and later uses while preserving full timing
+    for critical and finishing actions.
 
 ## Explicit non-goals
 
@@ -34,4 +40,5 @@ introducing client-side combat authority.
 - web typecheck and unit tests;
 - production web build including temporary atlas assets;
 - repository formatting, lint, typecheck, architecture, content, bindings, test, and build checks;
-- cross-stack replay smoke after the existing fast-profile random-event timing fixture is stable.
+- isolated Maincloud desktop and mobile rich-combat smoke through generated bindings, persisted
+  events, animated playback controls, reconnect persistence, and unchanged V1 battle tables.

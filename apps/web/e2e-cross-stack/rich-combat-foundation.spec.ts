@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { waitForAutomaticEvolution } from './evolution-helpers';
-import { establishTerrariumExposure } from './terrarium-helpers';
 
 async function registerAndReachCinderlyn(page: Page, username: string): Promise<string> {
   await page.goto('/onboarding');
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Display name').fill('Rich Signal Partner');
-  await page.getByLabel('Timezone').fill('UTC');
+  await page.getByLabel('Timezone').fill('Europe/Warsaw');
   await page.getByLabel('Locale').fill('en');
   await page.getByRole('button', { name: 'Create profile' }).click();
 
@@ -24,28 +23,7 @@ async function registerAndReachCinderlyn(page: Page, username: string): Promise<
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
 
-  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
-  const eventStatus = await page.getByTestId('random-event-status').textContent();
-  if (eventStatus === 'offered') {
-    await page
-      .locator('[data-testid^="random-event-choice-"]')
-      .first()
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
-  }
-  await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
-    timeout: 10_000,
-  });
-  await page.getByTestId('dismiss-random-event').click();
-
-  await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
-    'offered',
-    { timeout: 5_000 },
-  );
-  await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
-  await waitForAutomaticEvolution(page, 'Cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn', 20_000);
   return petId;
 }
 
@@ -53,7 +31,7 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   page,
 }) => {
   test.setTimeout(120_000);
-  const petId = await registerAndReachCinderlyn(page, `rich_${Date.now().toString(36)}`);
+  const petId = await registerAndReachCinderlyn(page, `replay_rich_${Date.now().toString(36)}`);
 
   await page.goto('/battle');
   await expect(page.getByTestId('rich-combat-sandbox')).toBeVisible({ timeout: 20_000 });
@@ -82,6 +60,29 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await expect(page.locator('[data-testid^="rich-event-battle_finished-"]')).toHaveCount(1);
   await expect(page.getByTestId('combat-loadout-revision')).toHaveText(loadoutRevision ?? '');
   await expect(page.getByTestId('combat-loadout-slot-1')).not.toContainText('Quick Claw');
+
+  await page.getByTestId('watch-rich-battle-replay').click();
+  await expect(page).toHaveURL(/\/battle\/replay\/rich\//);
+  await expect(page.getByTestId('battle-replay-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('battle-playback-controls')).toBeVisible();
+  await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(
+    'data-camera-cue',
+    /wide|actor_focus|target_focus|tracking_contact|tracking_projectile|area_overview|critical_closeup|finisher/,
+  );
+  await page.getByTestId('battle-speed-2').click();
+  await expect(page.getByTestId('battle-speed-2')).toHaveClass(/is-active/);
+  await page.getByTestId('toggle-battle-replay').click();
+  await expect(page.getByTestId('toggle-battle-replay')).toHaveText('Play');
+  await page.getByTestId('next-battle-replay').click();
+  await page.getByTestId('toggle-battle-tactical-log').click();
+  await expect(page.getByTestId('battle-tactical-log')).toBeVisible();
+  await page.getByTestId('skip-battle-replay').click();
+  await expect(page.getByTestId('animated-battle-result')).toBeVisible();
+  await page.getByTestId('restart-battle-replay').click();
+  await expect(page.getByTestId('animated-battle-result')).toBeHidden();
+  await page.getByTestId('skip-battle-replay').click();
+  await page.getByTestId('return-to-battle-hub').click();
+  await expect(page).toHaveURL(/\/battle$/);
 
   await page.reload();
   await expect(page.getByTestId('rich-practice-battle-result')).toContainText('Quick Claw', {

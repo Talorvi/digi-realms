@@ -162,7 +162,7 @@ if grep -q '"technique.shared.body.quick_claw"' <<<"$LOADOUT_RESULT"; then
   printf '%s\n' 'Rich Quick Claw was auto-equipped into a V1 loadout.' >&2
   exit 1
 fi
-grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.50.0-global-combat-balance"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf 'Rich-combat foundation passed profile %s: deterministic V2 replay, account ownership, reconnect persistence, and unchanged V1 tables/loadout.\n' "$PROFILE"

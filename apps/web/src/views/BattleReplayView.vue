@@ -207,14 +207,25 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
           <button
             type="button"
             :disabled="playback.currentIndex.value === 0"
+            data-testid="previous-battle-replay"
             @click="playback.previous"
           >
             Previous
           </button>
-          <button type="button" class="battle-playback-controls__primary" @click="playback.toggle">
+          <button
+            type="button"
+            class="battle-playback-controls__primary"
+            data-testid="toggle-battle-replay"
+            @click="playback.toggle"
+          >
             {{ playback.finished.value ? 'Replay' : playback.playing.value ? 'Pause' : 'Play' }}
           </button>
-          <button type="button" :disabled="playback.finished.value" @click="playback.next">
+          <button
+            type="button"
+            :disabled="playback.finished.value"
+            data-testid="next-battle-replay"
+            @click="playback.next"
+          >
             Next
           </button>
 
@@ -224,6 +235,7 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
               :key="option"
               type="button"
               :class="{ 'is-active': playback.speed.value === option }"
+              :data-testid="`battle-speed-${option}`"
               @click="playback.setSpeed(option)"
             >
               {{ option }}×
@@ -238,7 +250,11 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
           >
             Skip
           </button>
-          <button type="button" @click="showTacticalLog = !showTacticalLog">
+          <button
+            type="button"
+            data-testid="toggle-battle-tactical-log"
+            @click="showTacticalLog = !showTacticalLog"
+          >
             {{ showTacticalLog ? 'Hide log' : 'Tactical log' }}
           </button>
         </div>
@@ -261,8 +277,10 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
             <p>{{ resultDetail }}</p>
           </div>
           <div class="battle-result-panel__actions">
-            <button type="button" @click="playback.restart">Watch again</button>
-            <RouterLink to="/battle">Return to hub</RouterLink>
+            <button type="button" data-testid="restart-battle-replay" @click="playback.restart">
+              Watch again
+            </button>
+            <RouterLink data-testid="return-to-battle-hub" to="/battle">Return to hub</RouterLink>
           </div>
         </div>
 

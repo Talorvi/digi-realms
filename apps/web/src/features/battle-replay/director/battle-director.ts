@@ -2,7 +2,9 @@ import type {
   BattleReplayAction,
   BattleReplayArchetype,
   BattleReplayBeat,
+  BattleReplayCameraCue,
   BattleReplayCombatantState,
+  BattleReplayImportance,
   BattleReplayInsight,
   BattleReplaySchool,
   BattleReplaySide,
@@ -299,6 +301,7 @@ function statusChangesFor(
 function actionFromEvents(
   events: readonly RawEvent[],
   playerCombatantId: string,
+  occurrence: number,
 ): BattleReplayAction {
   const used = events[0]!;
   const actorId = stringValue(used.actorId);
@@ -349,16 +352,85 @@ function actionFromEvents(
     reactionTriggered: events.some((event) => eventKind(event) === 'reaction_triggered'),
     school: techniqueSchool(techniqueKey),
     archetype: techniqueArchetype(techniqueKey),
+    occurrence,
   });
 }
 
-function actionDuration(action: BattleReplayAction): number {
-  if (!action.hit) return 1050;
-  if (action.archetype === 'contact') return action.damage >= 500 ? 2100 : 1750;
-  if (action.archetype === 'field') return 2200;
-  if (action.archetype === 'barrier' || action.archetype === 'healing') return 1600;
-  if (action.archetype === 'wave') return 1800;
-  return 1500;
+function healthRatio(state: BattleReplayCombatantState): number {
+  return state.maximumHealth <= 0 ? 0 : state.health / state.maximumHealth;
+}
+
+function crossedThreshold(
+  before: BattleReplayCombatantState,
+  after: BattleReplayCombatantState,
+  threshold: number,
+): boolean {
+  return healthRatio(before) > threshold && healthRatio(after) <= threshold;
+}
+
+function actionImportance(
+  action: BattleReplayAction,
+  before: BattleReplayState,
+  after: BattleReplayState,
+): BattleReplayImportance {
+  const targetBefore = before[action.targetSide];
+  const targetAfter = after[action.targetSide];
+  const actorBefore = before[action.actorSide];
+  const actorAfter = after[action.actorSide];
+  const barrierBroken =
+    targetBefore.barrier > 0 && targetAfter.barrier === 0 && action.barrierAbsorbed > 0;
+  const criticalRecovery = healthRatio(actorBefore) <= 0.25 && healthRatio(actorAfter) > 0.25;
+
+  if (targetBefore.health > 0 && targetAfter.health === 0) return 'finisher';
+  if (
+    crossedThreshold(targetBefore, targetAfter, 0.25) ||
+    criticalRecovery ||
+    action.reactionTriggered ||
+    action.damage >= targetBefore.maximumHealth * 0.35
+  ) {
+    return 'critical';
+  }
+  if (
+    barrierBroken ||
+    crossedThreshold(targetBefore, targetAfter, 0.5) ||
+    action.statusChanges.some((status) =>
+      ['applied', 'refreshed', 'stacked'].includes(status.change),
+    ) ||
+    action.damage >= targetBefore.maximumHealth * 0.2 ||
+    action.healing >= actorBefore.maximumHealth * 0.2
+  ) {
+    return 'notable';
+  }
+  return 'routine';
+}
+
+function cameraCueFor(
+  action: BattleReplayAction,
+  importance: BattleReplayImportance,
+): BattleReplayCameraCue {
+  if (importance === 'finisher') return 'finisher';
+  if (importance === 'critical') return 'critical_closeup';
+  if (action.archetype === 'contact') return 'tracking_contact';
+  if (action.archetype === 'projectile') return 'tracking_projectile';
+  if (action.archetype === 'wave' || action.archetype === 'field') return 'area_overview';
+  if (action.archetype === 'barrier' || action.archetype === 'healing') return 'actor_focus';
+  return 'target_focus';
+}
+
+function actionDuration(action: BattleReplayAction, importance: BattleReplayImportance): number {
+  let duration: number;
+  if (!action.hit) duration = 1050;
+  else if (action.archetype === 'contact') duration = action.damage >= 500 ? 2100 : 1750;
+  else if (action.archetype === 'field') duration = 2200;
+  else if (action.archetype === 'barrier' || action.archetype === 'healing') duration = 1600;
+  else if (action.archetype === 'wave') duration = 1800;
+  else duration = 1500;
+
+  if (importance === 'finisher') return Math.max(duration, 2400);
+  if (importance === 'critical') return Math.max(duration, 2050);
+  if (action.occurrence === 2) return Math.max(950, Math.round(duration * 0.86));
+  if (action.occurrence >= 3) return Math.max(760, Math.round(duration * 0.68));
+  return duration;
 }
 
 function actionNarration(action: BattleReplayAction, state: BattleReplayState): string {
@@ -485,6 +557,8 @@ export function buildBattleReplayTimeline(
       durationMs: 2800,
       narration: `${summary.playerDisplayName} faces ${summary.opponentDisplayName}.`,
       pressureLevel: 0,
+      importance: 'notable',
+      cameraCue: 'wide',
       stateBefore: initial,
       stateAfter: cloneState(initial),
       action: null,
@@ -493,6 +567,7 @@ export function buildBattleReplayTimeline(
   );
 
   let index = 0;
+  const actionOccurrences = new Map<string, number>();
   while (index < events.length) {
     const event = events[index]!;
     const kind = eventKind(event);
@@ -521,6 +596,8 @@ export function buildBattleReplayTimeline(
               ? 'Battle Pressure rises. Every remaining opening matters.'
               : `Round ${round} begins.`,
           pressureLevel: Math.max(0, round - 10),
+          importance: round === 11 ? 'critical' : 'routine',
+          cameraCue: 'wide',
           stateBefore: before,
           stateAfter: after,
           action: null,
@@ -540,15 +617,23 @@ export function buildBattleReplayTimeline(
       const before = freezeMutableState(mutable);
       for (const groupedEvent of grouped) applyEvent(mutable, groupedEvent);
       const after = freezeMutableState(mutable);
-      const action = actionFromEvents(grouped, playerCombatantId);
+      const actorSide = sideForId(stringValue(event.actorId), playerCombatantId);
+      const techniqueKey = stringValue(event.techniqueKey) ?? 'technique.unknown';
+      const occurrenceKey = `${actorSide}:${techniqueKey}`;
+      const occurrence = (actionOccurrences.get(occurrenceKey) ?? 0) + 1;
+      actionOccurrences.set(occurrenceKey, occurrence);
+      const action = actionFromEvents(grouped, playerCombatantId, occurrence);
+      const importance = actionImportance(action, before, after);
       beats.push(
         Object.freeze({
           id: `${summary.id}:action:${beats.length}`,
           kind: 'action',
           round: mutable.round,
-          durationMs: actionDuration(action),
+          durationMs: actionDuration(action, importance),
           narration: actionNarration(action, before),
           pressureLevel: Math.max(0, mutable.round - 10),
+          importance,
+          cameraCue: cameraCueFor(action, importance),
           stateBefore: before,
           stateAfter: after,
           action,
@@ -569,6 +654,8 @@ export function buildBattleReplayTimeline(
           durationMs: 900,
           narration: `${before[side].displayName} waits for enough energy or a legal technique.`,
           pressureLevel: Math.max(0, mutable.round - 10),
+          importance: 'routine',
+          cameraCue: 'actor_focus',
           stateBefore: before,
           stateAfter: freezeMutableState(mutable),
           action: null,
@@ -595,6 +682,8 @@ export function buildBattleReplayTimeline(
               ? `${winnerName} wins by decision after ${summary.roundsCompleted} rounds.`
               : `${winnerName} wins the battle.`,
           pressureLevel: Math.max(0, mutable.round - 10),
+          importance: 'finisher',
+          cameraCue: 'finisher',
           stateBefore: before,
           stateAfter: freezeMutableState(mutable),
           action: null,
@@ -625,6 +714,8 @@ export function buildBattleReplayTimeline(
         durationMs: 3200,
         narration: 'The immutable battle result is complete.',
         pressureLevel: Math.max(0, summary.roundsCompleted - 10),
+        importance: 'finisher',
+        cameraCue: 'finisher',
         stateBefore: finalState,
         stateAfter: finalState,
         action: null,

@@ -4,6 +4,16 @@ export type BattleReplaySchool =
   'body' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance';
 export type BattleReplayArchetype =
   'contact' | 'projectile' | 'wave' | 'barrier' | 'healing' | 'field' | 'status';
+export type BattleReplayImportance = 'routine' | 'notable' | 'critical' | 'finisher';
+export type BattleReplayCameraCue =
+  | 'wide'
+  | 'actor_focus'
+  | 'target_focus'
+  | 'tracking_contact'
+  | 'tracking_projectile'
+  | 'area_overview'
+  | 'critical_closeup'
+  | 'finisher';
 
 export interface BattleReplaySummary {
   readonly id: string;
@@ -78,6 +88,7 @@ export interface BattleReplayAction {
   readonly reactionTriggered: boolean;
   readonly school: BattleReplaySchool;
   readonly archetype: BattleReplayArchetype;
+  readonly occurrence: number;
 }
 
 export type BattleReplayBeatKind = 'intro' | 'round' | 'action' | 'wait' | 'finish';
@@ -89,6 +100,8 @@ export interface BattleReplayBeat {
   readonly durationMs: number;
   readonly narration: string;
   readonly pressureLevel: number;
+  readonly importance: BattleReplayImportance;
+  readonly cameraCue: BattleReplayCameraCue;
   readonly stateBefore: BattleReplayState;
   readonly stateAfter: BattleReplayState;
   readonly action: BattleReplayAction | null;

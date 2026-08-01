@@ -270,7 +270,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G32 persistent injuries and PvP wounds verified locally
 - [x] G33 schema-49 universal healthy partner storage verified locally
 - [x] G34 schema-49 global techniques and Combat Balance V2 verified locally
-- [x] G35 cinematic practice and rich 1v1 replay verified locally
+- [x] G35 cinematic practice and rich 1v1 replay verified locally and on isolated Maincloud desktop and mobile
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

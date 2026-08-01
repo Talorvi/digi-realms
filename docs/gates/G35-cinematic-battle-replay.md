@@ -1,6 +1,6 @@
 # G35 — Cinematic battle replay
 
-STATUS: VERIFIED LOCALLY; CROSS-STACK REPLAY ASSERTION PENDING RANDOM-EVENT FIXTURE STABILITY
+STATUS: VERIFIED LOCALLY AND ON ISOLATED MAINCLOUD DESKTOP AND MOBILE
 
 ## Required player path
 
@@ -22,5 +22,18 @@ STATUS: VERIFIED LOCALLY; CROSS-STACK REPLAY ASSERTION PENDING RANDOM-EVENT FIXT
 - Combat Balance V2 `decision` results are accepted by web contracts;
 - temporary fungal sprites are presentation-only and clearly documented as non-canonical;
 - web typecheck, unit tests, build, and full repository verification pass;
-- cross-stack verification reaches the replay after the unrelated Pollen random-event fixture no
-  longer times out before combat.
+- isolated Maincloud desktop and mobile verification reaches the replay through a real rich-combat
+  reducer, persisted events, generated bindings, reconnect, and the full playback controls;
+- the dedicated replay fixture reaches Cinderlyn through real automatic evolution clocks without
+  depending on random events, terrarium interactions, or the player's current local rest window.
+
+## Verified replay controls
+
+- open the immutable rich-combat replay from Battle Hub;
+- render the arena and resolved camera cue;
+- switch to 2x speed;
+- pause and step to the next scene;
+- open the tactical event log;
+- skip to the result;
+- restart the replay;
+- return to Battle Hub and reload the persisted result.
