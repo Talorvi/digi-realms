@@ -1,0 +1,32 @@
+{
+  "school": "stone",
+  "schoolIcon": "../../technique-schools/stone.svg",
+  "source": "Minimalist Stone technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.stone.shard_cast",
+      "displayName": "Shard Cast",
+      "asset": "shard-cast.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.stone.quarry_slam",
+      "displayName": "Quarry Slam",
+      "asset": "quarry-slam.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.stone.faultline_wave",
+      "displayName": "Faultline Wave",
+      "asset": "faultline-wave.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.stone.stonehide",
+      "displayName": "Stonehide",
+      "asset": "stonehide.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.stone.unstable_ground",
+      "displayName": "Unstable Ground",
+      "asset": "unstable-ground.svg"
+    }
+  ]
+}
