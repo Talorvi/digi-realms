@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Furnace Pounce technique</title>
+  <path fill="#252323" d="M48 47c66 13 112 53 139 116l-34 8C127 113 91 78 39 66l9-19Z"/>
+  <path fill="#b92b24" d="M61 55c58 17 98 53 121 108l-18 5C139 119 107 87 56 72l5-17Z"/>
+  <path fill="#ef4d18" d="M79 68c43 17 72 47 91 92l-17 5c-19-37-43-61-80-78l6-19Z"/>
+  <path fill="#ffb11f" d="m143 171 28-28 28 31-17 4-9 22-12-18-18-11Z"/>
+  <path fill="#fff0b0" d="m162 170 10-12 12 14-12 5-10-7Z"/>
+  <path fill="#252323" d="M44 47 23 85l28-10 15 25 8-33-30-20Zm42 28-14 35 24-12 14 21 4-29-28-15Zm35 30-8 31 20-12 15 18 1-26-28-11Z"/>
+</svg>

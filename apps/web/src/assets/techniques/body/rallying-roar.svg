@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Rallying Roar technique</title>
+  <path fill="#9f2027" d="M39 73 82 41l45 20 45-20 45 32-31 26 5 56-64 60-64-60 5-56Z"/>
+  <path fill="#343230" d="m60 81 29-21 38 18 38-18 29 21-27 26 7 41-47 46-47-46 7-41Z"/>
+  <path fill="#f3e8d0" d="m78 86 30 18-20 15Zm98 0-30 18 20 15Zm-58 35h18l26 31-35 28-35-28Z"/>
+  <path fill="#b92b30" d="m103 140 24 13 24-13-24 33Z"/>
+  <path fill="none" stroke="#f3e8d0" stroke-linecap="round" stroke-width="8" d="M187 111c17 7 28 18 35 34m-39-12c12 5 20 12 25 22"/>
+</svg>

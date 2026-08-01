@@ -1,0 +1,32 @@
+{
+  "school": "ember",
+  "schoolIcon": "../../technique-schools/ember.svg",
+  "source": "Minimalist Ember technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.ember.cinder_spit",
+      "displayName": "Cinder Spit",
+      "asset": "cinder-spit.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.ember.furnace_pounce",
+      "displayName": "Furnace Pounce",
+      "asset": "furnace-pounce.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.ember.cinder_fan",
+      "displayName": "Cinder Fan",
+      "asset": "cinder-fan.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.ember.thermal_shell",
+      "displayName": "Thermal Shell",
+      "asset": "thermal-shell.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.ember.wildfire_front",
+      "displayName": "Wildfire Front",
+      "asset": "wildfire-front.svg"
+    }
+  ]
+}

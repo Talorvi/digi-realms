@@ -1,0 +1,32 @@
+{
+  "school": "body",
+  "schoolIcon": "../../technique-schools/body.svg",
+  "source": "Minimalist Body technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.body.quick_claw",
+      "displayName": "Quick Claw",
+      "asset": "quick-claw.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.body.crushing_bite",
+      "displayName": "Crushing Bite",
+      "asset": "crushing-bite.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.body.tail_sweep",
+      "displayName": "Tail Sweep",
+      "asset": "tail-sweep.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.body.rallying_roar",
+      "displayName": "Rallying Roar",
+      "asset": "rallying-roar.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.body.primal_challenge",
+      "displayName": "Primal Challenge",
+      "asset": "primal-challenge.svg"
+    }
+  ]
+}

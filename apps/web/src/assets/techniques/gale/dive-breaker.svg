@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Dive Breaker technique</title>
+  <path fill="#1d5875" d="M37 78c55 3 111 26 171 76-53-16-98-18-136-5l-35-71Z"/>
+  <path fill="#4b9fc8" d="M51 70c52 12 100 34 145 73-47-14-88-15-122-4L51 70Z"/>
+  <path fill="#8ed7ed" d="m73 76 37 13-21 9 47 13-22 11 50 13c-38-7-70-6-96 3L73 76Z"/>
+  <path fill="#eefbff" d="m91 82 43 17-20 8 46 17-30-5-47-15 17-8-9-14Z"/>
+  <path fill="#2b6f91" d="m52 132 30 13-19 44-22-33 11-24Z"/>
+  <path fill="#eefbff" d="m67 171 18-25 25 5-23 15-20 5Z"/>
+</svg>

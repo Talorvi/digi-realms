@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Stormfront technique</title>
+  <path fill="#1d5875" d="M42 131c0-24 20-42 44-41 10-27 49-35 70-14 29-7 56 14 57 43 18 4 30 19 30 37H40c-11-8-14-18-14-28 0-12 6-23 16-29Z"/>
+  <path fill="#4b9fc8" d="M51 126c3-17 18-28 35-26 12-20 39-26 58-12 22-8 46 6 51 29 14 0 25 8 30 20H45c-3-4-5-8-5-12 0-8 4-15 11-19Z"/>
+  <path fill="#8ed7ed" d="M64 115c15-16 39-11 47 7 14-24 49-24 63 0 15-8 34-3 43 10H53c2-7 6-13 11-17Z"/>
+  <path fill="#eefbff" d="m91 145 34 0-18 28h24l-45 47 13-35H75l16-40Zm70 0h26l-14 22h18l-34 34 10-25h-19l13-31Z"/>
+  <path fill="#6fc2df" d="M36 174h183l-18 16H54l-18-16Zm22 24h127l-20 14H78l-20-14Z"/>
+</svg>

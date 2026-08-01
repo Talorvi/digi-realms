@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Crosswind Barrage technique</title>
+  <path fill="#1d5875" d="M72 42h111l-24 35 25 20-31 22 25 27-49 68H66l41-63-31-22 28-25-29-23 17-39Z"/>
+  <path fill="#4b9fc8" d="M82 57h83l-27 25 28 18-35 21 27 24-38 54H80l39-55-31-18 30-23-28-20 22-15-30-11Z"/>
+  <path fill="#8ed7ed" d="M62 83c38-18 85-19 132-3l-11 18c-41-14-81-12-113 3L62 83Zm-8 47c45-17 101-14 147 9l-14 17c-40-20-88-22-127-8l-6-18Z"/>
+  <path fill="#eefbff" d="M76 109c32-12 72-11 107 2l-15 13c-29-9-61-9-88 1l-4-16Z"/>
+  <path fill="#2b6f91" d="m45 87 16-17 13 8-7 19-22-10Zm156 18 18-10 8 17-16 14-10-21Zm-4 63 19 7-6 19-22-2 9-24Z"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Pressure Jet technique</title>
+  <path fill="#07577d" d="m23 132 72-27 62 2 77 21-77 22-63 1-71-19Z"/>
+  <path fill="#078ab5" d="m45 129 64-18 49 4 55 13-55 14-50 3-63-16Z"/>
+  <path fill="#18bfd3" d="m80 128 47-11 38 6 28 5-29 7-38 5-46-12Z"/>
+  <path fill="#8cecf0" d="m113 128 31-7 28 7-28 8-31-8Z"/>
+  <circle cx="166" cy="128" r="12" fill="#d9ffff"/>
+  <path fill="#5edfe7" d="m76 97 13-11 9 14-22-3Zm-23 54 15 8-9 13-6-21Zm44 14 11 5-7 12-4-17Z"/>
+</svg>

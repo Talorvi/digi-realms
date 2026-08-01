@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Crushing Bite technique</title>
+  <path fill="#9f2027" d="M29 72 62 38h132l33 34-20 30-33-21H82l-33 21Z"/>
+  <path fill="#343230" d="M43 72 70 49h116l27 23-25 16H68Z"/>
+  <path fill="#f3e8d0" d="m72 79 20-29 18 32Zm39 4 17-33 18 33Zm37-1 18-32 20 29Z"/>
+  <path fill="#b92b30" d="m29 184 33 34h132l33-34-20-30-33 21H82l-33-21Z"/>
+  <path fill="#343230" d="m43 184 27 23h116l27-23-25-16H68Z"/>
+  <path fill="#f3e8d0" d="m72 177 20 29 18-32Zm39-4 17 33 18-33Zm37 1 18 32 20-29Z"/>
+  <path fill="#d13a35" d="m120 93 18 20-10 12 14 12-20 27-10-29 12-11-16-13Z"/>
+</svg>

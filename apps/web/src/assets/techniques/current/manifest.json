@@ -1,0 +1,32 @@
+{
+  "school": "current",
+  "schoolIcon": "../../technique-schools/current.svg",
+  "source": "Minimalist Current technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.current.pressure_jet",
+      "displayName": "Pressure Jet",
+      "asset": "pressure-jet.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.current.undertow_grip",
+      "displayName": "Undertow Grip",
+      "asset": "undertow-grip.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.current.riptide_arc",
+      "displayName": "Riptide Arc",
+      "asset": "riptide-arc.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.current.cooling_mist",
+      "displayName": "Cooling Mist",
+      "asset": "cooling-mist.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.current.high_tide",
+      "displayName": "High Tide",
+      "asset": "high-tide.svg"
+    }
+  ]
+}

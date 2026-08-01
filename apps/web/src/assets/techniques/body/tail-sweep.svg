@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Tail Sweep technique</title>
+  <path fill="#343230" d="M29 170c63 18 126-6 180-91-13 88-80 138-163 119Z"/>
+  <path fill="#9f2027" d="M39 151c63 17 119-8 166-76-21 73-79 112-147 98Z"/>
+  <path fill="#f3e8d0" d="M61 140c50 9 95-11 133-57-26 48-69 76-119 70Z"/>
+  <path fill="#b92b30" d="M73 124c42 5 78-12 111-46-25 40-60 61-101 58Z"/>
+  <path fill="#d13a35" d="m182 75 43-25-21 42Zm-9 17 51-3-42 24Zm-20 23 44 16-53 6Z"/>
+</svg>

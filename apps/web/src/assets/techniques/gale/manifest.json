@@ -1,0 +1,32 @@
+{
+  "school": "gale",
+  "schoolIcon": "../../technique-schools/gale.svg",
+  "source": "Minimalist Gale technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.gale.wind_slice",
+      "displayName": "Wind Slice",
+      "asset": "wind-slice.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.gale.dive_breaker",
+      "displayName": "Dive Breaker",
+      "asset": "dive-breaker.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.gale.crosswind_barrage",
+      "displayName": "Crosswind Barrage",
+      "asset": "crosswind-barrage.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.gale.tailwind_path",
+      "displayName": "Tailwind Path",
+      "asset": "tailwind-path.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.gale.stormfront",
+      "displayName": "Stormfront",
+      "asset": "stormfront.svg"
+    }
+  ]
+}
