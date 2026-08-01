@@ -11,6 +11,8 @@ import type {
 } from '../types';
 import BattleCameraRig from './BattleCameraRig.vue';
 import BattleCombatantHud from './BattleCombatantHud.vue';
+import BattleFieldEffects from './BattleFieldEffects.vue';
+import BattleImpactEffect from './BattleImpactEffect.vue';
 import BattleSprite, { type BattleSpritePose } from './BattleSprite.vue';
 import BattleStatusEffects from './BattleStatusEffects.vue';
 
@@ -46,12 +48,14 @@ const displayState = computed<BattleReplayState>(() => {
   if (currentAction.actorSide === 'player') {
     return Object.freeze({
       round: before.round,
+      field: before.field,
       player: Object.freeze({ ...before.player, energy: after.player.energy }),
       opponent: before.opponent,
     });
   }
   return Object.freeze({
     round: before.round,
+    field: before.field,
     player: before.player,
     opponent: Object.freeze({ ...before.opponent, energy: after.opponent.energy }),
   });
@@ -82,6 +86,16 @@ function barrierVisualFor(side: BattleReplaySide): BarrierVisual | null {
 
 const playerBarrierVisual = computed(() => barrierVisualFor('player'));
 const opponentBarrierVisual = computed(() => barrierVisualFor('opponent'));
+const targetBarrierStyle = computed(() =>
+  action.value ? props.beat.stateBefore[action.value.targetSide].barrierStyle : null,
+);
+const targetBarrierBroken = computed(() => {
+  const currentAction = action.value;
+  if (!currentAction || !impactVisible.value) return false;
+  const before = props.beat.stateBefore[currentAction.targetSide];
+  const after = props.beat.stateAfter[currentAction.targetSide];
+  return currentAction.barrierAbsorbed > 0 && before.barrier > 0 && after.barrier === 0;
+});
 
 function poseFor(side: BattleReplaySide): BattleSpritePose {
   if (props.beat.kind === 'finish') {
@@ -141,6 +155,7 @@ const stageClasses = computed(() => [
     :data-trajectory="action?.trajectory ?? 'none'"
     :data-impact-style="action?.impactStyle ?? 'physical'"
     :data-action-phase="phase"
+    :data-field-key="displayState.field?.key ?? 'none'"
   >
     <div class="battle-stage__canopy" aria-hidden="true" />
     <div class="battle-stage__mist battle-stage__mist--far" aria-hidden="true" />
@@ -158,6 +173,7 @@ const stageClasses = computed(() => [
 
     <BattleCameraRig :beat="beat" :phase="phase" :reduced-motion="reducedMotion">
       <div class="battle-stage__field">
+        <BattleFieldEffects :field="displayState.field" :reduced-motion="reducedMotion" />
         <div class="battle-stage__back-growth battle-stage__back-growth--left" aria-hidden="true" />
         <div
           class="battle-stage__back-growth battle-stage__back-growth--right"
@@ -210,8 +226,16 @@ const stageClasses = computed(() => [
         >
           <span class="battle-technique-effect__trail" />
           <span class="battle-technique-effect__core" />
-          <span class="battle-technique-effect__impact" />
         </div>
+
+        <BattleImpactEffect
+          v-if="action"
+          :action="action"
+          :phase="phase"
+          :barrier-broken="targetBarrierBroken"
+          :barrier-style="targetBarrierStyle"
+          :reduced-motion="reducedMotion"
+        />
 
         <div
           v-if="impactVisible && damageValue > 0"

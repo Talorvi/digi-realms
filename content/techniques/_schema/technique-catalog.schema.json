@@ -95,7 +95,8 @@
         "statusKey": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
         "chanceBasisPoints": { "type": "integer", "minimum": 0, "maximum": 10000 },
         "statKey": { "type": "string", "pattern": "^[a-z0-9_.-]+$" },
-        "fieldKey": { "type": "string", "pattern": "^field\\.[a-z0-9_.-]+$" }
+        "fieldKey": { "type": "string", "pattern": "^field\\.[a-z0-9_.-]+$" },
+        "durationRounds": { "type": "integer", "minimum": 1, "maximum": 12 }
       }
     },
     "technique": {

@@ -65,6 +65,7 @@ function parseSharedTechniqueEffect(
   );
   const statKey = optionalString(source.statKey, `${path}.statKey`, context);
   const fieldKey = optionalString(source.fieldKey, `${path}.fieldKey`, context);
+  const durationRounds = optionalInteger(source.durationRounds, `${path}.durationRounds`, context);
   return freezeRecord({
     kind: enumValue(source.kind, effectKinds, `${path}.kind`, context),
     targetPattern: enumValue(
@@ -79,6 +80,7 @@ function parseSharedTechniqueEffect(
     ...(chanceBasisPoints === undefined ? {} : { chanceBasisPoints }),
     ...(statKey === undefined ? {} : { statKey }),
     ...(fieldKey === undefined ? {} : { fieldKey }),
+    ...(durationRounds === undefined ? {} : { durationRounds }),
   });
 }
 

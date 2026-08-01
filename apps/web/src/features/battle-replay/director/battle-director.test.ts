@@ -289,4 +289,79 @@ describe('battle replay director', () => {
     expect(actions[1]?.stateAfter.player).toMatchObject({ barrier: 0, barrierStyle: null });
     expect(actions[1]?.importance).toBe('notable');
   });
+
+  it('reconstructs a persistent field from technique and system field events', () => {
+    const fieldSummary: BattleReplaySummary = {
+      ...summary,
+      id: 'battle:field',
+      roundsCompleted: 2,
+      eventCount: 9,
+    };
+    const fieldEvents = [
+      stored(0, { kind: 'battle_started', battleId: fieldSummary.id }),
+      stored(1, { kind: 'round_started', round: 1, firstActorId: 'pet:1' }),
+      stored(2, {
+        kind: 'technique_used',
+        round: 1,
+        actorId: 'pet:1',
+        targetId: 'pet:1',
+        techniqueKey: 'technique.shared.ember.wildfire_front',
+        energyBefore: 500,
+        energyAfter: 80,
+        hit: true,
+      }),
+      stored(3, {
+        kind: 'field_changed',
+        round: 1,
+        source: { kind: 'technique', sourceKey: 'technique.shared.ember.wildfire_front' },
+        change: 'set',
+        previousFieldKey: null,
+        fieldKey: 'field.wildfire',
+        remainingRounds: 3,
+      }),
+      stored(4, { kind: 'combatant_waited', round: 1, combatantId: 'encounter:droid' }),
+      stored(5, {
+        kind: 'field_changed',
+        round: 1,
+        source: { kind: 'system', sourceKey: 'field_duration' },
+        change: 'advanced',
+        previousFieldKey: 'field.wildfire',
+        fieldKey: 'field.wildfire',
+        remainingRounds: 2,
+      }),
+      stored(6, { kind: 'round_started', round: 2, firstActorId: 'pet:1' }),
+      stored(7, { kind: 'combatant_waited', round: 2, combatantId: 'pet:1' }),
+      stored(8, {
+        kind: 'battle_finished',
+        round: 2,
+        winnerSide: 'player',
+        reason: 'decision',
+      }),
+    ];
+
+    const timeline = buildBattleReplayTimeline(fieldSummary, fieldEvents);
+    const action = timeline.beats.find((beat) => beat.kind === 'action');
+    const roundTwo = timeline.beats.find((beat) => beat.kind === 'round' && beat.round === 2);
+
+    expect(action?.action).toMatchObject({
+      archetype: 'field',
+      fieldChange: {
+        change: 'set',
+        fieldKey: 'field.wildfire',
+        remainingRounds: 3,
+      },
+    });
+    expect(action?.stateBefore.field).toBeNull();
+    expect(action?.stateAfter.field).toEqual({
+      key: 'field.wildfire',
+      style: 'wildfire',
+      remainingRounds: 3,
+      sourceTechniqueKey: 'technique.shared.ember.wildfire_front',
+    });
+    expect(action?.importance).toBe('notable');
+    expect(roundTwo?.stateBefore.field).toMatchObject({
+      key: 'field.wildfire',
+      remainingRounds: 2,
+    });
+  });
 });

@@ -91,6 +91,11 @@ export type RichCombatEffect =
       readonly maximumStacks: number;
     }
   | {
+      readonly kind: 'set_field';
+      readonly fieldKey: string;
+      readonly durationRounds: number;
+    }
+  | {
       readonly kind: 'conditional';
       readonly condition: RichCombatCondition;
       readonly effects: readonly RichCombatEffect[];
@@ -158,6 +163,12 @@ export interface RichActiveModifier {
   readonly maximumStacks: number;
 }
 
+export interface RichActiveField {
+  readonly fieldKey: string;
+  readonly remainingRounds: number;
+  readonly sourceTechniqueKey: string;
+}
+
 export interface RichCombatantState {
   readonly combatantId: string;
   readonly maximumHealth: number;
@@ -189,7 +200,7 @@ export type RichEffectSource =
     }
   | {
       readonly kind: 'system';
-      readonly sourceKey: 'round_regeneration' | 'barrier_decay';
+      readonly sourceKey: 'round_regeneration' | 'barrier_decay' | 'field_duration';
     };
 
 export type RichCombatEvent =
@@ -319,6 +330,17 @@ export type RichCombatEvent =
     }
   | {
       readonly sequence: number;
+      readonly kind: 'field_changed';
+      readonly round: number;
+      readonly source: RichEffectSource;
+      readonly effectPath: string;
+      readonly change: 'set' | 'refreshed' | 'replaced' | 'advanced' | 'expired';
+      readonly previousFieldKey: string | null;
+      readonly fieldKey: string | null;
+      readonly remainingRounds: number;
+    }
+  | {
+      readonly sequence: number;
       readonly kind: 'reaction_triggered';
       readonly round: number;
       readonly reactorId: string;
@@ -353,6 +375,7 @@ export interface ResolveRichTechniqueInput {
   readonly statuses: readonly RichCombatStatusDefinition[];
   readonly actor: RichCombatantState;
   readonly opponent: RichCombatantState;
+  readonly activeField?: RichActiveField | null;
 }
 
 export interface ResolveRichRoundEndInput {
@@ -361,6 +384,7 @@ export interface ResolveRichRoundEndInput {
   readonly rules: RichCombatRules;
   readonly statuses: readonly RichCombatStatusDefinition[];
   readonly combatants: readonly [RichCombatantState, RichCombatantState];
+  readonly activeField?: RichActiveField | null;
 }
 
 export interface RichBattleCombatantState extends RichCombatantState {
@@ -394,6 +418,7 @@ export interface RichBattleResult extends RichCombatResolution {
 
 export interface RichCombatResolution {
   readonly combatants: readonly [RichCombatantState, RichCombatantState];
+  readonly activeField: RichActiveField | null;
   readonly events: readonly RichCombatEvent[];
   readonly randomRollsConsumed: number;
 }
@@ -405,6 +430,8 @@ export interface RichSharedTechniqueEffectSource {
   readonly amount?: number;
   readonly statusKey?: string;
   readonly chanceBasisPoints?: number;
+  readonly fieldKey?: string;
+  readonly durationRounds?: number;
 }
 
 export interface RichSharedTechniqueSource {
@@ -476,6 +503,7 @@ interface ResolutionContext {
   sequence: number;
   rollsConsumed: number;
   triggeredEffects: number;
+  activeField: RichActiveField | null;
 }
 
 type EventPayload = RichCombatEvent extends infer Event
@@ -551,6 +579,23 @@ function compileRichSharedEffect(
       chanceBasisPoints: effect.chanceBasisPoints ?? 10000,
     };
   }
+  if (effect.kind === 'set_field') {
+    if (
+      effect.targetPattern !== 'battlefield' ||
+      !effect.fieldKey ||
+      effect.durationRounds === undefined
+    ) {
+      fail(
+        'combat.v2.invalid_content_effect',
+        `${path} requires battlefield target, fieldKey, and durationRounds`,
+      );
+    }
+    return {
+      kind: 'set_field',
+      fieldKey: effect.fieldKey,
+      durationRounds: effect.durationRounds,
+    };
+  }
   fail('combat.v2.unsupported_content_effect', `${path} uses unsupported effect ${effect.kind}`);
 }
 
@@ -614,7 +659,16 @@ export function compileRichSharedTechniqueSlice(
         `Activated shared technique is missing: ${techniqueKey}`,
       );
     }
-    compileSingleTarget(technique.targetPattern, technique.key);
+    if (technique.targetPattern === 'battlefield') {
+      if (!technique.effects.some((effect) => effect.kind === 'set_field')) {
+        fail(
+          'combat.v2.invalid_battlefield_technique',
+          `${technique.key} must contain a set_field effect`,
+        );
+      }
+    } else {
+      compileSingleTarget(technique.targetPattern, technique.key);
+    }
     const contact = technique.tags.includes('contact');
     const effects = technique.effects.map((effect, effectIndex) =>
       Object.freeze(
@@ -753,6 +807,16 @@ function validateEffect(
         effect.maximumStacks,
         'combat.v2.invalid_modifier_stacks',
         `${path}.maximumStacks`,
+      );
+      return 1;
+    case 'set_field':
+      if (!/^field\.[a-z0-9_.-]+$/.test(effect.fieldKey)) {
+        fail('combat.v2.invalid_field_key', `${path}.fieldKey is invalid`);
+      }
+      assertPositiveInteger(
+        effect.durationRounds,
+        'combat.v2.invalid_field_duration',
+        `${path}.durationRounds`,
       );
       return 1;
     case 'conditional': {
@@ -1024,6 +1088,21 @@ function makeMutable(combatant: RichCombatantState): MutableRichCombatant {
   };
 }
 
+function validateActiveField(field: RichActiveField | null | undefined): void {
+  if (!field) return;
+  if (!/^field\.[a-z0-9_.-]+$/.test(field.fieldKey)) {
+    fail('combat.v2.invalid_field_key', `${field.fieldKey} is invalid`);
+  }
+  assertPositiveInteger(
+    field.remainingRounds,
+    'combat.v2.invalid_field_duration',
+    `${field.fieldKey}.remainingRounds`,
+  );
+  if (!/^technique\.[a-z0-9_.-]+$/.test(field.sourceTechniqueKey)) {
+    fail('combat.v2.invalid_field_source', `${field.fieldKey}.sourceTechniqueKey is invalid`);
+  }
+}
+
 function freezeCombatant(combatant: MutableRichCombatant): RichCombatantState {
   return Object.freeze({
     combatantId: combatant.combatantId,
@@ -1083,6 +1162,7 @@ function roll(
 function effectTargetsOpponent(effect: RichCombatEffect): boolean {
   if (effect.kind === 'deal_damage') return true;
   if (effect.kind === 'conditional') return effect.effects.some(effectTargetsOpponent);
+  if (effect.kind === 'set_field') return false;
   return effect.target === 'opponent';
 }
 
@@ -1360,6 +1440,35 @@ function applyEffects(
       }
       continue;
     }
+    if (effect.kind === 'set_field') {
+      const previous = context.activeField;
+      const sourceTechniqueKey =
+        source.kind === 'technique' ? source.sourceKey : previous?.sourceTechniqueKey;
+      if (!sourceTechniqueKey) {
+        fail('combat.v2.invalid_field_source', `${effectPath} requires a technique source`);
+      }
+      const change = !previous
+        ? 'set'
+        : previous.fieldKey === effect.fieldKey
+          ? 'refreshed'
+          : 'replaced';
+      context.activeField = Object.freeze({
+        fieldKey: effect.fieldKey,
+        remainingRounds: effect.durationRounds,
+        sourceTechniqueKey,
+      });
+      emit(context, {
+        kind: 'field_changed',
+        round: context.round,
+        source,
+        effectPath,
+        change,
+        previousFieldKey: previous?.fieldKey ?? null,
+        fieldKey: effect.fieldKey,
+        remainingRounds: effect.durationRounds,
+      });
+      continue;
+    }
     const recipient = targetFor(effect.target, actor, opponent);
     if (effect.kind === 'restore_health') {
       applyHealth(context, recipient, effect.amount, source, effectPath);
@@ -1489,8 +1598,10 @@ function makeContext(
   rules: RichCombatRules,
   statusDefinitions: ReadonlyMap<string, RichCombatStatusDefinition>,
   balance?: CombatBalanceV2Rules,
+  activeField?: RichActiveField | null,
 ): ResolutionContext {
   assertPositiveInteger(round, 'combat.v2.invalid_round', 'round');
+  validateActiveField(activeField);
   return {
     round,
     rules,
@@ -1501,6 +1612,7 @@ function makeContext(
     sequence: 0,
     rollsConsumed: 0,
     triggeredEffects: 0,
+    activeField: activeField ? Object.freeze({ ...activeField }) : null,
   };
 }
 
@@ -1514,6 +1626,7 @@ function freezeResolution(
       RichCombatantState,
       RichCombatantState,
     ],
+    activeField: context.activeField ? Object.freeze({ ...context.activeField }) : null,
     events: Object.freeze(context.events.map((event) => Object.freeze(event))),
     randomRollsConsumed: context.rollsConsumed,
   });
@@ -1530,7 +1643,14 @@ export function resolveRichTechnique(input: ResolveRichTechniqueInput): RichComb
   }
   const actor = makeMutable(input.actor);
   const opponent = makeMutable(input.opponent);
-  const context = makeContext(input.seed, input.round, input.rules, statuses);
+  const context = makeContext(
+    input.seed,
+    input.round,
+    input.rules,
+    statuses,
+    undefined,
+    input.activeField,
+  );
   if (actor.energy < input.technique.energyCost) {
     fail(
       'combat.v2.insufficient_energy',
@@ -1699,6 +1819,37 @@ function processRoundEndFor(
   }
 }
 
+function processFieldRoundEnd(context: ResolutionContext): void {
+  const current = context.activeField;
+  if (!current) return;
+  const remainingRounds = current.remainingRounds - 1;
+  if (remainingRounds <= 0) {
+    context.activeField = null;
+    emit(context, {
+      kind: 'field_changed',
+      round: context.round,
+      source: { kind: 'system', sourceKey: 'field_duration' },
+      effectPath: `field.${current.fieldKey}.expiry`,
+      change: 'expired',
+      previousFieldKey: current.fieldKey,
+      fieldKey: null,
+      remainingRounds: 0,
+    });
+    return;
+  }
+  context.activeField = Object.freeze({ ...current, remainingRounds });
+  emit(context, {
+    kind: 'field_changed',
+    round: context.round,
+    source: { kind: 'system', sourceKey: 'field_duration' },
+    effectPath: `field.${current.fieldKey}.duration`,
+    change: 'advanced',
+    previousFieldKey: current.fieldKey,
+    fieldKey: current.fieldKey,
+    remainingRounds,
+  });
+}
+
 export function resolveRichRoundEnd(input: ResolveRichRoundEndInput): RichCombatResolution {
   validateRules(input.rules);
   const statuses = statusDefinitionMap(input.statuses, input.rules);
@@ -1710,7 +1861,14 @@ export function resolveRichRoundEnd(input: ResolveRichRoundEndInput): RichCombat
   }
   const first = makeMutable(firstInput);
   const second = makeMutable(secondInput);
-  const context = makeContext(input.seed, input.round, input.rules, statuses);
+  const context = makeContext(
+    input.seed,
+    input.round,
+    input.rules,
+    statuses,
+    undefined,
+    input.activeField,
+  );
   const ordered = [first, second].sort((left, right) =>
     left.combatantId.localeCompare(right.combatantId),
   );
@@ -1718,6 +1876,7 @@ export function resolveRichRoundEnd(input: ResolveRichRoundEndInput): RichCombat
     const opponent = recipient === first ? second : first;
     processRoundEndFor(context, recipient, opponent);
   }
+  processFieldRoundEnd(context);
   return freezeResolution(first, second, context);
 }
 
@@ -1877,7 +2036,7 @@ export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): R
 
   const player = makeMutable(input.player);
   const opponent = makeMutable(input.opponent);
-  const context = makeContext(input.seed, 1, input.rules, statuses, input.balance);
+  const context = makeContext(input.seed, 1, input.rules, statuses, input.balance, null);
   emit(context, {
     kind: 'battle_started',
     battleId: input.battleId,
@@ -1944,6 +2103,7 @@ export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): R
     for (const recipient of roundEndOrder) {
       processRoundEndFor(context, recipient, recipient === player ? opponent : player);
     }
+    processFieldRoundEnd(context);
     winnerSide = battleWinner(player, opponent);
     if (winnerSide !== undefined) {
       reason = 'combatant_defeated';
@@ -1982,6 +2142,7 @@ export function resolveRichDeterministicBattle(input: ResolveRichBattleInput): R
       RichCombatantState,
       RichCombatantState,
     ],
+    activeField: context.activeField ? Object.freeze({ ...context.activeField }) : null,
     events: Object.freeze(context.events.map((event) => Object.freeze(event))),
     randomRollsConsumed: context.rollsConsumed,
   });

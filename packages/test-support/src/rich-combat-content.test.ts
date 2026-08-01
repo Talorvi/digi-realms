@@ -104,7 +104,7 @@ describe('canonical rich shared-technique content', () => {
     ).toHaveLength(1);
   });
 
-  it('compiles all eight reviewed techniques from the canonical activation set', () => {
+  it('compiles all fourteen reviewed techniques from the canonical activation set', () => {
     expect(compiled.techniques.map((technique) => technique.key)).toEqual(
       pulseglassSharedRichStatusCatalog.activatedTechniqueKeys,
     );
@@ -123,10 +123,30 @@ describe('canonical rich shared-technique content', () => {
       });
       expect(
         result.events.some((event) =>
-          ['damage_applied', 'barrier_changed', 'status_changed'].includes(event.kind),
+          ['damage_applied', 'barrier_changed', 'status_changed', 'field_changed'].includes(
+            event.kind,
+          ),
         ),
       ).toBe(true);
       expect(result.randomRollsConsumed).toBeGreaterThanOrEqual(1);
     },
   );
+
+  it('compiles Wildfire Front into an authoritative three-round field', () => {
+    const result = resolveCanonicalHit('technique.shared.ember.wildfire_front');
+
+    expect(result.activeField).toEqual({
+      fieldKey: 'field.wildfire',
+      remainingRounds: 3,
+      sourceTechniqueKey: 'technique.shared.ember.wildfire_front',
+    });
+    expect(result.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'field_changed',
+        change: 'set',
+        fieldKey: 'field.wildfire',
+        remainingRounds: 3,
+      }),
+    );
+  });
 });

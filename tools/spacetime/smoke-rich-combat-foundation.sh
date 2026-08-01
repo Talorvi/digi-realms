@@ -68,7 +68,7 @@ VITE_LOG_LEVEL=info \
 VITE_SPACETIME_SERVER_URL="$SERVER_URL" \
 VITE_SPACETIME_DATABASE="$DATABASE" \
 VITE_CONTENT_RELEASE=rich-combat-foundation \
-VITE_RULESET_VERSION=combat-rich-effects-1 \
+VITE_RULESET_VERSION=combat-rich-effects-2 \
 VITE_OIDC_ISSUER='' \
 VITE_OIDC_CLIENT_ID='' \
   node_modules/.bin/vite \
@@ -105,26 +105,34 @@ if [[ "$PROFILE" == "mobile" || "$PROFILE" == "both" ]]; then
   run_profile playwright.cross-stack.mobile.config.ts
 fi
 
-EXPECTED_BATTLES=1
-if [[ "$PROFILE" == "both" ]]; then EXPECTED_BATTLES=2; fi
+EXPECTED_PROFILES=1
+if [[ "$PROFILE" == "both" ]]; then EXPECTED_PROFILES=2; fi
+EXPECTED_BATTLES=$((EXPECTED_PROFILES * 2))
 
 RICH_BATTLE_COUNT="$(sql 'SELECT COUNT(*) AS rich_battle_count FROM rich_practice_battle')"
+QUICK_BATTLE_COUNT="$(sql \
+  "SELECT COUNT(*) AS quick_battle_count FROM rich_practice_battle WHERE technique_key = 'technique.shared.body.quick_claw'")"
+WILDFIRE_BATTLE_COUNT="$(sql \
+  "SELECT COUNT(*) AS wildfire_battle_count FROM rich_practice_battle WHERE technique_key = 'technique.shared.ember.wildfire_front'")"
+RULESET_BATTLE_COUNT="$(sql \
+  "SELECT COUNT(*) AS ruleset_battle_count FROM rich_practice_battle WHERE ruleset_version = 'combat-rich-effects-2'")"
 RICH_BATTLE_RESULT="$(sql \
   'SELECT technique_key, random_rolls_consumed, ruleset_version, result_snapshot_json FROM rich_practice_battle')"
 RICH_EVENT_RESULT="$(sql \
   'SELECT kind, event_json FROM rich_practice_battle_event')"
 V1_BATTLE_COUNT="$(sql 'SELECT COUNT(*) AS v1_battle_count FROM practice_battle')"
 V1_EVENT_COUNT="$(sql 'SELECT COUNT(*) AS v1_event_count FROM practice_battle_event')"
-UNLOCK_RESULT="$(sql \
-  "SELECT technique_key FROM player_technique_unlock WHERE technique_key = 'technique.shared.body.quick_claw'")"
-KNOWLEDGE_RESULT="$(sql \
-  "SELECT technique_key FROM partner_technique_knowledge WHERE technique_key = 'technique.shared.body.quick_claw'")"
+UNLOCK_RESULT="$(sql 'SELECT technique_key FROM player_technique_unlock')"
+KNOWLEDGE_RESULT="$(sql 'SELECT technique_key FROM partner_technique_knowledge')"
 LOADOUT_RESULT="$(sql \
   'SELECT slot_one, slot_two, slot_three, slot_four FROM partner_combat_loadout')"
 MODULE_RESULT="$(sql 'SELECT module_version, schema_version FROM module_info')"
 
-printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$RICH_BATTLE_COUNT" \
+  "$QUICK_BATTLE_COUNT" \
+  "$WILDFIRE_BATTLE_COUNT" \
+  "$RULESET_BATTLE_COUNT" \
   "$RICH_BATTLE_RESULT" \
   "$RICH_EVENT_RESULT" \
   "$V1_BATTLE_COUNT" \
@@ -135,18 +143,15 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$MODULE_RESULT"
 
 grep -Eq "^[[:space:]]*${EXPECTED_BATTLES}[[:space:]]*$" <<<"$(tail -n 1 <<<"$RICH_BATTLE_COUNT")"
-if [[ "$(grep -c '"technique.shared.body.quick_claw"' <<<"$RICH_BATTLE_RESULT")" -ne "$EXPECTED_BATTLES" ]]; then
-  printf '%s\n' 'Rich-combat battles did not preserve Quick Claw as the stable technique key.' >&2
-  exit 1
-fi
-if [[ "$(grep -c '"combat-rich-effects-1"' <<<"$RICH_BATTLE_RESULT")" -ne "$EXPECTED_BATTLES" ]]; then
-  printf '%s\n' 'Rich-combat battles do not use the expected ruleset version.' >&2
-  exit 1
-fi
+grep -Eq "^[[:space:]]*${EXPECTED_PROFILES}[[:space:]]*$" <<<"$(tail -n 1 <<<"$QUICK_BATTLE_COUNT")"
+grep -Eq "^[[:space:]]*${EXPECTED_PROFILES}[[:space:]]*$" <<<"$(tail -n 1 <<<"$WILDFIRE_BATTLE_COUNT")"
+grep -Eq "^[[:space:]]*${EXPECTED_BATTLES}[[:space:]]*$" <<<"$(tail -n 1 <<<"$RULESET_BATTLE_COUNT")"
 grep -q '"kind":"effect_roll"' <<<"$RICH_BATTLE_RESULT"
 grep -q '"kind":"battle_finished"' <<<"$RICH_BATTLE_RESULT"
 grep -q '"effect_roll"' <<<"$RICH_EVENT_RESULT"
 grep -q '"damage_applied"' <<<"$RICH_EVENT_RESULT"
+grep -q '"field_changed"' <<<"$RICH_EVENT_RESULT"
+grep -q '"field.wildfire"' <<<"$RICH_EVENT_RESULT"
 grep -q '"battle_finished"' <<<"$RICH_EVENT_RESULT"
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$V1_BATTLE_COUNT")"
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$V1_EVENT_COUNT")"
@@ -154,15 +159,23 @@ if [[ "$(grep -c '"technique.shared.body.quick_claw"' <<<"$UNLOCK_RESULT")" -ne 
   printf '%s\n' 'Quick Claw account ownership is missing or duplicated.' >&2
   exit 1
 fi
+if [[ "$(grep -c '"technique.shared.ember.wildfire_front"' <<<"$UNLOCK_RESULT")" -ne "$EXPECTED_BATTLES" ]]; then
+  printf '%s\n' 'Wildfire Front account ownership is missing or duplicated.' >&2
+  exit 1
+fi
 if [[ "$(grep -c '"technique.shared.body.quick_claw"' <<<"$KNOWLEDGE_RESULT")" -ne "$EXPECTED_BATTLES" ]]; then
   printf '%s\n' 'Quick Claw partner materialization is missing or duplicated.' >&2
   exit 1
 fi
-if grep -q '"technique.shared.body.quick_claw"' <<<"$LOADOUT_RESULT"; then
-  printf '%s\n' 'Rich Quick Claw was auto-equipped into a V1 loadout.' >&2
+if [[ "$(grep -c '"technique.shared.ember.wildfire_front"' <<<"$KNOWLEDGE_RESULT")" -ne "$EXPECTED_BATTLES" ]]; then
+  printf '%s\n' 'Wildfire Front partner materialization is missing or duplicated.' >&2
   exit 1
 fi
-grep -q '"0.50.0-global-combat-balance"' <<<"$MODULE_RESULT"
+if grep -Eq '"technique.shared.(body.quick_claw|ember.wildfire_front)"' <<<"$LOADOUT_RESULT"; then
+  printf '%s\n' 'Rich techniques were auto-equipped into a V1 loadout.' >&2
+  exit 1
+fi
+grep -q '"0.51.0-persistent-battlefields"' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 
-printf 'Rich-combat foundation passed profile %s: deterministic V2 replay, account ownership, reconnect persistence, and unchanged V1 tables/loadout.\n' "$PROFILE"
+printf 'Rich-combat foundation passed profile %s: deterministic damage and persistent-field replays, account ownership, reconnect persistence, and unchanged V1 tables/loadout.\n' "$PROFILE"

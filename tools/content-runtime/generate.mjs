@@ -689,13 +689,19 @@ const expectedRichTechniqueKeys = new Set([
   'technique.shared.stone.quarry_slam',
   'technique.shared.ember.thermal_shell',
   'technique.shared.resonance.echo_bolt',
+  'technique.shared.ember.wildfire_front',
+  'technique.shared.current.high_tide',
+  'technique.shared.gale.stormfront',
+  'technique.shared.stone.unstable_ground',
+  'technique.shared.bloom.overgrowth',
+  'technique.shared.venom.miasma_basin',
 ]);
 const activatedRichTechniqueKeys = new Set(sharedRichStatusCatalog.activatedTechniqueKeys ?? []);
 if (
   activatedRichTechniqueKeys.size !== expectedRichTechniqueKeys.size ||
   [...expectedRichTechniqueKeys].some((key) => !activatedRichTechniqueKeys.has(key))
 ) {
-  fail('shared rich-status catalog must activate the reviewed eight-technique Phase 20 slice');
+  fail('shared rich-status catalog must activate the reviewed fourteen-technique field slice');
 }
 const sharedTechniqueByKey = new Map(
   (sharedTechniqueCatalog.techniques ?? []).map((technique) => [technique.key, technique]),
@@ -718,12 +724,24 @@ for (const techniqueKey of activatedRichTechniqueKeys) {
   if (technique.activationState !== 'approved') {
     fail(`rich-effect technique ${techniqueKey} must remain approved until V2 runtime release`);
   }
-  if (!['self', 'single_enemy'].includes(technique.targetPattern)) {
-    fail(`rich-effect technique ${techniqueKey} requires unsupported Phase 20 targeting`);
+  if (!['self', 'single_enemy', 'battlefield'].includes(technique.targetPattern)) {
+    fail(`rich-effect technique ${techniqueKey} requires unsupported V2 targeting`);
   }
   for (const effect of technique.effects ?? []) {
     if (effect.kind === 'apply_status' && !richStatusKeys.has(effect.statusKey)) {
       fail(`rich-effect technique ${techniqueKey} references undefined status ${effect.statusKey}`);
+    }
+    if (effect.kind === 'set_field') {
+      if (technique.targetPattern !== 'battlefield' || effect.targetPattern !== 'battlefield') {
+        fail(`rich-effect field technique ${techniqueKey} must target the battlefield`);
+      }
+      if (
+        !effect.fieldKey ||
+        !Number.isInteger(effect.durationRounds) ||
+        effect.durationRounds <= 0
+      ) {
+        fail(`rich-effect field technique ${techniqueKey} requires fieldKey and durationRounds`);
+      }
     }
   }
 }

@@ -10813,7 +10813,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.wildfire"
+          "fieldKey": "field.wildfire",
+          "durationRounds": 3
         }
       ]
     },
@@ -11020,7 +11021,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.high_tide"
+          "fieldKey": "field.high_tide",
+          "durationRounds": 3
         }
       ]
     },
@@ -11215,7 +11217,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.stormfront"
+          "fieldKey": "field.stormfront",
+          "durationRounds": 3
         }
       ]
     },
@@ -11415,7 +11418,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.unstable_ground"
+          "fieldKey": "field.unstable_ground",
+          "durationRounds": 3
         }
       ]
     },
@@ -11614,7 +11618,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.overgrowth"
+          "fieldKey": "field.overgrowth",
+          "durationRounds": 3
         }
       ]
     },
@@ -11817,7 +11822,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
         {
           "kind": "set_field",
           "targetPattern": "battlefield",
-          "fieldKey": "field.miasma"
+          "fieldKey": "field.miasma",
+          "durationRounds": 3
         }
       ]
     },
@@ -12041,9 +12047,9 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
 export const pulseglassSharedRichStatusCatalog = deepFreeze({
   "schemaVersion": "1.0.0",
   "catalogKey": "status_catalog.shared.rich_effects",
-  "catalogVersion": "shared-rich-effects-1",
-  "contentRelease": "shared-rich-effects-1",
-  "rulesetVersion": "combat-rich-effects-1",
+  "catalogVersion": "shared-rich-effects-2",
+  "contentRelease": "shared-rich-effects-2",
+  "rulesetVersion": "combat-rich-effects-2",
   "status": "approved",
   "interpreterRules": {
     "statScale": 1000,
@@ -12065,7 +12071,13 @@ export const pulseglassSharedRichStatusCatalog = deepFreeze({
     "technique.shared.gale.dive_breaker",
     "technique.shared.stone.quarry_slam",
     "technique.shared.ember.thermal_shell",
-    "technique.shared.resonance.echo_bolt"
+    "technique.shared.resonance.echo_bolt",
+    "technique.shared.ember.wildfire_front",
+    "technique.shared.current.high_tide",
+    "technique.shared.gale.stormfront",
+    "technique.shared.stone.unstable_ground",
+    "technique.shared.bloom.overgrowth",
+    "technique.shared.venom.miasma_basin"
   ],
   "statuses": [
     {

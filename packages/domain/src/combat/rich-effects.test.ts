@@ -321,6 +321,195 @@ describe('rich combat effect interpreter', () => {
     );
   });
 
+  it('sets, advances, and expires one authoritative battlefield effect', () => {
+    const technique: RichCombatTechniqueDefinition = {
+      key: 'technique.test.wildfire_front',
+      displayName: 'Wildfire Front',
+      energyCost: 0,
+      cooldownRounds: 0,
+      priority: 0,
+      accuracyBasisPoints: 10000,
+      effects: [{ kind: 'set_field', fieldKey: 'field.wildfire', durationRounds: 3 }],
+    };
+    const action = resolveRichTechnique({
+      seed: 2,
+      round: 1,
+      rules,
+      technique,
+      statuses,
+      actor: combatant('actor'),
+      opponent: combatant('target'),
+    });
+
+    expect(action.activeField).toEqual({
+      fieldKey: 'field.wildfire',
+      remainingRounds: 3,
+      sourceTechniqueKey: technique.key,
+    });
+    expect(action.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'field_changed',
+        change: 'set',
+        fieldKey: 'field.wildfire',
+        remainingRounds: 3,
+      }),
+    );
+
+    const roundOne = resolveRichRoundEnd({
+      seed: 3,
+      round: 1,
+      rules,
+      statuses,
+      combatants: action.combatants,
+      activeField: action.activeField,
+    });
+    expect(roundOne.activeField).toMatchObject({ remainingRounds: 2 });
+
+    const roundTwo = resolveRichRoundEnd({
+      seed: 4,
+      round: 2,
+      rules,
+      statuses,
+      combatants: roundOne.combatants,
+      activeField: roundOne.activeField,
+    });
+    expect(roundTwo.activeField).toMatchObject({ remainingRounds: 1 });
+
+    const roundThree = resolveRichRoundEnd({
+      seed: 5,
+      round: 3,
+      rules,
+      statuses,
+      combatants: roundTwo.combatants,
+      activeField: roundTwo.activeField,
+    });
+    expect(roundThree.activeField).toBeNull();
+    expect(roundThree.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'field_changed',
+        change: 'expired',
+        previousFieldKey: 'field.wildfire',
+        fieldKey: null,
+      }),
+    );
+  });
+
+  it('carries a battlefield effect through a complete deterministic battle', () => {
+    const wildfire: RichCombatTechniqueDefinition = {
+      key: 'technique.test.wildfire_front',
+      displayName: 'Wildfire Front',
+      energyCost: 420,
+      cooldownRounds: 3,
+      priority: 10,
+      accuracyBasisPoints: 10000,
+      effects: [{ kind: 'set_field', fieldKey: 'field.wildfire', durationRounds: 3 }],
+    };
+    const strike: RichCombatTechniqueDefinition = {
+      key: 'technique.test.quick_claw',
+      displayName: 'Quick Claw',
+      energyCost: 120,
+      cooldownRounds: 0,
+      priority: 20,
+      accuracyBasisPoints: 10000,
+      effects: [{ kind: 'deal_damage', target: 'opponent', power: 330, contact: true }],
+    };
+
+    const result = resolveRichDeterministicBattle({
+      battleId: 'battle.rich.field',
+      seed: 20260801,
+      rulesetVersion: 'combat-rich-effects-2',
+      maximumRounds: 8,
+      energyPerRound: 150,
+      rules,
+      techniques: [wildfire, strike],
+      statuses: [],
+      player: battleCombatant('player', [wildfire.key], { energy: 450 }),
+      opponent: battleCombatant('opponent', [strike.key], { energy: 450 }),
+    });
+
+    expect(result.events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'field_changed',
+          change: 'set',
+          fieldKey: 'field.wildfire',
+        }),
+        expect.objectContaining({ kind: 'field_changed', change: 'advanced' }),
+        expect.objectContaining({ kind: 'field_changed', change: 'expired' }),
+        expect.objectContaining({ kind: 'battle_finished' }),
+      ]),
+    );
+  });
+
+  it('refreshes the same field and explicitly replaces a different field', () => {
+    const wildfire: RichCombatTechniqueDefinition = {
+      key: 'technique.test.wildfire_front',
+      displayName: 'Wildfire Front',
+      energyCost: 0,
+      cooldownRounds: 0,
+      priority: 0,
+      accuracyBasisPoints: 10000,
+      effects: [{ kind: 'set_field', fieldKey: 'field.wildfire', durationRounds: 3 }],
+    };
+    const highTide: RichCombatTechniqueDefinition = {
+      ...wildfire,
+      key: 'technique.test.high_tide',
+      displayName: 'High Tide',
+      effects: [{ kind: 'set_field', fieldKey: 'field.high_tide', durationRounds: 4 }],
+    };
+    const activeField = {
+      fieldKey: 'field.wildfire',
+      remainingRounds: 1,
+      sourceTechniqueKey: wildfire.key,
+    } as const;
+
+    const refreshed = resolveRichTechnique({
+      seed: 6,
+      round: 2,
+      rules,
+      technique: wildfire,
+      statuses,
+      actor: combatant('actor'),
+      opponent: combatant('target'),
+      activeField,
+    });
+    expect(refreshed.activeField).toMatchObject({
+      fieldKey: 'field.wildfire',
+      remainingRounds: 3,
+    });
+    expect(refreshed.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'field_changed',
+        change: 'refreshed',
+        previousFieldKey: 'field.wildfire',
+      }),
+    );
+
+    const replaced = resolveRichTechnique({
+      seed: 7,
+      round: 2,
+      rules,
+      technique: highTide,
+      statuses,
+      actor: combatant('actor'),
+      opponent: combatant('target'),
+      activeField,
+    });
+    expect(replaced.activeField).toEqual({
+      fieldKey: 'field.high_tide',
+      remainingRounds: 4,
+      sourceTechniqueKey: highTide.key,
+    });
+    expect(replaced.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'field_changed',
+        change: 'replaced',
+        previousFieldKey: 'field.wildfire',
+        fieldKey: 'field.high_tide',
+      }),
+    );
+  });
+
   it('bounds recursive contact reactions at the configured depth', () => {
     const technique: RichCombatTechniqueDefinition = {
       key: 'technique.test.contact',
@@ -443,7 +632,7 @@ describe('rich combat effect interpreter', () => {
     const input = {
       battleId: 'battle.rich.dot-finish',
       seed: 20260726,
-      rulesetVersion: 'combat-rich-effects-1',
+      rulesetVersion: 'combat-rich-effects-2',
       maximumRounds: 6,
       energyPerRound: 100,
       rules,
@@ -495,7 +684,7 @@ describe('rich combat effect interpreter', () => {
     const result = resolveRichDeterministicBattle({
       battleId: 'battle.rich.wait',
       seed: 1,
-      rulesetVersion: 'combat-rich-effects-1',
+      rulesetVersion: 'combat-rich-effects-2',
       maximumRounds: 2,
       energyPerRound: 0,
       rules,

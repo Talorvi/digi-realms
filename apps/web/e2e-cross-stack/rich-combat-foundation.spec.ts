@@ -101,3 +101,60 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await page.goto('/habitat');
   await expect(page.getByTestId('pet-id')).toHaveText(petId);
 });
+
+test('persists Wildfire Front and renders its field through immutable replay events', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const petId = await registerAndReachCinderlyn(page, `replay_field_${Date.now().toString(36)}`);
+
+  await page.goto('/battle');
+  await expect(page.getByTestId('rich-combat-sandbox')).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.getByTestId('rich-technique-technique.shared.ember.wildfire_front'),
+  ).toContainText('Wildfire Front');
+  const wildfireButton = page.getByTestId(
+    'start-rich-practice-technique.shared.ember.wildfire_front',
+  );
+  await expect(wildfireButton).toBeEnabled({ timeout: 20_000 });
+  await wildfireButton.click();
+  await expect(page.getByTestId('rich-practice-battle-result')).toContainText('Wildfire Front', {
+    timeout: 20_000,
+  });
+  await expect(page.locator('[data-testid^="rich-event-field_changed-"]')).not.toHaveCount(0, {
+    timeout: 20_000,
+  });
+
+  await page.getByTestId('watch-rich-battle-replay').click();
+  await expect(page).toHaveURL(/\/battle\/replay\/rich\//);
+  await expect(page.getByTestId('battle-replay-stage')).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId('toggle-battle-replay').click();
+  await expect(page.getByTestId('toggle-battle-replay')).toHaveText('Play');
+  await page.getByTestId('next-battle-replay').click();
+  await page.getByTestId('next-battle-replay').click();
+  await expect(page.getByTestId('battle-camera-rig')).toHaveAttribute('data-phase', 'impact');
+  await expect(page.getByTestId('battle-field-effect')).toHaveAttribute(
+    'data-field-key',
+    'field.wildfire',
+  );
+  await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(
+    'data-field-key',
+    'field.wildfire',
+  );
+  await expect(page.getByTestId('battle-impact-effect')).toHaveAttribute(
+    'data-impact-outcome',
+    'field',
+  );
+  await page.getByTestId('skip-battle-replay').click();
+  await expect(page.getByTestId('animated-battle-result')).toBeVisible();
+  await page.getByTestId('return-to-battle-hub').click();
+  await expect(page).toHaveURL(/\/battle$/);
+
+  await page.reload();
+  await expect(page.getByTestId('rich-practice-battle-result')).toContainText('Wildfire Front', {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId('rich-practice-battle-replay')).toContainText('Wildfire Front');
+  await page.goto('/habitat');
+  await expect(page.getByTestId('pet-id')).toHaveText(petId);
+});

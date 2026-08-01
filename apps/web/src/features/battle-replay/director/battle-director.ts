@@ -4,6 +4,8 @@ import type {
   BattleReplayBeat,
   BattleReplayCameraCue,
   BattleReplayCombatantState,
+  BattleReplayFieldChange,
+  BattleReplayFieldState,
   BattleReplayImportance,
   BattleReplayInsight,
   BattleReplaySchool,
@@ -14,6 +16,7 @@ import type {
   BattleReplaySummary,
   BattleReplayTimeline,
 } from '../types';
+import { resolveBattleFieldStyle } from '../presentation/field-presentation';
 import { resolveTechniquePresentation } from '../presentation/technique-presentation';
 
 type RawEvent = Readonly<Record<string, unknown>>;
@@ -134,6 +137,7 @@ function cloneCombatant(state: BattleReplayCombatantState): BattleReplayCombatan
 function cloneState(state: BattleReplayState): BattleReplayState {
   return Object.freeze({
     round: state.round,
+    field: state.field ? Object.freeze({ ...state.field }) : null,
     player: cloneCombatant(state.player),
     opponent: cloneCombatant(state.opponent),
   });
@@ -159,6 +163,7 @@ interface MutableCombatantState {
 
 interface MutableReplayState {
   round: number;
+  field: BattleReplayFieldState | null;
   player: MutableCombatantState;
   opponent: MutableCombatantState;
 }
@@ -175,6 +180,7 @@ function freezeMutableState(state: MutableReplayState): BattleReplayState {
     });
   return Object.freeze({
     round: state.round,
+    field: state.field ? Object.freeze({ ...state.field }) : null,
     player: freezeCombatant(state.player),
     opponent: freezeCombatant(state.opponent),
   });
@@ -251,6 +257,26 @@ function applyEvent(state: MutableReplayState, event: RawEvent): void {
   }
   if (kind === 'status_changed') {
     applyStatusChange(mutableCombatantFor(state, stringValue(event.combatantId)), event);
+    return;
+  }
+  if (kind === 'field_changed') {
+    const fieldKey = stringValue(event.fieldKey);
+    if (!fieldKey) {
+      state.field = null;
+      return;
+    }
+    const source = asRecord(event.source);
+    const previousSource = state.field?.sourceTechniqueKey ?? 'technique.unknown_field';
+    const sourceTechniqueKey =
+      source?.kind === 'technique'
+        ? (stringValue(source.sourceKey) ?? previousSource)
+        : previousSource;
+    state.field = Object.freeze({
+      key: fieldKey,
+      style: resolveBattleFieldStyle(fieldKey),
+      remainingRounds: Math.max(0, numberValue(event.remainingRounds) ?? 0),
+      sourceTechniqueKey,
+    });
   }
 }
 
@@ -289,6 +315,21 @@ function statusChangesFor(
         }),
       ),
   );
+}
+
+function fieldChangeFor(events: readonly RawEvent[]): BattleReplayFieldChange | null {
+  const event = [...events].reverse().find((candidate) => {
+    if (eventKind(candidate) !== 'field_changed') return false;
+    const source = asRecord(candidate.source);
+    return source?.kind === 'technique';
+  });
+  if (!event) return null;
+  return Object.freeze({
+    change: stringValue(event.change) ?? 'set',
+    previousFieldKey: stringValue(event.previousFieldKey),
+    fieldKey: stringValue(event.fieldKey),
+    remainingRounds: Math.max(0, numberValue(event.remainingRounds) ?? 0),
+  });
 }
 
 function actionFromEvents(
@@ -343,6 +384,7 @@ function actionFromEvents(
       return total + Math.max(0, after - before);
     }, 0),
     statusChanges: statusChangesFor(events, playerCombatantId),
+    fieldChange: fieldChangeFor(events),
     reactionTriggered: events.some((event) => eventKind(event) === 'reaction_triggered'),
     school: techniquePresentation.school,
     archetype: techniquePresentation.archetype,
@@ -392,6 +434,7 @@ function actionImportance(
     return 'critical';
   }
   if (
+    action.fieldChange !== null ||
     barrierBroken ||
     crossedThreshold(targetBefore, targetAfter, 0.5) ||
     action.statusChanges.some((status) =>
@@ -445,6 +488,9 @@ function actionNarration(action: BattleReplayAction, state: BattleReplayState): 
   if (action.healing > 0) clauses.push(`${actor} recovers ${action.healing} health.`);
   if (action.barrierGain > 0)
     clauses.push(`${actor} raises a ${action.barrierGain}-point barrier.`);
+  if (action.fieldChange?.fieldKey) {
+    clauses.push(`${techniqueDisplayName(action.fieldChange.fieldKey)} reshapes the battlefield.`);
+  }
   const appliedStatuses = action.statusChanges.filter((status) =>
     ['applied', 'refreshed', 'stacked'].includes(status.change),
   );
@@ -512,8 +558,14 @@ function makeInsights(
   return Object.freeze(insights);
 }
 
-function isBeatBoundary(kind: string): boolean {
-  return ['round_started', 'technique_used', 'combatant_waited', 'battle_finished'].includes(kind);
+function isBeatBoundary(event: RawEvent): boolean {
+  const kind = eventKind(event);
+  if (['round_started', 'technique_used', 'combatant_waited', 'battle_finished'].includes(kind)) {
+    return true;
+  }
+  if (kind !== 'field_changed') return false;
+  const source = asRecord(event.source);
+  return source?.kind === 'system';
 }
 
 export function buildBattleReplayTimeline(
@@ -526,6 +578,7 @@ export function buildBattleReplayTimeline(
   const opponentInitialBarrier = firstBarrier(events, opponentCombatantId);
   const mutable: MutableReplayState = {
     round: 0,
+    field: null,
     player: {
       combatantId: playerCombatantId,
       displayName: summary.playerDisplayName,
@@ -612,7 +665,7 @@ export function buildBattleReplayTimeline(
     if (kind === 'technique_used') {
       const grouped: RawEvent[] = [event];
       index += 1;
-      while (index < events.length && !isBeatBoundary(eventKind(events[index]!))) {
+      while (index < events.length && !isBeatBoundary(events[index]!)) {
         grouped.push(events[index]!);
         index += 1;
       }

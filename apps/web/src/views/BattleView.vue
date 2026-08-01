@@ -172,6 +172,10 @@ function eventText(eventJson: string): string {
       return `${techniqueName(event.conditionKind)} condition ${event.matched === true ? 'matched' : 'did not match'}.`;
     case 'modifier_changed':
       return `${techniqueName(event.modifierKey)} modifier was ${String(event.change)}.`;
+    case 'field_changed':
+      return event.fieldKey
+        ? `${techniqueName(event.fieldKey)} field was ${String(event.change)} for ${String(event.remainingRounds)} rounds.`
+        : `${techniqueName(event.previousFieldKey)} field expired.`;
     case 'reaction_triggered':
       return `${techniqueName(event.statusKey)} contact reaction triggered.`;
     case 'reaction_suppressed':

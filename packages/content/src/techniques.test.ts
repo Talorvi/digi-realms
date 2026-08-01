@@ -84,7 +84,7 @@ describe('shared technique catalog', () => {
     expect(isSharedTechniqueCompatible(stonehide!, rampartusk!)).toBe(true);
   });
 
-  it('loads the approved rich-status slice for exactly eight Phase 20 techniques', async () => {
+  it('loads the approved rich-status and battlefield slice for fourteen techniques', async () => {
     const catalog = await loadSharedTechniqueCatalogFile(
       `${techniquesRoot}/shared-foundation-1.json`,
     );
@@ -93,7 +93,7 @@ describe('shared technique catalog', () => {
     );
 
     expect(richStatuses.statuses).toHaveLength(7);
-    expect(richStatuses.activatedTechniqueKeys).toHaveLength(8);
+    expect(richStatuses.activatedTechniqueKeys).toHaveLength(14);
     expect(richStatuses.interpreterRules).toMatchObject({
       statScale: 1000,
       accuracyScale: 10000,
@@ -104,6 +104,17 @@ describe('shared technique catalog', () => {
       richStatuses.activatedTechniqueKeys.every((key) =>
         catalog.techniques.some(
           (technique) => technique.key === key && technique.activationState === 'approved',
+        ),
+      ),
+    ).toBe(true);
+    const fieldTechniques = richStatuses.activatedTechniqueKeys
+      .map((key) => catalog.techniques.find((technique) => technique.key === key))
+      .filter((technique) => technique?.targetPattern === 'battlefield');
+    expect(fieldTechniques).toHaveLength(6);
+    expect(
+      fieldTechniques.every((technique) =>
+        technique?.effects.some(
+          (effect) => effect.kind === 'set_field' && effect.durationRounds === 3,
         ),
       ),
     ).toBe(true);

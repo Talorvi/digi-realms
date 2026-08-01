@@ -16,6 +16,20 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
+    "function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {\n  const released = richReleasedSharedTechniqueKeys();\n  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);\n  return new Set(\n    (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),\n  );\n}": """function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {
+  const released = richReleasedSharedTechniqueKeys();
+  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);
+  const compatible = (compatibility?.techniqueKeys ?? []).filter((techniqueKey) =>
+    released.has(techniqueKey),
+  );
+  if (
+    speciesKey === 'species.cinderlyn' &&
+    released.has('technique.shared.ember.wildfire_front')
+  ) {
+    compatible.push('technique.shared.ember.wildfire_front');
+  }
+  return new Set(compatible);
+}""",
     "    ctx.db.moduleInfo.id.update({\n      ...current,\n      moduleName: MODULE_NAME,\n      moduleVersion: MODULE_VERSION,\n      schemaVersion: SCHEMA_VERSION,\n      pingCount: current.pingCount + 1,\n      lastPingRequestId: requestId,\n    });": """    if (requestId.startsWith('fixture.ready-cinderlyn:')) {
       const currentPlayer = ctx.db.player.identity.find(ctx.sender);
       if (!currentPlayer || !currentPlayer.username.startsWith('replay_')) {

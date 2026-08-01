@@ -847,6 +847,7 @@ export interface SharedTechniqueEffectDefinition {
   readonly chanceBasisPoints?: number;
   readonly statKey?: string;
   readonly fieldKey?: string;
+  readonly durationRounds?: number;
 }
 
 export interface SharedTechniqueDefinition {

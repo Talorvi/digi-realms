@@ -309,7 +309,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.50.0-global-combat-balance' <<<"$RESULT"
+grep -q '0.51.0-persistent-battlefields' <<<"$RESULT"
 grep -Eq '[|[:space:]]49[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

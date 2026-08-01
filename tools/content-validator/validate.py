@@ -1110,6 +1110,12 @@ def validate_shared_technique_catalogs(
         "technique.shared.stone.quarry_slam",
         "technique.shared.ember.thermal_shell",
         "technique.shared.resonance.echo_bolt",
+        "technique.shared.ember.wildfire_front",
+        "technique.shared.current.high_tide",
+        "technique.shared.gale.stormfront",
+        "technique.shared.stone.unstable_ground",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.venom.miasma_basin",
     }
     activated_rich_technique_keys = {
         value
@@ -1118,7 +1124,7 @@ def validate_shared_technique_catalogs(
     }
     if activated_rich_technique_keys != expected_rich_technique_keys:
         report.error(
-            f"{rich_status_path}: expected the reviewed eight-technique Phase 20 activation set"
+            f"{rich_status_path}: expected the reviewed fourteen-technique field activation set"
         )
     technique_by_key = {
         item["key"]: item
@@ -1149,17 +1155,37 @@ def validate_shared_technique_catalogs(
             report.error(
                 f"{rich_status_path}: {technique_key!r} must remain approved until V2 runtime release"
             )
-        if technique.get("targetPattern") not in {"self", "single_enemy"}:
+        if technique.get("targetPattern") not in {"self", "single_enemy", "battlefield"}:
             report.error(
-                f"{rich_status_path}: {technique_key!r} uses unsupported Phase 20 target"
+                f"{rich_status_path}: {technique_key!r} uses unsupported rich-combat target"
             )
         for effect in technique.get("effects", []):
-            if not isinstance(effect, dict) or effect.get("kind") != "apply_status":
+            if not isinstance(effect, dict):
                 continue
-            if effect.get("statusKey") not in known_rich_statuses:
+            if (
+                effect.get("kind") == "apply_status"
+                and effect.get("statusKey") not in known_rich_statuses
+            ):
                 report.error(
                     f"{rich_status_path}: {technique_key!r} references undefined rich status {effect.get('statusKey')!r}"
                 )
+            if effect.get("kind") == "set_field":
+                if (
+                    technique.get("targetPattern") != "battlefield"
+                    or effect.get("targetPattern") != "battlefield"
+                ):
+                    report.error(
+                        f"{rich_status_path}: field technique {technique_key!r} must target the battlefield"
+                    )
+                duration_rounds = effect.get("durationRounds")
+                if (
+                    not isinstance(effect.get("fieldKey"), str)
+                    or not isinstance(duration_rounds, int)
+                    or duration_rounds <= 0
+                ):
+                    report.error(
+                        f"{rich_status_path}: field technique {technique_key!r} requires fieldKey and positive durationRounds"
+                    )
     for status in rich_statuses:
         status_key = status.get("key")
         for periodic_index, effect in enumerate(status.get("periodicEffects", [])):

@@ -261,7 +261,7 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.50.0-global-combat-balance';
+const MODULE_VERSION = '0.51.0-persistent-battlefields';
 const SCHEMA_VERSION = 49;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 

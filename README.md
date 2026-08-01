@@ -72,6 +72,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Universal healthy partner storage decision](docs/decisions/0046-universal-healthy-partner-storage.md)
 - [Global techniques and Combat Balance V2 decision](docs/decisions/0047-global-techniques-and-combat-balance-v2.md)
 - [Immutable cinematic battle replay decision](docs/decisions/0048-immutable-cinematic-battle-replays.md)
+- [Authoritative persistent battlefields decision](docs/decisions/0049-authoritative-persistent-battlefields.md)
 - [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
 - [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
@@ -102,6 +103,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 30 cinematic 1v1 battle replay roadmap](docs/agent-implementation-roadmap-phase-30.md)
 - [Phase 31 technique presentation and combat affordances roadmap](docs/agent-implementation-roadmap-phase-31.md)
 - [Phase 32 phased battle direction and camera rig roadmap](docs/agent-implementation-roadmap-phase-32.md)
+- [Phase 33 authoritative battlefields and impact language roadmap](docs/agent-implementation-roadmap-phase-33.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -142,6 +144,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G35 cinematic battle replay](docs/gates/G35-cinematic-battle-replay.md)
 - [G36 technique presentation and combat affordances](docs/gates/G36-technique-presentation-and-combat-affordances.md)
 - [G37 phased battle camera rig](docs/gates/G37-phased-battle-camera-rig.md)
+- [G38 authoritative battlefields and impact language](docs/gates/G38-authoritative-battlefields-and-impacts.md)
 
 ## Status
 
@@ -277,6 +280,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G35 cinematic practice and rich 1v1 replay verified locally and on isolated Maincloud desktop and mobile
 - [x] G36 explicit technique presentation and persistent combat affordances verified locally and on isolated Maincloud desktop and mobile
 - [x] G37 phased battle camera rig verified locally and on isolated Maincloud desktop and mobile
+- [x] G38 authoritative battlefields and impact language verified locally and on isolated Maincloud desktop and mobile
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

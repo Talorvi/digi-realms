@@ -25,6 +25,8 @@ export type BattleReplayImpactStyle =
   'physical' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance' | 'support';
 export type BattleReplayBarrierStyle =
   'neutral' | 'mineral' | 'current' | 'resonance' | 'bloom' | 'thermal' | 'veil';
+export type BattleReplayFieldStyle =
+  'wildfire' | 'high_tide' | 'stormfront' | 'unstable_ground' | 'overgrowth' | 'miasma';
 export type BattleReplayDurationClass = 'quick' | 'standard' | 'heavy' | 'field';
 export type BattleReplayScreenShake = 'none' | 'subtle' | 'medium' | 'heavy';
 export type BattleReplayImportance = 'routine' | 'notable' | 'critical' | 'finisher';
@@ -87,8 +89,16 @@ export interface BattleReplayCombatantState {
   readonly statuses: readonly BattleReplayStatusState[];
 }
 
+export interface BattleReplayFieldState {
+  readonly key: string;
+  readonly style: BattleReplayFieldStyle;
+  readonly remainingRounds: number;
+  readonly sourceTechniqueKey: string;
+}
+
 export interface BattleReplayState {
   readonly round: number;
+  readonly field: BattleReplayFieldState | null;
   readonly player: BattleReplayCombatantState;
   readonly opponent: BattleReplayCombatantState;
 }
@@ -99,6 +109,13 @@ export interface BattleReplayStatusChange {
   readonly change: string;
   readonly remainingRounds: number;
   readonly stacks: number;
+}
+
+export interface BattleReplayFieldChange {
+  readonly change: string;
+  readonly previousFieldKey: string | null;
+  readonly fieldKey: string | null;
+  readonly remainingRounds: number;
 }
 
 export interface BattleReplayAction {
@@ -112,6 +129,7 @@ export interface BattleReplayAction {
   readonly healing: number;
   readonly barrierGain: number;
   readonly statusChanges: readonly BattleReplayStatusChange[];
+  readonly fieldChange: BattleReplayFieldChange | null;
   readonly reactionTriggered: boolean;
   readonly school: BattleReplaySchool;
   readonly archetype: BattleReplayArchetype;

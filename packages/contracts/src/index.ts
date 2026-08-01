@@ -723,6 +723,7 @@ export type RichPracticeBattleEventKind =
   | 'effect_roll'
   | 'conditional_checked'
   | 'modifier_changed'
+  | 'field_changed'
   | 'reaction_triggered'
   | 'reaction_suppressed';
 
