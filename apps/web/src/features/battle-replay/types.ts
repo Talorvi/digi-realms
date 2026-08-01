@@ -28,6 +28,9 @@ export type BattleReplayBarrierStyle =
 export type BattleReplayDurationClass = 'quick' | 'standard' | 'heavy' | 'field';
 export type BattleReplayScreenShake = 'none' | 'subtle' | 'medium' | 'heavy';
 export type BattleReplayImportance = 'routine' | 'notable' | 'critical' | 'finisher';
+export type BattleReplayActionPhase =
+  'settled' | 'anticipation' | 'travel' | 'impact' | 'reaction' | 'recovery';
+export type BattleReplaySpeed = 1 | 1.5 | 2;
 export type BattleReplayCameraCue =
   | 'wide'
   | 'actor_focus'

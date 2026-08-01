@@ -22,6 +22,7 @@ async function registerAndReachCinderlyn(page: Page, username: string): Promise<
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
+  await page.goto('/habitat?developmentFixture=ready-cinderlyn');
   await waitForAutomaticEvolution(page, 'Cinderlyn', 20_000);
   return petId;
 }
@@ -74,6 +75,8 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await expect(page.getByTestId('toggle-battle-replay')).toHaveText('Play');
   await page.getByTestId('next-battle-replay').click();
   await page.getByTestId('next-battle-replay').click();
+  await expect(page.getByTestId('battle-camera-rig')).toHaveAttribute('data-phase', 'impact');
+  await expect(page.getByTestId('battle-camera-rig')).toHaveAttribute('data-focus', 'opponent');
   await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute('data-motion', 'slash');
   await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute('data-trajectory', 'dash');
   await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(

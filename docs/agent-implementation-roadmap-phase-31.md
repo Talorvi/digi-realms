@@ -38,6 +38,6 @@ important defensive and status information visible on the creatures throughout a
 - deterministic status-priority tests;
 - Battle Director barrier persistence and break tests;
 - web typecheck, unit tests, and production build;
-- isolated Maincloud rich-combat replay smoke after the pre-battle Pollen scheduler fixture is
-  stable;
+- isolated Maincloud rich-combat replay smoke on desktop and mobile through a development-only
+  ready-Cinderlyn fixture that invokes the real transition function;
 - full repository verification.

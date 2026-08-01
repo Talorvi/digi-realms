@@ -122,7 +122,7 @@ const shortIdentity = computed(() =>
           type="button"
           class="rounded-xl bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-stone-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
           :disabled="!diagnostics.isReady || diagnostics.isPinging"
-          @click="diagnostics.sendPing"
+          @click="() => diagnostics.sendPing()"
         >
           {{ diagnostics.isPinging ? 'Waiting for subscription…' : 'Send diagnostic ping' }}
         </button>

@@ -16,6 +16,29 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
+    "    ctx.db.moduleInfo.id.update({\n      ...current,\n      moduleName: MODULE_NAME,\n      moduleVersion: MODULE_VERSION,\n      schemaVersion: SCHEMA_VERSION,\n      pingCount: current.pingCount + 1,\n      lastPingRequestId: requestId,\n    });": """    if (requestId.startsWith('fixture.ready-cinderlyn:')) {
+      const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+      if (!currentPlayer || !currentPlayer.username.startsWith('replay_')) {
+        throw new Error('fixture.ready_cinderlyn.player_not_allowed');
+      }
+      const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+      const currentPet = selection ? ctx.db.pet.id.find(selection.petId) : undefined;
+      if (!currentPet) throw new Error('fixture.ready_cinderlyn.partner_missing');
+      if (currentPet.speciesKey === pollenCinderlynPolicy.fromSpeciesKey) {
+        applyAutomaticPollenTransition(ctx, currentPlayer, currentPet, ctx.timestamp, requestId);
+      } else if (currentPet.speciesKey !== pollenCinderlynPolicy.targetSpeciesKey) {
+        throw new Error(`fixture.ready_cinderlyn.invalid_source:${currentPet.speciesKey}`);
+      }
+    }
+
+    ctx.db.moduleInfo.id.update({
+      ...current,
+      moduleName: MODULE_NAME,
+      moduleVersion: MODULE_VERSION,
+      schemaVersion: SCHEMA_VERSION,
+      pingCount: current.pingCount + 1,
+      lastPingRequestId: requestId,
+    });""",
     "function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {\n  void currentPlayer;\n  return partnerMortalityRules;\n}": """function mortalityRulesForPlayer(currentPlayer: StoredPlayer): MortalityRules {
   return currentPlayer.username.startsWith('mort_')
     ? Object.freeze({
@@ -76,7 +99,7 @@ replacements = {
         ...pollenCinderlynRequirementSet,
         hardGates: pollenCinderlynRequirementSet.hardGates.map((gate) =>
           gate.id === 'stage_maturity'
-            ? { ...gate, condition: { ...gate.condition, value: 1 } }
+            ? { ...gate, condition: { ...gate.condition, value: 0 } }
             : gate,
         ),
         resonanceThreshold: 0,

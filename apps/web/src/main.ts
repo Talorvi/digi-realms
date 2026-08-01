@@ -3,7 +3,10 @@ import { createApp } from 'vue';
 import { watch } from 'vue';
 
 import App from './App.vue';
-import { applyDevelopmentSystemStateFromUrl } from './app/development-state';
+import {
+  applyDevelopmentSystemStateFromUrl,
+  developmentFixtureRequestIdFromUrl,
+} from './app/development-state';
 import { parseWebEnvironment, webEnvironmentKey } from './config/environment';
 import { installApplicationErrorHandler } from './app/error-handling';
 import { router } from './router';
@@ -24,6 +27,8 @@ installSystemRouteGuards(router, pinia);
 const hasDevelopmentStateOverride = applyDevelopmentSystemStateFromUrl(pinia);
 if (!hasDevelopmentStateOverride) {
   const session = useSpacetimeSessionStore(pinia);
+  const developmentFixtureRequestId = developmentFixtureRequestIdFromUrl();
+  let developmentFixtureRequested = false;
   session.connect(environment);
   watch(
     () => [session.state, session.player, session.eggs.length] as const,
@@ -35,6 +40,17 @@ if (!hasDevelopmentStateOverride) {
         routeName: router.currentRoute.value.name,
       });
       if (redirect) void router.replace(redirect);
+    },
+    { immediate: true },
+  );
+  watch(
+    () => session.state,
+    (state) => {
+      if (state !== 'ready' || !developmentFixtureRequestId || developmentFixtureRequested) {
+        return;
+      }
+      developmentFixtureRequested = true;
+      void session.sendPing(developmentFixtureRequestId);
     },
     { immediate: true },
   );

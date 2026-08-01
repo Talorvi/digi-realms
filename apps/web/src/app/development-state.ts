@@ -19,3 +19,12 @@ export function applyDevelopmentSystemStateFromUrl(pinia: Pinia): boolean {
 
   return false;
 }
+
+export function developmentFixtureRequestIdFromUrl(): string | null {
+  if (!import.meta.env.DEV) return null;
+
+  const fixture = new URLSearchParams(window.location.search).get('developmentFixture');
+  if (!fixture) return null;
+
+  return `fixture.${fixture}:${crypto.randomUUID()}`;
+}

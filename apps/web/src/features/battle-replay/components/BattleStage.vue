@@ -2,7 +2,14 @@
 import { computed } from 'vue';
 
 import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
-import type { BattleReplayBeat, BattleReplaySide, BattleReplaySummary } from '../types';
+import type {
+  BattleReplayActionPhase,
+  BattleReplayBeat,
+  BattleReplaySide,
+  BattleReplayState,
+  BattleReplaySummary,
+} from '../types';
+import BattleCameraRig from './BattleCameraRig.vue';
 import BattleCombatantHud from './BattleCombatantHud.vue';
 import BattleSprite, { type BattleSpritePose } from './BattleSprite.vue';
 import BattleStatusEffects from './BattleStatusEffects.vue';
@@ -13,6 +20,7 @@ const props = defineProps<{
   playerSprite: BattleSpritePresentation;
   opponentSprite: BattleSpritePresentation;
   reducedMotion: boolean;
+  phase: BattleReplayActionPhase;
 }>();
 
 const action = computed(() => props.beat.action);
@@ -21,6 +29,33 @@ const damageValue = computed(() => action.value?.damage ?? 0);
 const barrierValue = computed(() => action.value?.barrierAbsorbed ?? 0);
 const healingValue = computed(() => action.value?.healing ?? 0);
 const barrierGainValue = computed(() => action.value?.barrierGain ?? 0);
+const impactVisible = computed(() => ['impact', 'reaction'].includes(props.phase));
+const effectVisible = computed(
+  () => action.value !== null && !['settled', 'recovery'].includes(props.phase),
+);
+
+const displayState = computed<BattleReplayState>(() => {
+  const currentAction = action.value;
+  if (!currentAction || ['settled', 'impact', 'reaction', 'recovery'].includes(props.phase)) {
+    return props.beat.stateAfter;
+  }
+  if (props.phase === 'anticipation') return props.beat.stateBefore;
+
+  const before = props.beat.stateBefore;
+  const after = props.beat.stateAfter;
+  if (currentAction.actorSide === 'player') {
+    return Object.freeze({
+      round: before.round,
+      player: Object.freeze({ ...before.player, energy: after.player.energy }),
+      opponent: before.opponent,
+    });
+  }
+  return Object.freeze({
+    round: before.round,
+    player: before.player,
+    opponent: Object.freeze({ ...before.opponent, energy: after.opponent.energy }),
+  });
+});
 
 interface BarrierVisual {
   readonly style: NonNullable<(typeof props.beat.stateAfter.player)['barrierStyle']>;
@@ -30,10 +65,14 @@ interface BarrierVisual {
 function barrierVisualFor(side: BattleReplaySide): BarrierVisual | null {
   const before = props.beat.stateBefore[side];
   const after = props.beat.stateAfter[side];
+  if (['anticipation', 'travel'].includes(props.phase) && before.barrier > 0) {
+    return Object.freeze({ style: before.barrierStyle ?? 'neutral', broken: false });
+  }
   if (after.barrier > 0) {
     return Object.freeze({ style: after.barrierStyle ?? 'neutral', broken: false });
   }
   const broken =
+    impactVisible.value &&
     props.beat.action?.targetSide === side &&
     props.beat.action.barrierAbsorbed > 0 &&
     before.barrier > 0 &&
@@ -51,13 +90,18 @@ function poseFor(side: BattleReplaySide): BattleSpritePose {
   const currentAction = props.beat.action;
   if (!currentAction) return 'idle';
   if (currentAction.actorSide === side) {
-    return ['barrier', 'healing', 'status', 'field'].includes(currentAction.archetype)
-      ? 'defending'
-      : currentAction.archetype === 'contact'
-        ? 'moving'
-        : 'acting';
+    if (props.phase === 'anticipation') {
+      return ['barrier', 'healing', 'status', 'field'].includes(currentAction.archetype)
+        ? 'defending'
+        : 'idle';
+    }
+    if (props.phase === 'travel') {
+      return currentAction.archetype === 'contact' ? 'moving' : 'acting';
+    }
+    if (props.phase === 'impact') return 'acting';
+    return 'idle';
   }
-  if (currentAction.targetSide === side) {
+  if (currentAction.targetSide === side && impactVisible.value) {
     if (!currentAction.hit) return 'dodge';
     if (currentAction.damage > 0) return 'hit';
   }
@@ -75,11 +119,12 @@ const stageClasses = computed(() => [
   `trajectory-${action.value?.trajectory ?? 'none'}`,
   `impact-${action.value?.impactStyle ?? 'physical'}`,
   `shake-${action.value?.screenShake ?? 'none'}`,
+  `phase-${props.phase}`,
   {
     'is-reduced': props.reducedMotion,
     'is-critical':
-      props.beat.stateAfter.player.health / props.beat.stateAfter.player.maximumHealth <= 0.25 ||
-      props.beat.stateAfter.opponent.health / props.beat.stateAfter.opponent.maximumHealth <= 0.25,
+      displayState.value.player.health / displayState.value.player.maximumHealth <= 0.25 ||
+      displayState.value.opponent.health / displayState.value.opponent.maximumHealth <= 0.25,
   },
 ]);
 </script>
@@ -95,6 +140,7 @@ const stageClasses = computed(() => [
     :data-motion="action?.motion ?? 'none'"
     :data-trajectory="action?.trajectory ?? 'none'"
     :data-impact-style="action?.impactStyle ?? 'physical'"
+    :data-action-phase="phase"
   >
     <div class="battle-stage__canopy" aria-hidden="true" />
     <div class="battle-stage__mist battle-stage__mist--far" aria-hidden="true" />
@@ -102,120 +148,125 @@ const stageClasses = computed(() => [
     <div class="battle-stage__pressure" aria-hidden="true" />
 
     <div class="battle-stage__hud-grid">
-      <BattleCombatantHud :combatant="beat.stateAfter.player" side="player" />
+      <BattleCombatantHud :combatant="displayState.player" side="player" />
       <div class="battle-round-orb">
         <span>{{ beat.kind === 'intro' ? 'VS' : beat.round }}</span>
         <small>{{ beat.pressureLevel > 0 ? `Pressure ${beat.pressureLevel}` : 'Round' }}</small>
       </div>
-      <BattleCombatantHud :combatant="beat.stateAfter.opponent" side="opponent" />
+      <BattleCombatantHud :combatant="displayState.opponent" side="opponent" />
     </div>
 
-    <div class="battle-stage__field">
-      <div class="battle-stage__back-growth battle-stage__back-growth--left" aria-hidden="true" />
-      <div class="battle-stage__back-growth battle-stage__back-growth--right" aria-hidden="true" />
-      <div class="battle-stage__floor-glow" aria-hidden="true" />
-
-      <div class="battle-combatant battle-combatant--player">
+    <BattleCameraRig :beat="beat" :phase="phase" :reduced-motion="reducedMotion">
+      <div class="battle-stage__field">
+        <div class="battle-stage__back-growth battle-stage__back-growth--left" aria-hidden="true" />
         <div
-          v-if="playerBarrierVisual"
-          class="battle-barrier"
+          class="battle-stage__back-growth battle-stage__back-growth--right"
+          aria-hidden="true"
+        />
+        <div class="battle-stage__floor-glow" aria-hidden="true" />
+
+        <div class="battle-combatant battle-combatant--player">
+          <div
+            v-if="playerBarrierVisual"
+            class="battle-barrier"
+            :class="[
+              `battle-barrier--${playerBarrierVisual.style}`,
+              { 'battle-barrier--broken': playerBarrierVisual.broken },
+            ]"
+            aria-hidden="true"
+          >
+            <span />
+            <i />
+          </div>
+          <BattleStatusEffects
+            :statuses="displayState.player.statuses"
+            side="player"
+            :reduced-motion="reducedMotion"
+          />
+          <BattleSprite
+            :key="`${beat.id}:player`"
+            :sprite="playerSprite"
+            side="player"
+            :pose="poseFor('player')"
+            :reduced-motion="reducedMotion"
+          />
+          <p class="battle-combatant__caption">{{ displayState.player.displayName }}</p>
+        </div>
+
+        <div
+          v-if="effectVisible && action"
+          :key="`${beat.id}:effect`"
+          class="battle-technique-effect"
           :class="[
-            `battle-barrier--${playerBarrierVisual.style}`,
-            { 'battle-barrier--broken': playerBarrierVisual.broken },
+            `battle-technique-effect--${action.school}`,
+            `battle-technique-effect--${action.archetype}`,
+            `battle-technique-effect--motion-${action.motion}`,
+            `battle-technique-effect--trajectory-${action.trajectory}`,
+            `battle-technique-effect--impact-${action.impactStyle}`,
+            `battle-technique-effect--from-${action.actorSide}`,
+            { 'battle-technique-effect--miss': !action.hit },
           ]"
           aria-hidden="true"
         >
-          <span />
-          <i />
+          <span class="battle-technique-effect__trail" />
+          <span class="battle-technique-effect__core" />
+          <span class="battle-technique-effect__impact" />
         </div>
-        <BattleStatusEffects
-          :statuses="beat.stateAfter.player.statuses"
-          side="player"
-          :reduced-motion="reducedMotion"
-        />
-        <BattleSprite
-          :key="`${beat.id}:player`"
-          :sprite="playerSprite"
-          side="player"
-          :pose="poseFor('player')"
-          :reduced-motion="reducedMotion"
-        />
-        <p class="battle-combatant__caption">{{ beat.stateAfter.player.displayName }}</p>
-      </div>
 
-      <div
-        v-if="action"
-        :key="`${beat.id}:effect`"
-        class="battle-technique-effect"
-        :class="[
-          `battle-technique-effect--${action.school}`,
-          `battle-technique-effect--${action.archetype}`,
-          `battle-technique-effect--motion-${action.motion}`,
-          `battle-technique-effect--trajectory-${action.trajectory}`,
-          `battle-technique-effect--impact-${action.impactStyle}`,
-          `battle-technique-effect--from-${action.actorSide}`,
-          { 'battle-technique-effect--miss': !action.hit },
-        ]"
-        aria-hidden="true"
-      >
-        <span class="battle-technique-effect__trail" />
-        <span class="battle-technique-effect__core" />
-        <span class="battle-technique-effect__impact" />
-      </div>
-
-      <div
-        v-if="damageValue > 0"
-        :key="`${beat.id}:damage`"
-        class="battle-floating-number battle-floating-number--damage"
-        :class="`battle-floating-number--${targetSide}`"
-      >
-        −{{ damageValue }}
-      </div>
-      <div
-        v-if="barrierValue > 0"
-        :key="`${beat.id}:absorbed`"
-        class="battle-floating-number battle-floating-number--barrier"
-        :class="`battle-floating-number--${targetSide}`"
-      >
-        ◇ {{ barrierValue }} absorbed
-      </div>
-      <div
-        v-if="healingValue > 0 || barrierGainValue > 0"
-        :key="`${beat.id}:recovery`"
-        class="battle-floating-number battle-floating-number--recovery"
-        :class="`battle-floating-number--${action?.actorSide ?? 'player'}`"
-      >
-        {{ healingValue > 0 ? `+${healingValue} HP` : `+${barrierGainValue} barrier` }}
-      </div>
-
-      <div class="battle-combatant battle-combatant--opponent">
         <div
-          v-if="opponentBarrierVisual"
-          class="battle-barrier"
-          :class="[
-            `battle-barrier--${opponentBarrierVisual.style}`,
-            { 'battle-barrier--broken': opponentBarrierVisual.broken },
-          ]"
-          aria-hidden="true"
+          v-if="impactVisible && damageValue > 0"
+          :key="`${beat.id}:damage`"
+          class="battle-floating-number battle-floating-number--damage"
+          :class="`battle-floating-number--${targetSide}`"
         >
-          <span />
-          <i />
+          −{{ damageValue }}
         </div>
-        <BattleStatusEffects
-          :statuses="beat.stateAfter.opponent.statuses"
-          side="opponent"
-          :reduced-motion="reducedMotion"
-        />
-        <BattleSprite
-          :key="`${beat.id}:opponent`"
-          :sprite="opponentSprite"
-          side="opponent"
-          :pose="poseFor('opponent')"
-          :reduced-motion="reducedMotion"
-        />
-        <p class="battle-combatant__caption">{{ beat.stateAfter.opponent.displayName }}</p>
+        <div
+          v-if="impactVisible && barrierValue > 0"
+          :key="`${beat.id}:absorbed`"
+          class="battle-floating-number battle-floating-number--barrier"
+          :class="`battle-floating-number--${targetSide}`"
+        >
+          ◇ {{ barrierValue }} absorbed
+        </div>
+        <div
+          v-if="impactVisible && (healingValue > 0 || barrierGainValue > 0)"
+          :key="`${beat.id}:recovery`"
+          class="battle-floating-number battle-floating-number--recovery"
+          :class="`battle-floating-number--${action?.actorSide ?? 'player'}`"
+        >
+          {{ healingValue > 0 ? `+${healingValue} HP` : `+${barrierGainValue} barrier` }}
+        </div>
+
+        <div class="battle-combatant battle-combatant--opponent">
+          <div
+            v-if="opponentBarrierVisual"
+            class="battle-barrier"
+            :class="[
+              `battle-barrier--${opponentBarrierVisual.style}`,
+              { 'battle-barrier--broken': opponentBarrierVisual.broken },
+            ]"
+            aria-hidden="true"
+          >
+            <span />
+            <i />
+          </div>
+          <BattleStatusEffects
+            :statuses="displayState.opponent.statuses"
+            side="opponent"
+            :reduced-motion="reducedMotion"
+          />
+          <BattleSprite
+            :key="`${beat.id}:opponent`"
+            :sprite="opponentSprite"
+            side="opponent"
+            :pose="poseFor('opponent')"
+            :reduced-motion="reducedMotion"
+          />
+          <p class="battle-combatant__caption">{{ displayState.opponent.displayName }}</p>
+        </div>
       </div>
-    </div>
+    </BattleCameraRig>
 
     <div class="battle-stage__narration" aria-live="polite">
       <p v-if="action" class="battle-stage__technique-name">{{ action.techniqueName }}</p>
@@ -248,38 +299,6 @@ const stageClasses = computed(() => [
   box-shadow:
     0 32px 90px rgb(0 0 0 / 0.5),
     inset 0 0 110px rgb(127 29 29 / 0.2);
-}
-
-.beat-action.shake-subtle:not(.is-reduced) {
-  animation: battle-stage-shake-subtle 520ms 620ms ease-out both;
-}
-
-.beat-action.shake-medium:not(.is-reduced) {
-  animation: battle-stage-shake-medium 620ms 540ms ease-out both;
-}
-
-.beat-action.shake-heavy:not(.is-reduced) {
-  animation: battle-stage-shake-heavy 760ms 500ms ease-out both;
-}
-
-.camera-actor_focus .battle-stage__field,
-.camera-target_focus .battle-stage__field,
-.camera-critical_closeup .battle-stage__field,
-.camera-finisher .battle-stage__field {
-  animation: battle-camera-focus 1.5s ease-in-out both;
-}
-
-.camera-tracking_contact .battle-stage__field,
-.camera-tracking_projectile .battle-stage__field {
-  animation: battle-camera-track 1.35s ease-out both;
-}
-
-.camera-area_overview .battle-stage__field {
-  animation: battle-camera-wide 1.6s ease-out both;
-}
-
-.camera-finisher .battle-stage__field {
-  animation-duration: 2.2s;
 }
 
 .school-ember {
@@ -425,7 +444,7 @@ const stageClasses = computed(() => [
 
 .battle-stage__field {
   position: absolute;
-  inset: 7.25rem 0 6.4rem;
+  inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -1043,39 +1062,6 @@ const stageClasses = computed(() => [
   }
 }
 
-@keyframes battle-camera-focus {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  40%,
-  68% {
-    transform: scale(1.045);
-  }
-}
-
-@keyframes battle-camera-track {
-  0%,
-  100% {
-    transform: scale(1) translateX(0);
-  }
-  38% {
-    transform: scale(1.035) translateX(1.2%);
-  }
-  64% {
-    transform: scale(1.055) translateX(-0.8%);
-  }
-}
-
-@keyframes battle-camera-wide {
-  0% {
-    transform: scale(1.035);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
 @keyframes pressure-pulse {
   from {
     filter: brightness(0.85);
@@ -1108,54 +1094,6 @@ const stageClasses = computed(() => [
   100% {
     opacity: 0;
     transform: scale(1.24) rotate(-5deg);
-  }
-}
-
-@keyframes battle-stage-shake-subtle {
-  0%,
-  100% {
-    transform: translate(0);
-  }
-  35% {
-    transform: translateX(-1px);
-  }
-  58% {
-    transform: translateX(1px);
-  }
-}
-
-@keyframes battle-stage-shake-medium {
-  0%,
-  100% {
-    transform: translate(0);
-  }
-  28% {
-    transform: translate(-3px, 1px);
-  }
-  46% {
-    transform: translate(3px, -1px);
-  }
-  64% {
-    transform: translate(-2px, 1px);
-  }
-}
-
-@keyframes battle-stage-shake-heavy {
-  0%,
-  100% {
-    transform: translate(0);
-  }
-  20% {
-    transform: translate(-5px, 2px);
-  }
-  36% {
-    transform: translate(5px, -2px);
-  }
-  52% {
-    transform: translate(-4px, -1px);
-  }
-  68% {
-    transform: translate(3px, 1px);
   }
 }
 
@@ -1269,7 +1207,6 @@ const stageClasses = computed(() => [
   }
 
   .battle-stage__field {
-    inset: 8.5rem 0 6.6rem;
     padding-inline: 0.1rem;
   }
 

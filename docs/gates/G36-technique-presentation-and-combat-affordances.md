@@ -1,6 +1,6 @@
 # G36 — Technique presentation and persistent combat affordances
 
-STATUS: VERIFIED LOCALLY; CROSS-STACK REPLAY ASSERTION BLOCKED BEFORE COMBAT BY POLLEN SCHEDULER FIXTURE
+STATUS: VERIFIED LOCALLY AND ON ISOLATED MAINCLOUD DESKTOP AND MOBILE
 
 ## Required player path
 
@@ -21,13 +21,12 @@ STATUS: VERIFIED LOCALLY; CROSS-STACK REPLAY ASSERTION BLOCKED BEFORE COMBAT BY 
 - barrier style is reconstructed from stored event sources and cleared only by stored values;
 - no more than two persistent status effects render on one creature;
 - reduced-motion mode suppresses status, barrier, camera, and shake animation loops;
-- the rich-combat smoke is prepared to verify Quick Claw as `slash` / `dash` / `physical`, but the
-  current isolated Maincloud fixture intermittently remains on Pollen before combat begins;
+- desktop and mobile rich-combat smoke verify Quick Claw as `slash` / `dash` / `physical`;
 - full repository verification passes.
 
-## Cross-stack limitation
+## Cross-stack fixture
 
-The replay assertion itself is not currently failing. Isolated Maincloud attempts stopped before the
-battle screen because the second automatic evolution schedule did not resolve Pollen into Cinderlyn.
-An experiment that chained both evolution transitions inside one scheduled reducer caused the web
-subscription to reconnect and was reverted. Production module code and schema were not changed.
+The isolated fast module accepts a development-only `fixture.ready-cinderlyn:*` diagnostic request
+for `replay_*` users. It invokes the real Pollen-to-Cinderlyn transition after the reliable
+Blinkseed-to-Pollen scheduler has completed. Production module source, schema, reducers, and
+bindings remain unchanged.

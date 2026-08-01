@@ -958,9 +958,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
-  async function sendPing(): Promise<void> {
+  async function sendPing(requestId = createRequestId()): Promise<void> {
     if (!client.value || !isReady.value || pendingRequestId.value) return;
-    const requestId = createRequestId();
     pendingRequestId.value = requestId;
     try {
       await client.value.ping(requestId);

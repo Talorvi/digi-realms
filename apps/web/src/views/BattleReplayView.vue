@@ -7,6 +7,7 @@ import {
   buildBattleReplayTimeline,
   techniqueDisplayName,
 } from '../features/battle-replay/director/battle-director';
+import { useBattleActionPhase } from '../features/battle-replay/director/use-battle-action-phase';
 import { useBattlePlayback } from '../features/battle-replay/director/use-battle-playback';
 import { battleSpriteFor } from '../features/battle-replay/presentation/sprite-catalog';
 import type {
@@ -90,6 +91,12 @@ const playback = useBattlePlayback(beats);
 const currentBeat = computed(() => playback.currentBeat.value);
 const showTacticalLog = ref(false);
 const reducedMotion = ref(false);
+const actionPhase = useBattleActionPhase(
+  currentBeat,
+  playback.playing,
+  playback.speed,
+  reducedMotion,
+);
 let motionQuery: MediaQueryList | null = null;
 
 function syncMotionPreference(event?: MediaQueryListEvent): void {
@@ -192,6 +199,7 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
         :player-sprite="playerSprite"
         :opponent-sprite="opponentSprite"
         :reduced-motion="reducedMotion"
+        :phase="actionPhase.phase.value"
       />
 
       <section
