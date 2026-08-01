@@ -100,6 +100,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 28 universal healthy partner storage roadmap](docs/agent-implementation-roadmap-phase-28.md)
 - [Phase 29 global techniques and Combat Balance V2 roadmap](docs/agent-implementation-roadmap-phase-29.md)
 - [Phase 30 cinematic 1v1 battle replay roadmap](docs/agent-implementation-roadmap-phase-30.md)
+- [Phase 31 technique presentation and combat affordances roadmap](docs/agent-implementation-roadmap-phase-31.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -138,6 +139,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G33 universal healthy partner storage](docs/gates/G33-universal-healthy-partner-storage.md)
 - [G34 global techniques and Combat Balance V2](docs/gates/G34-global-techniques-and-combat-balance-v2.md)
 - [G35 cinematic battle replay](docs/gates/G35-cinematic-battle-replay.md)
+- [G36 technique presentation and combat affordances](docs/gates/G36-technique-presentation-and-combat-affordances.md)
 
 ## Status
 
@@ -271,6 +273,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G33 schema-49 universal healthy partner storage verified locally
 - [x] G34 schema-49 global techniques and Combat Balance V2 verified locally
 - [x] G35 cinematic practice and rich 1v1 replay verified locally and on isolated Maincloud desktop and mobile
+- [x] G36 explicit technique presentation and persistent combat affordances verified locally
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

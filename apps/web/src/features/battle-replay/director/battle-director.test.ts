@@ -86,6 +86,9 @@ describe('battle replay director', () => {
       techniqueName: 'Cinder Spit',
       school: 'ember',
       archetype: 'projectile',
+      motion: 'projectile',
+      trajectory: 'straight',
+      impactStyle: 'ember',
       damage: 400,
       hit: true,
       occurrence: 1,
@@ -214,5 +217,76 @@ describe('battle replay director', () => {
       cameraCue: 'finisher',
       durationMs: 2400,
     });
+  });
+
+  it('persists the presentation style of a barrier until the authoritative barrier breaks', () => {
+    const barrierSummary: BattleReplaySummary = {
+      ...summary,
+      id: 'battle:barrier',
+      playerFinalHealth: 1800,
+      playerFinalBarrier: 0,
+      opponentFinalHealth: 1600,
+      roundsCompleted: 1,
+    };
+    const barrierEvents = [
+      stored(0, { kind: 'battle_started', battleId: barrierSummary.id }),
+      stored(1, { kind: 'round_started', round: 1, firstActorId: 'pet:1' }),
+      stored(2, {
+        kind: 'technique_used',
+        round: 1,
+        actorId: 'pet:1',
+        targetId: 'pet:1',
+        techniqueKey: 'technique.shared.stone.stonehide',
+        energyBefore: 500,
+        energyAfter: 280,
+        hit: true,
+      }),
+      stored(3, {
+        kind: 'barrier_changed',
+        round: 1,
+        combatantId: 'pet:1',
+        source: { kind: 'technique', sourceKey: 'technique.shared.stone.stonehide' },
+        before: 0,
+        after: 420,
+      }),
+      stored(4, {
+        kind: 'technique_used',
+        round: 1,
+        actorId: 'encounter:droid',
+        targetId: 'pet:1',
+        techniqueKey: 'technique.shared.body.crushing_bite',
+        energyBefore: 500,
+        energyAfter: 280,
+        hit: true,
+      }),
+      stored(5, {
+        kind: 'damage_applied',
+        round: 1,
+        sourceCombatantId: 'encounter:droid',
+        targetCombatantId: 'pet:1',
+        techniqueKey: 'technique.shared.body.crushing_bite',
+        mitigatedDamage: 420,
+        barrierAbsorbed: 420,
+        healthBefore: 1800,
+        healthAfter: 1800,
+      }),
+      stored(6, {
+        kind: 'battle_finished',
+        round: 1,
+        winnerSide: 'player',
+        reason: 'decision',
+      }),
+    ];
+
+    const timeline = buildBattleReplayTimeline(barrierSummary, barrierEvents);
+    const actions = timeline.beats.filter((beat) => beat.kind === 'action');
+
+    expect(actions[0]?.stateAfter.player).toMatchObject({
+      barrier: 420,
+      barrierStyle: 'mineral',
+    });
+    expect(actions[1]?.stateBefore.player.barrierStyle).toBe('mineral');
+    expect(actions[1]?.stateAfter.player).toMatchObject({ barrier: 0, barrierStyle: null });
+    expect(actions[1]?.importance).toBe('notable');
   });
 });

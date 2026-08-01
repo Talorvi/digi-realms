@@ -4,6 +4,29 @@ export type BattleReplaySchool =
   'body' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance';
 export type BattleReplayArchetype =
   'contact' | 'projectile' | 'wave' | 'barrier' | 'healing' | 'field' | 'status';
+export type BattleReplayMotion =
+  | 'slash'
+  | 'bite'
+  | 'charge'
+  | 'pounce'
+  | 'projectile'
+  | 'beam'
+  | 'wave'
+  | 'slam'
+  | 'cloud'
+  | 'barrier'
+  | 'healing'
+  | 'field'
+  | 'counter'
+  | 'status';
+export type BattleReplayTrajectory =
+  'none' | 'self' | 'dash' | 'straight' | 'arc' | 'lob' | 'cone' | 'radial' | 'ground';
+export type BattleReplayImpactStyle =
+  'physical' | 'ember' | 'current' | 'gale' | 'stone' | 'bloom' | 'venom' | 'resonance' | 'support';
+export type BattleReplayBarrierStyle =
+  'neutral' | 'mineral' | 'current' | 'resonance' | 'bloom' | 'thermal' | 'veil';
+export type BattleReplayDurationClass = 'quick' | 'standard' | 'heavy' | 'field';
+export type BattleReplayScreenShake = 'none' | 'subtle' | 'medium' | 'heavy';
 export type BattleReplayImportance = 'routine' | 'notable' | 'critical' | 'finisher';
 export type BattleReplayCameraCue =
   | 'wide'
@@ -57,6 +80,7 @@ export interface BattleReplayCombatantState {
   readonly health: number;
   readonly energy: number;
   readonly barrier: number;
+  readonly barrierStyle: BattleReplayBarrierStyle | null;
   readonly statuses: readonly BattleReplayStatusState[];
 }
 
@@ -88,6 +112,13 @@ export interface BattleReplayAction {
   readonly reactionTriggered: boolean;
   readonly school: BattleReplaySchool;
   readonly archetype: BattleReplayArchetype;
+  readonly motion: BattleReplayMotion;
+  readonly trajectory: BattleReplayTrajectory;
+  readonly impactStyle: BattleReplayImpactStyle;
+  readonly barrierStyle: BattleReplayBarrierStyle;
+  readonly durationClass: BattleReplayDurationClass;
+  readonly screenShake: BattleReplayScreenShake;
+  readonly preferredCameraCue: BattleReplayCameraCue;
   readonly occurrence: number;
 }
 

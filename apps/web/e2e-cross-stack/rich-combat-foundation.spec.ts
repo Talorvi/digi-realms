@@ -22,7 +22,6 @@ async function registerAndReachCinderlyn(page: Page, username: string): Promise<
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
-
   await waitForAutomaticEvolution(page, 'Cinderlyn', 20_000);
   return petId;
 }
@@ -74,6 +73,13 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await page.getByTestId('toggle-battle-replay').click();
   await expect(page.getByTestId('toggle-battle-replay')).toHaveText('Play');
   await page.getByTestId('next-battle-replay').click();
+  await page.getByTestId('next-battle-replay').click();
+  await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute('data-motion', 'slash');
+  await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute('data-trajectory', 'dash');
+  await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(
+    'data-impact-style',
+    'physical',
+  );
   await page.getByTestId('toggle-battle-tactical-log').click();
   await expect(page.getByTestId('battle-tactical-log')).toBeVisible();
   await page.getByTestId('skip-battle-replay').click();

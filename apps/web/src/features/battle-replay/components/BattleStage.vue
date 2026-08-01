@@ -5,6 +5,7 @@ import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
 import type { BattleReplayBeat, BattleReplaySide, BattleReplaySummary } from '../types';
 import BattleCombatantHud from './BattleCombatantHud.vue';
 import BattleSprite, { type BattleSpritePose } from './BattleSprite.vue';
+import BattleStatusEffects from './BattleStatusEffects.vue';
 
 const props = defineProps<{
   beat: BattleReplayBeat;
@@ -20,6 +21,28 @@ const damageValue = computed(() => action.value?.damage ?? 0);
 const barrierValue = computed(() => action.value?.barrierAbsorbed ?? 0);
 const healingValue = computed(() => action.value?.healing ?? 0);
 const barrierGainValue = computed(() => action.value?.barrierGain ?? 0);
+
+interface BarrierVisual {
+  readonly style: NonNullable<(typeof props.beat.stateAfter.player)['barrierStyle']>;
+  readonly broken: boolean;
+}
+
+function barrierVisualFor(side: BattleReplaySide): BarrierVisual | null {
+  const before = props.beat.stateBefore[side];
+  const after = props.beat.stateAfter[side];
+  if (after.barrier > 0) {
+    return Object.freeze({ style: after.barrierStyle ?? 'neutral', broken: false });
+  }
+  const broken =
+    props.beat.action?.targetSide === side &&
+    props.beat.action.barrierAbsorbed > 0 &&
+    before.barrier > 0 &&
+    after.barrier === 0;
+  return broken ? Object.freeze({ style: before.barrierStyle ?? 'neutral', broken: true }) : null;
+}
+
+const playerBarrierVisual = computed(() => barrierVisualFor('player'));
+const opponentBarrierVisual = computed(() => barrierVisualFor('opponent'));
 
 function poseFor(side: BattleReplaySide): BattleSpritePose {
   if (props.beat.kind === 'finish') {
@@ -48,6 +71,10 @@ const stageClasses = computed(() => [
   `importance-${props.beat.importance}`,
   `camera-${props.beat.cameraCue}`,
   `actor-${action.value?.actorSide ?? 'none'}`,
+  `motion-${action.value?.motion ?? 'none'}`,
+  `trajectory-${action.value?.trajectory ?? 'none'}`,
+  `impact-${action.value?.impactStyle ?? 'physical'}`,
+  `shake-${action.value?.screenShake ?? 'none'}`,
   {
     'is-reduced': props.reducedMotion,
     'is-critical':
@@ -65,6 +92,9 @@ const stageClasses = computed(() => [
     data-testid="battle-replay-stage"
     :data-importance="beat.importance"
     :data-camera-cue="beat.cameraCue"
+    :data-motion="action?.motion ?? 'none'"
+    :data-trajectory="action?.trajectory ?? 'none'"
+    :data-impact-style="action?.impactStyle ?? 'physical'"
   >
     <div class="battle-stage__canopy" aria-hidden="true" />
     <div class="battle-stage__mist battle-stage__mist--far" aria-hidden="true" />
@@ -86,7 +116,23 @@ const stageClasses = computed(() => [
       <div class="battle-stage__floor-glow" aria-hidden="true" />
 
       <div class="battle-combatant battle-combatant--player">
-        <div v-if="beat.stateAfter.player.barrier > 0" class="battle-barrier" aria-hidden="true" />
+        <div
+          v-if="playerBarrierVisual"
+          class="battle-barrier"
+          :class="[
+            `battle-barrier--${playerBarrierVisual.style}`,
+            { 'battle-barrier--broken': playerBarrierVisual.broken },
+          ]"
+          aria-hidden="true"
+        >
+          <span />
+          <i />
+        </div>
+        <BattleStatusEffects
+          :statuses="beat.stateAfter.player.statuses"
+          side="player"
+          :reduced-motion="reducedMotion"
+        />
         <BattleSprite
           :key="`${beat.id}:player`"
           :sprite="playerSprite"
@@ -104,6 +150,9 @@ const stageClasses = computed(() => [
         :class="[
           `battle-technique-effect--${action.school}`,
           `battle-technique-effect--${action.archetype}`,
+          `battle-technique-effect--motion-${action.motion}`,
+          `battle-technique-effect--trajectory-${action.trajectory}`,
+          `battle-technique-effect--impact-${action.impactStyle}`,
           `battle-technique-effect--from-${action.actorSide}`,
           { 'battle-technique-effect--miss': !action.hit },
         ]"
@@ -141,9 +190,21 @@ const stageClasses = computed(() => [
 
       <div class="battle-combatant battle-combatant--opponent">
         <div
-          v-if="beat.stateAfter.opponent.barrier > 0"
+          v-if="opponentBarrierVisual"
           class="battle-barrier"
+          :class="[
+            `battle-barrier--${opponentBarrierVisual.style}`,
+            { 'battle-barrier--broken': opponentBarrierVisual.broken },
+          ]"
           aria-hidden="true"
+        >
+          <span />
+          <i />
+        </div>
+        <BattleStatusEffects
+          :statuses="beat.stateAfter.opponent.statuses"
+          side="opponent"
+          :reduced-motion="reducedMotion"
         />
         <BattleSprite
           :key="`${beat.id}:opponent`"
@@ -187,6 +248,18 @@ const stageClasses = computed(() => [
   box-shadow:
     0 32px 90px rgb(0 0 0 / 0.5),
     inset 0 0 110px rgb(127 29 29 / 0.2);
+}
+
+.beat-action.shake-subtle:not(.is-reduced) {
+  animation: battle-stage-shake-subtle 520ms 620ms ease-out both;
+}
+
+.beat-action.shake-medium:not(.is-reduced) {
+  animation: battle-stage-shake-medium 620ms 540ms ease-out both;
+}
+
+.beat-action.shake-heavy:not(.is-reduced) {
+  animation: battle-stage-shake-heavy 760ms 500ms ease-out both;
 }
 
 .camera-actor_focus .battle-stage__field,
@@ -481,6 +554,118 @@ const stageClasses = computed(() => [
   pointer-events: none;
 }
 
+.battle-barrier span,
+.battle-barrier i {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.battle-barrier span {
+  inset: 12%;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: inherit;
+}
+
+.battle-barrier i {
+  inset: 24%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.12), transparent 64%);
+}
+
+.battle-barrier--mineral {
+  border-color: rgb(214 211 209 / 0.66);
+  border-radius: 46% 54% 42% 58%;
+  background:
+    linear-gradient(132deg, transparent 0 29%, rgb(231 229 228 / 0.13) 30% 32%, transparent 33%),
+    linear-gradient(48deg, transparent 0 44%, rgb(168 162 158 / 0.16) 45% 48%, transparent 49%),
+    radial-gradient(circle at 42% 35%, rgb(214 211 209 / 0.12), transparent 66%);
+  box-shadow:
+    inset 0 0 24px rgb(120 113 108 / 0.22),
+    0 0 24px rgb(214 211 209 / 0.14);
+  clip-path: polygon(50% 0, 85% 9%, 100% 42%, 91% 78%, 63% 100%, 23% 91%, 0 61%, 8% 22%);
+}
+
+.battle-barrier--current {
+  border-color: rgb(125 211 252 / 0.58);
+  background:
+    repeating-radial-gradient(
+      ellipse at 42% 42%,
+      transparent 0 13px,
+      rgb(56 189 248 / 0.09) 14px 16px
+    ),
+    radial-gradient(circle at 42% 35%, rgb(186 230 253 / 0.13), transparent 68%);
+  filter: saturate(1.15);
+}
+
+.battle-barrier--resonance {
+  border-color: rgb(103 232 249 / 0.58);
+  border-radius: 50%;
+  background: conic-gradient(
+    from 22deg,
+    rgb(103 232 249 / 0.08),
+    transparent 18%,
+    rgb(139 92 246 / 0.11) 36%,
+    transparent 55%,
+    rgb(103 232 249 / 0.08)
+  );
+  box-shadow:
+    inset 0 0 20px rgb(139 92 246 / 0.18),
+    0 0 0 0.45rem rgb(103 232 249 / 0.05),
+    0 0 28px rgb(139 92 246 / 0.2);
+}
+
+.battle-barrier--bloom {
+  border-color: rgb(134 239 172 / 0.58);
+  background:
+    radial-gradient(circle at 24% 28%, rgb(240 171 252 / 0.16) 0 5%, transparent 6%),
+    radial-gradient(circle at 72% 23%, rgb(134 239 172 / 0.14) 0 6%, transparent 7%),
+    radial-gradient(circle at 68% 72%, rgb(240 171 252 / 0.12) 0 4%, transparent 5%),
+    radial-gradient(circle at 42% 42%, rgb(74 222 128 / 0.1), transparent 68%);
+  box-shadow:
+    inset 0 0 22px rgb(74 222 128 / 0.14),
+    0 0 26px rgb(192 132 252 / 0.16);
+}
+
+.battle-barrier--thermal {
+  border-color: rgb(253 186 116 / 0.62);
+  background:
+    repeating-radial-gradient(
+      ellipse at 42% 52%,
+      transparent 0 15px,
+      rgb(249 115 22 / 0.08) 16px 19px
+    ),
+    radial-gradient(circle, rgb(251 146 60 / 0.13), transparent 68%);
+  box-shadow:
+    inset 0 0 26px rgb(249 115 22 / 0.18),
+    0 0 28px rgb(251 146 60 / 0.2);
+  filter: blur(0.3px);
+}
+
+.battle-barrier--veil {
+  border-color: rgb(203 213 225 / 0.32);
+  background:
+    linear-gradient(105deg, transparent 12%, rgb(226 232 240 / 0.08) 35%, transparent 58%),
+    radial-gradient(circle, rgb(148 163 184 / 0.08), transparent 70%);
+  box-shadow:
+    inset 0 0 26px rgb(15 23 42 / 0.28),
+    0 0 22px rgb(148 163 184 / 0.12);
+  filter: blur(0.6px);
+}
+
+.battle-barrier--broken {
+  animation: barrier-break 760ms ease-out both;
+}
+
+.battle-barrier--broken span {
+  background: repeating-linear-gradient(
+    118deg,
+    transparent 0 22%,
+    rgb(255 255 255 / 0.4) 23% 24%,
+    transparent 25% 38%
+  );
+}
+
 .battle-technique-effect {
   position: absolute;
   z-index: 6;
@@ -558,6 +743,150 @@ const stageClasses = computed(() => [
 .battle-technique-effect--contact .battle-technique-effect__core {
   opacity: 0.45;
   filter: blur(2px);
+}
+
+.battle-technique-effect--motion-slash .battle-technique-effect__core {
+  opacity: 0;
+}
+
+.battle-technique-effect--motion-slash .battle-technique-effect__impact {
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    116deg,
+    transparent 0 23%,
+    var(--school-primary) 24% 28%,
+    transparent 29% 42%
+  );
+  box-shadow: 0 0 20px var(--school-secondary);
+}
+
+.battle-technique-effect--motion-bite .battle-technique-effect__impact {
+  border-width: 6px 2px;
+  border-color: var(--school-primary) transparent;
+  background: radial-gradient(
+    ellipse,
+    transparent 0 33%,
+    var(--school-secondary) 35% 40%,
+    transparent 42%
+  );
+  clip-path: polygon(
+    0 20%,
+    22% 0,
+    50% 20%,
+    78% 0,
+    100% 20%,
+    72% 50%,
+    100% 80%,
+    78% 100%,
+    50% 80%,
+    22% 100%,
+    0 80%,
+    28% 50%
+  );
+}
+
+.battle-technique-effect--motion-charge .battle-technique-effect__trail,
+.battle-technique-effect--motion-pounce .battle-technique-effect__trail {
+  height: 1rem;
+  filter: blur(1px);
+}
+
+.battle-technique-effect--motion-beam .battle-technique-effect__trail {
+  width: 72%;
+  height: 0.85rem;
+  border: 1px solid color-mix(in srgb, white 72%, var(--school-primary));
+  background: linear-gradient(
+    90deg,
+    transparent,
+    white 38%,
+    var(--school-primary) 62%,
+    var(--school-secondary)
+  );
+}
+
+.battle-technique-effect--motion-beam .battle-technique-effect__core {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.battle-technique-effect--motion-slam {
+  top: 67%;
+}
+
+.battle-technique-effect--motion-slam .battle-technique-effect__trail {
+  top: 6%;
+  left: 62%;
+  width: 0.8rem;
+  height: 62%;
+  transform-origin: center bottom;
+}
+
+.battle-technique-effect--motion-slam .battle-technique-effect__impact {
+  top: 88%;
+  width: 7rem;
+  height: 2.8rem;
+  border-radius: 50%;
+}
+
+.battle-technique-effect--motion-cloud {
+  width: min(52vw, 34rem);
+  height: 9rem;
+}
+
+.battle-technique-effect--motion-cloud .battle-technique-effect__trail {
+  top: 18%;
+  width: 80%;
+  height: 6rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 20% 52%, var(--school-primary) 0 10%, transparent 31%),
+    radial-gradient(circle at 46% 35%, var(--school-primary) 0 11%, transparent 32%),
+    radial-gradient(circle at 72% 55%, var(--school-secondary) 0 12%, transparent 34%);
+  filter: blur(9px);
+  opacity: 0.58;
+}
+
+.battle-technique-effect--motion-counter .battle-technique-effect__impact {
+  box-shadow:
+    0 0 0 1rem color-mix(in srgb, var(--school-primary) 11%, transparent),
+    0 0 0 2rem color-mix(in srgb, var(--school-secondary) 7%, transparent),
+    0 0 30px var(--school-secondary);
+}
+
+.battle-technique-effect--motion-field {
+  top: 66%;
+  width: min(64vw, 44rem);
+  height: 9rem;
+}
+
+.battle-technique-effect--motion-field .battle-technique-effect__core {
+  top: 75%;
+  width: 16rem;
+  height: 4rem;
+  border-radius: 50%;
+}
+
+.battle-technique-effect--trajectory-lob .battle-technique-effect__trail,
+.battle-technique-effect--trajectory-arc .battle-technique-effect__trail {
+  border-radius: 90% 10% 80% 20%;
+  transform: translateY(-50%) rotate(-9deg);
+}
+
+.battle-technique-effect--trajectory-cone .battle-technique-effect__trail {
+  height: 4.8rem;
+  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
+  opacity: 0.65;
+}
+
+.battle-technique-effect--impact-support .battle-technique-effect__impact {
+  border-style: dashed;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.55),
+    var(--school-primary) 6% 12%,
+    transparent 58%
+  );
 }
 
 .battle-technique-effect--wave {
@@ -764,6 +1093,69 @@ const stageClasses = computed(() => [
   to {
     opacity: 0.9;
     transform: scale(1.03) rotate(1deg);
+  }
+}
+
+@keyframes barrier-break {
+  0% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.24) rotate(-5deg);
+  }
+}
+
+@keyframes battle-stage-shake-subtle {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  35% {
+    transform: translateX(-1px);
+  }
+  58% {
+    transform: translateX(1px);
+  }
+}
+
+@keyframes battle-stage-shake-medium {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  28% {
+    transform: translate(-3px, 1px);
+  }
+  46% {
+    transform: translate(3px, -1px);
+  }
+  64% {
+    transform: translate(-2px, 1px);
+  }
+}
+
+@keyframes battle-stage-shake-heavy {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  20% {
+    transform: translate(-5px, 2px);
+  }
+  36% {
+    transform: translate(5px, -2px);
+  }
+  52% {
+    transform: translate(-4px, -1px);
+  }
+  68% {
+    transform: translate(3px, 1px);
   }
 }
 

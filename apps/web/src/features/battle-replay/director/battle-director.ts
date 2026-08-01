@@ -14,6 +14,7 @@ import type {
   BattleReplaySummary,
   BattleReplayTimeline,
 } from '../types';
+import { resolveTechniquePresentation } from '../presentation/technique-presentation';
 
 type RawEvent = Readonly<Record<string, unknown>>;
 
@@ -152,6 +153,7 @@ interface MutableCombatantState {
   health: number;
   energy: number;
   barrier: number;
+  barrierStyle: BattleReplayCombatantState['barrierStyle'];
   statuses: MutableStatusState[];
 }
 
@@ -222,6 +224,7 @@ function applyEvent(state: MutableReplayState, event: RawEvent): void {
     const target = mutableCombatantFor(state, stringValue(event.targetCombatantId));
     const absorbed = Math.max(0, numberValue(event.barrierAbsorbed) ?? 0);
     target.barrier = Math.max(0, target.barrier - absorbed);
+    if (target.barrier === 0) target.barrierStyle = null;
     target.health = numberValue(event.healthAfter) ?? target.health;
     return;
   }
@@ -232,7 +235,18 @@ function applyEvent(state: MutableReplayState, event: RawEvent): void {
   }
   if (kind === 'barrier_changed') {
     const combatant = mutableCombatantFor(state, stringValue(event.combatantId));
-    combatant.barrier = numberValue(event.after) ?? combatant.barrier;
+    const before = numberValue(event.before) ?? combatant.barrier;
+    const after = numberValue(event.after) ?? combatant.barrier;
+    combatant.barrier = after;
+    if (after <= 0) {
+      combatant.barrierStyle = null;
+    } else if (after > before) {
+      const source = asRecord(event.source);
+      const sourceKey = stringValue(event.techniqueKey) ?? stringValue(source?.sourceKey);
+      combatant.barrierStyle = sourceKey
+        ? resolveTechniquePresentation(sourceKey).barrierStyle
+        : (combatant.barrierStyle ?? 'neutral');
+    }
     return;
   }
   if (kind === 'status_changed') {
@@ -251,32 +265,11 @@ export function techniqueDisplayName(techniqueKey: string): string {
 }
 
 export function techniqueSchool(techniqueKey: string): BattleReplaySchool {
-  const normalized = techniqueKey.toLowerCase();
-  const direct = ['body', 'ember', 'current', 'gale', 'stone', 'bloom', 'venom', 'resonance']
-    .map((school) => `.${school}.`)
-    .find((marker) => normalized.includes(marker));
-  if (direct) return direct.slice(1, -1) as BattleReplaySchool;
-  if (/(cinder|ember|furnace|kiln|heat|fire)/.test(normalized)) return 'ember';
-  if (/(tide|current|water|depth|mist|pressure)/.test(normalized)) return 'current';
-  if (/(wind|gale|sky|storm|wing)/.test(normalized)) return 'gale';
-  if (/(stone|quarry|fault|rampart|mineral|guard)/.test(normalized)) return 'stone';
-  if (/(bloom|root|spore|pollen|sap|hearth|mire)/.test(normalized)) return 'bloom';
-  if (/(venom|toxic|acid|miasma|poison)/.test(normalized)) return 'venom';
-  if (/(signal|pulse|echo|resonan|harmonic|disson)/.test(normalized)) return 'resonance';
-  return 'body';
+  return resolveTechniquePresentation(techniqueKey).school;
 }
 
 export function techniqueArchetype(techniqueKey: string): BattleReplayArchetype {
-  const normalized = techniqueKey.toLowerCase();
-  if (/(barrier|guard|shell|stonehide|lattice|bulwark)/.test(normalized)) return 'barrier';
-  if (/(heal|mend|sap|cooling|renew|sanctuary|restore)/.test(normalized)) return 'healing';
-  if (/(front|high_tide|stormfront|ground|overgrowth|basin|field)/.test(normalized)) {
-    return 'field';
-  }
-  if (/(fan|wave|sweep|mist|cloud|chorus|roar)/.test(normalized)) return 'wave';
-  if (/(claw|bite|pounce|charge|slam|grapple|impact|ram)/.test(normalized)) return 'contact';
-  if (/(focus|challenge|silence|stance|tailwind)/.test(normalized)) return 'status';
-  return 'projectile';
+  return resolveTechniquePresentation(techniqueKey).archetype;
 }
 
 function statusChangesFor(
@@ -308,6 +301,7 @@ function actionFromEvents(
   const actorSide = sideForId(actorId, playerCombatantId);
   const targetSide = sideForId(stringValue(used.targetId), playerCombatantId);
   const techniqueKey = stringValue(used.techniqueKey) ?? 'technique.unknown';
+  const techniquePresentation = resolveTechniquePresentation(techniqueKey);
   const damageEvents = events.filter((event) => eventKind(event) === 'damage_applied');
   const healthEvents = events.filter((event) => eventKind(event) === 'health_changed');
   const barrierEvents = events.filter((event) => eventKind(event) === 'barrier_changed');
@@ -350,8 +344,15 @@ function actionFromEvents(
     }, 0),
     statusChanges: statusChangesFor(events, playerCombatantId),
     reactionTriggered: events.some((event) => eventKind(event) === 'reaction_triggered'),
-    school: techniqueSchool(techniqueKey),
-    archetype: techniqueArchetype(techniqueKey),
+    school: techniquePresentation.school,
+    archetype: techniquePresentation.archetype,
+    motion: techniquePresentation.motion,
+    trajectory: techniquePresentation.trajectory,
+    impactStyle: techniquePresentation.impactStyle,
+    barrierStyle: techniquePresentation.barrierStyle,
+    durationClass: techniquePresentation.durationClass,
+    screenShake: techniquePresentation.screenShake,
+    preferredCameraCue: techniquePresentation.cameraCue,
     occurrence,
   });
 }
@@ -410,21 +411,18 @@ function cameraCueFor(
 ): BattleReplayCameraCue {
   if (importance === 'finisher') return 'finisher';
   if (importance === 'critical') return 'critical_closeup';
-  if (action.archetype === 'contact') return 'tracking_contact';
-  if (action.archetype === 'projectile') return 'tracking_projectile';
-  if (action.archetype === 'wave' || action.archetype === 'field') return 'area_overview';
-  if (action.archetype === 'barrier' || action.archetype === 'healing') return 'actor_focus';
-  return 'target_focus';
+  return action.preferredCameraCue;
 }
 
 function actionDuration(action: BattleReplayAction, importance: BattleReplayImportance): number {
-  let duration: number;
-  if (!action.hit) duration = 1050;
-  else if (action.archetype === 'contact') duration = action.damage >= 500 ? 2100 : 1750;
-  else if (action.archetype === 'field') duration = 2200;
-  else if (action.archetype === 'barrier' || action.archetype === 'healing') duration = 1600;
-  else if (action.archetype === 'wave') duration = 1800;
-  else duration = 1500;
+  const baseDurationByClass = {
+    quick: 1200,
+    standard: 1550,
+    heavy: 1950,
+    field: 2200,
+  } as const;
+  let duration: number = baseDurationByClass[action.durationClass];
+  if (!action.hit) duration = Math.min(duration, 1050);
 
   if (importance === 'finisher') return Math.max(duration, 2400);
   if (importance === 'critical') return Math.max(duration, 2050);
@@ -524,6 +522,8 @@ export function buildBattleReplayTimeline(
 ): BattleReplayTimeline {
   const events = parseEvents(storedEvents);
   const [playerCombatantId, opponentCombatantId] = inferCombatantIds(events);
+  const playerInitialBarrier = firstBarrier(events, playerCombatantId);
+  const opponentInitialBarrier = firstBarrier(events, opponentCombatantId);
   const mutable: MutableReplayState = {
     round: 0,
     player: {
@@ -533,7 +533,8 @@ export function buildBattleReplayTimeline(
       maximumHealth: summary.playerMaximumHealth,
       health: summary.playerMaximumHealth,
       energy: firstEnergy(events, playerCombatantId),
-      barrier: firstBarrier(events, playerCombatantId),
+      barrier: playerInitialBarrier,
+      barrierStyle: playerInitialBarrier > 0 ? 'neutral' : null,
       statuses: [],
     },
     opponent: {
@@ -543,7 +544,8 @@ export function buildBattleReplayTimeline(
       maximumHealth: summary.opponentMaximumHealth,
       health: summary.opponentMaximumHealth,
       energy: firstEnergy(events, opponentCombatantId),
-      barrier: firstBarrier(events, opponentCombatantId),
+      barrier: opponentInitialBarrier,
+      barrierStyle: opponentInitialBarrier > 0 ? 'neutral' : null,
       statuses: [],
     },
   };
