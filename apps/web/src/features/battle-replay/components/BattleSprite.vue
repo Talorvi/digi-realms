@@ -1,11 +1,17 @@
+<script lang="ts">
+export type { BattleSpritePose } from '../presentation/sprite-catalog';
+</script>
+
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
 
-import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
+import {
+  loadBattleSpriteByKey,
+  spriteAnimationFor,
+  type BattleSpritePose,
+  type BattleSpritePresentation,
+} from '../presentation/sprite-catalog';
 import type { BattleReplaySide } from '../types';
-
-export type BattleSpritePose =
-  'idle' | 'acting' | 'moving' | 'defending' | 'hit' | 'dodge' | 'victory' | 'defeat';
 
 const props = defineProps<{
   sprite: BattleSpritePresentation;
@@ -14,22 +20,44 @@ const props = defineProps<{
   reducedMotion: boolean;
 }>();
 
-const rowByPose: Readonly<Record<BattleSpritePose, number>> = Object.freeze({
-  idle: 0,
-  moving: 1,
-  defeat: 2,
-  defending: 3,
-  acting: 4,
-  victory: 5,
-  hit: 6,
-  dodge: 1,
-});
+const loadedSprite = shallowRef<BattleSpritePresentation | null>(null);
+let loadGeneration = 0;
 
+watch(
+  () => props.sprite,
+  async (requested) => {
+    const generation = ++loadGeneration;
+    loadedSprite.value = null;
+    const loaded = await loadBattleSpriteByKey(requested.key);
+    if (generation === loadGeneration && requested.key === props.sprite.key) {
+      loadedSprite.value = loaded;
+    }
+  },
+  { immediate: true },
+);
+
+const currentSprite = computed(() => loadedSprite.value ?? props.sprite);
+const animation = computed(() => spriteAnimationFor(currentSprite.value, props.pose));
 const spriteStyle = computed(() => ({
-  '--battle-sprite-sheet': `url("${props.sprite.sheetUrl}")`,
-  '--battle-sprite-row': `${rowByPose[props.pose] * -64}px`,
-  '--battle-sprite-scale': String(props.sprite.scale),
-  '--battle-sprite-ground-offset': `${props.sprite.groundOffset}px`,
+  '--battle-sprite-sheet': currentSprite.value.sheetUrl
+    ? `url("${currentSprite.value.sheetUrl}")`
+    : 'none',
+  '--battle-sprite-frame-width': `${currentSprite.value.frameWidth}px`,
+  '--battle-sprite-frame-height': `${currentSprite.value.frameHeight}px`,
+  '--battle-sprite-row': `${animation.value.row * -currentSprite.value.frameHeight}px`,
+  '--battle-sprite-travel': `${animation.value.frameCount * -currentSprite.value.frameWidth}px`,
+  '--battle-sprite-frame-count': String(animation.value.frameCount),
+  '--battle-sprite-duration': `${animation.value.durationMs}ms`,
+  '--battle-sprite-iteration': animation.value.loop ? 'infinite' : '1',
+  '--battle-sprite-scale': String(currentSprite.value.scale),
+  '--battle-sprite-ground-offset': `${currentSprite.value.groundOffset}px`,
+  '--battle-sprite-ground-x': `${currentSprite.value.anchors.ground.x * 100}%`,
+  '--battle-sprite-ground-y': `${currentSprite.value.anchors.ground.y * 100}%`,
+  '--battle-sprite-hit-x': `${currentSprite.value.anchors.hit.x * 100}%`,
+  '--battle-sprite-hit-y': `${currentSprite.value.anchors.hit.y * 100}%`,
+  '--battle-sprite-projectile-x': `${currentSprite.value.anchors.projectileOrigin.x * 100}%`,
+  '--battle-sprite-projectile-y': `${currentSprite.value.anchors.projectileOrigin.y * 100}%`,
+  '--battle-sprite-shadow-scale': String(currentSprite.value.shadowScale),
 }));
 </script>
 
@@ -42,10 +70,20 @@ const spriteStyle = computed(() => ({
       { 'is-reduced': reducedMotion },
     ]"
     :style="spriteStyle"
-    :aria-label="`${sprite.label} temporary battle sprite`"
+    :aria-label="`${currentSprite.label} battle sprite`"
+    :data-testid="`battle-sprite-${side}`"
+    :data-sprite-key="currentSprite.key"
+    :data-sprite-source="currentSprite.sourceKind"
+    :data-sprite-loaded="currentSprite.sheetUrl ? 'true' : 'false'"
+    :data-sprite-pose="pose"
+    :data-hit-anchor="`${currentSprite.anchors.hit.x},${currentSprite.anchors.hit.y}`"
+    :data-projectile-anchor="`${currentSprite.anchors.projectileOrigin.x},${currentSprite.anchors.projectileOrigin.y}`"
   >
     <div class="battle-sprite-shadow" />
-    <div class="battle-sprite-frame" />
+    <div
+      class="battle-sprite-frame"
+      :class="{ 'battle-sprite-frame--fallback': !currentSprite.sheetUrl }"
+    />
   </div>
 </template>
 
@@ -62,17 +100,30 @@ const spriteStyle = computed(() => ({
   position: absolute;
   left: 50%;
   bottom: calc(1.25rem + var(--battle-sprite-ground-offset));
-  width: 64px;
-  height: 64px;
+  width: var(--battle-sprite-frame-width);
+  height: var(--battle-sprite-frame-height);
   background-image: var(--battle-sprite-sheet);
   background-repeat: no-repeat;
   background-position-x: 0;
   background-position-y: var(--battle-sprite-row);
   image-rendering: pixelated;
   transform: translateX(-50%) scale(var(--battle-sprite-scale));
-  transform-origin: 50% 100%;
-  animation: battle-sprite-frames 880ms steps(8) infinite;
+  transform-origin: var(--battle-sprite-ground-x) var(--battle-sprite-ground-y);
+  animation: battle-sprite-frames var(--battle-sprite-duration)
+    steps(var(--battle-sprite-frame-count)) var(--battle-sprite-iteration);
   filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.46));
+}
+
+.battle-sprite-frame--fallback {
+  border: 2px solid rgb(167 243 208 / 0.5);
+  border-radius: 46% 54% 42% 58%;
+  background:
+    radial-gradient(circle at 38% 34%, rgb(236 253 245 / 0.9) 0 5%, transparent 6%),
+    radial-gradient(circle at 63% 34%, rgb(236 253 245 / 0.9) 0 5%, transparent 6%),
+    linear-gradient(145deg, rgb(34 197 94 / 0.76), rgb(6 78 59 / 0.92));
+  box-shadow:
+    inset 0 0 1.4rem rgb(167 243 208 / 0.22),
+    0 0 1.1rem rgb(16 185 129 / 0.18);
 }
 
 .battle-sprite-slot--opponent .battle-sprite-frame {
@@ -83,7 +134,7 @@ const spriteStyle = computed(() => ({
   position: absolute;
   left: 50%;
   bottom: 0.85rem;
-  width: 65%;
+  width: calc(65% * var(--battle-sprite-shadow-scale));
   height: 1.25rem;
   border-radius: 999px;
   background: radial-gradient(ellipse, rgb(0 0 0 / 0.52), transparent 72%);
@@ -135,7 +186,7 @@ const spriteStyle = computed(() => ({
 
 @keyframes battle-sprite-frames {
   to {
-    background-position-x: -512px;
+    background-position-x: var(--battle-sprite-travel);
   }
 }
 

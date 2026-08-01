@@ -104,6 +104,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 31 technique presentation and combat affordances roadmap](docs/agent-implementation-roadmap-phase-31.md)
 - [Phase 32 phased battle direction and camera rig roadmap](docs/agent-implementation-roadmap-phase-32.md)
 - [Phase 33 authoritative battlefields and impact language roadmap](docs/agent-implementation-roadmap-phase-33.md)
+- [Phase 34 runtime battle sprite pipeline roadmap](docs/agent-implementation-roadmap-phase-34.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -145,6 +146,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G36 technique presentation and combat affordances](docs/gates/G36-technique-presentation-and-combat-affordances.md)
 - [G37 phased battle camera rig](docs/gates/G37-phased-battle-camera-rig.md)
 - [G38 authoritative battlefields and impact language](docs/gates/G38-authoritative-battlefields-and-impacts.md)
+- [G39 runtime battle sprite pipeline](docs/gates/G39-runtime-battle-sprite-pipeline.md)
 
 ## Status
 
@@ -281,7 +283,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G36 explicit technique presentation and persistent combat affordances verified locally and on isolated Maincloud desktop and mobile
 - [x] G37 phased battle camera rig verified locally and on isolated Maincloud desktop and mobile
 - [x] G38 authoritative battlefields and impact language verified locally and on isolated Maincloud desktop and mobile
-- [x] Fungal atlas previews temporarily power non-canonical battle sprites
+- [x] G39 runtime battle sprite pipeline verified locally and on isolated Maincloud desktop and mobile
+- [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners
 - [x] Library freeze expanded to all partner-local clocks through G32

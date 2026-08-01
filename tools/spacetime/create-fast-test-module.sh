@@ -16,6 +16,24 @@ import sys
 path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 replacements = {
+    "function dailyRoutineForPlayer(\n  ctx: GameReducerContext,\n  currentPlayer: StoredPlayer,\n): DailyRoutineConfig {\n  return routineConfigFromRow(\n    currentPlayer,\n    ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id),\n  );\n}": """function dailyRoutineForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): DailyRoutineConfig {
+  const canonical = routineConfigFromRow(
+    currentPlayer,
+    ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id),
+  );
+  if (!currentPlayer.username.startsWith('replay_')) return canonical;
+  const now = new Date(Number(ctx.timestamp.toMillis()));
+  const currentUtcMinute = now.getUTCHours() * 60 + now.getUTCMinutes();
+  return Object.freeze({
+    timezone: 'UTC',
+    wakeLocalMinute: (currentUtcMinute + 1439) % 1440,
+    activeDurationMinutes: 1438,
+    restDurationMinutes: 2,
+  }); // fast-test replay partners stay in an active window regardless of wall-clock time
+}""",
     "function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {\n  const released = richReleasedSharedTechniqueKeys();\n  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);\n  return new Set(\n    (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),\n  );\n}": """function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {
   const released = richReleasedSharedTechniqueKeys();
   const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);
@@ -471,5 +489,28 @@ for needle, replacement in replacements.items():
     if source.count(needle) != 1:
         raise SystemExit(f"Unable to create the fast-test module override for: {needle}")
     source = source.replace(needle, replacement)
+ready_cinderlyn_marker = "    if (requestId.startsWith('fixture.ready-cinderlyn:')) {"
+ready_pollen_fixture = """    if (requestId.startsWith('fixture.ready-pollen:')) {
+      const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+      if (!currentPlayer || !currentPlayer.username.startsWith('replay_')) {
+        throw new Error('fixture.ready_pollen.player_not_allowed');
+      }
+      const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
+      const currentPet = selection ? ctx.db.pet.id.find(selection.petId) : undefined;
+      if (!currentPet) throw new Error('fixture.ready_pollen.partner_missing');
+      if (currentPet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
+        applyAutomaticBlinkseedTransition(ctx, currentPlayer, currentPet, ctx.timestamp, requestId);
+      } else if (
+        currentPet.speciesKey !== blinkseedPollenPolicy.targetSpeciesKey &&
+        currentPet.speciesKey !== pollenCinderlynPolicy.targetSpeciesKey
+      ) {
+        throw new Error(`fixture.ready_pollen.invalid_source:${currentPet.speciesKey}`);
+      }
+    }
+
+"""
+if source.count(ready_cinderlyn_marker) != 1:
+    raise SystemExit("Unable to add the ready-Pollen fast-test fixture")
+source = source.replace(ready_cinderlyn_marker, ready_pollen_fixture + ready_cinderlyn_marker)
 path.write_text(source, encoding="utf-8")
 PYMODULE

@@ -21,6 +21,8 @@ async function registerAndReachCinderlyn(page: Page, username: string): Promise<
 
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await page.waitForTimeout(1_100);
+  await page.goto('/habitat?developmentFixture=ready-pollen');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
   await page.goto('/habitat?developmentFixture=ready-cinderlyn');
   await waitForAutomaticEvolution(page, 'Cinderlyn', 20_000);
@@ -64,6 +66,26 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await page.getByTestId('watch-rich-battle-replay').click();
   await expect(page).toHaveURL(/\/battle\/replay\/rich\//);
   await expect(page.getByTestId('battle-replay-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-key',
+    'mosscap',
+  );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-source',
+    'preview_atlas',
+  );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-loaded',
+    'true',
+  );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-hit-anchor',
+    '0.5,0.46',
+  );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-projectile-anchor',
+    '0.7,0.38',
+  );
   await expect(page.getByTestId('battle-playback-controls')).toBeVisible();
   await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(
     'data-camera-cue',
@@ -82,6 +104,10 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
   await expect(page.getByTestId('battle-replay-stage')).toHaveAttribute(
     'data-impact-style',
     'physical',
+  );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-pose',
+    'acting',
   );
   await page.getByTestId('toggle-battle-tactical-log').click();
   await expect(page.getByTestId('battle-tactical-log')).toBeVisible();
@@ -128,6 +154,10 @@ test('persists Wildfire Front and renders its field through immutable replay eve
   await page.getByTestId('watch-rich-battle-replay').click();
   await expect(page).toHaveURL(/\/battle\/replay\/rich\//);
   await expect(page.getByTestId('battle-replay-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-source',
+    'preview_atlas',
+  );
   await page.getByTestId('toggle-battle-replay').click();
   await expect(page.getByTestId('toggle-battle-replay')).toHaveText('Play');
   await page.getByTestId('next-battle-replay').click();
