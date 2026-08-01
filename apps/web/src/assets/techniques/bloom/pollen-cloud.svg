@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Pollen Cloud technique</title>
+  <path fill="#21572d" d="M49 170c-22-11-29-39-14-59 10-13 25-19 40-16 4-28 30-48 58-42 17 4 31 16 38 31 25-8 53 7 60 34 7 28-13 55-42 57H75c-9 0-18-2-26-5Z"/>
+  <path fill="#4e9928" d="M59 160c-15-7-19-26-9-39 8-10 21-13 32-8 2-24 24-41 47-35 14 3 25 14 30 27 20-10 44 2 49 23 5 22-12 42-34 42H78c-7 0-13-3-19-10Z"/>
+  <path fill="#8dcc24" d="M84 132c17-18 42-25 68-18 17 4 31 14 42 28-21-9-44-12-67-8-17 3-31 8-43 16v-18Z"/>
+  <circle cx="67" cy="76" r="9" fill="#b5e337"/>
+  <circle cx="104" cy="45" r="6" fill="#8dcc24"/>
+  <circle cx="188" cy="65" r="8" fill="#b5e337"/>
+  <circle cx="218" cy="99" r="5" fill="#f0f7c7"/>
+  <circle cx="37" cy="139" r="5" fill="#f0f7c7"/>
+</svg>

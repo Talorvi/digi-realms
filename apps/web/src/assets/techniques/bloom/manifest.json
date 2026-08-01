@@ -1,0 +1,32 @@
+{
+  "school": "bloom",
+  "schoolIcon": "../../technique-schools/bloom.svg",
+  "source": "Minimalist Bloom technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.bloom.thorn_lash",
+      "displayName": "Thorn Lash",
+      "asset": "thorn-lash.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.bloom.spore_dart",
+      "displayName": "Spore Dart",
+      "asset": "spore-dart.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.bloom.pollen_cloud",
+      "displayName": "Pollen Cloud",
+      "asset": "pollen-cloud.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.bloom.mending_sap",
+      "displayName": "Mending Sap",
+      "asset": "mending-sap.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.bloom.overgrowth",
+      "displayName": "Overgrowth",
+      "asset": "overgrowth.svg"
+    }
+  ]
+}

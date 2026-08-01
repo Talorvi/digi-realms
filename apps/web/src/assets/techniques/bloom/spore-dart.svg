@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Spore Dart technique</title>
+  <path fill="#194325" d="m35 151 118-60 47 12 27 25-33 15-40 1-106 37-13-30Z"/>
+  <path fill="#2f7337" d="m49 151 105-50 35 9 19 17-27 8-31-2-91 31-10-13Z"/>
+  <path fill="#8dcc24" d="M135 95c14-29 46-42 72-25 18 12 24 34 18 51l-32-18-58-8Z"/>
+  <path fill="#b5e337" d="M150 91c13-15 34-20 49-9 7 5 12 12 14 20l-24-9-39-2Z"/>
+  <path fill="#f0f7c7" d="m34 151 39-10-24 27-15-17Zm166-67 11 6-12 4 1-10Z"/>
+  <circle cx="214" cy="61" r="7" fill="#8dcc24"/>
+  <circle cx="230" cy="84" r="4" fill="#b5e337"/>
+</svg>
