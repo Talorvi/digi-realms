@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Harmonic Lattice technique</title>
+  <path fill="#27399a" d="M128 20 225 62v67c0 59-39 92-97 107-58-15-97-48-97-107V62Z"/>
+  <path fill="#3156c9" d="M128 39 207 73v55c0 46-29 73-79 88-50-15-79-42-79-88V73Z"/>
+  <g fill="none" stroke="#51c7e1" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M75 92h106M75 128h106M75 164h106"/>
+    <path d="m75 92 53 36 53-36M75 164l53-36 53 36"/>
+  </g>
+  <g fill="#f4f8fb">
+    <circle cx="75" cy="92" r="9"/><circle cx="181" cy="92" r="9"/>
+    <circle cx="75" cy="164" r="9"/><circle cx="181" cy="164" r="9"/>
+    <circle cx="128" cy="128" r="11"/>
+  </g>
+</svg>

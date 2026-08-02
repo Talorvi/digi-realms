@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Echo Bolt technique</title>
+  <path fill="#283b9f" d="M27 128 94 83l39 45-39 45Z"/>
+  <path fill="#3156c9" d="M47 128 108 96l29 32-29 32Z"/>
+  <path fill="#46a7df" d="M81 128 139 102l39 26-39 26Z"/>
+  <circle cx="180" cy="128" r="39" fill="#6252bd"/>
+  <circle cx="180" cy="128" r="26" fill="#31bfd8"/>
+  <circle cx="180" cy="128" r="13" fill="#f4f8fb"/>
+</svg>

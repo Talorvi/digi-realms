@@ -1,0 +1,32 @@
+{
+  "school": "resonance",
+  "schoolIcon": "../../technique-schools/resonance.svg",
+  "source": "Minimalist Resonance technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.resonance.echo_bolt",
+      "displayName": "Echo Bolt",
+      "asset": "echo-bolt.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.resonance.dissonant_snap",
+      "displayName": "Dissonant Snap",
+      "asset": "dissonant-snap.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.resonance.resonant_wave",
+      "displayName": "Resonant Wave",
+      "asset": "resonant-wave.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.resonance.harmonic_lattice",
+      "displayName": "Harmonic Lattice",
+      "asset": "harmonic-lattice.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.resonance.overload_chorus",
+      "displayName": "Overload Chorus",
+      "asset": "overload-chorus.svg"
+    }
+  ]
+}
