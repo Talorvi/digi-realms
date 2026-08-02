@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Acid Spit technique</title>
+  <path fill="#262526" d="M28 129 96 84l83-19 49 20-17 57-78 36-87-12Z"/>
+  <path fill="#5d2f79" d="m30 130 71-31 78-18 31 13-23 14-82 21Z"/>
+  <path fill="#77b82a" d="M62 132c35-31 73-48 113-52 24 5 39 16 45 34-8 23-28 39-59 47-40 2-73-8-99-29Z"/>
+  <path fill="#c0e53e" d="M78 128c28-21 59-33 92-36 17 4 28 11 33 21-9 16-25 27-49 32-30 0-56-6-76-17Z"/>
+  <path fill="#edf6bf" d="M157 96c18 2 29 8 34 17-9 8-21 13-35 16-4-13-4-24 1-33Z"/>
+  <circle cx="73" cy="177" r="10" fill="#77b82a"/>
+  <circle cx="47" cy="189" r="6" fill="#c0e53e"/>
+</svg>

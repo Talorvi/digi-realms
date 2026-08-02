@@ -1,0 +1,32 @@
+{
+  "school": "venom",
+  "schoolIcon": "../../technique-schools/venom.svg",
+  "source": "Minimalist Venom technique concept set generated for Digital Realms with OpenAI/ChatGPT image generation and normalized as reusable SVG assets.",
+  "assets": [
+    {
+      "techniqueKey": "technique.shared.venom.venom_fang",
+      "displayName": "Venom Fang",
+      "asset": "venom-fang.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.venom.acid_spit",
+      "displayName": "Acid Spit",
+      "asset": "acid-spit.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.venom.toxic_mist",
+      "displayName": "Toxic Mist",
+      "asset": "toxic-mist.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.venom.antidote_secretion",
+      "displayName": "Antidote Secretion",
+      "asset": "antidote-secretion.svg"
+    },
+    {
+      "techniqueKey": "technique.shared.venom.miasma_basin",
+      "displayName": "Miasma Basin",
+      "asset": "miasma-basin.svg"
+    }
+  ]
+}
