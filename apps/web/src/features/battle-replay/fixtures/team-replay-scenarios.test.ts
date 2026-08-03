@@ -108,4 +108,41 @@ describe('team replay diagnostic scenarios', () => {
       ),
     ).toBe(20);
   });
+
+  it('keeps diagnostic technique geometry and forced movement aligned with canonical content', () => {
+    const expectedSpatialProfiles = new Map([
+      ['technique.shared.body.tail_sweep', 'spatial.cone_close'],
+      ['technique.shared.body.rallying_roar', 'spatial.party_aura'],
+      ['technique.shared.ember.cinder_fan', 'spatial.cone_mid'],
+      ['technique.shared.current.riptide_arc', 'spatial.line_arc'],
+      ['technique.shared.gale.crosswind_barrage', 'spatial.line_barrage'],
+      ['technique.shared.gale.tailwind_path', 'spatial.party_aura'],
+      ['technique.shared.stone.faultline_wave', 'spatial.line_fault'],
+      ['technique.shared.stone.unstable_ground', 'spatial.battlefield_field'],
+      ['technique.shared.resonance.resonant_wave', 'spatial.circle_control'],
+      ['technique.shared.resonance.harmonic_lattice', 'spatial.party_aura'],
+    ]);
+
+    for (const scenario of teamReplayScenarios) {
+      for (const storedEvent of scenario.events) {
+        const event = JSON.parse(storedEvent.eventJson) as Record<string, unknown>;
+        const techniqueKey = typeof event.techniqueKey === 'string' ? event.techniqueKey : null;
+        if (storedEvent.kind === 'technique_used' && techniqueKey) {
+          const expectedProfile = expectedSpatialProfiles.get(techniqueKey);
+          if (expectedProfile) {
+            expect(event.spatialProfileKey, `${scenario.key}:${techniqueKey}`).toBe(
+              expectedProfile,
+            );
+          }
+        }
+        if (storedEvent.kind !== 'forced_movement_applied' || !techniqueKey) continue;
+        if (techniqueKey === 'technique.shared.current.riptide_arc') {
+          expect(event.mode, `${scenario.key}:${techniqueKey}`).toBe('pull');
+        }
+        if (techniqueKey === 'technique.shared.body.tail_sweep') {
+          expect(event.mode, `${scenario.key}:${techniqueKey}`).toBe('push');
+        }
+      }
+    }
+  });
 });

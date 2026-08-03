@@ -44,6 +44,8 @@ export interface SpatialTechniqueProfile {
 export interface SpatialTechniqueGeometry {
   readonly shape: SpatialTechniqueShape;
   readonly center: TeamBattlefieldPoint;
+  readonly origin: TeamBattlefieldPoint | null;
+  readonly end: TeamBattlefieldPoint | null;
   readonly width: number;
   readonly height: number;
   readonly rotationDegrees: number;
@@ -488,25 +490,38 @@ export function techniqueGeometry(
         x: battlefield.width / 2,
         y: battlefield.height / 2,
       }),
+      origin: null,
+      end: null,
       width: battlefield.width,
       height: battlefield.height,
       rotationDegrees: 0,
     });
   }
 
-  const target = authoritativeAim ?? (targets.length > 0 ? centroid(targets, battlefield) : actor);
+  const target =
+    profile.targeting === 'self'
+      ? actor
+      : (authoritativeAim ?? (targets.length > 0 ? centroid(targets, battlefield) : actor));
   const deltaX = target.x - actor.x;
   const deltaY = target.y - actor.y;
   const rotationDegrees = (Math.atan2(deltaY, deltaX) * 180) / Math.PI;
   if (profile.shape === 'line' || profile.shape === 'cone') {
-    const length = Math.min(profile.maximumRange, Math.max(1, distance(actor, target)));
-    const ratio = length <= 0 ? 0 : 0.5;
+    const targetDistance = distance(actor, target);
+    const length = Math.min(profile.maximumRange, Math.max(1, targetDistance));
+    const directionX = targetDistance <= 0.001 ? 1 : deltaX / targetDistance;
+    const directionY = targetDistance <= 0.001 ? 0 : deltaY / targetDistance;
+    const end = Object.freeze({
+      x: actor.x + directionX * length,
+      y: actor.y + directionY * length,
+    });
     return Object.freeze({
       shape: profile.shape,
       center: Object.freeze({
-        x: actor.x + deltaX * ratio,
-        y: actor.y + deltaY * ratio,
+        x: actor.x + directionX * (length / 2),
+        y: actor.y + directionY * (length / 2),
       }),
+      origin: actor,
+      end,
       width: length,
       height: profile.width,
       rotationDegrees,
@@ -517,6 +532,8 @@ export function techniqueGeometry(
   return Object.freeze({
     shape: profile.shape,
     center: profile.shape === 'ring' ? actor : target,
+    origin: null,
+    end: null,
     width: diameter,
     height: diameter,
     rotationDegrees: 0,

@@ -35,6 +35,22 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
     .poll(async () => Number(await battlefield.getAttribute('data-effect-count')))
     .toBeGreaterThan(0);
 
+  await page.getByTestId('replay-scenario-guardian-support-formation').click();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Living Bulwark Formation' }),
+  ).toBeVisible();
+  await page
+    .locator('.replay-lab__timeline button')
+    .filter({ hasText: 'Harmonic Lattice' })
+    .first()
+    .click();
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-shielded-unit-count')))
+    .toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-feedback-count')))
+    .toBeGreaterThan(0);
+
   await page.getByTestId('replay-scenario-rookie-projectile-duel').click();
   await expect(
     page.getByRole('heading', { level: 2, name: 'First Pulse Crossfire' }),

@@ -49,9 +49,23 @@ export interface BattleRenderUnit {
 export interface BattleRenderEffect {
   readonly geometry: SpatialTechniqueGeometry;
   readonly bounds: BattleViewportRect;
+  readonly origin: BattleViewportPoint | null;
+  readonly end: BattleViewportPoint | null;
   readonly actorId: string;
   readonly side: TeamBattleSide;
   readonly techniqueName: string;
+}
+
+export type BattleRenderFeedbackKind =
+  'damage' | 'healing' | 'barrier_gain' | 'barrier_loss' | 'miss';
+
+export interface BattleRenderFeedback {
+  readonly id: string;
+  readonly combatantId: string;
+  readonly position: BattleViewportPoint;
+  readonly kind: BattleRenderFeedbackKind;
+  readonly amount: number;
+  readonly text: string;
 }
 
 export interface BattleRenderMovement {
@@ -81,6 +95,7 @@ export interface TeamBattleRenderFrame {
   readonly movements: readonly BattleRenderMovement[];
   readonly projectiles: readonly BattleRenderProjectile[];
   readonly obstacles: readonly BattleRenderObstacle[];
+  readonly feedback: readonly BattleRenderFeedback[];
 }
 
 const DEFAULT_PADDING = 24;
@@ -96,6 +111,126 @@ function stateCombatant(
   state: TeamReplayBeat['stateAfter'],
 ): TeamReplayCombatantState | null {
   return state.combatants.find((combatant) => combatant.combatantId === combatantId) ?? null;
+}
+
+function recordValue(value: unknown): Readonly<Record<string, unknown>> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Readonly<Record<string, unknown>>)
+    : null;
+}
+
+function numberValue(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function stringValue(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function feedbackText(kind: BattleRenderFeedbackKind, amount: number): string {
+  if (kind === 'damage') return `-${amount}`;
+  if (kind === 'healing') return `+${amount}`;
+  if (kind === 'barrier_gain') return `+${amount} shield`;
+  if (kind === 'barrier_loss') return `-${amount} shield`;
+  return 'MISS';
+}
+
+function buildBattleFeedback(
+  beat: TeamReplayBeat,
+  metrics: BattleScaleMetrics,
+): readonly BattleRenderFeedback[] {
+  const totals = new Map<
+    string,
+    { combatantId: string; kind: BattleRenderFeedbackKind; amount: number }
+  >();
+  const add = (
+    combatantId: string | null,
+    kind: BattleRenderFeedbackKind,
+    amount: number,
+  ): void => {
+    if (!combatantId || amount <= 0) return;
+    const key = `${combatantId}:${kind}`;
+    const current = totals.get(key);
+    totals.set(key, {
+      combatantId,
+      kind,
+      amount: (current?.amount ?? 0) + amount,
+    });
+  };
+
+  for (const value of beat.rawEvents) {
+    const event = recordValue(value);
+    if (!event) continue;
+    const kind = stringValue(event.kind);
+    if (kind === 'damage_applied' || kind === 'collision_damage_applied') {
+      const combatantId = stringValue(event.targetCombatantId) ?? stringValue(event.combatantId);
+      const healthBefore = numberValue(event.healthBefore);
+      const healthAfter = numberValue(event.healthAfter);
+      add(
+        combatantId,
+        'damage',
+        healthBefore !== null && healthAfter !== null ? Math.max(0, healthBefore - healthAfter) : 0,
+      );
+      add(combatantId, 'barrier_loss', Math.max(0, numberValue(event.barrierAbsorbed) ?? 0));
+      continue;
+    }
+    if (kind === 'field_effect_applied') {
+      const combatantId = stringValue(event.targetCombatantId);
+      const healthBefore = numberValue(event.healthBefore);
+      const healthAfter = numberValue(event.healthAfter);
+      if (healthBefore !== null && healthAfter !== null) {
+        if (healthAfter > healthBefore) add(combatantId, 'healing', healthAfter - healthBefore);
+        if (healthAfter < healthBefore) add(combatantId, 'damage', healthBefore - healthAfter);
+      }
+      add(combatantId, 'barrier_loss', Math.max(0, numberValue(event.barrierAbsorbed) ?? 0));
+      continue;
+    }
+    if (kind === 'health_changed') {
+      const combatantId = stringValue(event.combatantId);
+      const before = numberValue(event.before);
+      const after = numberValue(event.after);
+      if (before === null || after === null) continue;
+      if (after > before) add(combatantId, 'healing', after - before);
+      if (after < before) add(combatantId, 'damage', before - after);
+      continue;
+    }
+    if (kind === 'barrier_changed') {
+      const combatantId = stringValue(event.combatantId);
+      const before = numberValue(event.before);
+      const after = numberValue(event.after);
+      if (before === null || after === null) continue;
+      if (after > before) add(combatantId, 'barrier_gain', after - before);
+      if (after < before) add(combatantId, 'barrier_loss', before - after);
+      continue;
+    }
+    if (kind === 'target_roll' && event.hit === false) {
+      add(stringValue(event.targetId), 'miss', 1);
+    }
+  }
+
+  return Object.freeze(
+    [...totals.values()]
+      .sort(
+        (left, right) =>
+          left.combatantId.localeCompare(right.combatantId) || left.kind.localeCompare(right.kind),
+      )
+      .flatMap((entry, index) => {
+        const target =
+          stateCombatant(entry.combatantId, beat.stateAfter) ??
+          stateCombatant(entry.combatantId, beat.stateBefore);
+        if (!target) return [];
+        return [
+          Object.freeze({
+            id: `${beat.id}:feedback:${entry.combatantId}:${entry.kind}:${index}`,
+            combatantId: entry.combatantId,
+            position: battlefieldPointToViewport(target.presentationPosition, metrics),
+            kind: entry.kind,
+            amount: entry.kind === 'miss' ? 0 : entry.amount,
+            text: feedbackText(entry.kind, entry.amount),
+          }),
+        ];
+      }),
+  );
 }
 
 export function fitBattlefield(
@@ -179,10 +314,15 @@ export function buildTeamBattleRenderFrame(input: {
 
   const actions = beat.actions ?? (beat.action ? [beat.action] : []);
   const effects = actions.flatMap((action) => {
-    const actor = stateCombatant(action.actorId, beat.stateAfter);
+    const actor =
+      stateCombatant(action.actorId, beat.stateBefore) ??
+      stateCombatant(action.actorId, beat.stateAfter);
     if (!actor) return [];
     const targets = action.targetIds
-      .map((targetId) => stateCombatant(targetId, beat.stateAfter))
+      .map(
+        (targetId) =>
+          stateCombatant(targetId, beat.stateBefore) ?? stateCombatant(targetId, beat.stateAfter),
+      )
       .filter((target): target is TeamReplayCombatantState => target !== null);
     const geometry = techniqueGeometry(
       action.spatialProfile,
@@ -195,6 +335,8 @@ export function buildTeamBattleRenderFrame(input: {
       Object.freeze({
         geometry,
         bounds: techniqueBoundsToViewport(geometry, metrics),
+        origin: geometry.origin ? battlefieldPointToViewport(geometry.origin, metrics) : null,
+        end: geometry.end ? battlefieldPointToViewport(geometry.end, metrics) : null,
         actorId: action.actorId,
         side: action.actorSide,
         techniqueName: action.techniqueName,
@@ -236,6 +378,7 @@ export function buildTeamBattleRenderFrame(input: {
         obstacle.effectRadius === null ? null : obstacle.effectRadius * metrics.tileSize,
     }),
   );
+  const feedback = buildBattleFeedback(beat, metrics);
 
   return Object.freeze({
     metrics,
@@ -244,5 +387,6 @@ export function buildTeamBattleRenderFrame(input: {
     movements: Object.freeze(movements),
     projectiles: Object.freeze(projectiles),
     obstacles: Object.freeze(obstacles),
+    feedback,
   });
 }

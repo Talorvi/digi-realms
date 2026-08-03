@@ -204,59 +204,115 @@ const spatial = Object.freeze({
     requiresLineOfSight: false,
     friendlyFire: false,
   }),
-  cone: Object.freeze({
+  coneClose: Object.freeze({
     targeting: 'direction',
     shape: 'cone',
     minimumRangeMilliTiles: 0,
-    maximumRangeMilliTiles: 2600,
+    maximumRangeMilliTiles: 1800,
     radiusMilliTiles: 0,
-    widthMilliTiles: 3300,
-    maximumTargets: 8,
+    widthMilliTiles: 2800,
+    maximumTargets: 3,
     movement: 'engage',
     castTicks: 4,
     recoveryTicks: 10,
     requiresLineOfSight: false,
     friendlyFire: false,
   }),
-  party: Object.freeze({
-    targeting: 'self',
-    shape: 'circle',
+  coneMid: Object.freeze({
+    targeting: 'direction',
+    shape: 'cone',
     minimumRangeMilliTiles: 0,
-    maximumRangeMilliTiles: 0,
-    radiusMilliTiles: 5200,
-    widthMilliTiles: 0,
-    maximumTargets: 20,
-    movement: 'hold',
-    castTicks: 4,
-    recoveryTicks: 8,
-    requiresLineOfSight: false,
+    maximumRangeMilliTiles: 4200,
+    radiusMilliTiles: 0,
+    widthMilliTiles: 3600,
+    maximumTargets: 4,
+    movement: 'engage',
+    castTicks: 8,
+    recoveryTicks: 13,
+    requiresLineOfSight: true,
     friendlyFire: false,
   }),
-  battlefield: Object.freeze({
+  partyAura: Object.freeze({
     targeting: 'ground',
     shape: 'circle',
     minimumRangeMilliTiles: 0,
-    maximumRangeMilliTiles: 7000,
-    radiusMilliTiles: 2400,
-    widthMilliTiles: 0,
-    maximumTargets: 20,
-    movement: 'hold',
-    castTicks: 6,
-    recoveryTicks: 12,
-    requiresLineOfSight: false,
-    friendlyFire: false,
-  }),
-  line: Object.freeze({
-    targeting: 'direction',
-    shape: 'line',
-    minimumRangeMilliTiles: 0,
-    maximumRangeMilliTiles: 6200,
-    radiusMilliTiles: 0,
-    widthMilliTiles: 1700,
-    maximumTargets: 8,
+    maximumRangeMilliTiles: 4500,
+    radiusMilliTiles: 3000,
+    widthMilliTiles: 6000,
+    maximumTargets: 4,
     movement: 'hold',
     castTicks: 5,
     recoveryTicks: 10,
+    requiresLineOfSight: false,
+    friendlyFire: false,
+  }),
+  battlefieldField: Object.freeze({
+    targeting: 'battlefield',
+    shape: 'battlefield',
+    minimumRangeMilliTiles: 0,
+    maximumRangeMilliTiles: 12000,
+    radiusMilliTiles: 0,
+    widthMilliTiles: 9000,
+    maximumTargets: 0,
+    movement: 'hold',
+    castTicks: 18,
+    recoveryTicks: 16,
+    requiresLineOfSight: false,
+    friendlyFire: false,
+  }),
+  lineArc: Object.freeze({
+    targeting: 'direction',
+    shape: 'line',
+    minimumRangeMilliTiles: 700,
+    maximumRangeMilliTiles: 5500,
+    radiusMilliTiles: 0,
+    widthMilliTiles: 1800,
+    maximumTargets: 4,
+    movement: 'engage',
+    castTicks: 7,
+    recoveryTicks: 12,
+    requiresLineOfSight: true,
+    friendlyFire: false,
+  }),
+  lineBarrage: Object.freeze({
+    targeting: 'direction',
+    shape: 'line',
+    minimumRangeMilliTiles: 700,
+    maximumRangeMilliTiles: 6000,
+    radiusMilliTiles: 0,
+    widthMilliTiles: 2400,
+    maximumTargets: 5,
+    movement: 'engage',
+    castTicks: 8,
+    recoveryTicks: 13,
+    requiresLineOfSight: true,
+    friendlyFire: false,
+  }),
+  lineFault: Object.freeze({
+    targeting: 'direction',
+    shape: 'line',
+    minimumRangeMilliTiles: 0,
+    maximumRangeMilliTiles: 5500,
+    radiusMilliTiles: 0,
+    widthMilliTiles: 1800,
+    maximumTargets: 5,
+    movement: 'engage',
+    castTicks: 10,
+    recoveryTicks: 15,
+    requiresLineOfSight: false,
+    friendlyFire: false,
+  }),
+  circleControl: Object.freeze({
+    targeting: 'ground',
+    shape: 'circle',
+    minimumRangeMilliTiles: 1000,
+    maximumRangeMilliTiles: 5000,
+    radiusMilliTiles: 2200,
+    widthMilliTiles: 4400,
+    maximumTargets: 5,
+    movement: 'kite',
+    castTicks: 8,
+    recoveryTicks: 13,
     requiresLineOfSight: true,
     friendlyFire: false,
   }),
@@ -377,6 +433,27 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
   const events: MyTeamBattleEvent[] = [];
   const defeatedIds = new Set<string>();
   const push = (kind: TeamBattleEventKind, payload: Readonly<Record<string, unknown>>): void => {
+    if (
+      kind === 'forced_movement_applied' &&
+      typeof payload.combatantId === 'string' &&
+      typeof payload.to === 'object' &&
+      payload.to !== null &&
+      !Array.isArray(payload.to)
+    ) {
+      const destination = payload.to as Readonly<Record<string, unknown>>;
+      if (
+        typeof destination.xMilliTiles === 'number' &&
+        typeof destination.yMilliTiles === 'number'
+      ) {
+        positions.set(
+          payload.combatantId,
+          Object.freeze({
+            xMilliTiles: destination.xMilliTiles,
+            yMilliTiles: destination.yMilliTiles,
+          }),
+        );
+      }
+    }
     const sequence = events.length;
     events.push(
       Object.freeze({
@@ -474,7 +551,25 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
     },
     technique: (round, actorId, techniqueKey, targetIds, options = {}) => {
       const actorPosition = positions.get(actorId) ?? center;
-      const firstTargetPosition = targetIds[0] ? positions.get(targetIds[0]) : null;
+      const targetPositions = targetIds
+        .map((targetId) => positions.get(targetId) ?? null)
+        .filter(
+          (position): position is Readonly<{ xMilliTiles: number; yMilliTiles: number }> =>
+            position !== null,
+        );
+      const defaultAim =
+        targetPositions.length > 0
+          ? Object.freeze({
+              xMilliTiles: Math.round(
+                targetPositions.reduce((total, position) => total + position.xMilliTiles, 0) /
+                  targetPositions.length,
+              ),
+              yMilliTiles: Math.round(
+                targetPositions.reduce((total, position) => total + position.yMilliTiles, 0) /
+                  targetPositions.length,
+              ),
+            })
+          : actorPosition;
       const castStartedAtTick = options.castStartedAtTick ?? (round - 1) * 30 + 8;
       const launchTick = options.launchTick ?? castStartedAtTick + 4;
       const impactTick = options.impactTick ?? launchTick;
@@ -487,7 +582,7 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
         utilityScore: options.utilityScore ?? 900,
         targetIds,
         primaryTargetId: targetIds[0] ?? null,
-        aimPosition: options.aimPosition ?? firstTargetPosition ?? actorPosition,
+        aimPosition: options.aimPosition ?? defaultAim,
         energyBefore: options.energyBefore ?? 450,
         energyAfter: options.energyAfter ?? 190,
         spatialProfileKey: options.spatialProfileKey ?? 'spatial.diagnostic',
@@ -819,8 +914,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         energyBefore: 450,
         energyAfter: 160,
         utilityScore: 1040,
-        spatialProfileKey: 'spatial.cone_close',
-        spatial: spatial.cone,
+        spatialProfileKey: 'spatial.line_arc',
+        spatial: spatial.lineArc,
       });
       context.damage(1, mirebit!, cinderlyn!, 'technique.shared.current.riptide_arc', 1100, 760);
       context.status(1, cinderlyn!, 'technique.shared.current.riptide_arc', 'status.soaked');
@@ -846,8 +941,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         energyBefore: 460,
         energyAfter: 210,
         utilityScore: 1390,
-        spatialProfileKey: 'spatial.contact',
-        spatial: spatial.contact,
+        spatialProfileKey: 'spatial.cone_close',
+        spatial: spatial.coneClose,
       });
       context.damage(2, cinderlyn!, mirebit!, 'technique.shared.body.tail_sweep', 920, 0);
       context.defeat(2, mirebit!, 'beta');
@@ -914,7 +1009,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         skyribbon!,
         'technique.shared.resonance.harmonic_lattice',
         [skyribbon!, rampartusk!],
-        { utilityScore: 1540, spatialProfileKey: 'spatial.party', spatial: spatial.party },
+        {
+          utilityScore: 1540,
+          spatialProfileKey: 'spatial.party_aura',
+          spatial: spatial.partyAura,
+        },
       );
       context.barrier(1, skyribbon!, 'technique.shared.resonance.harmonic_lattice', 0, 220);
       context.barrier(1, rampartusk!, 'technique.shared.resonance.harmonic_lattice', 0, 220);
@@ -935,7 +1034,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         kilnkin!,
         'technique.shared.ember.cinder_fan',
         [skyribbon!, rampartusk!],
-        { utilityScore: 1260, spatialProfileKey: 'spatial.cone', spatial: spatial.cone },
+        {
+          utilityScore: 1260,
+          spatialProfileKey: 'spatial.cone_mid',
+          spatial: spatial.coneMid,
+        },
       );
       context.damage(1, kilnkin!, skyribbon!, 'technique.shared.ember.cinder_fan', 900, 860, 180);
       context.damage(
@@ -952,7 +1055,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         rampartusk!,
         'technique.shared.body.rallying_roar',
         [skyribbon!, rampartusk!],
-        { utilityScore: 1210, spatialProfileKey: 'spatial.party', spatial: spatial.party },
+        {
+          utilityScore: 1210,
+          spatialProfileKey: 'spatial.party_aura',
+          spatial: spatial.partyAura,
+        },
       );
       context.status(1, skyribbon!, 'technique.shared.body.rallying_roar', 'status.rallying_roar');
       context.status(1, rampartusk!, 'technique.shared.body.rallying_roar', 'status.rallying_roar');
@@ -962,7 +1069,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         gravemaw!,
         'technique.shared.stone.faultline_wave',
         [skyribbon!, rampartusk!],
-        { utilityScore: 1320, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1320,
+          spatialProfileKey: 'spatial.line_fault',
+          spatial: spatial.lineFault,
+        },
       );
       context.damage(
         2,
@@ -988,7 +1099,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         skyribbon!,
         'technique.shared.gale.crosswind_barrage',
         [kilnkin!, gravemaw!],
-        { utilityScore: 1180, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1180,
+          spatialProfileKey: 'spatial.line_barrage',
+          spatial: spatial.lineBarrage,
+        },
       );
       context.damage(2, skyribbon!, kilnkin!, 'technique.shared.gale.crosswind_barrage', 1000, 590);
       context.damage(
@@ -1008,15 +1123,15 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       context.round(3, [rampartusk!, kilnkin!, gravemaw!, skyribbon!]);
       context.technique(3, rampartusk!, 'technique.shared.body.tail_sweep', [kilnkin!], {
         utilityScore: 1490,
-        spatialProfileKey: 'spatial.contact',
-        spatial: spatial.contact,
+        spatialProfileKey: 'spatial.cone_close',
+        spatial: spatial.coneClose,
       });
       context.damage(3, rampartusk!, kilnkin!, 'technique.shared.body.tail_sweep', 590, 0);
       context.defeat(3, kilnkin!, 'beta');
       context.technique(3, gravemaw!, 'technique.shared.body.tail_sweep', [rampartusk!], {
         utilityScore: 820,
-        spatialProfileKey: 'spatial.cone',
-        spatial: spatial.cone,
+        spatialProfileKey: 'spatial.cone_close',
+        spatial: spatial.coneClose,
       });
       context.damage(3, gravemaw!, rampartusk!, 'technique.shared.body.tail_sweep', 1180, 980);
       context.finish();
@@ -1027,9 +1142,9 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     title: 'Faultline Garden',
     eyebrow: '3v3 · Large battlefield',
     summary:
-      'A terrain-heavy replay exercising dynamic fields, movement affinity, field damage, reinforcement, structural damage and collision resolution.',
-    featureLabels: ['Dynamic terrain', 'Field effects', 'Terrain affinity', 'Collision damage'],
-    expectedBeatKinds: ['terrain', 'move', 'field', 'collision', 'finish'],
+      'A terrain-heavy replay exercising dynamic fields, movement affinity, field damage, reinforcement, structural damage and current-based displacement.',
+    featureLabels: ['Dynamic terrain', 'Field effects', 'Terrain affinity', 'Pull displacement'],
+    expectedBeatKinds: ['terrain', 'move', 'field', 'displacement', 'finish'],
     mode: 'pve',
     battlefield: {
       profileKey: 'battlefield.large',
@@ -1112,8 +1227,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       context.round(1, [bastiora!, veilwing!, tidecoil!, hearthloom!, kernox!, gravemaw!]);
       context.technique(1, bastiora!, 'technique.shared.stone.unstable_ground', [], {
         utilityScore: 1610,
-        spatialProfileKey: 'spatial.battlefield',
-        spatial: spatial.battlefield,
+        spatialProfileKey: 'spatial.battlefield_field',
+        spatial: spatial.battlefieldField,
         aimPosition: context.center,
       });
       context.push('terrain_created', {
@@ -1191,7 +1306,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         hearthloom!,
         'technique.shared.resonance.harmonic_lattice',
         [bastiora!, hearthloom!, kernox!],
-        { utilityScore: 1420, spatialProfileKey: 'spatial.party', spatial: spatial.party },
+        {
+          utilityScore: 1420,
+          spatialProfileKey: 'spatial.party_aura',
+          spatial: spatial.partyAura,
+        },
       );
       context.push('terrain_reinforced', {
         round: 1,
@@ -1223,7 +1342,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         gravemaw!,
         'technique.shared.stone.faultline_wave',
         [hearthloom!, kernox!],
-        { utilityScore: 1510, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1510,
+          spatialProfileKey: 'spatial.line_fault',
+          spatial: spatial.lineFault,
+        },
       );
       context.damage(2, gravemaw!, hearthloom!, 'technique.shared.stone.faultline_wave', 1200, 940);
       context.damage(2, gravemaw!, kernox!, 'technique.shared.stone.faultline_wave', 1500, 1180);
@@ -1249,8 +1372,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       });
       context.technique(2, tidecoil!, 'technique.shared.current.riptide_arc', [kernox!], {
         utilityScore: 1360,
-        spatialProfileKey: 'spatial.cone',
-        spatial: spatial.cone,
+        spatialProfileKey: 'spatial.line_arc',
+        spatial: spatial.lineArc,
       });
       context.damage(2, tidecoil!, kernox!, 'technique.shared.current.riptide_arc', 1180, 960);
       context.push('forced_movement_applied', {
@@ -1260,58 +1383,15 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         actorId: tidecoil,
         combatantId: kernox,
         techniqueKey: 'technique.shared.current.riptide_arc',
-        mode: 'push',
-        requestedDistanceMilliTiles: 1400,
-        massAdjustedDistanceMilliTiles: 1050,
+        mode: 'pull',
+        requestedDistanceMilliTiles: 600,
+        massAdjustedDistanceMilliTiles: 450,
         combatantMassMilliUnits: 1350,
-        actualDistanceMilliTiles: 620,
+        actualDistanceMilliTiles: 450,
         from: context.position(kernox!),
-        to: { xMilliTiles: 6350, yMilliTiles: 4200 },
-        blocked: true,
+        to: { xMilliTiles: 3144, yMilliTiles: 7960 },
+        blocked: false,
         movementWindowId: null,
-      });
-      context.push('collision_damage_applied', {
-        round: 2,
-        tick: 44,
-        actionId: 'diagnostic:riptide-ridge',
-        actorId: tidecoil,
-        combatantId: kernox,
-        techniqueKey: 'technique.shared.current.riptide_arc',
-        collisionKind: 'obstacle',
-        obstacleId: mineralRidge.obstacleId,
-        obstacleMaterialClass: 'mineral',
-        obstacleMassMilliUnits: 4200,
-        combatantMassMilliUnits: 1350,
-        requestedDistanceMilliTiles: 1400,
-        massAdjustedDistanceMilliTiles: 1050,
-        actualDistanceMilliTiles: 620,
-        impactDistanceMilliTiles: 430,
-        impactPosition: { xMilliTiles: 6350, yMilliTiles: 4200 },
-        rawDamage: 260,
-        mitigatedDamage: 200,
-        barrierAbsorbed: 0,
-        healthBefore: 960,
-        healthAfter: 760,
-      });
-      context.push('terrain_damaged', {
-        round: 2,
-        tick: 44,
-        actionId: 'diagnostic:riptide-ridge',
-        actorId: tidecoil,
-        techniqueKey: 'technique.shared.current.riptide_arc',
-        obstacleId: mineralRidge.obstacleId,
-        source: 'collision',
-        collisionCombatantId: kernox,
-        materialClass: 'mineral',
-        rawDamage: 180,
-        armourAbsorbed: 70,
-        resistanceBasisPoints: 7500,
-        matchedResistanceTags: ['structural.seismic'],
-        resolvedDamage: 82,
-        damage: 82,
-        durabilityBefore: 900,
-        durabilityAfter: 818,
-        destroyed: false,
       });
       context.round(3, [bastiora!, kernox!, veilwing!, tidecoil!, gravemaw!, hearthloom!]);
       context.push('terrain_removed', {
@@ -1329,7 +1409,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         kernox!,
         'technique.shared.ember.cinder_fan',
         [tidecoil!, veilwing!, gravemaw!],
-        { utilityScore: 1740, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1740,
+          spatialProfileKey: 'spatial.cone_mid',
+          spatial: spatial.coneMid,
+        },
       );
       context.damage(3, kernox!, tidecoil!, 'technique.shared.ember.cinder_fan', 1230, 710);
       context.damage(3, kernox!, veilwing!, 'technique.shared.ember.cinder_fan', 1050, 650);
@@ -1480,7 +1564,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         patchmire!,
         'technique.shared.resonance.resonant_wave',
         [cinderlyn!, mirebit!, veilwing!, skyribbon!],
-        { utilityScore: 1550, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1550,
+          spatialProfileKey: 'spatial.circle_control',
+          spatial: spatial.circleControl,
+        },
       );
       context.damage(
         1,
@@ -1524,8 +1612,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       }
       context.technique(1, mirebit!, 'technique.shared.current.riptide_arc', [kilnkin!], {
         utilityScore: 1410,
-        spatialProfileKey: 'spatial.line',
-        spatial: spatial.line,
+        spatialProfileKey: 'spatial.line_arc',
+        spatial: spatial.lineArc,
       });
       context.damage(1, mirebit!, kilnkin!, 'technique.shared.current.riptide_arc', 1000, 790);
       context.push('forced_movement_applied', {
@@ -1603,7 +1691,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         skyribbon!,
         'technique.shared.gale.tailwind_path',
         [cinderlyn!, mirebit!, veilwing!, skyribbon!],
-        { utilityScore: 1270, spatialProfileKey: 'spatial.party', spatial: spatial.party },
+        {
+          utilityScore: 1270,
+          spatialProfileKey: 'spatial.party_aura',
+          spatial: spatial.partyAura,
+        },
       );
       for (const targetId of [cinderlyn!, mirebit!, veilwing!, skyribbon!]) {
         context.status(2, targetId, 'technique.shared.gale.tailwind_path', 'status.tailwind_route');
@@ -1613,7 +1705,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         tidecoil!,
         'technique.shared.current.riptide_arc',
         [cinderlyn!, mirebit!, veilwing!, skyribbon!],
-        { utilityScore: 1510, spatialProfileKey: 'spatial.cone', spatial: spatial.cone },
+        {
+          utilityScore: 1510,
+          spatialProfileKey: 'spatial.line_arc',
+          spatial: spatial.lineArc,
+        },
       );
       context.damage(2, tidecoil!, cinderlyn!, 'technique.shared.current.riptide_arc', 880, 660);
       context.damage(2, tidecoil!, mirebit!, 'technique.shared.current.riptide_arc', 1080, 830);
@@ -1624,7 +1720,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         veilwing!,
         'technique.shared.gale.crosswind_barrage',
         [kilnkin!, tidecoil!, gravemaw!, patchmire!],
-        { utilityScore: 1620, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 1620,
+          spatialProfileKey: 'spatial.line_barrage',
+          spatial: spatial.lineBarrage,
+        },
       );
       context.damage(2, veilwing!, tidecoil!, 'technique.shared.gale.crosswind_barrage', 1350, 730);
       context.damage(2, veilwing!, gravemaw!, 'technique.shared.gale.crosswind_barrage', 1480, 980);
@@ -1674,8 +1774,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       context.round(1, [sovereign!, ...context.betaIds]);
       context.technique(1, sovereign!, 'technique.shared.stone.faultline_wave', context.betaIds, {
         utilityScore: 2460,
-        spatialProfileKey: 'spatial.line',
-        spatial: spatial.line,
+        spatialProfileKey: 'spatial.line_fault',
+        spatial: spatial.lineFault,
       });
       context.betaIds.forEach((targetId, index) => {
         context.damage(
@@ -1708,8 +1808,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         context.betaIds,
         {
           utilityScore: 2840,
-          spatialProfileKey: 'spatial.battlefield',
-          spatial: spatial.battlefield,
+          spatialProfileKey: 'spatial.circle_control',
+          spatial: spatial.circleControl,
         },
       );
       context.betaIds.forEach((targetId, index) => {
@@ -1800,23 +1900,27 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         hearthloom!,
         'technique.shared.resonance.harmonic_lattice',
         context.alphaIds,
-        { utilityScore: 2380, spatialProfileKey: 'spatial.party', spatial: spatial.party },
+        {
+          utilityScore: 2380,
+          spatialProfileKey: 'spatial.party_aura',
+          spatial: spatial.partyAura,
+        },
       );
       context.alphaIds.forEach((targetId) => {
         context.barrier(1, targetId, 'technique.shared.resonance.harmonic_lattice', 0, 220);
       });
       context.technique(1, kinetarch!, 'technique.shared.ember.cinder_fan', context.betaIds, {
         utilityScore: 3380,
-        spatialProfileKey: 'spatial.cone',
-        spatial: spatial.cone,
+        spatialProfileKey: 'spatial.cone_mid',
+        spatial: spatial.coneMid,
       });
       context.betaIds.forEach((targetId) => {
         context.damage(1, kinetarch!, targetId, 'technique.shared.ember.cinder_fan', 900, 690);
       });
       context.technique(1, sovereign!, 'technique.shared.stone.faultline_wave', context.betaIds, {
         utilityScore: 3820,
-        spatialProfileKey: 'spatial.line',
-        spatial: spatial.line,
+        spatialProfileKey: 'spatial.line_fault',
+        spatial: spatial.lineFault,
       });
       context.betaIds.forEach((targetId, index) => {
         context.damage(
@@ -1847,7 +1951,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         context.betaIds[4]!,
         'technique.shared.gale.crosswind_barrage',
         context.alphaIds,
-        { utilityScore: 2210, spatialProfileKey: 'spatial.line', spatial: spatial.line },
+        {
+          utilityScore: 2210,
+          spatialProfileKey: 'spatial.line_barrage',
+          spatial: spatial.lineBarrage,
+        },
       );
       context.damage(
         2,

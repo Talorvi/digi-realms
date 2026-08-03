@@ -63,6 +63,36 @@ describe('spatial team battlefield presentation', () => {
     const geometry = techniqueGeometry(profile, { x: 3, y: 4 }, [{ x: 7, y: 4 }]);
     expect(geometry.width).toBe(4);
     expect(geometry.height).toBe(3.4);
+    expect(geometry.origin).toEqual({ x: 3, y: 4 });
+    expect(geometry.end).toEqual({ x: 7, y: 4 });
+  });
+
+  it('keeps line telegraphs anchored to the actor when authored range clips the aim point', () => {
+    const profile = spatialTechniqueProfileFromEvent(
+      {
+        targeting: 'direction',
+        shape: 'line',
+        minimumRangeMilliTiles: 0,
+        maximumRangeMilliTiles: 4000,
+        radiusMilliTiles: 0,
+        widthMilliTiles: 1800,
+        maximumTargets: 5,
+        movement: 'engage',
+        castTicks: 6,
+        recoveryTicks: 10,
+        requiresLineOfSight: true,
+        friendlyFire: false,
+      },
+      'spatial.test.line',
+      'technique.test.line',
+      1,
+    );
+    const geometry = techniqueGeometry(profile, { x: 2, y: 3 }, [{ x: 10, y: 3 }]);
+
+    expect(geometry.origin).toEqual({ x: 2, y: 3 });
+    expect(geometry.end).toEqual({ x: 6, y: 3 });
+    expect(geometry.center).toEqual({ x: 4, y: 3 });
+    expect(geometry.width).toBe(4);
   });
 
   it('prefers authoritative event metadata over the legacy technique-name fallback', () => {

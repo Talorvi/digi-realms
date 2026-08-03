@@ -158,7 +158,7 @@ function healthPercent(combatant: TeamReplayCombatantState): number {
     <ul class="battle-simulation__accessible-roster">
       <li v-for="combatant in sortedCombatants" :key="combatant.combatantId">
         {{ combatant.displayName }}, {{ combatant.side }}, {{ combatant.health }} of
-        {{ combatant.maximumHealth }} health, position
+        {{ combatant.maximumHealth }} health, {{ combatant.barrier }} shield, position
         {{ combatant.presentationPosition.x.toFixed(2) }},
         {{ combatant.presentationPosition.y.toFixed(2) }}
       </li>

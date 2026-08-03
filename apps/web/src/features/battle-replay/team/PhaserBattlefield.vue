@@ -25,6 +25,8 @@ const host = ref<HTMLElement | null>(null);
 const sceneRef = shallowRef<Phaser.Scene | null>(null);
 const scaleMetrics = ref({ tileSize: 0, unitDiameter: 0, fieldWidth: 0, fieldHeight: 0 });
 const effectCount = ref(0);
+const feedbackCount = ref(0);
+const shieldedUnitCount = ref(0);
 let game: Phaser.Game | null = null;
 let rebuildGeneration = 0;
 
@@ -46,6 +48,11 @@ function colorForSide(side: TeamBattleSide): number {
 function healthRatio(combatant: TeamReplayCombatantState): number {
   if (combatant.maximumHealth <= 0) return 0;
   return Phaser.Math.Clamp(combatant.health / combatant.maximumHealth, 0, 1);
+}
+
+function barrierRatio(combatant: TeamReplayCombatantState): number {
+  if (combatant.maximumHealth <= 0) return 0;
+  return Phaser.Math.Clamp(combatant.barrier / combatant.maximumHealth, 0, 1);
 }
 
 function drawArena(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
@@ -129,59 +136,132 @@ function drawEffects(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
   for (const effect of frame.effects) {
     const { bounds, geometry } = effect;
     const color = colorForSide(effect.side);
-    let effectObject: Phaser.GameObjects.Shape;
+    const strokeWidth = Math.max(1, frame.metrics.tileSize * 0.025);
+    const effectObject = scene.add.graphics().setDepth(2);
+    effectObject.fillStyle(color, geometry.shape === 'battlefield' ? 0.08 : 0.14);
+    effectObject.lineStyle(strokeWidth, color, 0.72);
 
-    if (geometry.shape === 'cone') {
-      const triangle = scene.add
-        .triangle(
-          bounds.x,
-          bounds.y,
-          -bounds.width / 2,
-          bounds.height / 2,
-          -bounds.width / 2,
-          -bounds.height / 2,
-          bounds.width / 2,
-          0,
-          color,
-          0.22,
-        )
-        .setStrokeStyle(Math.max(1, frame.metrics.tileSize * 0.025), color, 0.75)
-        .setRotation(Phaser.Math.DegToRad(geometry.rotationDegrees));
-      effectObject = triangle;
-    } else if (geometry.shape === 'line') {
-      effectObject = scene.add
-        .rectangle(bounds.x, bounds.y, bounds.width, bounds.height, color, 0.2)
-        .setStrokeStyle(Math.max(1, frame.metrics.tileSize * 0.025), color, 0.8)
-        .setRotation(Phaser.Math.DegToRad(geometry.rotationDegrees));
-    } else if (geometry.shape === 'battlefield') {
-      effectObject = scene.add
-        .rectangle(bounds.x, bounds.y, bounds.width, bounds.height, color, 0.12)
-        .setStrokeStyle(Math.max(1, frame.metrics.tileSize * 0.025), color, 0.65);
-    } else {
-      effectObject = scene.add
-        .ellipse(bounds.x, bounds.y, bounds.width, bounds.height, color, 0.18)
-        .setStrokeStyle(Math.max(1, frame.metrics.tileSize * 0.025), color, 0.82);
-      if (geometry.shape === 'ring') {
-        const inner = scene.add
-          .ellipse(bounds.x, bounds.y, bounds.width * 0.58, bounds.height * 0.58, 0x071410, 0.84)
-          .setDepth(2);
-        if (!props.reducedMotion) {
-          scene.tweens.add({ targets: inner, alpha: 0.55, duration: 420, yoyo: true, repeat: 1 });
-        }
+    if ((geometry.shape === 'line' || geometry.shape === 'cone') && effect.origin && effect.end) {
+      const deltaX = effect.end.x - effect.origin.x;
+      const deltaY = effect.end.y - effect.origin.y;
+      const length = Math.max(1, Math.hypot(deltaX, deltaY));
+      const normalX = -deltaY / length;
+      const normalY = deltaX / length;
+      const halfWidth = bounds.height / 2;
+      if (geometry.shape === 'line') {
+        const points = [
+          new Phaser.Math.Vector2(
+            effect.origin.x + normalX * halfWidth,
+            effect.origin.y + normalY * halfWidth,
+          ),
+          new Phaser.Math.Vector2(
+            effect.end.x + normalX * halfWidth,
+            effect.end.y + normalY * halfWidth,
+          ),
+          new Phaser.Math.Vector2(
+            effect.end.x - normalX * halfWidth,
+            effect.end.y - normalY * halfWidth,
+          ),
+          new Phaser.Math.Vector2(
+            effect.origin.x - normalX * halfWidth,
+            effect.origin.y - normalY * halfWidth,
+          ),
+        ];
+        effectObject.fillPoints(points, true);
+        effectObject.strokePoints(points, true, true);
+        effectObject.fillCircle(effect.origin.x, effect.origin.y, halfWidth);
+        effectObject.fillCircle(effect.end.x, effect.end.y, halfWidth);
+        effectObject.strokeCircle(effect.origin.x, effect.origin.y, halfWidth);
+        effectObject.strokeCircle(effect.end.x, effect.end.y, halfWidth);
+      } else {
+        const direction = Math.atan2(deltaY, deltaX);
+        const halfAngle = Math.atan2(halfWidth, length);
+        effectObject.beginPath();
+        effectObject.moveTo(effect.origin.x, effect.origin.y);
+        effectObject.arc(
+          effect.origin.x,
+          effect.origin.y,
+          length,
+          direction - halfAngle,
+          direction + halfAngle,
+          false,
+        );
+        effectObject.closePath();
+        effectObject.fillPath();
+        effectObject.strokePath();
       }
+    } else if (geometry.shape === 'battlefield') {
+      effectObject.fillRoundedRect(
+        bounds.x - bounds.width / 2,
+        bounds.y - bounds.height / 2,
+        bounds.width,
+        bounds.height,
+        Math.max(6, frame.metrics.tileSize * 0.18),
+      );
+      effectObject.strokeRoundedRect(
+        bounds.x - bounds.width / 2,
+        bounds.y - bounds.height / 2,
+        bounds.width,
+        bounds.height,
+        Math.max(6, frame.metrics.tileSize * 0.18),
+      );
+    } else if (geometry.shape === 'ring') {
+      effectObject.strokeCircle(bounds.x, bounds.y, bounds.width / 2);
+      effectObject.lineStyle(strokeWidth, color, 0.34);
+      effectObject.strokeCircle(bounds.x, bounds.y, bounds.width * 0.3);
+    } else {
+      effectObject.fillCircle(bounds.x, bounds.y, bounds.width / 2);
+      effectObject.strokeCircle(bounds.x, bounds.y, bounds.width / 2);
     }
 
-    effectObject.setDepth(2);
     if (!props.reducedMotion) {
       scene.tweens.add({
         targets: effectObject,
         alpha: { from: 0.32, to: 0.82 },
-        scaleX: { from: 0.94, to: 1 },
-        scaleY: { from: 0.94, to: 1 },
         duration: 460,
         ease: 'Sine.Out',
         yoyo: true,
         repeat: 1,
+      });
+    }
+  }
+}
+
+function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
+  const stackByCombatant = new Map<string, number>();
+  for (const feedback of frame.feedback) {
+    const stack = stackByCombatant.get(feedback.combatantId) ?? 0;
+    stackByCombatant.set(feedback.combatantId, stack + 1);
+    const color =
+      feedback.kind === 'damage'
+        ? '#fb7185'
+        : feedback.kind === 'healing'
+          ? '#4ade80'
+          : feedback.kind === 'barrier_gain' || feedback.kind === 'barrier_loss'
+            ? '#67e8f9'
+            : '#f8fafc';
+    const startY =
+      feedback.position.y - frame.metrics.unitDiameter * (0.92 + Math.min(stack, 2) * 0.26);
+    const text = scene.add
+      .text(feedback.position.x, startY, feedback.text, {
+        color,
+        fontFamily: 'Inter, system-ui, sans-serif',
+        fontSize: `${Phaser.Math.Clamp(frame.metrics.unitDiameter * 0.25, 11, 19)}px`,
+        fontStyle: '800',
+        stroke: '#020617',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5, 0.5)
+      .setDepth(120);
+
+    if (!props.reducedMotion) {
+      scene.tweens.add({
+        targets: text,
+        y: startY - frame.metrics.unitDiameter * 0.58,
+        alpha: { from: 1, to: 0 },
+        duration: Phaser.Math.Clamp(props.beat.durationMs * 0.82, 620, 1250),
+        delay: stack * 90,
+        ease: 'Cubic.Out',
       });
     }
   }
@@ -303,6 +383,27 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         1,
       )
       .setOrigin(0, 0.5);
+    const barrierBarHeight = Math.max(2, barHeight * 0.72);
+    const barrierBack = scene.add
+      .rectangle(
+        -barWidth / 2,
+        -diameter * 0.7,
+        barWidth,
+        barrierBarHeight,
+        0x020617,
+        combatant.barrier > 0 ? 0.92 : 0,
+      )
+      .setOrigin(0, 0.5);
+    const barrier = scene.add
+      .rectangle(
+        -barWidth / 2,
+        -diameter * 0.7,
+        barWidth * barrierRatio(combatant),
+        barrierBarHeight,
+        0x67e8f9,
+        combatant.barrier > 0 ? 1 : 0,
+      )
+      .setOrigin(0, 0.5);
     const denseRoster = frame.units.length > 10;
     const labelText =
       denseRoster && combatant.side !== props.ownSide
@@ -320,7 +421,16 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
       .setOrigin(0.5, 0);
 
     const container = scene.add
-      .container(unit.from.x, unit.from.y, [selection, shadow, sprite, healthBack, health, label])
+      .container(unit.from.x, unit.from.y, [
+        selection,
+        shadow,
+        sprite,
+        healthBack,
+        health,
+        barrierBack,
+        barrier,
+        label,
+      ])
       .setDepth(20 + unit.to.y);
 
     if (combatant.defeated) {
@@ -384,6 +494,8 @@ function renderScene(scene: Phaser.Scene): void {
     fieldHeight: frame.metrics.height,
   };
   effectCount.value = frame.effects.length;
+  feedbackCount.value = frame.feedback.length;
+  shieldedUnitCount.value = frame.units.filter((unit) => unit.combatant.barrier > 0).length;
 
   drawArena(scene, frame);
   drawObstacles(scene, frame);
@@ -391,6 +503,7 @@ function renderScene(scene: Phaser.Scene): void {
   drawMovements(scene, frame);
   drawProjectiles(scene, frame);
   drawUnits(scene, frame);
+  drawFeedback(scene, frame);
 }
 
 async function buildGame(): Promise<void> {
@@ -475,6 +588,8 @@ onBeforeUnmount(() => {
     :data-field-pixel-width="scaleMetrics.fieldWidth.toFixed(3)"
     :data-field-pixel-height="scaleMetrics.fieldHeight.toFixed(3)"
     :data-effect-count="effectCount"
+    :data-feedback-count="feedbackCount"
+    :data-shielded-unit-count="shieldedUnitCount"
   />
 </template>
 
