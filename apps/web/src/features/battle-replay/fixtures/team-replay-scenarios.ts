@@ -841,19 +841,56 @@ const constructedWall = Object.freeze<FixtureObstacle>({
   resistanceTags: ['structural.impact'],
 });
 
-function signalDrone(index: number): RosterEntry {
-  const species = [
-    'species.patchmire',
-    'species.tidecoil',
-    'species.veilwing',
-    'species.kilnkin',
-    'species.gravemaw',
-    'species.mirebit',
-  ][index % 6]!;
+const wildPulseglassRoster = Object.freeze([
+  Object.freeze({
+    speciesKey: 'species.cinderlyn',
+    displayName: 'Cinderlyn',
+    behaviorProfileKey: 'striker',
+  }),
+  Object.freeze({
+    speciesKey: 'species.mirebit',
+    displayName: 'Mirebit',
+    behaviorProfileKey: 'controller',
+  }),
+  Object.freeze({
+    speciesKey: 'species.patchmire',
+    displayName: 'Patchmire',
+    behaviorProfileKey: 'controller',
+  }),
+  Object.freeze({
+    speciesKey: 'species.tidecoil',
+    displayName: 'Tidecoil',
+    behaviorProfileKey: 'controller',
+  }),
+  Object.freeze({
+    speciesKey: 'species.veilwing',
+    displayName: 'Veilwing',
+    behaviorProfileKey: 'skirmisher',
+  }),
+  Object.freeze({
+    speciesKey: 'species.kilnkin',
+    displayName: 'Kilnkin',
+    behaviorProfileKey: 'striker',
+  }),
+  Object.freeze({
+    speciesKey: 'species.gravemaw',
+    displayName: 'Gravemaw',
+    behaviorProfileKey: 'bruiser',
+  }),
+  Object.freeze({
+    speciesKey: 'species.rampartusk',
+    displayName: 'Rampartusk',
+    behaviorProfileKey: 'guardian',
+  }),
+] as const);
+
+function wildPulseglassOpponent(index: number): RosterEntry {
+  const template = wildPulseglassRoster[index % wildPulseglassRoster.length]!;
+  const wave = Math.floor(index / wildPulseglassRoster.length) + 1;
   return Object.freeze({
-    speciesKey: species,
-    displayName: `Signal Drone ${String(index + 1).padStart(2, '0')}`,
-    behaviorProfileKey: index % 3 === 0 ? 'controller' : index % 3 === 1 ? 'striker' : 'skirmisher',
+    speciesKey: template.speciesKey,
+    displayName: `Wild ${template.displayName}${wave > 1 ? ` ${wave}` : ''}`,
+    behaviorProfileKey: template.behaviorProfileKey,
     maximumHealth: 900,
     finalHealth: 0,
     finalEnergy: 90,
@@ -863,11 +900,11 @@ function signalDrone(index: number): RosterEntry {
 export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze([
   createScenario({
     key: 'rookie-projectile-duel',
-    title: 'First Pulse Crossfire',
+    title: 'Cinderlyn vs Mirebit',
     eyebrow: '1v1 · Compact battlefield',
     summary:
-      'A short Rookie duel covering movement, a travelling projectile, status application, forced displacement and a finishing contact attack.',
-    featureLabels: ['Projectile travel', 'Forced movement', 'Status effects', 'Compact map'],
+      'A grounded Rookie matchup between Cinderlyn pressure and Mirebit control, including a travelling projectile, status effects, displacement and a close-range finish.',
+    featureLabels: ['Rookie matchup', 'Projectile travel', 'Forced movement', 'Status effects'],
     expectedBeatKinds: ['move', 'projectile', 'action', 'displacement', 'defeat', 'finish'],
     mode: 'pvp',
     battlefield: {
@@ -951,11 +988,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
   }),
   createScenario({
     key: 'guardian-support-formation',
-    title: 'Living Bulwark Formation',
+    title: 'Gravemaw & Kilnkin vs Rampartusk & Skyribbon',
     eyebrow: '2v2 · Standard battlefield',
     summary:
-      'A role-focused replay showing party barriers, beneficial statuses, area pressure and a Guardian protecting a dedicated Support through a complete elimination.',
-    featureLabels: ['Support AI', 'Party barriers', 'AoE attacks', 'Full elimination'],
+      'An aggressive Champion duo attacks a defensive Guardian–Support formation, showing barriers, beneficial statuses, area pressure and a complete elimination.',
+    featureLabels: ['Champion matchup', 'Party barriers', 'AoE attacks', 'Role contrast'],
     expectedBeatKinds: ['action', 'defeat', 'finish'],
     mode: 'pve',
     battlefield: {
@@ -967,33 +1004,33 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     betaTacticKey: 'break_frontline',
     alpha: [
       {
-        speciesKey: 'species.skyribbon',
-        displayName: 'Skyribbon',
-        behaviorProfileKey: 'support',
-        maximumHealth: 900,
-        finalHealth: 510,
-      },
-      {
-        speciesKey: 'species.rampartusk',
-        displayName: 'Rampartusk',
-        behaviorProfileKey: 'guardian',
-        maximumHealth: 1600,
-        finalHealth: 980,
-      },
-    ],
-    beta: [
-      {
         speciesKey: 'species.kilnkin',
         displayName: 'Kilnkin',
         behaviorProfileKey: 'striker',
         maximumHealth: 1000,
-        finalHealth: 0,
+        finalHealth: 390,
       },
       {
         speciesKey: 'species.gravemaw',
         displayName: 'Gravemaw',
         behaviorProfileKey: 'bruiser',
         maximumHealth: 1700,
+        finalHealth: 1320,
+      },
+    ],
+    beta: [
+      {
+        speciesKey: 'species.skyribbon',
+        displayName: 'Skyribbon',
+        behaviorProfileKey: 'support',
+        maximumHealth: 900,
+        finalHealth: 0,
+      },
+      {
+        speciesKey: 'species.rampartusk',
+        displayName: 'Rampartusk',
+        behaviorProfileKey: 'guardian',
+        maximumHealth: 1600,
         finalHealth: 0,
       },
     ],
@@ -1001,8 +1038,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     reason: 'team_defeated',
     roundsCompleted: 3,
     build: (context) => {
-      const [skyribbon, rampartusk] = context.alphaIds;
-      const [kilnkin, gravemaw] = context.betaIds;
+      const [kilnkin, gravemaw] = context.alphaIds;
+      const [skyribbon, rampartusk] = context.betaIds;
       context.round(1, [skyribbon!, kilnkin!, rampartusk!, gravemaw!]);
       context.technique(
         1,
@@ -1126,24 +1163,31 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         spatialProfileKey: 'spatial.cone_close',
         spatial: spatial.coneClose,
       });
-      context.damage(3, rampartusk!, kilnkin!, 'technique.shared.body.tail_sweep', 590, 0);
-      context.defeat(3, kilnkin!, 'beta');
+      context.damage(3, rampartusk!, kilnkin!, 'technique.shared.body.tail_sweep', 590, 390);
       context.technique(3, gravemaw!, 'technique.shared.body.tail_sweep', [rampartusk!], {
         utilityScore: 820,
         spatialProfileKey: 'spatial.cone_close',
         spatial: spatial.coneClose,
       });
-      context.damage(3, gravemaw!, rampartusk!, 'technique.shared.body.tail_sweep', 1180, 980);
+      context.damage(3, gravemaw!, rampartusk!, 'technique.shared.body.tail_sweep', 1180, 0);
+      context.defeat(3, rampartusk!, 'beta');
+      context.technique(3, kilnkin!, 'technique.shared.ember.cinder_fan', [skyribbon!], {
+        utilityScore: 1370,
+        spatialProfileKey: 'spatial.cone_mid',
+        spatial: spatial.coneMid,
+      });
+      context.damage(3, kilnkin!, skyribbon!, 'technique.shared.ember.cinder_fan', 510, 0);
+      context.defeat(3, skyribbon!, 'beta');
       context.finish();
     },
   }),
   createScenario({
     key: 'terrain-control-trial',
-    title: 'Faultline Garden',
+    title: 'Rampartusk–Kilnkin Team vs Tidecoil–Gravemaw Team',
     eyebrow: '3v3 · Large battlefield',
     summary:
-      'A terrain-heavy replay exercising dynamic fields, movement affinity, field damage, reinforcement, structural damage and current-based displacement.',
-    featureLabels: ['Dynamic terrain', 'Field effects', 'Terrain affinity', 'Pull displacement'],
+      'A Champion team fight built around terrain control: Rampartusk anchors the field, Skyribbon supports and Kilnkin pressures a mobile current-and-stone lineup.',
+    featureLabels: ['Champion 3v3', 'Dynamic terrain', 'Terrain affinity', 'Pull displacement'],
     expectedBeatKinds: ['terrain', 'move', 'field', 'displacement', 'finish'],
     mode: 'pve',
     battlefield: {
@@ -1155,25 +1199,25 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     betaTacticKey: 'controlled_advance',
     alpha: [
       {
-        speciesKey: 'species.bastiora',
-        displayName: 'Bastiora',
+        speciesKey: 'species.rampartusk',
+        displayName: 'Rampartusk',
         behaviorProfileKey: 'guardian',
-        maximumHealth: 1900,
+        maximumHealth: 1600,
         finalHealth: 1450,
       },
       {
-        speciesKey: 'species.hearthloom',
-        displayName: 'Hearthloom',
+        speciesKey: 'species.skyribbon',
+        displayName: 'Skyribbon',
         behaviorProfileKey: 'support',
-        maximumHealth: 1200,
-        finalHealth: 940,
+        maximumHealth: 900,
+        finalHealth: 640,
       },
       {
-        speciesKey: 'species.kernox',
-        displayName: 'Kernox',
-        behaviorProfileKey: 'setup_striker',
-        maximumHealth: 1500,
-        finalHealth: 760,
+        speciesKey: 'species.kilnkin',
+        displayName: 'Kilnkin',
+        behaviorProfileKey: 'striker',
+        maximumHealth: 1000,
+        finalHealth: 540,
       },
     ],
     beta: [
@@ -1204,7 +1248,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     reason: 'team_defeated',
     roundsCompleted: 3,
     build: (context) => {
-      const [bastiora, hearthloom, kernox] = context.alphaIds;
+      const [rampartusk, skyribbon, kilnkin] = context.alphaIds;
       const [tidecoil, veilwing, gravemaw] = context.betaIds;
       const unstableGround: FixtureObstacle = {
         obstacleId: 'obstacle.diagnostic.unstable_ground',
@@ -1224,8 +1268,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         massMilliUnits: 500,
         damageImmunityCapabilities: ['affinity.gale'],
       };
-      context.round(1, [bastiora!, veilwing!, tidecoil!, hearthloom!, kernox!, gravemaw!]);
-      context.technique(1, bastiora!, 'technique.shared.stone.unstable_ground', [], {
+      context.round(1, [rampartusk!, veilwing!, tidecoil!, skyribbon!, kilnkin!, gravemaw!]);
+      context.technique(1, rampartusk!, 'technique.shared.stone.unstable_ground', [], {
         utilityScore: 1610,
         spatialProfileKey: 'spatial.battlefield_field',
         spatial: spatial.battlefieldField,
@@ -1235,7 +1279,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         round: 1,
         tick: 12,
         actionId: 'diagnostic:unstable-ground',
-        actorId: bastiora,
+        actorId: rampartusk,
         techniqueKey: 'technique.shared.stone.unstable_ground',
         fieldKey: 'field.unstable_ground',
         obstacle: unstableGround,
@@ -1270,7 +1314,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         tick: 20,
         obstacleId: unstableGround.obstacleId,
         fieldKey: 'field.unstable_ground',
-        sourceActorId: bastiora,
+        sourceActorId: rampartusk,
         targetCombatantId: tidecoil,
         effect: 'damage',
         rawAmount: 120,
@@ -1288,7 +1332,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         tick: 20,
         obstacleId: unstableGround.obstacleId,
         fieldKey: 'field.unstable_ground',
-        sourceActorId: bastiora,
+        sourceActorId: rampartusk,
         targetCombatantId: veilwing,
         effect: 'damage',
         rawAmount: 120,
@@ -1303,9 +1347,9 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       });
       context.technique(
         1,
-        hearthloom!,
+        skyribbon!,
         'technique.shared.resonance.harmonic_lattice',
-        [bastiora!, hearthloom!, kernox!],
+        [rampartusk!, skyribbon!, kilnkin!],
         {
           utilityScore: 1420,
           spatialProfileKey: 'spatial.party_aura',
@@ -1316,7 +1360,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         round: 1,
         tick: 24,
         actionId: 'diagnostic:reinforce-thicket',
-        actorId: hearthloom,
+        actorId: skyribbon,
         techniqueKey: 'technique.shared.resonance.harmonic_lattice',
         obstacleId: organicThicket.obstacleId,
         fieldKey: 'field.organic_thicket',
@@ -1336,20 +1380,20 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         armourClassAfter: 'reinforced',
         armourStepsApplied: 1,
       });
-      context.round(2, [gravemaw!, tidecoil!, kernox!, bastiora!, veilwing!, hearthloom!]);
+      context.round(2, [gravemaw!, tidecoil!, kilnkin!, rampartusk!, veilwing!, skyribbon!]);
       context.technique(
         2,
         gravemaw!,
         'technique.shared.stone.faultline_wave',
-        [hearthloom!, kernox!],
+        [skyribbon!, kilnkin!],
         {
           utilityScore: 1510,
           spatialProfileKey: 'spatial.line_fault',
           spatial: spatial.lineFault,
         },
       );
-      context.damage(2, gravemaw!, hearthloom!, 'technique.shared.stone.faultline_wave', 1200, 940);
-      context.damage(2, gravemaw!, kernox!, 'technique.shared.stone.faultline_wave', 1500, 1180);
+      context.damage(2, gravemaw!, skyribbon!, 'technique.shared.stone.faultline_wave', 900, 640);
+      context.damage(2, gravemaw!, kilnkin!, 'technique.shared.stone.faultline_wave', 1000, 760);
       context.push('terrain_damaged', {
         round: 2,
         tick: 39,
@@ -1370,30 +1414,30 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         durabilityAfter: 515,
         destroyed: false,
       });
-      context.technique(2, tidecoil!, 'technique.shared.current.riptide_arc', [kernox!], {
+      context.technique(2, tidecoil!, 'technique.shared.current.riptide_arc', [kilnkin!], {
         utilityScore: 1360,
         spatialProfileKey: 'spatial.line_arc',
         spatial: spatial.lineArc,
       });
-      context.damage(2, tidecoil!, kernox!, 'technique.shared.current.riptide_arc', 1180, 960);
+      context.damage(2, tidecoil!, kilnkin!, 'technique.shared.current.riptide_arc', 760, 540);
       context.push('forced_movement_applied', {
         round: 2,
         tick: 44,
         actionId: 'diagnostic:riptide-ridge',
         actorId: tidecoil,
-        combatantId: kernox,
+        combatantId: kilnkin,
         techniqueKey: 'technique.shared.current.riptide_arc',
         mode: 'pull',
         requestedDistanceMilliTiles: 600,
         massAdjustedDistanceMilliTiles: 450,
         combatantMassMilliUnits: 1350,
         actualDistanceMilliTiles: 450,
-        from: context.position(kernox!),
+        from: context.position(kilnkin!),
         to: { xMilliTiles: 3144, yMilliTiles: 7960 },
         blocked: false,
         movementWindowId: null,
       });
-      context.round(3, [bastiora!, kernox!, veilwing!, tidecoil!, gravemaw!, hearthloom!]);
+      context.round(3, [rampartusk!, kilnkin!, veilwing!, tidecoil!, gravemaw!, skyribbon!]);
       context.push('terrain_removed', {
         round: 3,
         tick: 60,
@@ -1406,7 +1450,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       });
       context.technique(
         3,
-        kernox!,
+        kilnkin!,
         'technique.shared.ember.cinder_fan',
         [tidecoil!, veilwing!, gravemaw!],
         {
@@ -1415,20 +1459,20 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
           spatial: spatial.coneMid,
         },
       );
-      context.damage(3, kernox!, tidecoil!, 'technique.shared.ember.cinder_fan', 1230, 710);
-      context.damage(3, kernox!, veilwing!, 'technique.shared.ember.cinder_fan', 1050, 650);
-      context.damage(3, kernox!, gravemaw!, 'technique.shared.ember.cinder_fan', 1750, 980);
+      context.damage(3, kilnkin!, tidecoil!, 'technique.shared.ember.cinder_fan', 1230, 710);
+      context.damage(3, kilnkin!, veilwing!, 'technique.shared.ember.cinder_fan', 1050, 650);
+      context.damage(3, kilnkin!, gravemaw!, 'technique.shared.ember.cinder_fan', 1750, 980);
       context.finish();
     },
   }),
   createScenario({
     key: 'four-by-four-crossfire',
-    title: 'Receiver Ring Crossfire',
+    title: 'Gale–Current Formation vs Stone–Mire Formation',
     eyebrow: '4v4 · Large battlefield',
     summary:
-      'A full player-sized roster testing concurrent movement, projectile interception, line attacks, displacement into cover and structural collision feedback.',
+      'A full Champion 4v4 between a fast gale-and-current formation and a heavier stone-and-mire lineup, preserving interception, displacement and cover interactions.',
     featureLabels: [
-      '4v4 roster',
+      'Champion 4v4',
       'Projectile interception',
       'Concurrent movement',
       'Cover collision',
@@ -1451,18 +1495,18 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     betaTacticKey: 'break_frontline',
     alpha: [
       {
-        speciesKey: 'species.cinderlyn',
-        displayName: 'Cinderlyn',
+        speciesKey: 'species.kilnkin',
+        displayName: 'Kilnkin',
         behaviorProfileKey: 'striker',
-        maximumHealth: 1100,
-        finalHealth: 660,
+        maximumHealth: 1000,
+        finalHealth: 580,
       },
       {
-        speciesKey: 'species.mirebit',
-        displayName: 'Mirebit',
+        speciesKey: 'species.tidecoil',
+        displayName: 'Tidecoil',
         behaviorProfileKey: 'controller',
-        maximumHealth: 1300,
-        finalHealth: 830,
+        maximumHealth: 1350,
+        finalHealth: 880,
       },
       {
         speciesKey: 'species.veilwing',
@@ -1481,10 +1525,10 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     ],
     beta: [
       {
-        speciesKey: 'species.kilnkin',
-        displayName: 'Kilnkin',
-        behaviorProfileKey: 'striker',
-        maximumHealth: 1000,
+        speciesKey: 'species.rampartusk',
+        displayName: 'Rampartusk',
+        behaviorProfileKey: 'guardian',
+        maximumHealth: 1600,
         finalHealth: 0,
       },
       {
@@ -1514,15 +1558,15 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     reason: 'team_defeated',
     roundsCompleted: 2,
     build: (context) => {
-      const [cinderlyn, mirebit, veilwing, skyribbon] = context.alphaIds;
-      const [kilnkin, tidecoil, gravemaw, patchmire] = context.betaIds;
+      const [kilnkin, alphaTidecoil, veilwing, skyribbon] = context.alphaIds;
+      const [rampartusk, betaTidecoil, gravemaw, patchmire] = context.betaIds;
       context.round(1, [
         veilwing!,
         gravemaw!,
-        cinderlyn!,
-        tidecoil!,
-        mirebit!,
         kilnkin!,
+        betaTidecoil!,
+        alphaTidecoil!,
+        rampartusk!,
         skyribbon!,
         patchmire!,
       ]);
@@ -1540,30 +1584,30 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       );
       context.move(
         1,
-        mirebit!,
+        alphaTidecoil!,
         { xMilliTiles: 4300, yMilliTiles: 7200 },
         { movementWindowId: 'crossfire:movement:1' },
       );
       context.move(
         1,
-        kilnkin!,
+        rampartusk!,
         { xMilliTiles: 9300, yMilliTiles: 7600 },
         { movementWindowId: 'crossfire:movement:1' },
       );
-      context.projectile(1, cinderlyn!, 'technique.shared.ember.cinder_spit', tidecoil!, {
+      context.projectile(1, kilnkin!, 'technique.shared.ember.cinder_spit', betaTidecoil!, {
         targetCombatantId: gravemaw,
         intercepted: true,
         impactPosition: context.position(gravemaw!),
         energyBefore: 450,
         energyAfter: 310,
       });
-      context.damage(1, cinderlyn!, gravemaw!, 'technique.shared.ember.cinder_spit', 1750, 1480);
+      context.damage(1, kilnkin!, gravemaw!, 'technique.shared.ember.cinder_spit', 1750, 1480);
       context.status(1, gravemaw!, 'technique.shared.ember.cinder_spit', 'status.burning');
       context.technique(
         1,
         patchmire!,
         'technique.shared.resonance.resonant_wave',
-        [cinderlyn!, mirebit!, veilwing!, skyribbon!],
+        [kilnkin!, alphaTidecoil!, veilwing!, skyribbon!],
         {
           utilityScore: 1550,
           spatialProfileKey: 'spatial.circle_control',
@@ -1573,18 +1617,18 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       context.damage(
         1,
         patchmire!,
-        cinderlyn!,
+        kilnkin!,
         'technique.shared.resonance.resonant_wave',
-        1100,
-        880,
+        1000,
+        800,
       );
       context.damage(
         1,
         patchmire!,
-        mirebit!,
+        alphaTidecoil!,
         'technique.shared.resonance.resonant_wave',
-        1300,
-        1080,
+        1350,
+        1130,
       );
       context.damage(
         1,
@@ -1602,7 +1646,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         900,
         690,
       );
-      for (const targetId of [cinderlyn!, mirebit!, veilwing!, skyribbon!]) {
+      for (const targetId of [kilnkin!, alphaTidecoil!, veilwing!, skyribbon!]) {
         context.status(
           1,
           targetId,
@@ -1610,25 +1654,32 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
           'status.disoriented',
         );
       }
-      context.technique(1, mirebit!, 'technique.shared.current.riptide_arc', [kilnkin!], {
+      context.technique(1, alphaTidecoil!, 'technique.shared.current.riptide_arc', [rampartusk!], {
         utilityScore: 1410,
         spatialProfileKey: 'spatial.line_arc',
         spatial: spatial.lineArc,
       });
-      context.damage(1, mirebit!, kilnkin!, 'technique.shared.current.riptide_arc', 1000, 790);
+      context.damage(
+        1,
+        alphaTidecoil!,
+        rampartusk!,
+        'technique.shared.current.riptide_arc',
+        1600,
+        1390,
+      );
       context.push('forced_movement_applied', {
         round: 1,
         tick: 25,
         actionId: 'diagnostic:undertow-wall',
-        actorId: mirebit,
-        combatantId: kilnkin,
+        actorId: alphaTidecoil,
+        combatantId: rampartusk,
         techniqueKey: 'technique.shared.current.riptide_arc',
         mode: 'pull',
         requestedDistanceMilliTiles: 1800,
         massAdjustedDistanceMilliTiles: 1500,
         combatantMassMilliUnits: 900,
         actualDistanceMilliTiles: 850,
-        from: context.position(kilnkin!),
+        from: context.position(rampartusk!),
         to: { xMilliTiles: 7700, yMilliTiles: 5700 },
         blocked: true,
         movementWindowId: null,
@@ -1637,8 +1688,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         round: 1,
         tick: 25,
         actionId: 'diagnostic:undertow-wall',
-        actorId: mirebit,
-        combatantId: kilnkin,
+        actorId: alphaTidecoil,
+        combatantId: rampartusk,
         techniqueKey: 'technique.shared.current.riptide_arc',
         collisionKind: 'obstacle',
         obstacleId: constructedWall.obstacleId,
@@ -1653,18 +1704,18 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         rawDamage: 420,
         mitigatedDamage: 370,
         barrierAbsorbed: 0,
-        healthBefore: 790,
-        healthAfter: 420,
+        healthBefore: 1390,
+        healthAfter: 1020,
       });
       context.push('terrain_damaged', {
         round: 1,
         tick: 25,
         actionId: 'diagnostic:undertow-wall',
-        actorId: mirebit,
+        actorId: alphaTidecoil,
         techniqueKey: 'technique.shared.current.riptide_arc',
         obstacleId: constructedWall.obstacleId,
         source: 'collision',
-        collisionCombatantId: kilnkin,
+        collisionCombatantId: rampartusk,
         materialClass: 'constructed',
         rawDamage: 250,
         armourAbsorbed: 130,
@@ -1679,54 +1730,75 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       context.round(2, [
         skyribbon!,
         veilwing!,
-        tidecoil!,
+        betaTidecoil!,
         gravemaw!,
-        cinderlyn!,
-        patchmire!,
-        mirebit!,
         kilnkin!,
+        patchmire!,
+        alphaTidecoil!,
+        rampartusk!,
       ]);
       context.technique(
         2,
         skyribbon!,
         'technique.shared.gale.tailwind_path',
-        [cinderlyn!, mirebit!, veilwing!, skyribbon!],
+        [kilnkin!, alphaTidecoil!, veilwing!, skyribbon!],
         {
           utilityScore: 1270,
           spatialProfileKey: 'spatial.party_aura',
           spatial: spatial.partyAura,
         },
       );
-      for (const targetId of [cinderlyn!, mirebit!, veilwing!, skyribbon!]) {
+      for (const targetId of [kilnkin!, alphaTidecoil!, veilwing!, skyribbon!]) {
         context.status(2, targetId, 'technique.shared.gale.tailwind_path', 'status.tailwind_route');
       }
       context.technique(
         2,
-        tidecoil!,
+        betaTidecoil!,
         'technique.shared.current.riptide_arc',
-        [cinderlyn!, mirebit!, veilwing!, skyribbon!],
+        [kilnkin!, alphaTidecoil!, veilwing!, skyribbon!],
         {
           utilityScore: 1510,
           spatialProfileKey: 'spatial.line_arc',
           spatial: spatial.lineArc,
         },
       );
-      context.damage(2, tidecoil!, cinderlyn!, 'technique.shared.current.riptide_arc', 880, 660);
-      context.damage(2, tidecoil!, mirebit!, 'technique.shared.current.riptide_arc', 1080, 830);
-      context.damage(2, tidecoil!, veilwing!, 'technique.shared.current.riptide_arc', 820, 520);
-      context.damage(2, tidecoil!, skyribbon!, 'technique.shared.current.riptide_arc', 690, 480);
+      context.damage(2, betaTidecoil!, kilnkin!, 'technique.shared.current.riptide_arc', 800, 580);
+      context.damage(
+        2,
+        betaTidecoil!,
+        alphaTidecoil!,
+        'technique.shared.current.riptide_arc',
+        1130,
+        880,
+      );
+      context.damage(2, betaTidecoil!, veilwing!, 'technique.shared.current.riptide_arc', 820, 520);
+      context.damage(
+        2,
+        betaTidecoil!,
+        skyribbon!,
+        'technique.shared.current.riptide_arc',
+        690,
+        480,
+      );
       context.technique(
         2,
         veilwing!,
         'technique.shared.gale.crosswind_barrage',
-        [kilnkin!, tidecoil!, gravemaw!, patchmire!],
+        [rampartusk!, betaTidecoil!, gravemaw!, patchmire!],
         {
           utilityScore: 1620,
           spatialProfileKey: 'spatial.line_barrage',
           spatial: spatial.lineBarrage,
         },
       );
-      context.damage(2, veilwing!, tidecoil!, 'technique.shared.gale.crosswind_barrage', 1350, 730);
+      context.damage(
+        2,
+        veilwing!,
+        betaTidecoil!,
+        'technique.shared.gale.crosswind_barrage',
+        1350,
+        730,
+      );
       context.damage(2, veilwing!, gravemaw!, 'technique.shared.gale.crosswind_barrage', 1480, 980);
       context.damage(
         2,
@@ -1741,11 +1813,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
   }),
   createScenario({
     key: 'one-versus-six-horde',
-    title: 'Sovereign Signal Break',
+    title: 'Auralith Sovereign vs Six-Creature Raid',
     eyebrow: '1v6 · Large battlefield',
     summary:
-      'A boss-style asymmetrical replay testing dense enemy presentation, all-enemy effects, repeated wait beats and a complete elimination against a horde.',
-    featureLabels: ['Asymmetric 1v6', 'Dense enemy HUD', 'All-enemy AoE', 'Wait diagnostics'],
+      'A Mega-stage guardian withstands a mixed Pulseglass raid party, providing a believable boss encounter with dense presentation, wide attacks and recovery windows.',
+    featureLabels: ['Boss encounter', 'Mixed raid party', 'All-enemy AoE', 'Wait states'],
     expectedBeatKinds: ['action', 'wait', 'simultaneous', 'finish'],
     mode: 'pve',
     battlefield: {
@@ -1765,7 +1837,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         finalBarrier: 180,
       },
     ],
-    beta: Array.from({ length: 6 }, (_, index) => signalDrone(index)),
+    beta: Array.from({ length: 6 }, (_, index) => wildPulseglassOpponent(index)),
     winnerSide: 'alpha',
     reason: 'team_defeated',
     roundsCompleted: 2,
@@ -1831,11 +1903,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
   }),
   createScenario({
     key: 'maximum-roster-stress',
-    title: 'Twenty-Signal Stress Test',
+    title: 'Hearthline Defense',
     eyebrow: '4v16 · Horde battlefield',
     summary:
-      'The maximum supported combatant count in a fast complete replay, intended to expose mobile layout, sprite density, HUD, finale and timeline performance regressions.',
-    featureLabels: ['Maximum 20 units', 'Horde map', 'Mobile density', 'Large AoE payload'],
+      'A four-creature high-stage expedition defends a habitat line against sixteen weakened wild Pulseglass creatures while exercising the maximum supported roster.',
+    featureLabels: ['Habitat defense', 'Maximum 20 units', 'Wild horde', 'Large AoE payload'],
     expectedBeatKinds: ['move', 'action', 'wait', 'simultaneous', 'finish'],
     mode: 'pve',
     battlefield: {
@@ -1875,7 +1947,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         finalHealth: 980,
       },
     ],
-    beta: Array.from({ length: 16 }, (_, index) => signalDrone(index)),
+    beta: Array.from({ length: 16 }, (_, index) => wildPulseglassOpponent(index)),
     winnerSide: 'alpha',
     reason: 'team_defeated',
     roundsCompleted: 2,

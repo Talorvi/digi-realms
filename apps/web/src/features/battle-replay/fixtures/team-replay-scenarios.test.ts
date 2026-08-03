@@ -4,6 +4,44 @@ import { buildTeamBattleReplayTimeline } from '../team/team-battle-director';
 import { teamReplayScenarios } from './team-replay-scenarios';
 
 describe('team replay diagnostic scenarios', () => {
+  it('uses canonical stage-appropriate matchups instead of synthetic diagnostic opponents', () => {
+    const scenarios = new Map(teamReplayScenarios.map((scenario) => [scenario.key, scenario]));
+    const speciesFor = (key: string): readonly string[] =>
+      scenarios.get(key)?.combatants.map((combatant) => combatant.speciesKey) ?? [];
+    const championSpecies = new Set([
+      'species.rampartusk',
+      'species.gravemaw',
+      'species.veilwing',
+      'species.kilnkin',
+      'species.patchmire',
+      'species.skyribbon',
+      'species.tidecoil',
+    ]);
+
+    expect(speciesFor('rookie-projectile-duel')).toEqual(['species.cinderlyn', 'species.mirebit']);
+    for (const key of [
+      'guardian-support-formation',
+      'terrain-control-trial',
+      'four-by-four-crossfire',
+    ]) {
+      expect(
+        speciesFor(key).every((speciesKey) => championSpecies.has(speciesKey)),
+        key,
+      ).toBe(true);
+    }
+    expect(
+      teamReplayScenarios
+        .flatMap((scenario) => scenario.combatants)
+        .every((combatant) => !combatant.displayName.includes('Signal Drone')),
+    ).toBe(true);
+    expect(
+      scenarios
+        .get('one-versus-six-horde')
+        ?.combatants.filter((combatant) => combatant.side === 'beta')
+        .every((combatant) => combatant.displayName.startsWith('Wild ')),
+    ).toBe(true);
+  });
+
   it('keeps every fixture complete, ordered and replayable from both perspectives', () => {
     for (const scenario of teamReplayScenarios) {
       expect(scenario.battle.eventCount, scenario.key).toBe(scenario.events.length);

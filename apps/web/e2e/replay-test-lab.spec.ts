@@ -7,7 +7,7 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
   await expect(page.getByRole('heading', { level: 1, name: 'Team Replay Test Lab' })).toBeVisible();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Receiver Ring Crossfire' }),
+    page.getByRole('heading', { level: 2, name: 'Gale–Current Formation vs Stone–Mire Formation' }),
   ).toBeVisible();
 
   const battlefield = page.getByTestId('phaser-battlefield');
@@ -37,7 +37,10 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
 
   await page.getByTestId('replay-scenario-guardian-support-formation').click();
   await expect(
-    page.getByRole('heading', { level: 2, name: 'Living Bulwark Formation' }),
+    page.getByRole('heading', {
+      level: 2,
+      name: 'Gravemaw & Kilnkin vs Rampartusk & Skyribbon',
+    }),
   ).toBeVisible();
   await page
     .locator('.replay-lab__timeline button')
@@ -52,18 +55,14 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
     .toBeGreaterThan(0);
 
   await page.getByTestId('replay-scenario-rookie-projectile-duel').click();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'First Pulse Crossfire' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Cinderlyn vs Mirebit' })).toBeVisible();
   await expect
     .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
     .toBeGreaterThan(largeUnitSize);
   const compactUnitSize = Number(await battlefield.getAttribute('data-unit-size'));
 
   await page.getByTestId('replay-scenario-maximum-roster-stress').click();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Twenty-Signal Stress Test' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Hearthline Defense' })).toBeVisible();
   await expect(page.getByText('4v16', { exact: true })).toBeVisible();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
   await expect
