@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 test('renders and switches deterministic team replay diagnostics', async ({ page }) => {
   await page.goto('/__diagnostics/replays');
 
+  await expect(page).toHaveURL(/\/__diagnostics\/replays$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Team Replay Test Lab' })).toBeVisible();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 1');

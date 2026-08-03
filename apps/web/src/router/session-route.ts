@@ -7,8 +7,14 @@ export interface SessionRouteState {
   readonly routeName: unknown;
 }
 
+const sessionIndependentRouteNames = new Set(['spacetime-diagnostic', 'replay-test-lab']);
+
 export function resolveSessionRouteRedirect(state: SessionRouteState): string | null {
-  if (state.connectionState !== 'ready' || state.routeName === 'spacetime-diagnostic') return null;
+  if (
+    state.connectionState !== 'ready' ||
+    (typeof state.routeName === 'string' && sessionIndependentRouteNames.has(state.routeName))
+  )
+    return null;
   if (!state.hasPlayer) return state.routeName === 'onboarding' ? null : '/onboarding';
   if (!state.hasEgg) return state.routeName === 'starter-selection' ? null : '/starter';
   if (state.routeName === 'onboarding' || state.routeName === 'starter-selection')

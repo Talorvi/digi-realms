@@ -25,6 +25,20 @@ describe('session route resolution', () => {
     ).toBe('/onboarding');
   });
 
+  it.each(['spacetime-diagnostic', 'replay-test-lab'])(
+    'keeps the %s route independent from player registration',
+    (routeName) => {
+      expect(
+        resolveSessionRouteRedirect({
+          connectionState: 'ready',
+          hasPlayer: false,
+          hasEgg: false,
+          routeName,
+        }),
+      ).toBeNull();
+    },
+  );
+
   it('routes a registered player without an Egg to starter selection', () => {
     expect(
       resolveSessionRouteRedirect({
