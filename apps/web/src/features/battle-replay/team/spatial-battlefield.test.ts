@@ -28,6 +28,23 @@ describe('spatial team battlefield presentation', () => {
     expect(positions.every((position) => position.x >= 8 && position.x < 12)).toBe(true);
   });
 
+  it('separates dense horde ranks by at least one visual tile', () => {
+    const battlefield = { profileKey: 'battlefield.horde', width: 16, height: 13 };
+    const positions = Array.from({ length: 16 }, (_, ordinal) =>
+      deploymentPoint('beta', ordinal, 16, battlefield),
+    );
+    const rankCoordinates = [...new Set(positions.map((position) => position.x))].sort(
+      (left, right) => left - right,
+    );
+
+    expect(rankCoordinates).toHaveLength(4);
+    expect(
+      rankCoordinates
+        .slice(1)
+        .every((position, index) => position - rankCoordinates[index]! >= 1.2),
+    ).toBe(true);
+  });
+
   it('moves contact attackers into range while support techniques hold position', () => {
     const actor = { x: 1, y: 2 };
     const target = { x: 9, y: 2 };

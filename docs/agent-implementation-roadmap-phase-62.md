@@ -33,6 +33,10 @@ and presenting concurrent events together on a readable top-down battlefield.
 8. Unit tests cover the continuous resolver and same-tick merge.
 9. Playwright covers the top-down marker and tick counter.
 10. Full repository verification and the relevant E2E suite pass.
+11. The battlefield frontend uses Phaser rather than independently positioned DOM sprites.
+12. Sprite, terrain, movement, projectile and AoE geometry use one scale-preserving tile transform.
+13. Unit tests cover compact, large and changed-aspect viewports; Playwright compares rendered unit
+    scale across compact, large and horde fixtures on desktop and mobile.
 
 ## Compatibility
 

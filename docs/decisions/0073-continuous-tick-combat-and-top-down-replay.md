@@ -28,6 +28,14 @@ looked turn-based. The perspective-scaled 2.5D field made dense formations harde
 7. Team combat uses a flat top-down tactical camera. Unit scale no longer changes with vertical
    position; the full rectangular grid remains visible on desktop and mobile.
 8. Old replay streams without tick metadata retain their existing sequential fallback.
+9. The team battlefield is rendered by Phaser on a canvas while Vue owns replay controls, textual
+   HUD, accessibility and the immutable timeline bridge.
+10. Battlefield dimensions, unit positions, sprite diameter, terrain radius, projectile diameter
+    and technique geometry share one tile-to-pixel transform. Density never changes creature scale.
+11. Atlas-specific creature scale may adjust silhouettes within a bounded visual envelope, but it
+    cannot change their battlefield coordinates or the authored area of effect.
+12. Dense rosters may shorten visual labels and spread fallback deployment ranks. Full names and
+    authoritative coordinates remain available to assistive technology and the textual HUD.
 
 ## Compatibility
 

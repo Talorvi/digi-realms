@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('renders and switches deterministic team replay diagnostics', async ({ page }) => {
+test('renders a scale-preserving Phaser team battle simulation', async ({ page }) => {
   await page.goto('/__diagnostics/replays');
 
   await expect(page).toHaveURL(/\/__diagnostics\/replays$/);
@@ -9,11 +9,40 @@ test('renders and switches deterministic team replay diagnostics', async ({ page
   await expect(
     page.getByRole('heading', { level: 2, name: 'Receiver Ring Crossfire' }),
   ).toBeVisible();
+
+  const battlefield = page.getByTestId('phaser-battlefield');
+  await expect(battlefield).toBeVisible();
+  await expect(battlefield).toHaveAttribute('data-renderer', 'phaser');
+  await expect(battlefield).toHaveAttribute('data-scale-model', 'tile-unified');
+  await expect(battlefield.locator('canvas')).toBeVisible();
   await expect(page.getByTestId('replay-live-strip')).toContainText('Live timeline');
   await expect(page.getByTestId('replay-live-strip')).toContainText('Tick 0');
   await expect(page.locator('[data-camera="top-down"]')).toBeVisible();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 1');
   await expect(page.getByTestId('replay-scene-counter')).not.toContainText('round');
+
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
+    .toBeGreaterThan(0);
+  const largeUnitSize = Number(await battlefield.getAttribute('data-unit-size'));
+
+  const simultaneousBeat = page
+    .locator('.replay-lab__timeline button')
+    .filter({ hasText: 'simultaneous' })
+    .first();
+  await simultaneousBeat.click();
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-effect-count')))
+    .toBeGreaterThan(0);
+
+  await page.getByTestId('replay-scenario-rookie-projectile-duel').click();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'First Pulse Crossfire' }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
+    .toBeGreaterThan(largeUnitSize);
+  const compactUnitSize = Number(await battlefield.getAttribute('data-unit-size'));
 
   await page.getByTestId('replay-scenario-maximum-roster-stress').click();
   await expect(
@@ -21,6 +50,9 @@ test('renders and switches deterministic team replay diagnostics', async ({ page
   ).toBeVisible();
   await expect(page.getByText('4v16', { exact: true })).toBeVisible();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
+    .toBeLessThan(compactUnitSize);
 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 2');

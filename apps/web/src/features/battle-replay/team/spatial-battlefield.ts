@@ -201,11 +201,12 @@ export function deploymentPoint(
       y: laneCoordinates[lane]!,
     });
   }
+  const denseRankSpacing = 1.25;
   const x =
     side === 'alpha'
-      ? clamp(battlefield.width * 0.34 - rank * 0.78, 0.55, battlefield.width * 0.34)
+      ? clamp(battlefield.width * 0.34 - rank * denseRankSpacing, 0.55, battlefield.width * 0.34)
       : clamp(
-          battlefield.width * 0.66 + rank * 0.78,
+          battlefield.width * 0.66 + rank * denseRankSpacing,
           battlefield.width * 0.66,
           battlefield.width - 0.55,
         );
