@@ -97,6 +97,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Utility behavior profiles and adaptive battlefields decision](docs/decisions/0071-utility-behavior-profiles-and-adaptive-battlefields.md)
 - [Pulseglass utility balance baseline decision](docs/decisions/0072-pulseglass-utility-balance-baseline.md)
 - [Deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
+- [Continuous tick combat and top-down replay decision](docs/decisions/0073-continuous-tick-combat-and-top-down-replay.md)
+- [Continuous top-down auto-battle roadmap](docs/agent-implementation-roadmap-phase-62.md)
 - [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
 - [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
@@ -157,6 +159,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 60 Pulseglass utility balance baseline roadmap](docs/agent-implementation-roadmap-phase-60.md)
 - [Phase 61 deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
+- [Phase 62 continuous top-down auto-battle roadmap](docs/agent-implementation-roadmap-phase-62.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
@@ -226,6 +229,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G65 Pulseglass utility balance baseline](docs/gates/G65-pulseglass-utility-balance-baseline.md)
 - [G66 deterministic replay test laboratory](docs/gates/G66-deterministic-replay-test-lab.md)
 
+- [G67 continuous top-down auto-battle](docs/gates/G67-continuous-top-down-auto-battle.md)
 ## Status
 
 - [x] Legacy README and code structure reviewed

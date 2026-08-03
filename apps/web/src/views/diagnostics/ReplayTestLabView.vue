@@ -241,7 +241,7 @@ async function restartPlayback(): Promise<void> {
             </div>
             <p data-testid="replay-scene-counter">
               Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} ·
-              {{ currentBeat.kind }} · round {{ currentBeat.round || 1 }}
+              {{ currentBeat.kind }} · tick {{ currentBeat.tick ?? 0 }}
             </p>
           </section>
 

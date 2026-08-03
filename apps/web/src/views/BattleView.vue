@@ -914,7 +914,7 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
               <span
                 class="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-800"
               >
-                {{ latestTeamBattle.roundsCompleted }} rounds
+                {{ latestTeamBattle.eventCount }} timeline events
               </span>
             </div>
 

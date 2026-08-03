@@ -702,6 +702,107 @@ function isBoundary(event: RawEvent): boolean {
     'battle_finished',
   ].includes(eventKind(event));
 }
+const CONCURRENT_BEAT_KINDS = new Set<TeamReplayBeat['kind']>([
+  'move',
+  'displacement',
+  'collision',
+  'terrain',
+  'field',
+  'cast',
+  'projectile',
+  'action',
+  'interrupted',
+  'recovery',
+  'defeat',
+]);
+
+function replayBeatTick(beat: TeamReplayBeat): number | null {
+  const actionTick =
+    beat.kind === 'cast'
+      ? beat.action?.castStartedAtTick
+      : beat.kind === 'action'
+        ? beat.action?.impactTick
+        : null;
+  if (actionTick !== null && actionTick !== undefined) return actionTick;
+  for (const event of beat.rawEvents) {
+    for (const key of [
+      'tick',
+      'interruptedAtTick',
+      'launchedAtTick',
+      'impactTick',
+      'completedAtTick',
+      'startedAtTick',
+    ]) {
+      const tick = numberValue(event[key]);
+      if (tick !== null) return tick;
+    }
+  }
+  return null;
+}
+
+function mergeConcurrentReplayBeats(beats: readonly TeamReplayBeat[]): readonly TeamReplayBeat[] {
+  const merged: TeamReplayBeat[] = [];
+  let index = 0;
+  while (index < beats.length) {
+    const first = beats[index]!;
+    const tick = replayBeatTick(first);
+    if (tick === null || !CONCURRENT_BEAT_KINDS.has(first.kind)) {
+      merged.push(first);
+      index += 1;
+      continue;
+    }
+    const group = [first];
+    let nextIndex = index + 1;
+    while (nextIndex < beats.length) {
+      const candidate = beats[nextIndex]!;
+      if (!CONCURRENT_BEAT_KINDS.has(candidate.kind) || replayBeatTick(candidate) !== tick) break;
+      group.push(candidate);
+      nextIndex += 1;
+    }
+    const concurrentActorIds = [
+      ...new Set(group.flatMap((beat) => beat.actorIds ?? (beat.actorId ? [beat.actorId] : []))),
+    ];
+    if (group.length === 1 || concurrentActorIds.length < 2) {
+      merged.push(...group.map((beat) => Object.freeze({ ...beat, tick })));
+      index = nextIndex;
+      continue;
+    }
+    const actorIds = Object.freeze(concurrentActorIds);
+    const targetIds = Object.freeze([...new Set(group.flatMap((beat) => beat.targetIds))]);
+    const actions = Object.freeze(
+      group.flatMap((beat) => beat.actions ?? (beat.action ? [beat.action] : [])),
+    );
+    const projectiles = Object.freeze(
+      group.flatMap((beat) => beat.projectiles ?? (beat.projectile ? [beat.projectile] : [])),
+    );
+    merged.push(
+      Object.freeze({
+        id: `${first.id}:tick:${tick}`,
+        kind: 'simultaneous' as const,
+        round: group.at(-1)!.round,
+        tick,
+        durationMs: Math.max(...group.map((beat) => beat.durationMs)),
+        narration: [...new Set(group.map((beat) => beat.narration))].join(' '),
+        actorId: actorIds.length === 1 ? actorIds[0]! : null,
+        actorIds,
+        movingActorIds: Object.freeze([
+          ...new Set(group.flatMap((beat) => beat.movingActorIds ?? [])),
+        ]),
+        movementAffinities: Object.freeze(group.flatMap((beat) => beat.movementAffinities ?? [])),
+        targetIds,
+        action: actions[0] ?? null,
+        actions,
+        projectile: projectiles[0],
+        projectiles,
+        stateBefore: first.stateBefore,
+        stateAfter: group.at(-1)!.stateAfter,
+        rawEvents: Object.freeze(group.flatMap((beat) => beat.rawEvents)),
+      }),
+    );
+    index = nextIndex;
+  }
+  return Object.freeze(merged);
+}
 
 function targetOutcome(
   targetId: string,
@@ -995,23 +1096,7 @@ export function buildTeamBattleReplayTimeline(
       continue;
     }
     if (kind === 'round_started') {
-      const before = freezeState(mutable);
       applyEvent(mutable, event);
-      beats.push(
-        Object.freeze({
-          id: `${battle.id}:round:${mutable.round}`,
-          kind: 'round',
-          round: mutable.round,
-          durationMs: 650,
-          narration: `Round ${mutable.round} begins with ${stringArray(event.actionOrder).length} scheduled actions.`,
-          actorId: null,
-          targetIds: Object.freeze([]),
-          action: null,
-          stateBefore: before,
-          stateAfter: freezeState(mutable),
-          rawEvents: Object.freeze([event]),
-        }),
-      );
       index += 1;
       continue;
     }
@@ -1693,6 +1778,7 @@ export function buildTeamBattleReplayTimeline(
     );
   }
 
+  const concurrentBeats = mergeConcurrentReplayBeats(beats);
   return Object.freeze({
     battleId: battle.id,
     ownSide,
@@ -1700,7 +1786,7 @@ export function buildTeamBattleReplayTimeline(
     battlefield,
     tacticKeys: tacticKeysFromEvents(events),
     obstacles,
-    beats: Object.freeze(beats),
-    analysis: makeTeamAnalysis(battle, ownSide, beats),
+    beats: concurrentBeats,
+    analysis: makeTeamAnalysis(battle, ownSide, concurrentBeats),
   });
 }

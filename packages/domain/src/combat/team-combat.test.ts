@@ -3790,6 +3790,92 @@ describe('generic deterministic team combat', () => {
     ).toBe(true);
   });
 
+  it('continues beyond the legacy round cap and applies overtime on the tick clock', () => {
+    const result = resolveDeterministicTeamBattle({
+      battleId: 'battle.team.continuous-timeline',
+      seed: 417,
+      rulesetVersion: 'combat-team-continuous-1',
+      mode: 'pve',
+      teams: pveTeams,
+      rules: {
+        ...rules,
+        maximumRounds: 1,
+        timelineMode: 'continuous',
+        upkeepIntervalTicks: 10,
+        maximumSimulationTicks: 200,
+      },
+      techniques: [tailSweep, expensiveWait],
+      statuses,
+      balance,
+      combatants: [
+        combatant('alpha:continuous', 'alpha', tailSweep, { speed: 700 }),
+        combatant('beta:continuous', 'beta', expensiveWait, {
+          energy: 0,
+          barrier: 300,
+        }),
+      ],
+    });
+
+    expect(result.reason).toBe('team_defeated');
+    expect(result.winnerSide).toBe('alpha');
+    expect(result.roundsCompleted).toBeGreaterThan(1);
+    expect(result.ticksCompleted).toBeLessThanOrEqual(200);
+    expect(result.events[0]).toMatchObject({
+      kind: 'battle_started',
+      timelineMode: 'continuous',
+    });
+    expect(
+      result.events.some(
+        (event) =>
+          event.kind === 'barrier_changed' && event.techniqueKey === 'system.barrier_decay',
+      ),
+    ).toBe(true);
+  });
+
+  it('catches up every elapsed upkeep interval after long actions', () => {
+    const result = resolveDeterministicTeamBattle({
+      battleId: 'battle.team.continuous-upkeep-catch-up',
+      seed: 419,
+      rulesetVersion: 'combat-team-continuous-1',
+      mode: 'pve',
+      teams: pveTeams,
+      rules: {
+        ...rules,
+        maximumRounds: 1,
+        energyPerRound: 0,
+        timelineMode: 'continuous',
+        upkeepIntervalTicks: 5,
+        maximumSimulationTicks: 45,
+      },
+      techniques: [spatialContactStrike, expensiveWait],
+      statuses,
+      balance,
+      combatants: [
+        combatant('alpha:continuous', 'alpha', spatialContactStrike, {
+          maximumHealth: 10000,
+          health: 10000,
+          attack: 50,
+          deploymentSlot: 'back_2',
+        }),
+        combatant('beta:continuous', 'beta', expensiveWait, {
+          maximumHealth: 10000,
+          health: 10000,
+          energy: 0,
+          barrier: 1000,
+          deploymentSlot: 'back_2',
+        }),
+      ],
+    });
+
+    expect(result.reason).toBe('decision');
+    expect(
+      result.events.filter(
+        (event) =>
+          event.kind === 'barrier_changed' && event.techniqueKey === 'system.barrier_decay',
+      ).length,
+    ).toBeGreaterThanOrEqual(3);
+  });
+
   it('rejects a fifth PvP combatant and a computer roster above the configured PvE cap', () => {
     const fivePlayerCombatants = Array.from({ length: 5 }, (_, index) =>
       combatant(`alpha:${index}`, 'alpha', expensiveWait, { energy: 0 }),

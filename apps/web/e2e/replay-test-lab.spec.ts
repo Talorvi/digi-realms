@@ -6,7 +6,9 @@ test('renders and switches deterministic team replay diagnostics', async ({ page
   await expect(page).toHaveURL(/\/__diagnostics\/replays$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Team Replay Test Lab' })).toBeVisible();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
+  await expect(page.locator('[data-camera="top-down"]')).toBeVisible();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 1');
+  await expect(page.getByTestId('replay-scene-counter')).not.toContainText('round');
 
   await page.getByTestId('replay-scenario-maximum-roster-stress').click();
   await expect(
@@ -17,6 +19,7 @@ test('renders and switches deterministic team replay diagnostics', async ({ page
 
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 2');
+  await expect(page.getByTestId('replay-scene-counter')).toContainText('tick');
 
   await page.getByRole('button', { name: 'beta' }).click();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();

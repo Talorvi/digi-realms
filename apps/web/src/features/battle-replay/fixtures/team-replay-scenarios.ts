@@ -835,7 +835,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     summary:
       'A role-focused replay showing party barriers, beneficial statuses, area pressure and a Guardian protecting a dedicated Support.',
     featureLabels: ['Support AI', 'Party barriers', 'AoE attacks', 'Decision finish'],
-    expectedBeatKinds: ['action', 'round', 'defeat', 'finish'],
+    expectedBeatKinds: ['action', 'defeat', 'finish'],
     mode: 'pve',
     battlefield: {
       profileKey: 'battlefield.standard',

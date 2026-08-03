@@ -430,6 +430,9 @@ const pulseglassBalancedTeamCombatRules = Object.freeze({
   ...pulseglassTeamCombatSlice.rules,
   maximumRounds: pulseglassCombatRuleset.maximumRounds,
   energyPerRound: pulseglassCombatRuleset.energyPerRound,
+  timelineMode: 'continuous',
+  upkeepIntervalTicks: 10,
+  maximumSimulationTicks: 3600,
 });
 
 function signalReefObstacle(

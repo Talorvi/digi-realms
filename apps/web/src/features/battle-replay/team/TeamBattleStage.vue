@@ -62,7 +62,13 @@ const opponentStandingCount = computed(
         combatant.side === opponentSide.value && combatant.health > 0 && !combatant.defeated,
     ).length,
 );
-const activeProfile = computed(() => props.beat.action?.spatialProfile ?? null);
+const activeActions = computed(
+  () => props.beat.actions ?? (props.beat.action ? [props.beat.action] : []),
+);
+const activeActorIds = computed(
+  () => props.beat.actorIds ?? activeActions.value.map((action) => action.actorId),
+);
+const activeProfile = computed(() => activeActions.value[0]?.spatialProfile ?? null);
 
 function stateCombatant(
   combatantId: string | null,
@@ -72,7 +78,6 @@ function stateCombatant(
   return state.combatants.find((combatant) => combatant.combatantId === combatantId) ?? null;
 }
 
-const actionActor = computed(() => stateCombatant(props.beat.actorId, props.beat.stateAfter));
 const movingActorIds = computed(
   () =>
     props.beat.movingActorIds ??
@@ -84,21 +89,29 @@ const movementAffinityByCombatantId = computed(
       (props.beat.movementAffinities ?? []).map((affinity) => [affinity.combatantId, affinity]),
     ),
 );
-const actionTargets = computed(() =>
-  props.beat.targetIds
-    .map((targetId) => stateCombatant(targetId, props.beat.stateAfter))
-    .filter((combatant): combatant is TeamReplayCombatantState => combatant !== null),
+const activeGeometries = computed(() =>
+  Object.freeze(
+    activeActions.value.flatMap((action) => {
+      const actor = stateCombatant(action.actorId, props.beat.stateAfter);
+      if (!actor) return [];
+      const targets = action.targetIds
+        .map((targetId) => stateCombatant(targetId, props.beat.stateAfter))
+        .filter((target): target is TeamReplayCombatantState => target !== null);
+      return [
+        {
+          action,
+          geometry: techniqueGeometry(
+            action.spatialProfile,
+            actor.presentationPosition,
+            targets.map((target) => target.presentationPosition),
+            action.aimPosition,
+            props.battlefield,
+          ),
+        },
+      ];
+    }),
+  ),
 );
-const activeGeometry = computed<SpatialTechniqueGeometry | null>(() => {
-  if (!activeProfile.value || !actionActor.value) return null;
-  return techniqueGeometry(
-    activeProfile.value,
-    actionActor.value.presentationPosition,
-    actionTargets.value.map((target) => target.presentationPosition),
-    props.beat.action?.aimPosition ?? null,
-    props.battlefield,
-  );
-});
 const activeMovementEntries = computed(() =>
   Object.freeze(
     movingActorIds.value
@@ -127,11 +140,10 @@ const activeMovementEntries = computed(() =>
 const activeMovements = computed(() =>
   Object.freeze(activeMovementEntries.value.map((entry) => entry.geometry)),
 );
-const activeProjectile = computed(() => props.beat.projectile ?? null);
-const activeProjectileGeometry = computed<SpatialMovementGeometry | null>(() => {
-  const projectile = activeProjectile.value;
-  return projectile ? movementGeometry(projectile.origin, projectile.impactPosition) : null;
-});
+const activeProjectiles = computed(
+  () => props.beat.projectiles ?? (props.beat.projectile ? [props.beat.projectile] : []),
+);
+const activeProjectile = computed(() => activeProjectiles.value[0] ?? null);
 
 function recordValue(value: unknown): Readonly<Record<string, unknown>> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -199,7 +211,7 @@ function poseFor(combatant: TeamReplayCombatantState): BattleSpritePose {
     return combatant.side === props.winnerSide ? 'victory' : 'defeat';
   }
   if (movingActorIds.value.includes(combatant.combatantId)) return 'moving';
-  if (props.beat.actorId === combatant.combatantId) {
+  if (activeActorIds.value.includes(combatant.combatantId)) {
     return 'acting';
   }
   if (props.beat.targetIds.includes(combatant.combatantId)) return 'hit';
@@ -214,11 +226,11 @@ function healthPercentage(combatant: TeamReplayCombatantState): number {
 
 function unitStyle(combatant: TeamReplayCombatantState): InlineStyle {
   const percentage = battlefieldPercentage(combatant.presentationPosition, props.battlefield);
-  const depthScale = (0.72 + (percentage.top / 100) * 0.28) * (denseRoster.value ? 0.78 : 1);
+  const topDownScale = denseRoster.value ? 0.72 : 0.9;
   return Object.freeze({
     '--unit-left': `${percentage.left}%`,
     '--unit-top': `${percentage.top}%`,
-    '--unit-scale': depthScale.toFixed(3),
+    '--unit-scale': topDownScale.toFixed(3),
     '--unit-z': Math.round(percentage.top * 10) + (combatant.side === props.ownSide ? 2 : 1),
   });
 }
@@ -261,6 +273,11 @@ function movementStyle(geometry: SpatialMovementGeometry): InlineStyle {
     '--movement-length': `${(geometry.length / props.battlefield.width) * 100}%`,
     '--movement-rotation': `${geometry.rotationDegrees}deg`,
   });
+}
+
+function projectilePathStyle(projectile: TeamReplayProjectile): InlineStyle {
+  const geometry = movementGeometry(projectile.origin, projectile.impactPosition);
+  return geometry ? movementStyle(geometry) : Object.freeze({});
 }
 
 function projectileStyle(projectile: TeamReplayProjectile): InlineStyle {
@@ -311,7 +328,7 @@ const behaviorLabel = computed(() => {
       activeMaterial ? `team-stage--material-${activeMaterial}` : null,
       { 'team-stage--reduced': reducedMotion, 'team-stage--dense': denseRoster },
     ]"
-    :aria-label="`Round ${beat.round || 1}: ${beat.narration}`"
+    :aria-label="`Battle tick ${beat.tick ?? 0}: ${beat.narration}`"
     data-testid="team-battle-replay-stage"
   >
     <header class="team-stage__header">
@@ -321,7 +338,7 @@ const behaviorLabel = computed(() => {
         <small>{{ teamTacticLabel(ownTactic) }}</small>
       </div>
       <div class="team-stage__phase">
-        <span>{{ beat.kind === 'intro' ? 'Deployment' : `Round ${beat.round || 1}` }}</span>
+        <span>{{ beat.kind === 'intro' ? 'Deployment' : `Tick ${beat.tick ?? 0}` }}</span>
         <strong>{{
           beat.action?.techniqueName ??
           (beat.kind === 'intro'
@@ -350,6 +367,7 @@ const behaviorLabel = computed(() => {
         class="team-stage__battlefield"
         :aria-label="`${battlefield.width} by ${battlefield.height} spatial battlefield presentation`"
         :data-battlefield-profile="battlefield.profileKey"
+        data-camera="top-down"
       >
         <div class="team-stage__ground" aria-hidden="true" />
         <div class="team-stage__centerline" aria-hidden="true" />
@@ -428,26 +446,29 @@ const behaviorLabel = computed(() => {
           />
         </div>
         <div
-          v-if="activeProjectileGeometry"
+          v-for="projectile in activeProjectiles"
+          :key="`path-${projectile.projectileId}`"
           class="team-stage__projectile-path"
-          :style="movementStyle(activeProjectileGeometry)"
+          :style="projectilePathStyle(projectile)"
           aria-hidden="true"
         />
         <div
-          v-if="activeProjectile"
+          v-for="projectile in activeProjectiles"
+          :key="projectile.projectileId"
           class="team-stage__projectile"
-          :class="{ 'team-stage__projectile--intercepted': activeProjectile.intercepted }"
-          :style="projectileStyle(activeProjectile)"
+          :class="{ 'team-stage__projectile--intercepted': projectile.intercepted }"
+          :style="projectileStyle(projectile)"
           aria-hidden="true"
         />
         <div
-          v-if="activeGeometry && activeProfile"
+          v-for="entry in activeGeometries"
+          :key="entry.action.actionId ?? `${entry.action.actorId}:${entry.action.techniqueKey}`"
           class="team-stage__technique-area"
-          :class="`team-stage__technique-area--${activeProfile.shape}`"
-          :style="areaStyle(activeGeometry)"
+          :class="`team-stage__technique-area--${entry.action.spatialProfile.shape}`"
+          :style="areaStyle(entry.geometry)"
           aria-hidden="true"
         >
-          <span v-if="activeProfile.shape === 'ring'" />
+          <span v-if="entry.action.spatialProfile.shape === 'ring'" />
         </div>
 
         <article
@@ -458,7 +479,7 @@ const behaviorLabel = computed(() => {
             'team-unit--own': combatant.side === ownSide,
             'team-unit--opponent': combatant.side !== ownSide,
             'team-unit--actor':
-              beat.actorId === combatant.combatantId ||
+              activeActorIds.includes(combatant.combatantId) ||
               movingActorIds.includes(combatant.combatantId),
             'team-unit--affinity': movementAffinityByCombatantId.has(combatant.combatantId),
             'team-unit--target': beat.targetIds.includes(combatant.combatantId),
@@ -495,9 +516,11 @@ const behaviorLabel = computed(() => {
         </article>
       </div>
 
-      <aside v-if="activeProfile && beat.action" class="team-stage__technique-card">
-        <small>AI selected</small>
-        <strong>{{ beat.action.techniqueName }}</strong>
+      <aside v-if="activeActions.length" class="team-stage__technique-card">
+        <small>{{
+          activeActions.length > 1 ? `${activeActions.length} simultaneous actions` : 'AI selected'
+        }}</small>
+        <strong>{{ activeActions.map((action) => action.techniqueName).join(' + ') }}</strong>
         <div>
           <span v-if="behaviorLabel">{{ behaviorLabel }}</span>
           <span>{{ rangeLabel }}</span>
@@ -599,32 +622,25 @@ const behaviorLabel = computed(() => {
   position: relative;
   min-height: clamp(27rem, 65vh, 45rem);
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 18%, rgb(110 231 183 / 0.15), transparent 38%),
-    linear-gradient(180deg, #0b211b 0 31%, #0b1814 31% 100%);
+  background: radial-gradient(circle at 50% 50%, rgb(110 231 183 / 0.1), transparent 56%), #071411;
 }
 
 .team-stage__sky {
-  position: absolute;
-  inset: 0 0 58%;
-  background:
-    radial-gradient(circle at 72% 24%, rgb(167 139 250 / 0.18), transparent 30%),
-    linear-gradient(180deg, rgb(3 14 13 / 0.1), rgb(3 11 9 / 0.84));
+  display: none;
 }
 
 .team-stage__battlefield {
   position: absolute;
-  inset: clamp(3.4rem, 10vh, 6.2rem) clamp(0.5rem, 3vw, 2.8rem) 1.2rem;
+  inset: clamp(1rem, 3vh, 2rem) clamp(0.5rem, 3vw, 2.8rem) 1.2rem;
   overflow: hidden;
   border: 1px solid rgb(167 243 208 / 0.16);
-  border-radius: 48% 48% 14% 14% / 18% 18% 8% 8%;
+  border-radius: clamp(0.8rem, 2vw, 1.4rem);
   background:
     linear-gradient(90deg, rgb(16 185 129 / 0.07), transparent 43% 57%, rgb(244 63 94 / 0.06)),
-    linear-gradient(180deg, rgb(14 40 31 / 0.82), rgb(5 20 16 / 0.96));
+    radial-gradient(circle at 50% 50%, rgb(14 52 41 / 0.9), rgb(5 20 16 / 0.98));
   box-shadow:
     inset 0 0 6rem rgb(0 0 0 / 0.36),
-    0 2.8rem 5rem rgb(0 0 0 / 0.42);
-  perspective: 900px;
+    0 1.4rem 3rem rgb(0 0 0 / 0.42);
 }
 
 .team-stage__ground {
@@ -639,7 +655,6 @@ const behaviorLabel = computed(() => {
     calc(100% / 9) calc(100% / 9),
     calc(100% / 12) calc(100% / 12),
     auto;
-  transform: perspective(780px) rotateX(8deg) scale(1.02);
   transform-origin: 50% 100%;
 }
 
@@ -670,7 +685,7 @@ const behaviorLabel = computed(() => {
   box-shadow:
     inset -0.45rem -0.55rem 0.9rem rgb(0 0 0 / 0.36),
     0 0.65rem 1rem rgb(0 0 0 / 0.38);
-  transform: translate(-50%, -50%) rotateX(7deg);
+  transform: translate(-50%, -50%);
 }
 
 .team-stage__obstacle--sight {
@@ -993,7 +1008,7 @@ const behaviorLabel = computed(() => {
   display: grid;
   width: clamp(4.6rem, 8vw, 6.8rem);
   justify-items: center;
-  transform: translate(-50%, -76%) scale(var(--unit-scale));
+  transform: translate(-50%, -58%) scale(var(--unit-scale));
   transform-origin: 50% 100%;
   transition:
     top 520ms cubic-bezier(0.2, 0.8, 0.2, 1),

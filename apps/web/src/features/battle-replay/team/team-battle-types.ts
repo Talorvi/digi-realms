@@ -60,6 +60,7 @@ export interface TeamReplayAction {
 export type TeamReplayBeatKind =
   | 'intro'
   | 'round'
+  | 'simultaneous'
   | 'move'
   | 'displacement'
   | 'collision'
@@ -121,14 +122,18 @@ export interface TeamReplayBeat {
   readonly id: string;
   readonly kind: TeamReplayBeatKind;
   readonly round: number;
+  readonly tick?: number;
   readonly durationMs: number;
   readonly narration: string;
   readonly actorId: string | null;
+  readonly actorIds?: readonly string[];
   readonly movingActorIds?: readonly string[];
   readonly movementAffinities?: readonly TeamReplayMovementAffinity[];
   readonly targetIds: readonly string[];
   readonly action: TeamReplayAction | null;
+  readonly actions?: readonly TeamReplayAction[];
   readonly projectile?: TeamReplayProjectile;
+  readonly projectiles?: readonly TeamReplayProjectile[];
   readonly stateBefore: TeamReplayState;
   readonly stateAfter: TeamReplayState;
   readonly rawEvents: readonly Readonly<Record<string, unknown>>[];

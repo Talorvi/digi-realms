@@ -193,8 +193,8 @@ async function restartPlayback(): Promise<void> {
           </button>
         </div>
         <p>
-          Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} · Round
-          {{ currentBeat.round || 1 }}
+          Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} · Tick
+          {{ currentBeat.tick ?? 0 }}
         </p>
       </section>
 

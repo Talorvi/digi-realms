@@ -352,33 +352,44 @@ describe('team battle director', () => {
 
     const timeline = buildTeamBattleReplayTimeline(battle, combatants, projectileEvents, 'alpha');
     const projectileBeats = timeline.beats.filter((beat) => beat.kind === 'projectile');
+    const simultaneous = timeline.beats.find((beat) => beat.kind === 'simultaneous');
     const cast = timeline.beats.find((beat) => beat.kind === 'cast');
-    const action = timeline.beats.find((beat) => beat.kind === 'action');
 
     expect(cast?.durationMs).toBe(500);
-    expect(projectileBeats).toHaveLength(2);
-    expect(projectileBeats[0]?.projectile).toMatchObject({
-      projectileId: 'projectile:one',
-      intendedTargetId: 'beta:two',
-      launchedAtTick: 9,
-      impactTick: 12,
-    });
-    expect(projectileBeats[1]).toMatchObject({
+    expect(projectileBeats).toHaveLength(1);
+    expect(simultaneous).toMatchObject({
+      tick: 11,
+      actorIds: ['beta:one', 'alpha:one'],
       movingActorIds: ['beta:one'],
       targetIds: ['beta:one'],
+      projectiles: [
+        {
+          projectileId: 'projectile:one',
+          intendedTargetId: 'beta:two',
+          launchedAtTick: 9,
+          impactTick: 11,
+        },
+      ],
+    });
+    expect(projectileBeats[0]).toMatchObject({
+      targetIds: ['beta:two'],
       projectile: {
-        impactPosition: { x: 8.15, y: 5.65 },
-        targetCombatantId: 'beta:one',
-        intercepted: true,
+        impactPosition: { x: 9.55, y: 5.65 },
+        targetCombatantId: null,
+        intercepted: false,
       },
     });
-    expect(projectileBeats[1]?.narration).toContain('during concurrent movement');
+    expect(simultaneous?.projectiles?.[0]).toMatchObject({
+      impactPosition: { x: 8.15, y: 5.65 },
+      targetCombatantId: 'beta:one',
+      intercepted: true,
+    });
+    expect(simultaneous?.narration).toContain('during concurrent movement');
     expect(
-      projectileBeats[1]?.stateAfter.combatants.find(
-        (combatant) => combatant.combatantId === 'beta:one',
-      )?.presentationPosition,
+      simultaneous?.stateAfter.combatants.find((combatant) => combatant.combatantId === 'beta:one')
+        ?.presentationPosition,
     ).toEqual({ x: 8.15, y: 5.65 });
-    expect(action?.action).toMatchObject({
+    expect(simultaneous?.actions?.[0]).toMatchObject({
       launchTick: 9,
       impactTick: 11,
       primaryTargetId: 'beta:one',

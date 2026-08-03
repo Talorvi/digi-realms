@@ -269,6 +269,9 @@ export interface TeamCombatRules {
   readonly maximumBarrier: number;
   readonly maximumRounds: number;
   readonly energyPerRound: number;
+  readonly timelineMode?: 'rounds' | 'continuous';
+  readonly upkeepIntervalTicks?: number;
+  readonly maximumSimulationTicks?: number;
   readonly maximumPlayerCombatantsPerTeam: number;
   readonly maximumComputerCombatantsPerTeam: number;
   readonly maximumTotalCombatants: number;
@@ -460,6 +463,7 @@ export type TeamBattleEvent =
       }[];
       readonly obstacles: readonly TeamBattlefieldObstacle[];
       readonly tickRatePerSecond: 10;
+      readonly timelineMode?: 'rounds' | 'continuous';
     }
   | {
       readonly sequence: number;
@@ -2489,6 +2493,18 @@ function validateRules(rules: TeamCombatRules): void {
     'combat.team.invalid_energy_regeneration',
     'energyPerRound',
   );
+  if (rules.timelineMode === 'continuous') {
+    assertPositiveInteger(
+      rules.upkeepIntervalTicks ?? 10,
+      'combat.team.invalid_upkeep_interval',
+      'upkeepIntervalTicks',
+    );
+    assertPositiveInteger(
+      rules.maximumSimulationTicks ?? 3600,
+      'combat.team.invalid_simulation_limit',
+      'maximumSimulationTicks',
+    );
+  }
 }
 
 function validateTechnique(
@@ -4412,6 +4428,13 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
   let randomRollsConsumed = 0;
   let currentTick = 0;
   let actionSequence = 0;
+  const continuousTimeline = input.rules.timelineMode === 'continuous';
+  const upkeepIntervalTicks = input.rules.upkeepIntervalTicks ?? 10;
+  const maximumSimulationTicks = input.rules.maximumSimulationTicks ?? 3600;
+  let nextUpkeepTick = upkeepIntervalTicks;
+  let lastEnergyRegenerationTick = 0;
+  const balanceStepAtTick = (legacyRound: number, tick: number): number =>
+    continuousTimeline ? Math.floor(Math.max(0, tick) / upkeepIntervalTicks) + 1 : legacyRound;
   const movementReservations: TeamMovementReservationTable = new Map();
   const pendingCasts: PendingTeamCast[] = [];
   const activeCastByActorId = new Map<string, PendingTeamCast>();
@@ -4925,7 +4948,9 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
             battlefieldDistance(right.obstacle.center, aimPosition) ||
           left.obstacle.obstacleId.localeCompare(right.obstacle.obstacleId),
       )[0];
-    const expiresAfterRound = cast.round + effect.durationRounds - 1;
+    const expiresAfterRound = continuousTimeline
+      ? cast.impactTick + effect.durationRounds * upkeepIntervalTicks
+      : cast.round + effect.durationRounds - 1;
     if (existing) {
       existing.expiresAfterRound = Math.max(existing.expiresAfterRound, expiresAfterRound);
       emit({
@@ -5401,7 +5426,12 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
             unresistedDamage <= 0
               ? 0
               : input.balance
-                ? mitigateCombatDamageV2(unresistedDamage, 0, round, input.balance)
+                ? mitigateCombatDamageV2(
+                    unresistedDamage,
+                    0,
+                    balanceStepAtTick(round, tick),
+                    input.balance,
+                  )
                 : unresistedDamage;
           const barrierAbsorbed = absorbTeamBarrier(combatant, mitigatedDamage);
           const healthBefore = combatant.health;
@@ -5431,7 +5461,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         if (periodicHealing > 0) {
           const healthBefore = combatant.health;
           const amount = input.balance
-            ? scaleCombatRecoveryV2(periodicHealing, round, input.balance)
+            ? scaleCombatRecoveryV2(periodicHealing, balanceStepAtTick(round, tick), input.balance)
             : periodicHealing;
           combatant.health = Math.min(combatant.maximumHealth, combatant.health + amount);
           if (combatant.health === healthBefore) continue;
@@ -5667,7 +5697,12 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       );
       const targetDefence = effectiveStat(target, 'defence', statusMap);
       const mitigatedDamage = input.balance
-        ? mitigateCombatDamageV2(rawDamage, targetDefence, round, input.balance)
+        ? mitigateCombatDamageV2(
+            rawDamage,
+            targetDefence,
+            balanceStepAtTick(round, cast.impactTick),
+            input.balance,
+          )
         : Math.max(1, rawDamage - targetDefence);
       const barrierAbsorbed = absorbTeamBarrier(target, mitigatedDamage);
       const healthBefore = target.health;
@@ -6083,7 +6118,12 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
           );
           const targetDefence = effectiveStat(target, 'defence', statusMap);
           const mitigatedDamage = input.balance
-            ? mitigateCombatDamageV2(rawDamage, targetDefence, cast.round, input.balance)
+            ? mitigateCombatDamageV2(
+                rawDamage,
+                targetDefence,
+                balanceStepAtTick(cast.round, cast.impactTick),
+                input.balance,
+              )
             : Math.max(1, rawDamage - targetDefence);
           const barrierAbsorbed = absorbTeamBarrier(target, mitigatedDamage);
           const healthBefore = target.health;
@@ -6106,7 +6146,11 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
           if (target.health <= 0) continue;
           const before = target.health;
           const amount = input.balance
-            ? scaleCombatRecoveryV2(effect.amount, cast.round, input.balance)
+            ? scaleCombatRecoveryV2(
+                effect.amount,
+                balanceStepAtTick(cast.round, cast.impactTick),
+                input.balance,
+              )
             : effect.amount;
           target.health = Math.min(target.maximumHealth, before + amount);
           if (target.health !== before) {
@@ -6123,7 +6167,11 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         } else if (effect.kind === 'add_barrier') {
           const before = target.barrier;
           const amount = input.balance
-            ? scaleCombatRecoveryV2(effect.amount, cast.round, input.balance)
+            ? scaleCombatRecoveryV2(
+                effect.amount,
+                balanceStepAtTick(cast.round, cast.impactTick),
+                input.balance,
+              )
             : effect.amount;
           const maximumBarrier = input.balance
             ? combatBarrierCapV2(target.maximumHealth, input.rules.maximumBarrier, input.balance)
@@ -6337,12 +6385,21 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
     ),
     obstacles,
     tickRatePerSecond: 10,
+    timelineMode: continuousTimeline ? 'continuous' : 'rounds',
   });
 
   let winnerSide: TeamSide | null = null;
-  let reason: TeamBattleResult['reason'] = 'maximum_rounds';
+  let reason: TeamBattleResult['reason'] = continuousTimeline ? 'decision' : 'maximum_rounds';
   let roundsCompleted = 0;
-  for (let round = 1; round <= input.rules.maximumRounds; round += 1) {
+  const maximumDecisionWindows = continuousTimeline
+    ? Number.MAX_SAFE_INTEGER
+    : input.rules.maximumRounds;
+  for (
+    let round = 1;
+    round <= maximumDecisionWindows &&
+    (!continuousTimeline || currentTick < maximumSimulationTicks);
+    round += 1
+  ) {
     roundsCompleted = round;
     const livingCombatants = combatants.filter((combatant) => combatant.health > 0);
     if (livingCombatants.length === 0) {
@@ -6356,6 +6413,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
     const roundStartingTick =
       round === 1 ? currentTick : Math.max(currentTick + 1, earliestReadyTick);
     drainScheduledCasts(roundStartingTick);
+    const availabilityTime = continuousTimeline ? currentTick + 1 : round;
     currentTick = Math.max(currentTick, roundStartingTick);
     if (teamDefeated('alpha') || teamDefeated('beta')) {
       winnerSide =
@@ -6367,13 +6425,22 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       reason = 'team_defeated';
       break;
     }
-    if (round > 1 && input.rules.energyPerRound > 0) {
+    const energyIntervals = continuousTimeline
+      ? Math.floor((roundStartingTick - lastEnergyRegenerationTick) / upkeepIntervalTicks)
+      : round > 1
+        ? 1
+        : 0;
+    if (energyIntervals > 0 && input.rules.energyPerRound > 0) {
+      if (continuousTimeline) lastEnergyRegenerationTick += energyIntervals * upkeepIntervalTicks;
       for (const combatant of [...combatants].sort((left, right) =>
         left.combatantId.localeCompare(right.combatantId),
       )) {
         if (combatant.health <= 0) continue;
         const before = combatant.energy;
-        combatant.energy = Math.min(input.rules.maximumEnergy, before + input.rules.energyPerRound);
+        combatant.energy = Math.min(
+          input.rules.maximumEnergy,
+          before + input.rules.energyPerRound * energyIntervals,
+        );
         if (combatant.energy !== before) {
           emit({
             kind: 'energy_changed',
@@ -6396,7 +6463,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         combatant.readyAtTick <= roundStartingTick
           ? selectTeamTechnique(
               combatant,
-              round,
+              availabilityTime,
               techniqueMap,
               statusMap,
               input.rules,
@@ -6454,7 +6521,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         excludedTechniqueKeys.add(selection.technique.key);
         const replacement = selectTeamTechnique(
           actor,
-          round,
+          availabilityTime,
           techniqueMap,
           statusMap,
           input.rules,
@@ -6664,7 +6731,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
           waitReason === 'no_legal_technique'
             ? teamTechniqueWaitDiagnostics(
                 actor,
-                round,
+                availabilityTime,
                 techniqueMap,
                 statusMap,
                 combatants,
@@ -6700,7 +6767,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       const excludedTechniqueKeys = new Set<string>();
       let liveSelection = selectTeamTechnique(
         actor,
-        round,
+        availabilityTime,
         techniqueMap,
         statusMap,
         input.rules,
@@ -6726,7 +6793,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
         excludedTechniqueKeys.add(liveSelection.technique.key);
         liveSelection = selectTeamTechnique(
           actor,
-          round,
+          availabilityTime,
           techniqueMap,
           statusMap,
           input.rules,
@@ -6740,7 +6807,7 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       if (!liveSelection) {
         const waitDiagnostics = teamTechniqueWaitDiagnostics(
           actor,
-          round,
+          availabilityTime,
           techniqueMap,
           statusMap,
           combatants,
@@ -6799,7 +6866,9 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       actor.energy -= liveSelection.technique.energyCost;
       actor.availableRoundByTechnique.set(
         liveSelection.technique.key,
-        round + liveSelection.technique.cooldownRounds + 1,
+        continuousTimeline
+          ? currentTick + liveSelection.technique.cooldownRounds * upkeepIntervalTicks + 1
+          : round + liveSelection.technique.cooldownRounds + 1,
       );
       actor.readyAtTick = Math.max(currentTick + 1, recoveryCompletedAtTick);
       const cast: PendingTeamCast = {
@@ -6859,99 +6928,118 @@ export function resolveDeterministicTeamBattle(input: ResolveTeamBattleInput): T
       break;
     }
 
-    applyDynamicFieldEffects(round, currentTick);
+    const upkeepTicks = continuousTimeline
+      ? currentTick < nextUpkeepTick
+        ? []
+        : Array.from(
+            { length: Math.floor((currentTick - nextUpkeepTick) / upkeepIntervalTicks) + 1 },
+            (_, index) => nextUpkeepTick + index * upkeepIntervalTicks,
+          )
+      : [currentTick];
+    for (const upkeepTick of upkeepTicks) {
+      applyDynamicFieldEffects(round, upkeepTick);
 
-    for (const combatant of [...combatants].sort((left, right) =>
-      left.combatantId.localeCompare(right.combatantId),
-    )) {
-      if (combatant.health <= 0) continue;
-      for (const active of [...combatant.statuses.values()].sort((left, right) =>
-        left.statusKey.localeCompare(right.statusKey),
+      for (const combatant of [...combatants].sort((left, right) =>
+        left.combatantId.localeCompare(right.combatantId),
       )) {
-        const definition = statusMap.get(active.statusKey)!;
-        if (definition.periodicDamage > 0) {
-          const rawAmount = definition.periodicDamage * active.stacks;
-          const amount = input.balance
-            ? mitigateCombatDamageV2(rawAmount, 0, round, input.balance)
-            : rawAmount;
-          const barrierAbsorbed = absorbTeamBarrier(combatant, amount);
-          const healthBefore = combatant.health;
-          combatant.health = Math.max(0, combatant.health - (amount - barrierAbsorbed));
-          emit({
-            kind: 'damage_applied',
-            round,
-            sourceCombatantId: combatant.combatantId,
-            targetCombatantId: combatant.combatantId,
-            techniqueKey: null,
-            statusKey: active.statusKey,
-            rawDamage: rawAmount,
-            mitigatedDamage: amount,
-            barrierAbsorbed,
-            healthBefore,
-            healthAfter: combatant.health,
-          });
-          recordDefeated(round, combatant);
-        }
-        if (combatant.health > 0 && definition.periodicHealing > 0) {
-          const before = combatant.health;
-          const amount = input.balance
-            ? scaleCombatRecoveryV2(
-                definition.periodicHealing * active.stacks,
-                round,
-                input.balance,
-              )
-            : definition.periodicHealing * active.stacks;
-          combatant.health = Math.min(combatant.maximumHealth, before + amount);
-          if (combatant.health !== before) {
+        if (combatant.health <= 0) continue;
+        for (const active of [...combatant.statuses.values()].sort((left, right) =>
+          left.statusKey.localeCompare(right.statusKey),
+        )) {
+          const definition = statusMap.get(active.statusKey)!;
+          if (definition.periodicDamage > 0) {
+            const rawAmount = definition.periodicDamage * active.stacks;
+            const amount = input.balance
+              ? mitigateCombatDamageV2(
+                  rawAmount,
+                  0,
+                  balanceStepAtTick(round, upkeepTick),
+                  input.balance,
+                )
+              : rawAmount;
+            const barrierAbsorbed = absorbTeamBarrier(combatant, amount);
+            const healthBefore = combatant.health;
+            combatant.health = Math.max(0, combatant.health - (amount - barrierAbsorbed));
             emit({
-              kind: 'health_changed',
+              kind: 'damage_applied',
+              round,
+              sourceCombatantId: combatant.combatantId,
+              targetCombatantId: combatant.combatantId,
+              techniqueKey: null,
+              statusKey: active.statusKey,
+              rawDamage: rawAmount,
+              mitigatedDamage: amount,
+              barrierAbsorbed,
+              healthBefore,
+              healthAfter: combatant.health,
+            });
+            recordDefeated(round, combatant);
+          }
+          if (combatant.health > 0 && definition.periodicHealing > 0) {
+            const before = combatant.health;
+            const amount = input.balance
+              ? scaleCombatRecoveryV2(
+                  definition.periodicHealing * active.stacks,
+                  balanceStepAtTick(round, upkeepTick),
+                  input.balance,
+                )
+              : definition.periodicHealing * active.stacks;
+            combatant.health = Math.min(combatant.maximumHealth, before + amount);
+            if (combatant.health !== before) {
+              emit({
+                kind: 'health_changed',
+                round,
+                combatantId: combatant.combatantId,
+                techniqueKey: null,
+                statusKey: active.statusKey,
+                before,
+                after: combatant.health,
+              });
+            }
+          }
+          const current = combatant.statuses.get(active.statusKey);
+          if (!current) continue;
+          const remainingRounds = current.remainingRounds - 1;
+          if (remainingRounds <= 0) {
+            combatant.statuses.delete(active.statusKey);
+            emit({
+              kind: 'status_changed',
               round,
               combatantId: combatant.combatantId,
               techniqueKey: null,
               statusKey: active.statusKey,
+              change: 'expired',
+              remainingRounds: 0,
+              stacks: current.stacks,
+            });
+          } else {
+            combatant.statuses.set(active.statusKey, { ...current, remainingRounds });
+          }
+        }
+        if (input.balance && combatant.barrier > 0) {
+          const before = combatant.barrier;
+          const protectedBarrier = Math.min(combatant.barrier, combatant.barrierProtectedFromDecay);
+          const decayingBarrier = combatant.barrier - protectedBarrier;
+          combatant.barrier =
+            protectedBarrier + decayCombatBarrierV2(decayingBarrier, input.balance);
+          if (combatant.barrier !== before) {
+            emit({
+              kind: 'barrier_changed',
+              round,
+              combatantId: combatant.combatantId,
+              techniqueKey: 'system.barrier_decay',
               before,
-              after: combatant.health,
+              after: combatant.barrier,
             });
           }
         }
-        const current = combatant.statuses.get(active.statusKey);
-        if (!current) continue;
-        const remainingRounds = current.remainingRounds - 1;
-        if (remainingRounds <= 0) {
-          combatant.statuses.delete(active.statusKey);
-          emit({
-            kind: 'status_changed',
-            round,
-            combatantId: combatant.combatantId,
-            techniqueKey: null,
-            statusKey: active.statusKey,
-            change: 'expired',
-            remainingRounds: 0,
-            stacks: current.stacks,
-          });
-        } else {
-          combatant.statuses.set(active.statusKey, { ...current, remainingRounds });
-        }
+        combatant.barrierProtectedFromDecay = 0;
       }
-      if (input.balance && combatant.barrier > 0) {
-        const before = combatant.barrier;
-        const protectedBarrier = Math.min(combatant.barrier, combatant.barrierProtectedFromDecay);
-        const decayingBarrier = combatant.barrier - protectedBarrier;
-        combatant.barrier = protectedBarrier + decayCombatBarrierV2(decayingBarrier, input.balance);
-        if (combatant.barrier !== before) {
-          emit({
-            kind: 'barrier_changed',
-            round,
-            combatantId: combatant.combatantId,
-            techniqueKey: 'system.barrier_decay',
-            before,
-            after: combatant.barrier,
-          });
-        }
-      }
-      combatant.barrierProtectedFromDecay = 0;
+      expireDynamicTerrain(continuousTimeline ? upkeepTick : round, upkeepTick);
     }
-    expireDynamicTerrain(round, currentTick);
+    if (continuousTimeline && upkeepTicks.length > 0) {
+      nextUpkeepTick = upkeepTicks[upkeepTicks.length - 1]! + upkeepIntervalTicks;
+    }
     if (teamDefeated('alpha') || teamDefeated('beta')) {
       winnerSide =
         teamDefeated('alpha') && teamDefeated('beta')

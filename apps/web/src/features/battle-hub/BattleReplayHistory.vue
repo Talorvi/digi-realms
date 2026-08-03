@@ -85,7 +85,7 @@ function formatDate(value: string): string {
         <h3>{{ entry.title }}</h3>
         <p>{{ entry.subtitle }}</p>
         <div class="battle-history-card__footer">
-          <span>{{ entry.roundsCompleted }} rounds · {{ entry.eventCount }} events</span>
+          <span>{{ entry.eventCount }} timeline events</span>
           <time :datetime="entry.createdAt">{{ formatDate(entry.createdAt) }}</time>
         </div>
       </RouterLink>
