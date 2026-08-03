@@ -154,9 +154,10 @@ Average composition score by creature:
 The first 4v4 run exposed a 12.55% alpha-side advantage. The initiative hash itself was neutral;
 the difference came from two spatial asymmetries:
 
-1. `battlefield.standard` and `battlefield.large` were centred 1,000 milli-tiles toward the alpha
-   side. Both teams are now shifted by 500 milli-tiles to centre the engagement while preserving
-   the original distance between formations.
+1. The beta positions in `battlefield.standard` and `battlefield.large` were 1,000 milli-tiles away
+   from their mirrored coordinates, which placed the engagement centre 500 milli-tiles toward the
+   alpha side. Both teams are now shifted by 500 milli-tiles to centre the engagement while
+   preserving the original distance between formations.
 2. Collision-avoidance candidate offsets and emergency escape directions used opposite authored X
    conventions. They now have separate side-aware transforms so both teams prefer forward movement
    before backward movement without changing technique ranges or movement speed.
