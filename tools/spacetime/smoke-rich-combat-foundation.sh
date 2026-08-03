@@ -175,7 +175,7 @@ if grep -Eq '"technique.shared.(body.quick_claw|ember.wildfire_front)"' <<<"$LOA
   printf '%s\n' 'Rich techniques were auto-equipped into a V1 loadout.' >&2
   exit 1
 fi
-grep -q '"0.51.0-persistent-battlefields"' <<<"$MODULE_RESULT"
+grep -q '"0.70.0-combat-mass-reciprocal-terrain-impact"' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf 'Rich-combat foundation passed profile %s: deterministic damage and persistent-field replays, account ownership, reconnect persistence, and unchanged V1 tables/loadout.\n' "$PROFILE"

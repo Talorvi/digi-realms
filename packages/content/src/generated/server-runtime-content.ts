@@ -10393,6 +10393,308 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
   "status": "approved",
   "statScale": 1000,
   "accuracyScale": 10000,
+  "spatialProfiles": {
+    "spatial.contact_fast": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 1150,
+      "radiusMilliTiles": 650,
+      "widthMilliTiles": 1300,
+      "maximumTargets": 1,
+      "movement": "engage",
+      "castTicks": 2,
+      "recoveryTicks": 7,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.contact_heavy": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 1250,
+      "radiusMilliTiles": 700,
+      "widthMilliTiles": 1400,
+      "maximumTargets": 1,
+      "movement": "engage",
+      "castTicks": 6,
+      "recoveryTicks": 12,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.reach_control": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 2500,
+      "radiusMilliTiles": 650,
+      "widthMilliTiles": 1300,
+      "maximumTargets": 1,
+      "movement": "engage",
+      "castTicks": 4,
+      "recoveryTicks": 9,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.lunge": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 500,
+      "maximumRangeMilliTiles": 4200,
+      "radiusMilliTiles": 700,
+      "widthMilliTiles": 1400,
+      "maximumTargets": 1,
+      "movement": "engage",
+      "castTicks": 5,
+      "recoveryTicks": 12,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.ranged_fast": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 1500,
+      "maximumRangeMilliTiles": 5500,
+      "radiusMilliTiles": 650,
+      "widthMilliTiles": 1300,
+      "maximumTargets": 1,
+      "movement": "kite",
+      "castTicks": 4,
+      "recoveryTicks": 8,
+      "requiresLineOfSight": true,
+      "friendlyFire": false,
+      "projectileSpeedMilliTilesPerTick": 1400,
+      "projectileRadiusMilliTiles": 250,
+      "projectileCollision": "first_enemy"
+    },
+    "spatial.ranged_heavy": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 1200,
+      "maximumRangeMilliTiles": 5000,
+      "radiusMilliTiles": 700,
+      "widthMilliTiles": 1400,
+      "maximumTargets": 1,
+      "movement": "kite",
+      "castTicks": 7,
+      "recoveryTicks": 11,
+      "requiresLineOfSight": true,
+      "friendlyFire": false,
+      "projectileSpeedMilliTilesPerTick": 900,
+      "projectileRadiusMilliTiles": 320,
+      "projectileCollision": "first_enemy"
+    },
+    "spatial.cone_close": {
+      "targeting": "direction",
+      "shape": "cone",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 1800,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 2800,
+      "maximumTargets": 3,
+      "movement": "engage",
+      "castTicks": 4,
+      "recoveryTicks": 10,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.cone_mid": {
+      "targeting": "direction",
+      "shape": "cone",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 4200,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 3600,
+      "maximumTargets": 4,
+      "movement": "engage",
+      "castTicks": 8,
+      "recoveryTicks": 13,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.line_arc": {
+      "targeting": "direction",
+      "shape": "line",
+      "minimumRangeMilliTiles": 700,
+      "maximumRangeMilliTiles": 5500,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 1800,
+      "maximumTargets": 4,
+      "movement": "engage",
+      "castTicks": 7,
+      "recoveryTicks": 12,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.line_barrage": {
+      "targeting": "direction",
+      "shape": "line",
+      "minimumRangeMilliTiles": 700,
+      "maximumRangeMilliTiles": 6000,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 2400,
+      "maximumTargets": 5,
+      "movement": "engage",
+      "castTicks": 8,
+      "recoveryTicks": 13,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.line_fault": {
+      "targeting": "direction",
+      "shape": "line",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 5500,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 1800,
+      "maximumTargets": 5,
+      "movement": "engage",
+      "castTicks": 10,
+      "recoveryTicks": 15,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.circle_control": {
+      "targeting": "ground",
+      "shape": "circle",
+      "minimumRangeMilliTiles": 1000,
+      "maximumRangeMilliTiles": 5000,
+      "radiusMilliTiles": 2200,
+      "widthMilliTiles": 4400,
+      "maximumTargets": 5,
+      "movement": "kite",
+      "castTicks": 8,
+      "recoveryTicks": 13,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.party_aura": {
+      "targeting": "ground",
+      "shape": "circle",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 4500,
+      "radiusMilliTiles": 3000,
+      "widthMilliTiles": 6000,
+      "maximumTargets": 4,
+      "movement": "hold",
+      "castTicks": 5,
+      "recoveryTicks": 10,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.single_ally": {
+      "targeting": "unit",
+      "shape": "single",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 4500,
+      "radiusMilliTiles": 650,
+      "widthMilliTiles": 1300,
+      "maximumTargets": 1,
+      "movement": "hold",
+      "castTicks": 5,
+      "recoveryTicks": 9,
+      "requiresLineOfSight": true,
+      "friendlyFire": false
+    },
+    "spatial.self_guard": {
+      "targeting": "self",
+      "shape": "ring",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 0,
+      "radiusMilliTiles": 1100,
+      "widthMilliTiles": 2200,
+      "maximumTargets": 1,
+      "movement": "hold",
+      "castTicks": 3,
+      "recoveryTicks": 8,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.battlefield_field": {
+      "targeting": "battlefield",
+      "shape": "battlefield",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 12000,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 9000,
+      "maximumTargets": 0,
+      "movement": "hold",
+      "castTicks": 18,
+      "recoveryTicks": 16,
+      "requiresLineOfSight": false,
+      "friendlyFire": false
+    },
+    "spatial.global_control": {
+      "targeting": "battlefield",
+      "shape": "battlefield",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 12000,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 9000,
+      "maximumTargets": 8,
+      "movement": "hold",
+      "castTicks": 20,
+      "recoveryTicks": 18,
+      "requiresLineOfSight": false,
+      "friendlyFire": true
+    },
+    "spatial.global_overload": {
+      "targeting": "battlefield",
+      "shape": "battlefield",
+      "minimumRangeMilliTiles": 0,
+      "maximumRangeMilliTiles": 12000,
+      "radiusMilliTiles": 0,
+      "widthMilliTiles": 9000,
+      "maximumTargets": 8,
+      "movement": "hold",
+      "castTicks": 24,
+      "recoveryTicks": 20,
+      "requiresLineOfSight": false,
+      "friendlyFire": true
+    }
+  },
+  "spatialAssignments": {
+    "technique.shared.body.quick_claw": "spatial.contact_fast",
+    "technique.shared.body.crushing_bite": "spatial.contact_heavy",
+    "technique.shared.body.tail_sweep": "spatial.cone_close",
+    "technique.shared.body.rallying_roar": "spatial.party_aura",
+    "technique.shared.body.primal_challenge": "spatial.global_control",
+    "technique.shared.ember.cinder_spit": "spatial.ranged_fast",
+    "technique.shared.ember.furnace_pounce": "spatial.lunge",
+    "technique.shared.ember.cinder_fan": "spatial.cone_mid",
+    "technique.shared.ember.thermal_shell": "spatial.self_guard",
+    "technique.shared.ember.wildfire_front": "spatial.battlefield_field",
+    "technique.shared.current.pressure_jet": "spatial.ranged_fast",
+    "technique.shared.current.undertow_grip": "spatial.ranged_heavy",
+    "technique.shared.current.riptide_arc": "spatial.line_arc",
+    "technique.shared.current.cooling_mist": "spatial.party_aura",
+    "technique.shared.current.high_tide": "spatial.battlefield_field",
+    "technique.shared.gale.wind_slice": "spatial.ranged_fast",
+    "technique.shared.gale.dive_breaker": "spatial.lunge",
+    "technique.shared.gale.crosswind_barrage": "spatial.line_barrage",
+    "technique.shared.gale.tailwind_path": "spatial.party_aura",
+    "technique.shared.gale.stormfront": "spatial.battlefield_field",
+    "technique.shared.stone.shard_cast": "spatial.ranged_fast",
+    "technique.shared.stone.quarry_slam": "spatial.contact_heavy",
+    "technique.shared.stone.faultline_wave": "spatial.line_fault",
+    "technique.shared.stone.stonehide": "spatial.self_guard",
+    "technique.shared.stone.unstable_ground": "spatial.battlefield_field",
+    "technique.shared.bloom.thorn_lash": "spatial.reach_control",
+    "technique.shared.bloom.spore_dart": "spatial.ranged_fast",
+    "technique.shared.bloom.pollen_cloud": "spatial.circle_control",
+    "technique.shared.bloom.mending_sap": "spatial.single_ally",
+    "technique.shared.bloom.overgrowth": "spatial.battlefield_field",
+    "technique.shared.venom.venom_fang": "spatial.contact_fast",
+    "technique.shared.venom.acid_spit": "spatial.ranged_heavy",
+    "technique.shared.venom.toxic_mist": "spatial.circle_control",
+    "technique.shared.venom.antidote_secretion": "spatial.single_ally",
+    "technique.shared.venom.miasma_basin": "spatial.battlefield_field",
+    "technique.shared.resonance.echo_bolt": "spatial.ranged_fast",
+    "technique.shared.resonance.dissonant_snap": "spatial.ranged_heavy",
+    "technique.shared.resonance.resonant_wave": "spatial.circle_control",
+    "technique.shared.resonance.harmonic_lattice": "spatial.party_aura",
+    "technique.shared.resonance.overload_chorus": "spatial.global_overload"
+  },
   "statusKeys": [
     "status.accuracy_down",
     "status.armor_break",
@@ -10499,7 +10801,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
     {
       "key": "technique.shared.body.tail_sweep",
       "displayName": "Tail Sweep",
-      "summary": "A broad sweep that strikes all enemies.",
+      "summary": "A broad sweep that strikes and pushes all enemies.",
       "school": "body",
       "category": "attack",
       "minimumStage": "Rookie",
@@ -10532,17 +10834,23 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
           "targetPattern": "all_enemies",
           "statusKey": "status.staggered",
           "chanceBasisPoints": 3000
+        },
+        {
+          "kind": "force_movement",
+          "targetPattern": "all_enemies",
+          "mode": "push",
+          "distanceMilliTiles": 700
         }
       ]
     },
     {
       "key": "technique.shared.body.rallying_roar",
       "displayName": "Rallying Roar",
-      "summary": "A team-wide vocal rally.",
+      "summary": "A party-wide vocal rally.",
       "school": "body",
       "category": "support",
       "minimumStage": "Champion",
-      "targetPattern": "all_allies",
+      "targetPattern": "all_party_allies",
       "power": 0,
       "accuracyBasisPoints": 10000,
       "energyCost": 240,
@@ -10566,7 +10874,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "effects": [
         {
           "kind": "apply_status",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "statusKey": "status.rallying_roar"
         }
       ]
@@ -10695,6 +11003,12 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
           "targetPattern": "single_enemy",
           "statusKey": "status.heat_scorch",
           "chanceBasisPoints": 4000
+        },
+        {
+          "kind": "force_movement",
+          "targetPattern": "self",
+          "mode": "dash",
+          "distanceMilliTiles": 1200
         }
       ]
     },
@@ -10906,7 +11220,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
     {
       "key": "technique.shared.current.riptide_arc",
       "displayName": "Riptide Arc",
-      "summary": "A curved current striking all enemies.",
+      "summary": "A curved current striking and drawing enemies inward.",
       "school": "current",
       "category": "attack",
       "minimumStage": "Champion",
@@ -10944,17 +11258,23 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
           "targetPattern": "all_enemies",
           "statusKey": "status.soaked",
           "chanceBasisPoints": 4500
+        },
+        {
+          "kind": "force_movement",
+          "targetPattern": "all_enemies",
+          "mode": "pull",
+          "distanceMilliTiles": 600
         }
       ]
     },
     {
       "key": "technique.shared.current.cooling_mist",
       "displayName": "Cooling Mist",
-      "summary": "A restorative mist for all allies.",
+      "summary": "A restorative mist for the user's party that also stabilizes nearby allied terrain.",
       "school": "current",
       "category": "support",
       "minimumStage": "Champion",
-      "targetPattern": "all_allies",
+      "targetPattern": "all_party_allies",
       "power": 0,
       "accuracyBasisPoints": 10000,
       "energyCost": 280,
@@ -10978,13 +11298,19 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "effects": [
         {
           "kind": "heal",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "amount": 240
         },
         {
           "kind": "remove_status",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "statusKey": "status.burning"
+        },
+        {
+          "kind": "repair_obstacle",
+          "targetPattern": "battlefield",
+          "amount": 240,
+          "maximumTargets": 1
         }
       ]
     },
@@ -11150,11 +11476,11 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
     {
       "key": "technique.shared.gale.tailwind_path",
       "displayName": "Tailwind Path",
-      "summary": "A fast route opens for all allies.",
+      "summary": "A fast route opens for the user's party.",
       "school": "gale",
       "category": "support",
       "minimumStage": "Champion",
-      "targetPattern": "all_allies",
+      "targetPattern": "all_party_allies",
       "power": 0,
       "accuracyBasisPoints": 10000,
       "energyCost": 240,
@@ -11179,7 +11505,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "effects": [
         {
           "kind": "apply_status",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "statusKey": "status.tailwind_route"
         }
       ]
@@ -11309,7 +11635,7 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
     {
       "key": "technique.shared.stone.faultline_wave",
       "displayName": "Faultline Wave",
-      "summary": "A fault wave pressures all enemies.",
+      "summary": "A fault wave pressures enemies and fractures destructible terrain in its path.",
       "school": "stone",
       "category": "control",
       "minimumStage": "Champion",
@@ -11321,7 +11647,8 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "priority": 10,
       "tags": [
         "stone",
-        "area"
+        "area",
+        "terrain_breaker"
       ],
       "compatibility": {
         "requiredAll": [
@@ -11345,6 +11672,16 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
           "targetPattern": "all_enemies",
           "statusKey": "status.staggered",
           "chanceBasisPoints": 3500
+        },
+        {
+          "kind": "damage_obstacle",
+          "targetPattern": "battlefield",
+          "power": 900,
+          "maximumTargets": 2,
+          "armourPenetration": 100,
+          "structuralTags": [
+            "structural.seismic"
+          ]
         }
       ]
     },
@@ -11954,11 +12291,11 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
     {
       "key": "technique.shared.resonance.harmonic_lattice",
       "displayName": "Harmonic Lattice",
-      "summary": "A resonant barrier protecting all allies.",
+      "summary": "A resonant barrier that protects allies and reinforces nearby allied terrain.",
       "school": "resonance",
       "category": "defence",
       "minimumStage": "Champion",
-      "targetPattern": "all_allies",
+      "targetPattern": "all_party_allies",
       "power": 0,
       "accuracyBasisPoints": 10000,
       "energyCost": 270,
@@ -11983,13 +12320,20 @@ export const pulseglassSharedTechniqueCatalog = deepFreeze({
       "effects": [
         {
           "kind": "add_barrier",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "amount": 220
         },
         {
           "kind": "apply_status",
-          "targetPattern": "all_allies",
+          "targetPattern": "all_party_allies",
           "statusKey": "status.harmonic_guard"
+        },
+        {
+          "kind": "reinforce_obstacle",
+          "targetPattern": "battlefield",
+          "amount": 260,
+          "maximumTargets": 1,
+          "armourSteps": 1
         }
       ]
     },
@@ -12210,7 +12554,7 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
   "catalogKey": "team_effect_catalog.shared.bounded_teams",
   "catalogVersion": "shared-team-effects-1",
   "contentRelease": "shared-team-effects-1",
-  "rulesetVersion": "combat-team-1",
+  "rulesetVersion": "combat-team-3-pulseglass-utility-balance",
   "status": "approved",
   "teamRules": {
     "statScale": 1000,
@@ -12226,12 +12570,14 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
   "activatedTechniqueKeys": [
     "technique.shared.body.tail_sweep",
     "technique.shared.body.rallying_roar",
+    "technique.shared.ember.cinder_spit",
     "technique.shared.ember.cinder_fan",
     "technique.shared.current.riptide_arc",
     "technique.shared.current.cooling_mist",
     "technique.shared.gale.crosswind_barrage",
     "technique.shared.gale.tailwind_path",
     "technique.shared.stone.faultline_wave",
+    "technique.shared.stone.unstable_ground",
     "technique.shared.resonance.resonant_wave",
     "technique.shared.resonance.harmonic_lattice"
   ],
@@ -12243,7 +12589,7 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
     {
       "key": "status.staggered",
       "displayName": "Staggered",
-      "summary": "An area impact disrupts footing and lowers speed for a bounded duration.",
+      "summary": "An area impact disrupts footing, interrupts an active cast or movement path, and lowers speed for a bounded duration.",
       "durationRounds": 2,
       "maximumStacks": 1,
       "stackingMode": "refresh",
@@ -12252,7 +12598,9 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": -120,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": true,
+      "interruptsMovement": true
     },
     {
       "key": "status.rallying_roar",
@@ -12266,7 +12614,9 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.accuracy_down",
@@ -12280,7 +12630,9 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": -1000,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.tailwind_route",
@@ -12294,7 +12646,9 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": 130,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.disoriented",
@@ -12308,7 +12662,9 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": -50,
       "accuracyDeltaBasisPoints": -800,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.harmonic_guard",
@@ -12322,7 +12678,11 @@ export const pulseglassSharedTeamEffectCatalog = deepFreeze({
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "fieldDamageResistanceBasisPoints": 4000,
+      "fieldMovementResistanceBasisPoints": 5000,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     }
   ]
 } as const) satisfies SharedTeamEffectCatalog;
@@ -12338,6 +12698,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.cinderlyn",
       "stage": "Rookie",
+      "combatMassMilliUnits": 900,
+      "behaviorProfileKey": "striker",
       "affinities": [
         "affinity.ember"
       ],
@@ -12363,6 +12725,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.mirebit",
       "stage": "Rookie",
+      "combatMassMilliUnits": 1100,
+      "behaviorProfileKey": "controller",
       "affinities": [
         "affinity.current",
         "affinity.resonance",
@@ -12391,6 +12755,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.rampartusk",
       "stage": "Champion",
+      "combatMassMilliUnits": 1800,
+      "behaviorProfileKey": "guardian",
       "affinities": [
         "affinity.stone"
       ],
@@ -12416,6 +12782,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.patchmire",
       "stage": "Champion",
+      "combatMassMilliUnits": 1300,
+      "behaviorProfileKey": "controller",
       "affinities": [
         "affinity.resonance",
         "affinity.stone"
@@ -12438,6 +12806,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.tidecoil",
       "stage": "Champion",
+      "combatMassMilliUnits": 1000,
+      "behaviorProfileKey": "controller",
       "affinities": [
         "affinity.current"
       ],
@@ -12462,6 +12832,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.veilwing",
       "stage": "Champion",
+      "combatMassMilliUnits": 800,
+      "behaviorProfileKey": "skirmisher",
       "affinities": [
         "affinity.gale",
         "affinity.resonance"
@@ -12489,6 +12861,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.kilnkin",
       "stage": "Champion",
+      "combatMassMilliUnits": 1100,
+      "behaviorProfileKey": "striker",
       "affinities": [
         "affinity.ember"
       ],
@@ -12510,6 +12884,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.gravemaw",
       "stage": "Champion",
+      "combatMassMilliUnits": 1700,
+      "behaviorProfileKey": "bruiser",
       "affinities": [
         "affinity.stone"
       ],
@@ -12538,6 +12914,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.skyribbon",
       "stage": "Champion",
+      "combatMassMilliUnits": 850,
+      "behaviorProfileKey": "support",
       "affinities": [
         "affinity.gale",
         "affinity.resonance"
@@ -12566,6 +12944,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.bastiora",
       "stage": "Ultimate",
+      "combatMassMilliUnits": 1900,
+      "behaviorProfileKey": "guardian",
       "affinities": [
         "affinity.gale",
         "affinity.resonance",
@@ -12603,6 +12983,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.kernox",
       "stage": "Ultimate",
+      "combatMassMilliUnits": 2000,
+      "behaviorProfileKey": "setup_striker",
       "affinities": [
         "affinity.current",
         "affinity.ember",
@@ -12639,8 +13021,38 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
       "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
     },
     {
+      "speciesKey": "species.hearthloom",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1500,
+      "behaviorProfileKey": "support",
+      "affinities": [
+        "affinity.resonance",
+        "affinity.stone"
+      ],
+      "anatomy": [
+        "conductivity",
+        "mineral_hide",
+        "resonance_organ",
+        "sensory_membrane",
+        "tendrils"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+    },
+    {
       "speciesKey": "species.auralith_sovereign",
       "stage": "Mega",
+      "combatMassMilliUnits": 2200,
+      "behaviorProfileKey": "guardian",
       "affinities": [
         "affinity.gale",
         "affinity.resonance",
@@ -12678,6 +13090,8 @@ export const pulseglassSpeciesTechniqueCapabilities = deepFreeze({
     {
       "speciesKey": "species.kinetarch",
       "stage": "Mega",
+      "combatMassMilliUnits": 1800,
+      "behaviorProfileKey": "setup_striker",
       "affinities": [
         "affinity.current",
         "affinity.ember",
@@ -12872,6 +13286,19 @@ export const pulseglassSharedTechniqueCompatibility = deepFreeze([
       "technique.shared.stone.unstable_ground"
     ],
     "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
+  },
+  {
+    "speciesKey": "species.hearthloom",
+    "techniqueKeys": [
+      "technique.shared.resonance.dissonant_snap",
+      "technique.shared.resonance.echo_bolt",
+      "technique.shared.resonance.harmonic_lattice",
+      "technique.shared.resonance.overload_chorus",
+      "technique.shared.resonance.resonant_wave",
+      "technique.shared.stone.shard_cast",
+      "technique.shared.stone.stonehide"
+    ],
+    "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
   },
   {
     "speciesKey": "species.auralith_sovereign",

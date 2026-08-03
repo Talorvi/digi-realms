@@ -1088,7 +1088,18 @@ def validate_shared_technique_catalogs(
         effects = [item for item in technique.get("effects", []) if isinstance(item, dict)]
         for effect in effects:
             effect_target = effect.get("targetPattern")
-            if effect_target not in {target_pattern, "self"}:
+            terrain_side_effect = (
+                effect.get("kind")
+                in {
+                    "set_field",
+                    "clear_field",
+                    "damage_obstacle",
+                    "repair_obstacle",
+                    "reinforce_obstacle",
+                }
+                and effect_target == "battlefield"
+            )
+            if effect_target not in {target_pattern, "self"} and not terrain_side_effect:
                 report.error(
                     f"{catalog_path}: technique {technique_key!r} effect target {effect_target!r} does not match {target_pattern!r}"
                 )
@@ -1097,6 +1108,44 @@ def validate_shared_technique_catalogs(
                 if status_key not in known_statuses:
                     report.error(
                         f"{catalog_path}: technique {technique_key!r} references unknown catalog status {status_key!r}"
+                    )
+            if effect.get("kind") == "damage_obstacle":
+                armour_penetration = effect.get("armourPenetration", 0)
+                if not isinstance(armour_penetration, int) or not 0 <= armour_penetration <= 1000:
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} damage_obstacle armourPenetration must be between 0 and 1000"
+                    )
+                structural_tags = effect.get("structuralTags", ["structural.generic"])
+                if (
+                    not isinstance(structural_tags, list)
+                    or not 1 <= len(structural_tags) <= 8
+                    or len(set(structural_tags)) != len(structural_tags)
+                    or any(
+                        not isinstance(tag, str)
+                        or re.fullmatch(r"structural\.[a-z0-9_.-]+", tag) is None
+                        for tag in structural_tags
+                    )
+                ):
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} damage_obstacle structuralTags are invalid"
+                    )
+            if effect.get("kind") in {"repair_obstacle", "reinforce_obstacle"}:
+                amount = effect.get("amount")
+                maximum_targets = effect.get("maximumTargets")
+                if not isinstance(amount, int) or not 1 <= amount <= 5000:
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} {effect.get('kind')} amount must be between 1 and 5000"
+                    )
+                if not isinstance(maximum_targets, int) or not 1 <= maximum_targets <= 16:
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} {effect.get('kind')} maximumTargets must be between 1 and 16"
+                    )
+                armour_steps = effect.get("armourSteps", 0)
+                if effect.get("kind") == "reinforce_obstacle" and (
+                    not isinstance(armour_steps, int) or not 0 <= armour_steps <= 3
+                ):
+                    report.error(
+                        f"{catalog_path}: technique {technique_key!r} reinforce_obstacle armourSteps must be between 0 and 3"
                     )
     if len(pilot_keys) != 6:
         report.error(f"{catalog_path}: expected exactly six Phase 19 pilot techniques")
@@ -1219,12 +1268,14 @@ def validate_shared_technique_catalogs(
     expected_team_technique_keys = {
         "technique.shared.body.tail_sweep",
         "technique.shared.body.rallying_roar",
+        "technique.shared.ember.cinder_spit",
         "technique.shared.ember.cinder_fan",
         "technique.shared.current.riptide_arc",
         "technique.shared.current.cooling_mist",
         "technique.shared.gale.crosswind_barrage",
         "technique.shared.gale.tailwind_path",
         "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.unstable_ground",
         "technique.shared.resonance.resonant_wave",
         "technique.shared.resonance.harmonic_lattice",
     }
@@ -1235,7 +1286,7 @@ def validate_shared_technique_catalogs(
     }
     if activated_team_technique_keys != expected_team_technique_keys:
         report.error(
-            f"{team_effect_path}: expected the reviewed ten-technique bounded-team activation set"
+            f"{team_effect_path}: expected the reviewed twelve-technique bounded-team activation set"
         )
     team_rules = team_effect_catalog.get("teamRules", {})
     expected_team_limits = {
@@ -1277,7 +1328,19 @@ def validate_shared_technique_catalogs(
         report.error(
             f"{team_effect_path}: team-owned statuses must not duplicate Phase 20 status definitions"
         )
+    for status in team_statuses:
+        for key in (
+            "fieldDamageResistanceBasisPoints",
+            "fieldMovementResistanceBasisPoints",
+        ):
+            value = status.get(key, 0)
+            if not isinstance(value, int) or not 0 <= value <= 10000:
+                report.error(
+                    f"{team_effect_path}: status {status.get('key')!r} {key} must be between 0 and 10000"
+                )
     known_team_statuses = set(team_status_keys) | required_shared_team_statuses
+    spatial_profiles = catalog.get("spatialProfiles", {})
+    spatial_assignments = catalog.get("spatialAssignments", {})
     for technique_key in activated_team_technique_keys:
         technique = technique_by_key.get(technique_key)
         if technique is None:
@@ -1289,9 +1352,38 @@ def validate_shared_technique_catalogs(
             report.error(
                 f"{team_effect_path}: {technique_key!r} must remain approved until team runtime release"
             )
-        if technique.get("targetPattern") not in {"all_enemies", "all_allies"}:
+        target_pattern = technique.get("targetPattern")
+        bounded_team_target = target_pattern in {
+            "all_enemies",
+            "all_party_allies",
+            "all_allies",
+            "battlefield",
+        }
+        if target_pattern == "single_enemy":
+            profile_key = (
+                spatial_assignments.get(technique_key)
+                if isinstance(spatial_assignments, dict)
+                else None
+            )
+            profile = (
+                spatial_profiles.get(profile_key)
+                if isinstance(spatial_profiles, dict) and isinstance(profile_key, str)
+                else None
+            )
+            bounded_team_target = bool(
+                isinstance(profile, dict)
+                and profile.get("targeting") == "unit"
+                and profile.get("shape") == "single"
+                and profile.get("maximumTargets") == 1
+                and isinstance(profile.get("projectileSpeedMilliTilesPerTick"), int)
+                and profile.get("projectileSpeedMilliTilesPerTick", 0) > 0
+                and isinstance(profile.get("projectileRadiusMilliTiles"), int)
+                and profile.get("projectileRadiusMilliTiles", 0) > 0
+                and profile.get("projectileCollision") in {"target_only", "first_enemy"}
+            )
+        if not bounded_team_target:
             report.error(
-                f"{team_effect_path}: {technique_key!r} must use a bounded team target"
+                f"{team_effect_path}: {technique_key!r} must use a bounded team target or a complete single-target projectile profile"
             )
         for effect in technique.get("effects", []):
             if not isinstance(effect, dict) or effect.get("kind") != "apply_status":
@@ -1340,9 +1432,21 @@ def validate_shared_technique_catalogs(
     ]
     for duplicate in sorted(find_duplicate(species_keys)):
         report.error(f"{capability_path}: duplicate species capability profile {duplicate!r}")
-    if len(species_keys) != 13:
-        report.error(f"{capability_path}: expected 13 implemented combat species profiles")
+    if len(species_keys) != 14:
+        report.error(f"{capability_path}: expected 14 implemented combat species profiles")
 
+    behavior_profile_keys = {
+        "balanced",
+        "support",
+        "guardian",
+        "striker",
+        "controller",
+        "artillery",
+        "skirmisher",
+        "terrain_specialist",
+        "bruiser",
+        "setup_striker",
+    }
     for profile in profiles:
         species_key = profile.get("speciesKey")
         node = node_map.get(species_key) if isinstance(species_key, str) else None
@@ -1352,6 +1456,10 @@ def validate_shared_technique_catalogs(
         if node.get("stage") != profile.get("stage"):
             report.error(
                 f"{capability_path}: capability stage for {species_key!r} does not match manifest"
+            )
+        if profile.get("behaviorProfileKey") not in behavior_profile_keys:
+            report.error(
+                f"{capability_path}: invalid behavior profile for {species_key!r}"
             )
         affinity_tags = {
             value for value in profile.get("affinities", []) if isinstance(value, str)

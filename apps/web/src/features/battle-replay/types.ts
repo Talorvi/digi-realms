@@ -166,10 +166,30 @@ export interface BattleReplayInsight {
   readonly detail: string;
 }
 
+export type BattleReplayAnalysisImpact = 'advantage' | 'disadvantage' | 'neutral';
+
+export interface BattleReplayAnalysisReason {
+  readonly key: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly evidence: string;
+  readonly impact: BattleReplayAnalysisImpact;
+  readonly weight: number;
+}
+
+export interface BattleReplayPostBattleAnalysis {
+  readonly outcome: 'victory' | 'defeat' | 'draw';
+  readonly headline: string;
+  readonly summary: string;
+  readonly reasons: readonly BattleReplayAnalysisReason[];
+  readonly nextStep: string;
+}
+
 export interface BattleReplayTimeline {
   readonly battleId: string;
   readonly playerCombatantId: string;
   readonly opponentCombatantId: string;
   readonly beats: readonly BattleReplayBeat[];
   readonly insights: readonly BattleReplayInsight[];
+  readonly analysis: BattleReplayPostBattleAnalysis;
 }

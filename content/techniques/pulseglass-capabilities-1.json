@@ -10,6 +10,8 @@
     {
       "speciesKey": "species.cinderlyn",
       "stage": "Rookie",
+      "combatMassMilliUnits": 900,
+      "behaviorProfileKey": "striker",
       "affinities": ["affinity.ember"],
       "anatomy": ["claws", "heat_gland", "jaws", "limbs", "tail", "voice"],
       "forbidden": [],
@@ -26,6 +28,8 @@
     {
       "speciesKey": "species.mirebit",
       "stage": "Rookie",
+      "combatMassMilliUnits": 1100,
+      "behaviorProfileKey": "controller",
       "affinities": ["affinity.current", "affinity.resonance", "affinity.stone"],
       "anatomy": [
         "aquatic_body",
@@ -50,6 +54,8 @@
     {
       "speciesKey": "species.rampartusk",
       "stage": "Champion",
+      "combatMassMilliUnits": 1800,
+      "behaviorProfileKey": "guardian",
       "affinities": ["affinity.stone"],
       "anatomy": ["heavy_frame", "horns", "limbs", "mineral_hide", "voice"],
       "forbidden": [],
@@ -67,6 +73,8 @@
     {
       "speciesKey": "species.patchmire",
       "stage": "Champion",
+      "combatMassMilliUnits": 1300,
+      "behaviorProfileKey": "controller",
       "affinities": ["affinity.resonance", "affinity.stone"],
       "anatomy": ["mineral_hide", "resonance_organ", "tendrils"],
       "forbidden": [],
@@ -82,6 +90,8 @@
     {
       "speciesKey": "species.tidecoil",
       "stage": "Champion",
+      "combatMassMilliUnits": 1000,
+      "behaviorProfileKey": "controller",
       "affinities": ["affinity.current"],
       "anatomy": ["aquatic_body", "fins", "pressure_organ", "tail"],
       "forbidden": ["body"],
@@ -97,6 +107,8 @@
     {
       "speciesKey": "species.veilwing",
       "stage": "Champion",
+      "combatMassMilliUnits": 800,
+      "behaviorProfileKey": "skirmisher",
       "affinities": ["affinity.gale", "affinity.resonance"],
       "anatomy": ["aerodynamic_body", "resonance_organ", "sensory_membrane", "wings"],
       "forbidden": [],
@@ -116,6 +128,8 @@
     {
       "speciesKey": "species.kilnkin",
       "stage": "Champion",
+      "combatMassMilliUnits": 1100,
+      "behaviorProfileKey": "striker",
       "affinities": ["affinity.ember"],
       "anatomy": ["heat_gland", "heat_resistance", "limbs"],
       "forbidden": [],
@@ -131,6 +145,8 @@
     {
       "speciesKey": "species.gravemaw",
       "stage": "Champion",
+      "combatMassMilliUnits": 1700,
+      "behaviorProfileKey": "bruiser",
       "affinities": ["affinity.stone"],
       "anatomy": ["heavy_frame", "jaws", "limbs", "mineral_hide", "tail", "voice"],
       "forbidden": [],
@@ -150,6 +166,8 @@
     {
       "speciesKey": "species.skyribbon",
       "stage": "Champion",
+      "combatMassMilliUnits": 850,
+      "behaviorProfileKey": "support",
       "affinities": ["affinity.gale", "affinity.resonance"],
       "anatomy": ["aerodynamic_body", "fins", "resonance_organ", "sensory_membrane"],
       "forbidden": ["energy"],
@@ -168,6 +186,8 @@
     {
       "speciesKey": "species.bastiora",
       "stage": "Ultimate",
+      "combatMassMilliUnits": 1900,
+      "behaviorProfileKey": "guardian",
       "affinities": ["affinity.gale", "affinity.resonance", "affinity.stone"],
       "anatomy": [
         "conductivity",
@@ -201,6 +221,8 @@
     {
       "speciesKey": "species.kernox",
       "stage": "Ultimate",
+      "combatMassMilliUnits": 2000,
+      "behaviorProfileKey": "setup_striker",
       "affinities": [
         "affinity.current",
         "affinity.ember",
@@ -237,8 +259,35 @@
       "pilotGrantTechniqueKey": "technique.shared.stone.shard_cast"
     },
     {
+      "speciesKey": "species.hearthloom",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1500,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.resonance", "affinity.stone"],
+      "anatomy": [
+        "conductivity",
+        "mineral_hide",
+        "resonance_organ",
+        "sensory_membrane",
+        "tendrils"
+      ],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave",
+        "technique.shared.stone.shard_cast",
+        "technique.shared.stone.stonehide"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.stonehide"
+    },
+    {
       "speciesKey": "species.auralith_sovereign",
       "stage": "Mega",
+      "combatMassMilliUnits": 2200,
+      "behaviorProfileKey": "guardian",
       "affinities": ["affinity.gale", "affinity.resonance", "affinity.stone"],
       "anatomy": [
         "conductivity",
@@ -272,6 +321,8 @@
     {
       "speciesKey": "species.kinetarch",
       "stage": "Mega",
+      "combatMassMilliUnits": 1800,
+      "behaviorProfileKey": "setup_striker",
       "affinities": [
         "affinity.current",
         "affinity.ember",

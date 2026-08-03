@@ -133,7 +133,7 @@ printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$REST_RESULT" "$LIFECYCLE_RESULT" "$WASTE_COUNT" "$INJURY_EVENT_COUNT" "$WOUND_COUNT" \
   "$ROLL_COUNT"
 
-grep -q '"0.51.0-persistent-battlefields"' <<<"$MODULE_RESULT"
+grep -q '"0.70.0-combat-mass-reciprocal-terrain-impact"' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 grep -q '"active"' <<<"$PRESERVED_PET_RESULT"
 grep -Eq '^[[:space:]]*0[[:space:]]*\|[[:space:]]*0[[:space:]]*\|[[:space:]]*0[[:space:]]*\|[[:space:]]*1[[:space:]]*\|[[:space:]]*0[[:space:]]*\|' \

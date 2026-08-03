@@ -58,6 +58,7 @@ import {
   pulseglassSharedTeamEffectCatalog,
   pulseglassSharedTechniqueCatalog,
   pulseglassSharedTechniqueCompatibility,
+  pulseglassSpeciesTechniqueCapabilities,
   pulseglassHealthRuleset,
   pulseglassInjuryRuleset,
   pulseglassLibraryRuleset,
@@ -74,6 +75,7 @@ import { applyBondEvent, resolveBondProgress } from '@digital-realms/domain/bond
 import {
   compileTeamTechniqueSlice,
   compileRichSharedTechniqueSlice,
+  defaultTeamDeploymentSlot,
   applyCombatTrainingToProfile,
   assessHigherEvolutionBattleRecord,
   createPartnerBattleRecord,
@@ -87,6 +89,10 @@ import {
   resolveDeterministicTeamBattle,
   resolveRichDeterministicBattle,
   resolveSharedTechniqueAvailability,
+  isTeamDeploymentSlotKey,
+  isTeamTacticKey,
+  teamBattlefieldForRoster,
+  teamTargetPreferenceForTactic,
   validateSharedTechniqueGrant,
   validateCombatLoadout,
   type BattleEvent,
@@ -96,8 +102,12 @@ import {
   type RichBattleCombatantState,
   type RichCombatEvent,
   type TeamBattleEvent,
+  type TeamBattlefieldDefinition,
+  type TeamBattlefieldObstacle,
   type TeamCombatantInput,
+  type TeamDeploymentSlotKey,
   type TeamStatusSource,
+  type TeamTacticKey,
   type TeamTargetPreference,
 } from '@digital-realms/domain/combat';
 import {
@@ -261,7 +271,7 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.51.0-persistent-battlefields';
+const MODULE_VERSION = '0.70.0-combat-mass-reciprocal-terrain-impact';
 const SCHEMA_VERSION = 49;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
@@ -379,14 +389,41 @@ const pulseglassTeamSharedStatuses: readonly TeamStatusSource[] =
       periodicHealing: periodicEffects
         .filter((effect) => effect.kind === 'restore_health')
         .reduce((total, effect) => total + effect.amount, 0),
+      interruptsCasting: false,
+      interruptsMovement: false,
     });
   });
+
+const pulseglassTeamFieldObstacleProfiles = Object.freeze({
+  'field.unstable_ground': Object.freeze({
+    radiusMilliTiles: 900,
+    blocksMovement: true,
+    blocksLineOfSight: true,
+    blocksProjectiles: true,
+    maximumDurability: 1200,
+    effectRadiusMilliTiles: 2200,
+    fieldEffectTarget: 'all',
+    periodicDamage: 0,
+    periodicHealing: 0,
+    movementSpeedBasisPoints: 7000,
+    materialClass: 'mineral',
+    armourClass: 'reinforced',
+    massMilliUnits: 1800,
+    resistanceTags: Object.freeze(['structural.piercing']),
+    damageImmunityCapabilities: Object.freeze(['burrowing']),
+    movementAffinityCapabilities: Object.freeze(['affinity.stone', 'burrowing', 'heavy_frame']),
+    movementAffinitySpeedBasisPoints: 11500,
+  }),
+});
 
 const pulseglassTeamCombatSlice = compileTeamTechniqueSlice({
   rules: pulseglassSharedTeamEffectCatalog.teamRules,
   techniques: pulseglassSharedTechniqueCatalog.techniques,
+  spatialProfiles: pulseglassSharedTechniqueCatalog.spatialProfiles,
+  spatialAssignments: pulseglassSharedTechniqueCatalog.spatialAssignments,
   activatedTechniqueKeys: pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys,
   statuses: [...pulseglassTeamSharedStatuses, ...pulseglassSharedTeamEffectCatalog.statuses],
+  fieldObstacleProfiles: pulseglassTeamFieldObstacleProfiles,
 });
 
 const pulseglassBalancedTeamCombatRules = Object.freeze({
@@ -394,6 +431,52 @@ const pulseglassBalancedTeamCombatRules = Object.freeze({
   maximumRounds: pulseglassCombatRuleset.maximumRounds,
   energyPerRound: pulseglassCombatRuleset.energyPerRound,
 });
+
+function signalReefObstacle(
+  obstacleId: string,
+  xMilliTiles: number,
+  yMilliTiles: number,
+  radiusMilliTiles = 650,
+): TeamBattlefieldObstacle {
+  return Object.freeze({
+    obstacleId,
+    center: Object.freeze({ xMilliTiles, yMilliTiles }),
+    radiusMilliTiles,
+    blocksMovement: true,
+    blocksLineOfSight: true,
+    blocksProjectiles: true,
+    materialClass: 'mineral',
+    armourClass: 'fortified',
+    massMilliUnits: 5000,
+    resistanceTags: Object.freeze(['structural.seismic', 'structural.piercing']),
+  });
+}
+
+function pulseglassTeamBattlefieldObstaclesFor(
+  battlefield: TeamBattlefieldDefinition,
+): readonly TeamBattlefieldObstacle[] {
+  if (battlefield.profileKey === 'battlefield.compact') {
+    return Object.freeze([signalReefObstacle('obstacle.signal_reef.center', 4_500, 3_500, 550)]);
+  }
+  if (battlefield.profileKey === 'battlefield.large') {
+    return Object.freeze([
+      signalReefObstacle('obstacle.signal_reef.north', 7_000, 2_750),
+      signalReefObstacle('obstacle.signal_reef.south', 7_000, 8_250),
+      signalReefObstacle('obstacle.signal_reef.flank', 10_900, 5_500, 500),
+    ]);
+  }
+  if (battlefield.profileKey === 'battlefield.horde') {
+    return Object.freeze([
+      signalReefObstacle('obstacle.signal_reef.north', 8_000, 2_600),
+      signalReefObstacle('obstacle.signal_reef.center', 8_000, 6_500),
+      signalReefObstacle('obstacle.signal_reef.south', 8_000, 10_400),
+    ]);
+  }
+  return Object.freeze([
+    signalReefObstacle('obstacle.signal_reef.north', 6_000, 2_250),
+    signalReefObstacle('obstacle.signal_reef.south', 6_000, 6_750),
+  ]);
+}
 
 const player = table(
   {},
@@ -5651,6 +5734,43 @@ function primaryTeamTechniqueKey(speciesKey: string): string {
   return techniqueKey;
 }
 
+function projectileTeamTechniqueKey(speciesKey: string): string | null {
+  const compatible = compatibleTeamSharedTechniqueKeys(speciesKey);
+  return (
+    pulseglassSharedTeamEffectCatalog.activatedTechniqueKeys.find((candidate) => {
+      if (!compatible.has(candidate)) return false;
+      const technique = pulseglassTeamCombatSlice.techniques.find(
+        (entry) => entry.key === candidate,
+      );
+      return technique?.spatial?.projectileSpeedMilliTilesPerTick !== undefined;
+    }) ?? null
+  );
+}
+
+function teamTechniqueStrategyKeys(
+  ctx: GameReducerContext,
+  currentPet: StoredPet,
+): readonly string[] {
+  const compatible = compatibleTeamSharedTechniqueKeys(currentPet.speciesKey);
+  const released = teamReleasedSharedTechniqueKeys();
+  const loadout = ctx.db.partnerCombatLoadout.petId.find(currentPet.id);
+  const configured = loadout
+    ? combatStrategySlots(loadout).filter(
+        (techniqueKey) => compatible.has(techniqueKey) && released.has(techniqueKey),
+      )
+    : [];
+  const projectile = projectileTeamTechniqueKey(currentPet.speciesKey);
+  return Object.freeze(
+    Array.from(
+      new Set([
+        ...configured,
+        ...(projectile ? [projectile] : []),
+        primaryTeamTechniqueKey(currentPet.speciesKey),
+      ]),
+    ).slice(0, 4),
+  );
+}
+
 function eligibleTechniqueKeysForPet(currentPet: StoredPet): Set<string> {
   const profile = requirePartnerCombatProfile(currentPet);
   return new Set([
@@ -6193,7 +6313,9 @@ function teamPartnerCombatantSnapshot(
   profile: CombatProfile,
   currentPet: StoredPet,
   side: 'alpha' | 'beta',
-  techniqueKey: string,
+  techniqueKeys: readonly string[],
+  tacticKey: TeamTacticKey,
+  deploymentSlot: TeamDeploymentSlotKey,
   targetPreference: TeamTargetPreference,
 ): TeamCombatantInput {
   const trainedProfile = profile as CombatProfile & {
@@ -6201,9 +6323,18 @@ function teamPartnerCombatantSnapshot(
     readonly statusChanceBonusBasisPoints?: number;
     readonly statusResistanceBasisPoints?: number;
   };
+  const capabilityProfile = profile.speciesKey
+    ? pulseglassSpeciesTechniqueCapabilities.profiles.find(
+        (candidate) => candidate.speciesKey === profile.speciesKey,
+      )
+    : undefined;
   return Object.freeze({
     combatantId: `pet:${currentPet.id.toString()}:team`,
     side,
+    partyId: currentPet.playerId.toString(),
+    tacticKey,
+    behaviorProfileKey: capabilityProfile?.behaviorProfileKey ?? 'balanced',
+    deploymentSlot,
     displayName: currentPet.nickname ?? profile.displayName,
     maximumHealth: profile.maximumHealth,
     health: profile.maximumHealth,
@@ -6212,6 +6343,7 @@ function teamPartnerCombatantSnapshot(
     attack: profile.attack,
     defence: profile.defence,
     speed: profile.speed,
+    massMilliUnits: capabilityProfile?.combatMassMilliUnits ?? 1000,
     ...(trainedProfile.accuracyBonusBasisPoints === undefined
       ? {}
       : { accuracyBonusBasisPoints: trainedProfile.accuracyBonusBasisPoints }),
@@ -6221,9 +6353,16 @@ function teamPartnerCombatantSnapshot(
     ...(trainedProfile.statusResistanceBasisPoints === undefined
       ? {}
       : { statusResistanceBasisPoints: trainedProfile.statusResistanceBasisPoints }),
+    capabilities: Object.freeze(
+      capabilityProfile
+        ? [...capabilityProfile.affinities, ...capabilityProfile.anatomy].sort()
+        : [],
+    ),
     statuses: Object.freeze([]),
-    techniqueKeys: Object.freeze([techniqueKey]),
-    strategy: Object.freeze([Object.freeze({ techniqueKey, targetPreference })]),
+    techniqueKeys: Object.freeze([...techniqueKeys]),
+    strategy: Object.freeze(
+      techniqueKeys.map((techniqueKey) => Object.freeze({ techniqueKey, targetPreference })),
+    ),
   });
 }
 
@@ -6236,6 +6375,8 @@ function teamComputerCombatantSnapshot(
   return Object.freeze({
     combatantId: `computer:signal_drone:${ordinal}`,
     side: 'beta',
+    partyId: 'encounter:signal-drone',
+    behaviorProfileKey: 'bruiser',
     displayName: `Signal Drone ${ordinal}`,
     maximumHealth: profile.maximumHealth,
     health: profile.maximumHealth,
@@ -6244,6 +6385,7 @@ function teamComputerCombatantSnapshot(
     attack: profile.attack,
     defence: profile.defence,
     speed: Math.max(1, profile.speed - index),
+    massMilliUnits: 1000,
     statuses: Object.freeze([]),
     techniqueKeys: Object.freeze([techniqueKey]),
     strategy: Object.freeze([
@@ -6252,13 +6394,22 @@ function teamComputerCombatantSnapshot(
   });
 }
 
+function requireTeamTacticKey(value: string): TeamTacticKey {
+  if (!isTeamTacticKey(value)) {
+    reducerError('combat.team.tactic_unknown', 'Choose a supported predefined team tactic');
+  }
+  return value;
+}
+
 function preparePlayerTeamEntries(
   ctx: GameReducerContext,
   owner: StoredPlayer,
   petIds: readonly StoredPet['id'][],
   side: 'alpha' | 'beta',
-  targetPreferences: readonly string[],
+  tacticKey: TeamTacticKey,
+  deploymentSlots: readonly string[],
   mode: 'pvp' | 'pve',
+  targetPreferenceOverrides: ReadonlyMap<string, TeamTargetPreference> = new Map(),
 ) {
   if (
     petIds.length === 0 ||
@@ -6278,28 +6429,29 @@ function preparePlayerTeamEntries(
       'A partner can occupy only one roster slot',
     );
   }
-  if (targetPreferences.length !== petIds.length) {
+  if (deploymentSlots.length !== petIds.length) {
     reducerError(
-      'combat.team.target_preferences_invalid',
-      'Each selected partner requires exactly one target preference',
+      'combat.team.deployment_invalid',
+      'Each selected partner requires exactly one deployment slot',
     );
   }
-  const allowedTargetPreferences: readonly TeamTargetPreference[] = [
-    'lowest_health',
-    'highest_health',
-    'lowest_id',
-  ];
-  const targetPreferenceByPetId = new Map<string, TeamTargetPreference>();
+  const deploymentSlotByPetId = new Map<string, TeamDeploymentSlotKey>();
   petIds.forEach((petId, index) => {
-    const targetPreference = targetPreferences[index];
-    if (!allowedTargetPreferences.includes(targetPreference as TeamTargetPreference)) {
+    const deploymentSlot = deploymentSlots[index];
+    if (!deploymentSlot || !isTeamDeploymentSlotKey(deploymentSlot)) {
       reducerError(
-        'combat.team.target_preference_unknown',
-        'Target preference must be lowest health, highest health, or lowest stable ID',
+        'combat.team.deployment_slot_unknown',
+        'Deployment slots must belong to the predefined 4x2 formation',
       );
     }
-    targetPreferenceByPetId.set(petId.toString(), targetPreference as TeamTargetPreference);
+    deploymentSlotByPetId.set(petId.toString(), deploymentSlot);
   });
+  if (new Set(deploymentSlots).size !== deploymentSlots.length) {
+    reducerError(
+      'combat.team.deployment_slot_duplicate',
+      'Two partners cannot occupy the same deployment slot',
+    );
+  }
   return Object.freeze(
     normalizedPetIds.map((petId, index) => {
       const currentPet = ctx.db.pet.id.find(petId);
@@ -6329,25 +6481,32 @@ function preparePlayerTeamEntries(
         currentPet,
         requirePartnerCombatProfile(currentPet),
       );
-      const techniqueKey = primaryTeamTechniqueKey(currentPet.speciesKey);
-      ensureTeamSharedTechniqueGrant(ctx, owner, currentPet, techniqueKey);
-      const targetPreference = targetPreferenceByPetId.get(currentPet.id.toString());
-      if (!targetPreference) {
+      const techniqueKeys = teamTechniqueStrategyKeys(ctx, currentPet);
+      for (const techniqueKey of techniqueKeys) {
+        ensureTeamSharedTechniqueGrant(ctx, owner, currentPet, techniqueKey);
+      }
+      const deploymentSlot = deploymentSlotByPetId.get(currentPet.id.toString());
+      if (!deploymentSlot) {
         reducerError(
-          'combat.team.target_preferences_invalid',
-          'A selected partner is missing its target preference',
+          'combat.team.deployment_invalid',
+          'A selected partner is missing its deployment slot',
         );
       }
+      const targetPreference =
+        targetPreferenceOverrides.get(currentPet.id.toString()) ??
+        teamTargetPreferenceForTactic(tacticKey, index);
       return Object.freeze({
         currentPet,
         profile,
-        techniqueKey,
+        techniqueKeys,
         ordinal: index,
         snapshot: teamPartnerCombatantSnapshot(
           profile,
           currentPet,
           side,
-          techniqueKey,
+          techniqueKeys,
+          tacticKey,
+          deploymentSlot,
           targetPreference,
         ),
       });
@@ -6355,29 +6514,117 @@ function preparePlayerTeamEntries(
   );
 }
 
-function targetPreferencesFromStoredTeamRoster(
+function tacticFromStoredTeamRoster(roster: readonly TeamCombatantInput[]): TeamTacticKey {
+  const explicitTactics = Array.from(
+    new Set(
+      roster
+        .map((combatant) => combatant.tacticKey)
+        .filter(
+          (tactic): tactic is TeamTacticKey => tactic !== undefined && isTeamTacticKey(tactic),
+        ),
+    ),
+  );
+  if (explicitTactics.length === 1) return explicitTactics[0]!;
+  const preferences = roster
+    .map((combatant) => combatant.strategy[0]?.targetPreference)
+    .filter((preference): preference is TeamTargetPreference => preference !== undefined);
+  if (
+    preferences.length === roster.length &&
+    preferences.every((value) => value === 'lowest_health')
+  ) {
+    return 'focus_fire';
+  }
+  if (
+    preferences.length === roster.length &&
+    preferences.every((value) => value === 'highest_health')
+  ) {
+    return 'break_frontline';
+  }
+  if (preferences.length === roster.length && preferences.every((value) => value === 'lowest_id')) {
+    return 'controlled_advance';
+  }
+  return 'balanced';
+}
+
+function targetPreferenceOverridesFromStoredTeamRoster(
   petIds: readonly StoredPet['id'][],
   roster: readonly TeamCombatantInput[],
-): readonly TeamTargetPreference[] {
-  const allowedTargetPreferences: readonly TeamTargetPreference[] = [
-    'lowest_health',
-    'highest_health',
-    'lowest_id',
-  ];
+): ReadonlyMap<string, TeamTargetPreference> {
+  const allowed: readonly TeamTargetPreference[] = ['lowest_health', 'highest_health', 'lowest_id'];
+  const overrides = new Map<string, TeamTargetPreference>();
+  for (const petId of petIds) {
+    const combatantId = `pet:${petId.toString()}:team`;
+    const preference = roster.find((entry) => entry.combatantId === combatantId)?.strategy[0]
+      ?.targetPreference;
+    if (!preference || !allowed.includes(preference)) {
+      reducerError(
+        'combat.team.challenge_roster_invalid',
+        'The stored challenge roster contains an invalid targeting strategy',
+      );
+    }
+    overrides.set(petId.toString(), preference);
+  }
+  return overrides;
+}
+
+function deploymentSlotsFromStoredTeamRoster(
+  petIds: readonly StoredPet['id'][],
+  roster: readonly TeamCombatantInput[],
+): readonly TeamDeploymentSlotKey[] {
+  const used = new Set<TeamDeploymentSlotKey>();
   return Object.freeze(
-    petIds.map((petId) => {
+    petIds.map((petId, index) => {
       const combatantId = `pet:${petId.toString()}:team`;
-      const combatant = roster.find((entry) => entry.combatantId === combatantId);
-      const preference = combatant?.strategy[0]?.targetPreference;
-      if (!preference || !allowedTargetPreferences.includes(preference)) {
-        reducerError(
-          'combat.team.challenge_roster_invalid',
-          'The stored challenge roster contains an invalid target preference',
-        );
+      const storedSlot = roster.find((entry) => entry.combatantId === combatantId)?.deploymentSlot;
+      if (storedSlot && isTeamDeploymentSlotKey(storedSlot) && !used.has(storedSlot)) {
+        used.add(storedSlot);
+        return storedSlot;
       }
-      return preference;
+      for (let offset = 0; offset < 8; offset += 1) {
+        const fallback = defaultTeamDeploymentSlot(index + offset);
+        if (used.has(fallback)) continue;
+        used.add(fallback);
+        return fallback;
+      }
+      reducerError(
+        'combat.team.challenge_roster_invalid',
+        'The stored challenge roster cannot be assigned to a 4x2 formation',
+      );
     }),
   );
+}
+
+function canonicalSnapshotValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalSnapshotValue);
+  if (typeof value !== 'object' || value === null) return value;
+  const record = value as Readonly<Record<string, unknown>>;
+  return Object.fromEntries(
+    Object.keys(record)
+      .sort()
+      .map((key) => [key, canonicalSnapshotValue(record[key])]),
+  );
+}
+
+function storedTeamRosterMatches(
+  storedRoster: readonly TeamCombatantInput[],
+  currentRoster: readonly TeamCombatantInput[],
+): boolean {
+  if (storedRoster.length !== currentRoster.length) return false;
+  const currentById = new Map(currentRoster.map((entry) => [entry.combatantId, entry]));
+  return storedRoster.every((stored) => {
+    const current = currentById.get(stored.combatantId);
+    if (!current) return false;
+    const comparableCurrent = { ...current } as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(stored, 'tacticKey'))
+      delete comparableCurrent.tacticKey;
+    if (!Object.prototype.hasOwnProperty.call(stored, 'deploymentSlot')) {
+      delete comparableCurrent.deploymentSlot;
+    }
+    return (
+      JSON.stringify(canonicalSnapshotValue(stored)) ===
+      JSON.stringify(canonicalSnapshotValue(comparableCurrent))
+    );
+  });
 }
 
 function parseTeamRosterSnapshot(json: string): readonly TeamCombatantInput[] {
@@ -6859,11 +7106,17 @@ function persistResolvedTeamBattle(
     readonly encounterKey: string;
     readonly encounterDisplayName: string;
     readonly teams: readonly [
-      { readonly side: 'alpha'; readonly controller: 'player'; readonly ownerId: string },
+      {
+        readonly side: 'alpha';
+        readonly controller: 'player';
+        readonly ownerId: string;
+        readonly tacticKey: TeamTacticKey;
+      },
       {
         readonly side: 'beta';
         readonly controller: 'player' | 'computer';
         readonly ownerId: string;
+        readonly tacticKey: TeamTacticKey;
       },
     ];
     readonly roster: readonly PersistedTeamCombatantInput[];
@@ -6872,6 +7125,8 @@ function persistResolvedTeamBattle(
       readonly side: 'alpha' | 'beta';
       readonly role: 'owner' | 'opponent';
     }[];
+    readonly battlefield: TeamBattlefieldDefinition;
+    readonly obstacles: readonly TeamBattlefieldObstacle[];
     readonly result: ReturnType<typeof resolveDeterministicTeamBattle>;
   },
 ): void {
@@ -6897,7 +7152,11 @@ function persistResolvedTeamBattle(
     betaOwnerId: input.teams[1].ownerId,
     alphaCombatantCount: alphaCount,
     betaCombatantCount: betaCount,
-    rulesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.rules),
+    rulesSnapshotJson: JSON.stringify({
+      ...pulseglassTeamCombatSlice.rules,
+      battlefield: input.battlefield,
+      obstacles: input.obstacles,
+    }),
     teamsSnapshotJson: JSON.stringify(input.teams),
     rosterSnapshotJson: JSON.stringify(input.roster.map((entry) => entry.snapshot)),
     statusesSnapshotJson: JSON.stringify(pulseglassTeamCombatSlice.statuses),
@@ -18005,10 +18264,11 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
   {
     commandId: t.string(),
     petIds: t.array(t.uuid()),
-    targetPreferences: t.array(t.string()),
+    tacticKey: t.string(),
+    deploymentSlots: t.array(t.string()),
     computerCount: t.u8(),
   },
-  (ctx, { commandId, petIds, targetPreferences, computerCount }) => {
+  (ctx, { commandId, petIds, tacticKey, deploymentSlots, computerCount }) => {
     const currentPlayer = requirePlayer(ctx);
     const command = commandAlreadyProcessed(
       ctx,
@@ -18034,12 +18294,14 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       );
     }
 
+    const playerTacticKey = requireTeamTacticKey(tacticKey);
     const playerEntries = preparePlayerTeamEntries(
       ctx,
       currentPlayer,
       petIds,
       'alpha',
-      targetPreferences,
+      playerTacticKey,
+      deploymentSlots,
       'pve',
     );
 
@@ -18062,17 +18324,21 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
         side: 'alpha' as const,
         controller: 'player' as const,
         ownerId: currentPlayer.id.toString(),
+        tacticKey: playerTacticKey,
       }),
       Object.freeze({
         side: 'beta' as const,
         controller: 'computer' as const,
         ownerId: `encounter:signal_horde:${computerCount}`,
+        tacticKey: 'balanced' as const,
       }),
     ]);
     const roster = Object.freeze([
       ...playerEntries.map((entry) => entry.snapshot),
       ...computerEntries.map((entry) => entry.snapshot),
     ]);
+    const battlefield = teamBattlefieldForRoster(roster);
+    const battlefieldObstacles = pulseglassTeamBattlefieldObstaclesFor(battlefield);
     const seed = practiceBattleSeed(ctx);
     const battleId = `${command.key}:team-practice`;
     let result: ReturnType<typeof resolveDeterministicTeamBattle>;
@@ -18088,6 +18354,8 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
         techniques: pulseglassTeamCombatSlice.techniques,
         statuses: pulseglassTeamCombatSlice.statuses,
         combatants: roster,
+        battlefield,
+        obstacles: battlefieldObstacles,
       });
     } catch (error) {
       if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
@@ -18119,6 +18387,8 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       rulesSnapshotJson: JSON.stringify({
         ...pulseglassBalancedTeamCombatRules,
         balance: pulseglassCombatRuleset.balance,
+        battlefield,
+        obstacles: battlefieldObstacles,
       }),
       teamsSnapshotJson: JSON.stringify(teams),
       rosterSnapshotJson: JSON.stringify(roster),
@@ -18231,9 +18501,10 @@ export const createTeamBattleChallenge = spacetimedb.reducer(
     commandId: t.string(),
     opponentUsername: t.string(),
     petIds: t.array(t.uuid()),
-    targetPreferences: t.array(t.string()),
+    tacticKey: t.string(),
+    deploymentSlots: t.array(t.string()),
   },
-  (ctx, { commandId, opponentUsername, petIds, targetPreferences }) => {
+  (ctx, { commandId, opponentUsername, petIds, tacticKey, deploymentSlots }) => {
     const challenger = requirePlayer(ctx);
     const command = commandAlreadyProcessed(
       ctx,
@@ -18267,12 +18538,14 @@ export const createTeamBattleChallenge = spacetimedb.reducer(
       }
     }
 
+    const challengerTacticKey = requireTeamTacticKey(tacticKey);
     const challengerEntries = preparePlayerTeamEntries(
       ctx,
       challenger,
       petIds,
       'alpha',
-      targetPreferences,
+      challengerTacticKey,
+      deploymentSlots,
       'pvp',
     );
     const challengeId = `${command.key}:team-pvp-challenge`;
@@ -18320,9 +18593,10 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
     challengeId: t.string(),
     accept: t.bool(),
     petIds: t.array(t.uuid()),
-    targetPreferences: t.array(t.string()),
+    tacticKey: t.string(),
+    deploymentSlots: t.array(t.string()),
   },
-  (ctx, { commandId, challengeId, accept, petIds, targetPreferences }) => {
+  (ctx, { commandId, challengeId, accept, petIds, tacticKey, deploymentSlots }) => {
     const opponent = requirePlayer(ctx);
     const command = commandAlreadyProcessed(
       ctx,
@@ -18369,7 +18643,12 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
     }
     const challengerPetIds = parseTeamPetIds(challenge.challengerPetIdsJson);
     const storedChallengerRoster = parseTeamRosterSnapshot(challenge.challengerRosterJson);
-    const challengerTargetPreferences = targetPreferencesFromStoredTeamRoster(
+    const challengerTacticKey = tacticFromStoredTeamRoster(storedChallengerRoster);
+    const challengerDeploymentSlots = deploymentSlotsFromStoredTeamRoster(
+      challengerPetIds,
+      storedChallengerRoster,
+    );
+    const challengerTargetPreferenceOverrides = targetPreferenceOverridesFromStoredTeamRoster(
       challengerPetIds,
       storedChallengerRoster,
     );
@@ -18378,22 +18657,30 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
       challenger,
       challengerPetIds,
       'alpha',
-      challengerTargetPreferences,
+      challengerTacticKey,
+      challengerDeploymentSlots,
       'pvp',
+      challengerTargetPreferenceOverrides,
     );
-    const challengerRosterJson = JSON.stringify(challengerEntries.map((entry) => entry.snapshot));
-    if (challengerRosterJson !== challenge.challengerRosterJson) {
+    if (
+      !storedTeamRosterMatches(
+        storedChallengerRoster,
+        challengerEntries.map((entry) => entry.snapshot),
+      )
+    ) {
       reducerError(
         'combat.team.challenge_roster_changed',
         'The challenger roster changed after the challenge was created',
       );
     }
+    const opponentTacticKey = requireTeamTacticKey(tacticKey);
     const opponentEntries = preparePlayerTeamEntries(
       ctx,
       opponent,
       petIds,
       'beta',
-      targetPreferences,
+      opponentTacticKey,
+      deploymentSlots,
       'pvp',
     );
 
@@ -18402,17 +18689,21 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
         side: 'alpha' as const,
         controller: 'player' as const,
         ownerId: challenger.id.toString(),
+        tacticKey: challengerTacticKey,
       }),
       Object.freeze({
         side: 'beta' as const,
         controller: 'player' as const,
         ownerId: opponent.id.toString(),
+        tacticKey: opponentTacticKey,
       }),
     ] as const);
     const roster = Object.freeze([
       ...challengerEntries.map((entry) => entry.snapshot),
       ...opponentEntries.map((entry) => entry.snapshot),
     ]);
+    const battlefield = teamBattlefieldForRoster(roster);
+    const battlefieldObstacles = pulseglassTeamBattlefieldObstaclesFor(battlefield);
     const seed = practiceBattleSeed(ctx);
     const battleId = `${challenge.id}:battle`;
     let result: ReturnType<typeof resolveDeterministicTeamBattle>;
@@ -18428,6 +18719,8 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
         techniques: pulseglassTeamCombatSlice.techniques,
         statuses: pulseglassTeamCombatSlice.statuses,
         combatants: roster,
+        battlefield,
+        obstacles: battlefieldObstacles,
       });
     } catch (error) {
       if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
@@ -18442,6 +18735,8 @@ export const respondTeamBattleChallenge = spacetimedb.reducer(
       encounterKey: 'encounter.team.player_challenge',
       encounterDisplayName: `${challenger.displayName} vs ${opponent.displayName}`,
       teams,
+      battlefield,
+      obstacles: battlefieldObstacles,
       roster: [
         ...challengerEntries.map((entry) => ({
           snapshot: entry.snapshot,

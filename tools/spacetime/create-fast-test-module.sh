@@ -48,6 +48,15 @@ replacements = {
   }
   return new Set(compatible);
 }""",
+    "function selectRandomEventForFormTransition(\n  ctx: GameReducerContext,\n  currentPlayer: StoredPlayer,\n  currentPet: StoredPet,\n  commandKey: string,\n  triggerReason: string,\n): void {\n  const formSequence = currentFormSequence(ctx, currentPet);": """function selectRandomEventForFormTransition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  commandKey: string,
+  triggerReason: string,
+): void {
+  if (currentPlayer.username.startsWith('replay_')) return;
+  const formSequence = currentFormSequence(ctx, currentPet); // fast-test replay fixtures isolate random events""",
     "    ctx.db.moduleInfo.id.update({\n      ...current,\n      moduleName: MODULE_NAME,\n      moduleVersion: MODULE_VERSION,\n      schemaVersion: SCHEMA_VERSION,\n      pingCount: current.pingCount + 1,\n      lastPingRequestId: requestId,\n    });": """    if (requestId.startsWith('fixture.ready-cinderlyn:')) {
       const currentPlayer = ctx.db.player.identity.find(ctx.sender);
       if (!currentPlayer || !currentPlayer.username.startsWith('replay_')) {
@@ -61,6 +70,32 @@ replacements = {
       } else if (currentPet.speciesKey !== pollenCinderlynPolicy.targetSpeciesKey) {
         throw new Error(`fixture.ready_cinderlyn.invalid_source:${currentPet.speciesKey}`);
       }
+      const readyPet = ctx.db.pet.id.find(currentPet.id) ?? currentPet;
+      const routine = ensurePlayerDailyRoutine(ctx, currentPlayer);
+      const fixtureNow = ctx.timestamp.toDate();
+      ctx.db.playerDailyRoutine.playerId.update({
+        ...routine,
+        timezone: 'UTC',
+        wakeLocalMinute: fixtureNow.getUTCHours() * 60 + fixtureNow.getUTCMinutes(),
+        activeDurationMinutes: 1439,
+        restDurationMinutes: 1,
+        pendingWakeLocalMinute: undefined,
+        pendingEffectiveAt: undefined,
+        effectiveFrom: ctx.timestamp,
+        lastChangedAt: ctx.timestamp,
+        revision: routine.revision + 1,
+        updatedAt: ctx.timestamp,
+      });
+      const existingRest = ctx.db.partnerRestState.petId.find(readyPet.id);
+      if (existingRest && existingRest.routineOffsetMilliseconds !== 0n) {
+        ctx.db.partnerRestState.petId.update({
+          ...existingRest,
+          routineOffsetMilliseconds: 0n,
+          scheduleRevision: existingRest.scheduleRevision + 1,
+          updatedAt: ctx.timestamp,
+        });
+      }
+      reconcilePartnerRestState(ctx, currentPlayer, readyPet, 'fixture.ready_cinderlyn_awake');
     }
 
     ctx.db.moduleInfo.id.update({

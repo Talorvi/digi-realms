@@ -5,15 +5,25 @@
 Replace the replay's eager, fixed-row sprite handling with a lazy runtime contract that can accept
 final species atlases without changing Battle Director, camera, or combat authority.
 
+## Current simplification
+
+Phase 58 and Decision 0070 supersede the original pose-per-row runtime expectation. Battle replay
+still exposes semantic poses to components, but the atlas now supplies only an `idle` clip and an
+optional `action` clip. Movement, defence, hit, dodge, victory, and defeat are presented through CSS
+motion and filters over the idle clip. Existing seven-row preview atlases remain compatible through
+their idle and fighting rows.
+
 ## Delivered scope
 
 1. Battle sprite profiles now define frame dimensions, scale, ground offset, shadow scale, and
    source kind.
-2. Every replay pose has explicit row, frame count, duration, and loop behaviour.
+2. Every replay pose originally had an explicit row, frame count, duration, and loop behaviour;
+   Decision 0070 later reduced the active atlas contract to idle plus optional action.
 3. Profiles expose normalized ground, hit, and projectile-origin anchors for future choreography.
 4. Atlas imports are dynamic; the replay no longer statically imports all six temporary sheets.
 5. Loaded profiles are cached by stable sprite key and shared between repeated replay mounts.
-6. `BattleSprite` owns asynchronous loading so route-level replay state remains synchronous.
+6. Replay views coordinate asynchronous profile loading while `BattleSprite` remains a synchronous
+   renderer of the resolved runtime contract.
 7. A biological silhouette is rendered while an atlas is loading or when its asset cannot load.
 8. Unknown opponents retain deterministic profile selection instead of changing between reloads.
 9. Cinderlyn and Mirebit mappings are protected by unit tests, while all existing Pulseglass forms
@@ -30,7 +40,9 @@ The current profile contract is intentionally independent of the temporary funga
 ```text
 frameWidth / frameHeight
 scale / groundOffset / shadowScale
-pose -> row / frameCount / durationMs / loop
+idle clip -> row / frameCount / durationMs / loop
+optional action clip -> row / frameCount / durationMs / loop
+semantic pose -> CSS choreography + idle/action clip selection
 ground anchor
 hit anchor
 projectile-origin anchor

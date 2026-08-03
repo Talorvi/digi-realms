@@ -2,15 +2,18 @@ import { ContentValidationError } from './errors.js';
 import type { ContentIssue } from './errors.js';
 import {
   arrayValue,
+  booleanValue,
   enumValue,
   freezeRecord,
   integerValue,
+  optionalValue,
   ParseContext,
   record,
   stringArray,
   stringValue,
 } from './parse-utils.js';
 import {
+  combatBehaviorProfileKeys,
   combatTechniqueCategories,
   evolutionStages,
   sharedTechniqueSchools,
@@ -24,12 +27,17 @@ import {
   type SharedTechniqueCatalog,
   type SharedTechniqueDefinition,
   type SharedTechniqueEffectDefinition,
+  type SharedTechniqueSpatialProfile,
   type SpeciesTechniqueCapabilitiesCatalog,
   type SpeciesTechniqueCapabilityProfile,
 } from './types.js';
 
 const contentStatuses = ['concept', 'review', 'approved', 'production', 'released'] as const;
 const activationStates = ['planned', 'approved', 'pilot'] as const;
+const spatialTargetingModes = ['self', 'unit', 'ground', 'direction', 'battlefield'] as const;
+const spatialShapes = ['single', 'circle', 'cone', 'line', 'ring', 'battlefield'] as const;
+const movementProfiles = ['engage', 'hold', 'kite'] as const;
+const projectileCollisionModes = ['target_only', 'first_enemy'] as const;
 const effectKinds = [
   'deal_damage',
   'add_barrier',
@@ -39,7 +47,13 @@ const effectKinds = [
   'remove_status',
   'modify_stat',
   'set_field',
+  'clear_field',
+  'damage_obstacle',
+  'repair_obstacle',
+  'reinforce_obstacle',
+  'force_movement',
 ] as const;
+const forcedMovementModes = ['push', 'pull', 'dash'] as const;
 
 function optionalInteger(value: unknown, path: string, context: ParseContext): number | undefined {
   return value === undefined ? undefined : integerValue(value, path, context);
@@ -66,6 +80,26 @@ function parseSharedTechniqueEffect(
   const statKey = optionalString(source.statKey, `${path}.statKey`, context);
   const fieldKey = optionalString(source.fieldKey, `${path}.fieldKey`, context);
   const durationRounds = optionalInteger(source.durationRounds, `${path}.durationRounds`, context);
+  const maximumTargets = optionalInteger(source.maximumTargets, `${path}.maximumTargets`, context);
+  const armourPenetration = optionalInteger(
+    source.armourPenetration,
+    `${path}.armourPenetration`,
+    context,
+  );
+  const structuralTags =
+    source.structuralTags === undefined
+      ? undefined
+      : stringArray(source.structuralTags, `${path}.structuralTags`, context);
+  const armourSteps = optionalInteger(source.armourSteps, `${path}.armourSteps`, context);
+  const mode =
+    source.mode === undefined
+      ? undefined
+      : enumValue(source.mode, forcedMovementModes, `${path}.mode`, context);
+  const distanceMilliTiles = optionalInteger(
+    source.distanceMilliTiles,
+    `${path}.distanceMilliTiles`,
+    context,
+  );
   return freezeRecord({
     kind: enumValue(source.kind, effectKinds, `${path}.kind`, context),
     targetPattern: enumValue(
@@ -81,6 +115,12 @@ function parseSharedTechniqueEffect(
     ...(statKey === undefined ? {} : { statKey }),
     ...(fieldKey === undefined ? {} : { fieldKey }),
     ...(durationRounds === undefined ? {} : { durationRounds }),
+    ...(maximumTargets === undefined ? {} : { maximumTargets }),
+    ...(armourPenetration === undefined ? {} : { armourPenetration }),
+    ...(structuralTags === undefined ? {} : { structuralTags }),
+    ...(armourSteps === undefined ? {} : { armourSteps }),
+    ...(mode === undefined ? {} : { mode }),
+    ...(distanceMilliTiles === undefined ? {} : { distanceMilliTiles }),
   });
 }
 
@@ -150,12 +190,93 @@ function parseSharedTechnique(
   });
 }
 
+function parseSharedTechniqueSpatialProfile(
+  value: unknown,
+  path: string,
+  context: ParseContext,
+): SharedTechniqueSpatialProfile {
+  const source = record(value, path, context);
+  const projectileSpeedMilliTilesPerTick = optionalValue(
+    source,
+    'projectileSpeedMilliTilesPerTick',
+    integerValue,
+    path,
+    context,
+  );
+  const projectileRadiusMilliTiles = optionalValue(
+    source,
+    'projectileRadiusMilliTiles',
+    integerValue,
+    path,
+    context,
+  );
+  const projectileCollision = optionalValue(
+    source,
+    'projectileCollision',
+    (candidate, candidatePath, candidateContext) =>
+      enumValue(candidate, projectileCollisionModes, candidatePath, candidateContext),
+    path,
+    context,
+  );
+  return freezeRecord({
+    targeting: enumValue(source.targeting, spatialTargetingModes, `${path}.targeting`, context),
+    shape: enumValue(source.shape, spatialShapes, `${path}.shape`, context),
+    minimumRangeMilliTiles: integerValue(
+      source.minimumRangeMilliTiles,
+      `${path}.minimumRangeMilliTiles`,
+      context,
+    ),
+    maximumRangeMilliTiles: integerValue(
+      source.maximumRangeMilliTiles,
+      `${path}.maximumRangeMilliTiles`,
+      context,
+    ),
+    radiusMilliTiles: integerValue(source.radiusMilliTiles, `${path}.radiusMilliTiles`, context),
+    widthMilliTiles: integerValue(source.widthMilliTiles, `${path}.widthMilliTiles`, context),
+    maximumTargets: integerValue(source.maximumTargets, `${path}.maximumTargets`, context),
+    movement: enumValue(source.movement, movementProfiles, `${path}.movement`, context),
+    castTicks: integerValue(source.castTicks, `${path}.castTicks`, context),
+    recoveryTicks: integerValue(source.recoveryTicks, `${path}.recoveryTicks`, context),
+    requiresLineOfSight: booleanValue(
+      source.requiresLineOfSight,
+      `${path}.requiresLineOfSight`,
+      context,
+    ),
+    friendlyFire: booleanValue(source.friendlyFire, `${path}.friendlyFire`, context),
+    ...(projectileSpeedMilliTilesPerTick !== undefined ? { projectileSpeedMilliTilesPerTick } : {}),
+    ...(projectileRadiusMilliTiles !== undefined ? { projectileRadiusMilliTiles } : {}),
+    ...(projectileCollision !== undefined ? { projectileCollision } : {}),
+  });
+}
+
 export function parseSharedTechniqueCatalog(
   value: unknown,
   sourceName = 'shared technique catalog',
 ): SharedTechniqueCatalog {
   const context = new ParseContext();
   const source = record(value, '$', context);
+  const spatialProfileSource = record(source.spatialProfiles, '$.spatialProfiles', context);
+  const spatialProfiles = freezeRecord(
+    Object.fromEntries(
+      Object.entries(spatialProfileSource).map(([key, profile]) => [
+        key,
+        parseSharedTechniqueSpatialProfile(profile, `$.spatialProfiles.${key}`, context),
+      ]),
+    ),
+  );
+  const spatialAssignmentSource = record(
+    source.spatialAssignments,
+    '$.spatialAssignments',
+    context,
+  );
+  const spatialAssignments = freezeRecord(
+    Object.fromEntries(
+      Object.entries(spatialAssignmentSource).map(([techniqueKey, profileKey]) => [
+        techniqueKey,
+        stringValue(profileKey, `$.spatialAssignments.${techniqueKey}`, context),
+      ]),
+    ),
+  );
   const techniques = Object.freeze(
     arrayValue(source.techniques, '$.techniques', context).map((technique, index) =>
       parseSharedTechnique(technique, `$.techniques[${index}]`, context),
@@ -171,6 +292,8 @@ export function parseSharedTechniqueCatalog(
     statScale: integerValue(source.statScale, '$.statScale', context) as 1000,
     accuracyScale: integerValue(source.accuracyScale, '$.accuracyScale', context) as 10000,
     statusKeys: stringArray(source.statusKeys, '$.statusKeys', context),
+    spatialProfiles,
+    spatialAssignments,
     techniques,
   });
 
@@ -186,6 +309,64 @@ export function parseSharedTechniqueCatalog(
   if (new Set(keys).size !== keys.length)
     context.issue('$.techniques', 'stable keys must be unique');
   const knownStatuses = new Set(result.statusKeys);
+  for (const [key, profile] of Object.entries(result.spatialProfiles)) {
+    const path = `$.spatialProfiles.${key}`;
+    if (!/^spatial\.[a-z0-9_.-]+$/.test(key)) {
+      context.issue(path, 'profile key must match spatial.<lowercase_key>');
+    }
+    if (
+      profile.minimumRangeMilliTiles < 0 ||
+      profile.maximumRangeMilliTiles < profile.minimumRangeMilliTiles
+    ) {
+      context.issue(path, 'range must be non-negative and maximum must not be below minimum');
+    }
+    for (const [label, amount] of [
+      ['radiusMilliTiles', profile.radiusMilliTiles],
+      ['widthMilliTiles', profile.widthMilliTiles],
+      ['maximumTargets', profile.maximumTargets],
+      ['castTicks', profile.castTicks],
+      ['recoveryTicks', profile.recoveryTicks],
+    ] as const) {
+      if (amount < 0) context.issue(`${path}.${label}`, 'must be non-negative');
+    }
+    if (profile.maximumTargets > 20) {
+      context.issue(`${path}.maximumTargets`, 'must not exceed the battle hard limit of 20');
+    }
+    const projectileFields = [
+      profile.projectileSpeedMilliTilesPerTick,
+      profile.projectileRadiusMilliTiles,
+      profile.projectileCollision,
+    ];
+    const projectileFieldCount = projectileFields.filter((value) => value !== undefined).length;
+    if (projectileFieldCount !== 0 && projectileFieldCount !== projectileFields.length) {
+      context.issue(path, 'projectile speed, radius, and collision must be configured together');
+    }
+    if (profile.projectileSpeedMilliTilesPerTick !== undefined) {
+      if (profile.projectileSpeedMilliTilesPerTick <= 0) {
+        context.issue(`${path}.projectileSpeedMilliTilesPerTick`, 'must be positive');
+      }
+      if ((profile.projectileRadiusMilliTiles ?? 0) <= 0) {
+        context.issue(`${path}.projectileRadiusMilliTiles`, 'must be positive');
+      }
+      if (
+        profile.targeting !== 'unit' ||
+        profile.shape !== 'single' ||
+        profile.maximumTargets !== 1
+      ) {
+        context.issue(path, 'projectiles currently require single-unit targeting and one target');
+      }
+    }
+  }
+  const knownTechniqueKeys = new Set(keys);
+  for (const [techniqueKey, profileKey] of Object.entries(result.spatialAssignments)) {
+    const path = `$.spatialAssignments.${techniqueKey}`;
+    if (!knownTechniqueKeys.has(techniqueKey)) {
+      context.issue(path, 'assignment references an unknown technique');
+    }
+    if (!result.spatialProfiles[profileKey]) {
+      context.issue(path, `assignment references unknown profile ${profileKey}`);
+    }
+  }
   for (const [index, technique] of techniques.entries()) {
     const path = `$.techniques[${index}]`;
     if (!/^technique\.shared\.[a-z0-9_.-]+$/.test(technique.key)) {
@@ -194,10 +375,28 @@ export function parseSharedTechniqueCatalog(
     if (technique.accuracyBasisPoints < 0 || technique.accuracyBasisPoints > 10000) {
       context.issue(`${path}.accuracyBasisPoints`, 'must be between 0 and 10000');
     }
+    if (!result.spatialAssignments[technique.key]) {
+      context.issue(
+        `$.spatialAssignments.${technique.key}`,
+        'every technique requires exactly one spatial assignment',
+      );
+    }
     if (technique.effects.length === 0) context.issue(`${path}.effects`, 'must not be empty');
     for (const [effectIndex, effect] of technique.effects.entries()) {
       const effectPath = `${path}.effects[${effectIndex}]`;
-      if (effect.targetPattern !== technique.targetPattern && effect.targetPattern !== 'self') {
+      const terrainSideEffect =
+        [
+          'set_field',
+          'clear_field',
+          'damage_obstacle',
+          'repair_obstacle',
+          'reinforce_obstacle',
+        ].includes(effect.kind) && effect.targetPattern === 'battlefield';
+      if (
+        effect.targetPattern !== technique.targetPattern &&
+        effect.targetPattern !== 'self' &&
+        !terrainSideEffect
+      ) {
         context.issue(
           `${effectPath}.targetPattern`,
           'must match the technique target pattern or explicitly target self',
@@ -211,6 +410,94 @@ export function parseSharedTechniqueCatalog(
           context.issue(`${effectPath}.statusKey`, 'apply_status requires statusKey');
         if (effect.statusKey && !knownStatuses.has(effect.statusKey)) {
           context.issue(`${effectPath}.statusKey`, `references unknown status ${effect.statusKey}`);
+        }
+      }
+      if (effect.kind === 'force_movement') {
+        if (!effect.mode)
+          context.issue(`${effectPath}.mode`, 'force_movement requires movement mode');
+        if (!effect.distanceMilliTiles || effect.distanceMilliTiles <= 0) {
+          context.issue(
+            `${effectPath}.distanceMilliTiles`,
+            'force_movement requires positive distance',
+          );
+        }
+        if (effect.mode === 'dash' && effect.targetPattern !== 'self') {
+          context.issue(`${effectPath}.targetPattern`, 'dash must target self');
+        }
+        if (effect.mode !== 'dash' && effect.targetPattern === 'self') {
+          context.issue(`${effectPath}.targetPattern`, 'push and pull cannot target self');
+        }
+      }
+      if (effect.kind === 'set_field' || effect.kind === 'clear_field') {
+        if (!effect.fieldKey) {
+          context.issue(`${effectPath}.fieldKey`, `${effect.kind} requires fieldKey`);
+        }
+        if (effect.targetPattern !== 'battlefield') {
+          context.issue(`${effectPath}.targetPattern`, `${effect.kind} must target battlefield`);
+        }
+      }
+      if (effect.kind === 'set_field' && (!effect.durationRounds || effect.durationRounds <= 0)) {
+        context.issue(`${effectPath}.durationRounds`, 'set_field requires positive duration');
+      }
+      if (effect.kind === 'damage_obstacle') {
+        if (effect.targetPattern !== 'battlefield') {
+          context.issue(`${effectPath}.targetPattern`, 'damage_obstacle must target battlefield');
+        }
+        if (!effect.power || effect.power <= 0) {
+          context.issue(`${effectPath}.power`, 'damage_obstacle requires positive power');
+        }
+        if (!effect.maximumTargets || effect.maximumTargets <= 0) {
+          context.issue(
+            `${effectPath}.maximumTargets`,
+            'damage_obstacle requires positive maximumTargets',
+          );
+        }
+        if (
+          effect.armourPenetration !== undefined &&
+          (effect.armourPenetration < 0 || effect.armourPenetration > 1000)
+        ) {
+          context.issue(`${effectPath}.armourPenetration`, 'must be between 0 and 1000');
+        }
+        if (effect.structuralTags !== undefined) {
+          if (effect.structuralTags.length === 0 || effect.structuralTags.length > 8) {
+            context.issue(
+              `${effectPath}.structuralTags`,
+              'must contain between one and eight tags',
+            );
+          }
+          if (new Set(effect.structuralTags).size !== effect.structuralTags.length) {
+            context.issue(`${effectPath}.structuralTags`, 'must not contain duplicates');
+          }
+          for (const tag of effect.structuralTags) {
+            if (!/^structural\.[a-z0-9_.-]+$/.test(tag)) {
+              context.issue(`${effectPath}.structuralTags`, `contains invalid tag ${tag}`);
+            }
+          }
+        }
+      }
+      if (effect.kind === 'repair_obstacle' || effect.kind === 'reinforce_obstacle') {
+        if (effect.targetPattern !== 'battlefield') {
+          context.issue(`${effectPath}.targetPattern`, `${effect.kind} must target battlefield`);
+        }
+        if (!effect.amount || effect.amount <= 0 || effect.amount > 5000) {
+          context.issue(
+            `${effectPath}.amount`,
+            `${effect.kind} requires amount between 1 and 5000`,
+          );
+        }
+        if (!effect.maximumTargets || effect.maximumTargets <= 0) {
+          context.issue(
+            `${effectPath}.maximumTargets`,
+            `${effect.kind} requires positive maximumTargets`,
+          );
+        }
+        if (effect.kind === 'reinforce_obstacle') {
+          if (
+            effect.armourSteps !== undefined &&
+            (effect.armourSteps < 0 || effect.armourSteps > 3)
+          ) {
+            context.issue(`${effectPath}.armourSteps`, 'must be between 0 and 3');
+          }
         }
       }
       if (
@@ -465,6 +752,24 @@ function parseSharedTeamStatus(
     ),
     periodicDamage: integerValue(source.periodicDamage, `${path}.periodicDamage`, context),
     periodicHealing: integerValue(source.periodicHealing, `${path}.periodicHealing`, context),
+    fieldDamageResistanceBasisPoints:
+      optionalInteger(
+        source.fieldDamageResistanceBasisPoints,
+        `${path}.fieldDamageResistanceBasisPoints`,
+        context,
+      ) ?? 0,
+    fieldMovementResistanceBasisPoints:
+      optionalInteger(
+        source.fieldMovementResistanceBasisPoints,
+        `${path}.fieldMovementResistanceBasisPoints`,
+        context,
+      ) ?? 0,
+    interruptsCasting: booleanValue(source.interruptsCasting, `${path}.interruptsCasting`, context),
+    interruptsMovement: booleanValue(
+      source.interruptsMovement,
+      `${path}.interruptsMovement`,
+      context,
+    ),
   });
 }
 
@@ -591,6 +896,24 @@ export function parseSharedTeamEffectCatalog(
         'a team status cannot deal periodic damage and healing simultaneously',
       );
     }
+    if (
+      (status.fieldDamageResistanceBasisPoints ?? 0) < 0 ||
+      (status.fieldDamageResistanceBasisPoints ?? 0) > 10000
+    ) {
+      context.issue(
+        `$.statuses[${index}].fieldDamageResistanceBasisPoints`,
+        'must be between 0 and 10000',
+      );
+    }
+    if (
+      (status.fieldMovementResistanceBasisPoints ?? 0) < 0 ||
+      (status.fieldMovementResistanceBasisPoints ?? 0) > 10000
+    ) {
+      context.issue(
+        `$.statuses[${index}].fieldMovementResistanceBasisPoints`,
+        'must be between 0 and 10000',
+      );
+    }
   }
   if (context.issues.length > 0) throw new ContentValidationError(sourceName, context.issues);
   return result;
@@ -605,6 +928,17 @@ function parseCapabilityProfile(
   return freezeRecord({
     speciesKey: stringValue(source.speciesKey, `${path}.speciesKey`, context),
     stage: enumValue(source.stage, evolutionStages, `${path}.stage`, context),
+    combatMassMilliUnits: integerValue(
+      source.combatMassMilliUnits,
+      `${path}.combatMassMilliUnits`,
+      context,
+    ),
+    behaviorProfileKey: enumValue(
+      source.behaviorProfileKey,
+      combatBehaviorProfileKeys,
+      `${path}.behaviorProfileKey`,
+      context,
+    ),
     affinities: stringArray(source.affinities, `${path}.affinities`, context),
     anatomy: stringArray(source.anatomy, `${path}.anatomy`, context),
     forbidden: stringArray(source.forbidden, `${path}.forbidden`, context),
@@ -646,6 +980,9 @@ export function parseSpeciesTechniqueCapabilitiesCatalog(
     context.issue('$.profiles', 'species keys must be unique');
   }
   for (const [index, profile] of profiles.entries()) {
+    if (profile.combatMassMilliUnits < 500 || profile.combatMassMilliUnits > 3000) {
+      context.issue(`$.profiles[${index}].combatMassMilliUnits`, 'must be between 500 and 3000');
+    }
     const allTags = [...profile.affinities, ...profile.anatomy];
     if (new Set(allTags).size !== allTags.length) {
       context.issue(`$.profiles[${index}]`, 'affinity and anatomy tags must not overlap');

@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { waitForAutomaticEvolution } from './evolution-helpers';
-import { establishTerrariumExposure } from './terrarium-helpers';
 
 async function registerAndReachCinderlyn(
   page: Page,
@@ -26,30 +25,11 @@ async function registerAndReachCinderlyn(
 
   await expect(page.getByTestId('automatic-evolution-window')).toBeVisible();
   await expect(page.getByTestId('evolve-partner')).toHaveCount(0);
+  await page.waitForTimeout(1_100);
+  await page.goto('/habitat?developmentFixture=ready-pollen');
   await expect(page.getByTestId('partner-display-name')).toHaveText('Pollen', { timeout: 15_000 });
-
-  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
-  const eventStatus = await page.getByTestId('random-event-status').textContent();
-  if (eventStatus === 'offered') {
-    await page
-      .locator('[data-testid^="random-event-choice-"]')
-      .first()
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
-  }
-  await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
-    timeout: 10_000,
-  });
-  await page.getByTestId('dismiss-random-event').click();
-
-  await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('care-call-status-care_call.pollen.followup_reply')).toHaveText(
-    'offered',
-    { timeout: 5_000 },
-  );
-  await establishTerrariumExposure(page, 'environment.warm_lamp');
-  await expect(page.getByTestId('cinderlyn-resonance-state')).toHaveText('Selected');
-  await waitForAutomaticEvolution(page, 'Cinderlyn');
+  await page.goto('/habitat?developmentFixture=ready-cinderlyn');
+  await waitForAutomaticEvolution(page, 'Cinderlyn', 20_000);
   return petId;
 }
 
@@ -57,12 +37,15 @@ test('runs a persisted one-versus-six bounded team encounter without touching on
   page,
 }) => {
   test.setTimeout(120_000);
-  const petId = await registerAndReachCinderlyn(page, `team_${Date.now().toString(36)}`);
+  const petId = await registerAndReachCinderlyn(page, `replay_team_${Date.now().toString(36)}`);
 
   await page.goto('/battle');
   await expect(page.getByTestId('team-combat-sandbox')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId(`team-partner-${petId}`)).toContainText('selected');
-  await page.getByTestId(`team-target-preference-${petId}`).selectOption('highest_health');
+  await page.getByTestId('team-tactic-card-break_frontline').click();
+  await expect(page.getByTestId('team-tactic-break_frontline')).toBeChecked();
+  await page.getByTestId(`team-deployment-${petId}`).selectOption('back_4');
+  await expect(page.getByTestId('team-deployment-slot-back_4')).toContainText('Cinderlyn');
   await expect(page.getByTestId('team-computer-count-value')).toHaveText('6');
   const loadoutRevision = await page.getByTestId('combat-loadout-revision').textContent();
 
@@ -78,6 +61,27 @@ test('runs a persisted one-versus-six bounded team encounter without touching on
   await expect(page.locator('[data-testid^="team-event-target_roll-"]').first()).toBeVisible({
     timeout: 10_000,
   });
+  await expect(page.locator('[data-testid^="team-event-battle_started-"]').first()).toContainText(
+    'large 14×11 around 3 terrain obstacles',
+  );
+  await expect(page.locator('[data-testid^="team-event-cast_started-"]').first()).toBeVisible();
+  const projectileLaunches = page.locator('[data-testid^="team-event-projectile_launched-"]');
+  const projectileWasUsed = (await projectileLaunches.count()) > 0;
+  if (projectileWasUsed) {
+    await expect(projectileLaunches.first()).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="team-event-projectile_travelled-"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="team-event-projectile_collided-"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="team-event-projectile_impacted-"]').first(),
+    ).toBeVisible();
+  }
+  await expect(
+    page.locator('[data-testid^="team-event-recovery_completed-"]').first(),
+  ).toBeVisible();
   await expect(page.locator('[data-testid^="team-event-battle_finished-"]')).toHaveCount(1);
   await expect(page.getByTestId('combat-loadout-revision')).toHaveText(loadoutRevision ?? '');
 
@@ -87,6 +91,18 @@ test('runs a persisted one-versus-six bounded team encounter without touching on
   });
   await expect(page.getByTestId('team-battle-roster')).toContainText('Signal Drone 06');
   await expect(page.locator('[data-testid^="team-event-target_roll-"]').first()).toBeVisible();
+  await expect(page.locator('[data-testid^="team-event-battle_started-"]').first()).toContainText(
+    'large 14×11 around 3 terrain obstacles',
+  );
+  await expect(page.locator('[data-testid^="team-event-cast_started-"]').first()).toBeVisible();
+  if (projectileWasUsed) {
+    await expect(
+      page.locator('[data-testid^="team-event-projectile_launched-"]').first(),
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-testid^="team-event-projectile_impacted-"]').first(),
+    ).toBeVisible();
+  }
 });
 
 test('requires explicit consent before resolving a caller-scoped player-versus-player team battle', async ({
@@ -95,8 +111,8 @@ test('requires explicit consent before resolving a caller-scoped player-versus-p
 }) => {
   test.setTimeout(180_000);
   const suffix = Date.now().toString(36);
-  const challengerUsername = `pvp_alpha_${suffix}`;
-  const opponentUsername = `pvp_beta_${suffix}`;
+  const challengerUsername = `replay_pa_${suffix}`;
+  const opponentUsername = `replay_pb_${suffix}`;
   const opponentContext = await browser.newContext({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4175',
     viewport: challengerPage.viewportSize() ?? undefined,
@@ -122,12 +138,12 @@ test('requires explicit consent before resolving a caller-scoped player-versus-p
     await expect(opponentPage.getByTestId(`team-partner-${opponentPetId}`)).toContainText(
       'selected',
     );
-    await challengerPage
-      .getByTestId(`team-target-preference-${challengerPetId}`)
-      .selectOption('lowest_id');
-    await opponentPage
-      .getByTestId(`team-target-preference-${opponentPetId}`)
-      .selectOption('highest_health');
+    await challengerPage.getByTestId('team-tactic-card-controlled_advance').click();
+    await opponentPage.getByTestId('team-tactic-card-break_frontline').click();
+    await expect(challengerPage.getByTestId('team-tactic-controlled_advance')).toBeChecked();
+    await expect(opponentPage.getByTestId('team-tactic-break_frontline')).toBeChecked();
+    await challengerPage.getByTestId(`team-deployment-${challengerPetId}`).selectOption('back_4');
+    await opponentPage.getByTestId(`team-deployment-${opponentPetId}`).selectOption('front_2');
 
     await challengerPage.getByTestId('team-opponent-username').fill(opponentUsername);
     await challengerPage.getByTestId('send-team-challenge').click();

@@ -4,7 +4,7 @@
   "catalogKey": "team_effect_catalog.shared.bounded_teams",
   "catalogVersion": "shared-team-effects-1",
   "contentRelease": "shared-team-effects-1",
-  "rulesetVersion": "combat-team-1",
+  "rulesetVersion": "combat-team-3-pulseglass-utility-balance",
   "status": "approved",
   "teamRules": {
     "statScale": 1000,
@@ -20,12 +20,14 @@
   "activatedTechniqueKeys": [
     "technique.shared.body.tail_sweep",
     "technique.shared.body.rallying_roar",
+    "technique.shared.ember.cinder_spit",
     "technique.shared.ember.cinder_fan",
     "technique.shared.current.riptide_arc",
     "technique.shared.current.cooling_mist",
     "technique.shared.gale.crosswind_barrage",
     "technique.shared.gale.tailwind_path",
     "technique.shared.stone.faultline_wave",
+    "technique.shared.stone.unstable_ground",
     "technique.shared.resonance.resonant_wave",
     "technique.shared.resonance.harmonic_lattice"
   ],
@@ -34,7 +36,7 @@
     {
       "key": "status.staggered",
       "displayName": "Staggered",
-      "summary": "An area impact disrupts footing and lowers speed for a bounded duration.",
+      "summary": "An area impact disrupts footing, interrupts an active cast or movement path, and lowers speed for a bounded duration.",
       "durationRounds": 2,
       "maximumStacks": 1,
       "stackingMode": "refresh",
@@ -43,7 +45,9 @@
       "speedDelta": -120,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": true,
+      "interruptsMovement": true
     },
     {
       "key": "status.rallying_roar",
@@ -57,7 +61,9 @@
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.accuracy_down",
@@ -71,7 +77,9 @@
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": -1000,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.tailwind_route",
@@ -85,7 +93,9 @@
       "speedDelta": 130,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.disoriented",
@@ -99,7 +109,9 @@
       "speedDelta": -50,
       "accuracyDeltaBasisPoints": -800,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     },
     {
       "key": "status.harmonic_guard",
@@ -113,7 +125,11 @@
       "speedDelta": 0,
       "accuracyDeltaBasisPoints": 0,
       "periodicDamage": 0,
-      "periodicHealing": 0
+      "periodicHealing": 0,
+      "fieldDamageResistanceBasisPoints": 4000,
+      "fieldMovementResistanceBasisPoints": 5000,
+      "interruptsCasting": false,
+      "interruptsMovement": false
     }
   ]
 }

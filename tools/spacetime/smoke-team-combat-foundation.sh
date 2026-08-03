@@ -11,10 +11,17 @@ DATABASE="digital-realms-team-combat-$(date +%s)-$$"
 TEMP_DIR="$(mktemp -d)"
 FAST_MODULE="$TEMP_DIR/game-module"
 WEB_LOG="$TEMP_DIR/vite.log"
+LOCK_FILE="${TMPDIR:-/tmp}/digital-realms-team-combat-${WEB_PORT}.lock"
 WEB_PID=""
 DATABASE_CREATED="false"
 
 cleanup() {
+  local exit_code=$?
+  if [[ "$exit_code" -ne 0 && -s "$WEB_LOG" ]]; then
+    printf '%s\n' '--- team-combat Vite log after smoke failure ---' >&2
+    cat "$WEB_LOG" >&2
+    printf '%s\n' '--- end team-combat Vite log ---' >&2
+  fi
   if [[ -n "$WEB_PID" ]] && kill -0 "$WEB_PID" 2>/dev/null; then
     kill "$WEB_PID" 2>/dev/null || true
     wait "$WEB_PID" 2>/dev/null || true
@@ -25,6 +32,12 @@ cleanup() {
   rm -rf "$TEMP_DIR"
 }
 trap cleanup EXIT INT TERM
+
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+  printf 'Another team-combat smoke already owns web port %s.\n' "$WEB_PORT" >&2
+  exit 1
+fi
 
 sql() {
   local query="$1"
@@ -68,7 +81,7 @@ VITE_LOG_LEVEL=info \
 VITE_SPACETIME_SERVER_URL="$SERVER_URL" \
 VITE_SPACETIME_DATABASE="$DATABASE" \
 VITE_CONTENT_RELEASE=team-combat-foundation \
-VITE_RULESET_VERSION=combat-team-effects-1 \
+VITE_RULESET_VERSION=combat-team-3-pulseglass-utility-balance \
 VITE_OIDC_ISSUER='' \
 VITE_OIDC_CLIENT_ID='' \
   node_modules/.bin/vite \
@@ -129,6 +142,12 @@ COMBATANT_COUNT="$(sql 'SELECT COUNT(*) AS combatant_count FROM team_battle_comb
 COMBATANT_RESULT="$(sql \
   'SELECT side, controller, owner_id, combatant_id, pet_id, ordinal FROM team_battle_combatant')"
 EVENT_RESULT="$(sql 'SELECT kind FROM team_battle_event')"
+OBSTACLE_EVENT_RESULT="$(sql \
+  "SELECT event_json FROM team_battle_event WHERE kind = 'battle_started'")"
+ACTION_EVENT_RESULT="$(sql \
+  "SELECT event_json FROM team_battle_event WHERE kind = 'cast_started' OR kind = 'technique_used'")"
+WAIT_EVENT_RESULT="$(sql \
+  "SELECT event_json FROM team_battle_event WHERE kind = 'combatant_waited'")"
 CHALLENGE_COUNT="$(sql 'SELECT COUNT(*) AS challenge_count FROM team_battle_challenge')"
 DECLINED_CHALLENGE_COUNT="$(sql \
   "SELECT COUNT(*) AS declined_challenge_count FROM team_battle_challenge WHERE status = 'declined'")"
@@ -166,9 +185,34 @@ grep -Eq "^[[:space:]]*${EXPECTED_PROFILE_RUNS}[[:space:]]*$" <<<"$(tail -n 1 <<
 grep -q '"controller":"player"' <<<"$SNAPSHOT_RESULT"
 grep -q '"controller":"computer"' <<<"$SNAPSHOT_RESULT"
 grep -q '"computer:signal_drone:06"' <<<"$SNAPSHOT_RESULT"
-grep -q '"targetPreference":"highest_health"' <<<"$SNAPSHOT_RESULT"
-grep -q '"targetPreference":"lowest_id"' <<<"$SNAPSHOT_RESULT"
+grep -q '"tacticKey":"break_frontline"' <<<"$SNAPSHOT_RESULT"
+grep -q '"tacticKey":"controlled_advance"' <<<"$SNAPSHOT_RESULT"
+grep -q '"deploymentSlot":"back_4"' <<<"$SNAPSHOT_RESULT"
+grep -q '"deploymentSlot":"front_2"' <<<"$SNAPSHOT_RESULT"
+grep -q '"capabilities"' <<<"$SNAPSHOT_RESULT"
+grep -q '"affinity.ember"' <<<"$SNAPSHOT_RESULT"
+grep -q '"massMilliUnits":900' <<<"$SNAPSHOT_RESULT"
+grep -q '"massMilliUnits":1000' <<<"$SNAPSHOT_RESULT"
+grep -q '"behaviorProfileKey":"striker"' <<<"$SNAPSHOT_RESULT"
+grep -q '"behaviorProfileKey":"bruiser"' <<<"$SNAPSHOT_RESULT"
+grep -q 'combat-team-3-pulseglass-utility-balance' <<<"$BATTLE_RESULT"
 grep -q '"target_roll"' <<<"$EVENT_RESULT"
+grep -q '"behaviorProfileKey"' <<<"$OBSTACLE_EVENT_RESULT"
+grep -q '"behaviorProfileKey"' <<<"$ACTION_EVENT_RESULT"
+grep -q '"utilityScore"' <<<"$ACTION_EVENT_RESULT"
+grep -q '"cooldownBlockedTechniqueCount"' <<<"$WAIT_EVENT_RESULT"
+grep -q '"energyBlockedTechniqueCount"' <<<"$WAIT_EVENT_RESULT"
+grep -q '"notUsefulTechniqueCount"' <<<"$WAIT_EVENT_RESULT"
+grep -q '"legalTechniqueCount"' <<<"$WAIT_EVENT_RESULT"
+grep -q '"battlefield.large"' <<<"$OBSTACLE_EVENT_RESULT"
+grep -q '"battlefield.compact"' <<<"$OBSTACLE_EVENT_RESULT"
+grep -q '"obstacle.signal_reef.north"' <<<"$OBSTACLE_EVENT_RESULT"
+grep -q '"obstacle.signal_reef.south"' <<<"$OBSTACLE_EVENT_RESULT"
+if grep -q '"projectile_launched"' <<<"$EVENT_RESULT"; then
+  grep -q '"projectile_travelled"' <<<"$EVENT_RESULT"
+  grep -q '"projectile_collided"' <<<"$EVENT_RESULT"
+  grep -q '"projectile_impacted"' <<<"$EVENT_RESULT"
+fi
 grep -q '"battle_finished"' <<<"$EVENT_RESULT"
 grep -q '"computer:signal_drone:06"' <<<"$COMBATANT_RESULT"
 grep -Eq "^[[:space:]]*${EXPECTED_PROFILE_RUNS}[[:space:]]*$" <<<"$(tail -n 1 <<<"$DECLINED_CHALLENGE_COUNT")"
@@ -176,11 +220,11 @@ grep -Eq "^[[:space:]]*${EXPECTED_PROFILE_RUNS}[[:space:]]*$" <<<"$(tail -n 1 <<
 grep -Eq "^[[:space:]]*${EXPECTED_PROFILE_RUNS}[[:space:]]*$" <<<"$(tail -n 1 <<<"$RESOLVED_CHALLENGE_COUNT")"
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$V1_BATTLE_COUNT")"
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$RICH_BATTLE_COUNT")"
-if grep -Eq 'technique.shared.(body.tail_sweep|body.rallying_roar|ember.cinder_fan|current.riptide_arc|current.cooling_mist|gale.crosswind_barrage|gale.tailwind_path|stone.faultline_wave|resonance.resonant_wave|resonance.harmonic_lattice)' <<<"$LOADOUT_RESULT"; then
+if grep -Eq 'technique.shared.(body.tail_sweep|body.rallying_roar|ember.cinder_spit|ember.cinder_fan|current.riptide_arc|current.cooling_mist|gale.crosswind_barrage|gale.tailwind_path|stone.faultline_wave|stone.unstable_ground|resonance.resonant_wave|resonance.harmonic_lattice)' <<<"$LOADOUT_RESULT"; then
   printf '%s\n' 'A bounded-team technique was auto-equipped into the V1 loadout.' >&2
   exit 1
 fi
-grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.70.0-combat-mass-reciprocal-terrain-impact"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 
-printf 'Team-combat foundation passed profile %s: persisted one-versus-six PvE, explicit decline/cancel/accept PvP consent, caller-scoped replay for both players, bounded roster ownership, and unchanged V1/G21 battle tables.\n' "$PROFILE"
+printf 'Team-combat foundation passed profile %s: persisted one-versus-six PvE, authoritative 4x2 deployment and predefined tactics, explicit decline/cancel/accept PvP consent, caller-scoped replay for both players, bounded roster ownership, and unchanged V1/G21 battle tables.\n' "$PROFILE"

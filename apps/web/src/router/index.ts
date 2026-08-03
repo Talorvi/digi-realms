@@ -49,6 +49,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Battle' },
   },
   {
+    path: '/battle/replay/team/:battleId',
+    name: 'team-battle-replay',
+    component: () => import('../views/TeamBattleReplayView.vue'),
+    meta: { title: 'Team battle replay', immersive: true },
+  },
+  {
     path: '/battle/replay/:kind/:battleId',
     name: 'battle-replay',
     component: () => import('../views/BattleReplayView.vue'),
@@ -67,6 +73,14 @@ const routes: RouteRecordRaw[] = [
     beforeEnter: () =>
       canAccessDiagnostics(import.meta.env.VITE_DIGITAL_REALMS_ENV) ? true : '/habitat',
     meta: { title: 'SpaceTimeDB diagnostic' },
+  },
+  {
+    path: '/__diagnostics/replays',
+    name: 'replay-test-lab',
+    component: () => import('../views/diagnostics/ReplayTestLabView.vue'),
+    beforeEnter: () =>
+      canAccessDiagnostics(import.meta.env.VITE_DIGITAL_REALMS_ENV) ? true : '/habitat',
+    meta: { title: 'Replay Test Lab', immersive: true },
   },
   {
     path: '/:pathMatch(.*)*',

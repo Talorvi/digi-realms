@@ -1,8 +1,15 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue';
 
-import type { BattleReplayBeat, BattleReplaySpeed } from '../types';
+import type { BattleReplaySpeed } from '../types';
 
-export function useBattlePlayback(beats: ComputedRef<readonly BattleReplayBeat[]>) {
+interface PlaybackBeat {
+  readonly id: string;
+  readonly durationMs: number;
+}
+
+export function useBattlePlayback<TBeat extends PlaybackBeat>(
+  beats: ComputedRef<readonly TBeat[]>,
+) {
   const currentIndex = ref(0);
   const playing = ref(true);
   const speed = ref<BattleReplaySpeed>(1);

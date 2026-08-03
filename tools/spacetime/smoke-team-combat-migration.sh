@@ -40,52 +40,67 @@ path = Path(sys.argv[1])
 source = path.read_text(encoding="utf-8")
 
 replacements = {
-    "const MODULE_VERSION = '0.36.1-team-target-preferences';":
-        "const MODULE_VERSION = '0.35.0-bounded-team-combat';",
-    "const SCHEMA_VERSION = 36;": "const SCHEMA_VERSION = 35;",
+    "const MODULE_VERSION = '0.70.0-combat-mass-reciprocal-terrain-impact';":
+        "const MODULE_VERSION = '0.69.0-field-affinity-material-support';",
 }
 for needle, replacement in replacements.items():
     if source.count(needle) != 1:
-        raise SystemExit(f"Unable to create schema-35 team baseline for: {needle}")
+        raise SystemExit(f"Unable to create the previous team-combat module baseline for: {needle}")
     source = source.replace(needle, replacement)
 
-def remove_block(start_marker: str, end_marker: str) -> None:
-    global source
-    start = source.index(start_marker)
-    end = source.index(end_marker, start)
-    source = source[:start] + source[end:]
+mass_snapshot_lines = [
+    "    massMilliUnits: capabilityProfile?.combatMassMilliUnits ?? 1000,\n",
+    "    massMilliUnits: 1000,\n",
+]
+for line in mass_snapshot_lines:
+    if source.count(line) != 1:
+        raise SystemExit(f"Unable to remove Phase-57 combat mass from the 0.69 fixture: {line.strip()}")
+    source = source.replace(line, "", 1)
 
-remove_block("const teamBattleChallenge = table(", "const partnerTechniqueKnowledge = table(")
-remove_block(
-    "const myTeamBattleChallengeRow = t.row('MyTeamBattleChallengeRow'",
-    "const myRichTechniqueCatalogRow = t.row('MyRichTechniqueCatalogRow'",
-)
-if source.count("  teamBattleChallenge,\n") != 1:
-    raise SystemExit("Unable to remove teamBattleChallenge from the schema-35 table registry")
-source = source.replace("  teamBattleChallenge,\n", "")
-remove_block(
-    "export const myTeamBattleChallenges = spacetimedb.view(",
-    "export const myRichTechniqueCatalog = spacetimedb.view(",
-)
-remove_block(
-    "export const createTeamBattleChallenge = spacetimedb.reducer(",
-    "export const evolvePartner = spacetimedb.reducer(",
-)
-
-random_event_call = """    selectRandomEventForFormTransition(
-      ctx,
-      currentPlayer,
-      evolvedPet,
-      command.key,
-      'evolution.entered_form',
-    );
+ready_cinderlyn_fixture = """      if (currentPet.speciesKey === pollenCinderlynPolicy.fromSpeciesKey) {
+        applyAutomaticPollenTransition(ctx, currentPlayer, currentPet, ctx.timestamp, requestId);
+      } else if (currentPet.speciesKey !== pollenCinderlynPolicy.targetSpeciesKey) {
+        throw new Error(`fixture.ready_cinderlyn.invalid_source:${currentPet.speciesKey}`);
+      }
 """
-if source.count(random_event_call) != 1:
-    raise SystemExit("Unable to disable random-event form transitions in the schema-35 fixture")
-source = source.replace(
-    random_event_call,
-    "    // Team migration fixture intentionally omits unrelated random-event selection.\n",
-)
+ready_cinderlyn_from_blinkseed = """      let fixturePet = currentPet;
+      if (fixturePet.speciesKey === blinkseedPollenPolicy.fromSpeciesKey) {
+        fixturePet = applyAutomaticBlinkseedTransition(
+          ctx,
+          currentPlayer,
+          fixturePet,
+          ctx.timestamp,
+          requestId,
+        );
+      }
+      if (fixturePet.speciesKey === pollenCinderlynPolicy.fromSpeciesKey) {
+        fixturePet = applyAutomaticPollenTransition(
+          ctx,
+          currentPlayer,
+          fixturePet,
+          ctx.timestamp,
+          requestId,
+        );
+      } else if (fixturePet.speciesKey !== pollenCinderlynPolicy.targetSpeciesKey) {
+        throw new Error(`fixture.ready_cinderlyn.invalid_source:${fixturePet.speciesKey}`);
+      }
+"""
+if source.count(ready_cinderlyn_fixture) != 1:
+    raise SystemExit("Unable to extend the fast ready-Cinderlyn fixture from Blinkseed")
+source = source.replace(ready_cinderlyn_fixture, ready_cinderlyn_from_blinkseed)
+
+scheduled_rest_guard = """  if (action !== 'sleep' && action !== 'wake' && currentPet.asleep) {
+"""
+scheduled_rest_fixture_guard = """  if (
+    action !== 'sleep' &&
+    action !== 'wake' &&
+    currentPet.asleep &&
+    !currentPlayer.username.startsWith('replay_tcm_')
+  ) {
+"""
+if source.count(scheduled_rest_guard) != 1:
+    raise SystemExit("Unable to isolate scheduled rest from the migration fixture")
+source = source.replace(scheduled_rest_guard, scheduled_rest_fixture_guard)
 
 # The migration fixture only needs a deterministic Cinderlyn owner. Keep the
 # production route untouched and simplify the temporary schema-35 fixture.
@@ -118,7 +133,7 @@ done
 spacetime publish --no-config --server "$SERVER" --module-path "$BASELINE_MODULE" \
   --delete-data=never --yes "$DATABASE"
 
-USERNAME="tcm_$(date +%s)_$(( $$ % 100 ))"
+USERNAME="replay_tcm_$(date +%s)_$(( $$ % 100 ))"
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
   register_player "$USERNAME" 'Team Migration Player' UTC en
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
@@ -140,11 +155,9 @@ PET_ID="$(grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 PET_ARG="$(uuid_call_arg "$PET_ID")"
 sleep 1.1
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
-  evolve_partner "$(cat /proc/sys/kernel/random/uuid)" "$PET_ARG" route.blinkseed.pollen
+  development_ping "fixture.ready-cinderlyn:$USERNAME"
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
-  evolve_partner "$(cat /proc/sys/kernel/random/uuid)" "$PET_ARG" route.pollen.cinderlyn
-spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
-  start_team_practice_battle "$(cat /proc/sys/kernel/random/uuid)" "[$PET_ARG]" '["highest_health"]' 6
+  start_team_practice_battle "$(cat /proc/sys/kernel/random/uuid)" "[$PET_ARG]" break_frontline '["front_1"]' 6
 
 BASELINE_BATTLE_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT COUNT(*) AS battle_count FROM team_battle')"
@@ -156,8 +169,15 @@ BASELINE_EVENT_COUNT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE"
   'SELECT COUNT(*) AS event_count FROM team_battle_event')"
 BASELINE_BATTLE_SNAPSHOT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT rules_snapshot_json, teams_snapshot_json, roster_snapshot_json, statuses_snapshot_json, techniques_snapshot_json, result_snapshot_json FROM team_battle')"
+BASELINE_ROSTER_SNAPSHOT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
+  'SELECT roster_snapshot_json FROM team_battle')"
 BASELINE_COMBATANT_SNAPSHOT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT id, snapshot_json, result_json FROM team_battle_combatant')"
+
+if grep -q '"massMilliUnits"' <<<"$BASELINE_ROSTER_SNAPSHOT"; then
+  printf '%s\n' 'The 0.69 migration fixture unexpectedly contains Phase-57 combat mass.' >&2
+  exit 1
+fi
 
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$BASELINE_BATTLE_COUNT")"
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$BASELINE_PARTICIPANT_COUNT")"
@@ -202,8 +222,8 @@ grep -Eq "^[[:space:]]*$BASELINE_EVENT_VALUE[[:space:]]*$" <<<"$(tail -n 1 <<<"$
 [[ "$MIGRATED_BATTLE_SNAPSHOT" == "$BASELINE_BATTLE_SNAPSHOT" ]]
 [[ "$MIGRATED_COMBATANT_SNAPSHOT" == "$BASELINE_COMBATANT_SNAPSHOT" ]]
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(tail -n 1 <<<"$CHALLENGE_COUNT")"
-grep -q '"0.36.1-team-target-preferences"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]36[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.70.0-combat-mass-reciprocal-terrain-impact"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]49[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' \
-  'Schema 35 to 36 preserved the bounded-team battle, participant ACL, combatant snapshots, final results, and immutable event count byte-for-byte while adding an empty consent-based PvP challenge table.'
+  'Module 0.69 to 0.70 preserved the schema-49 bounded-team battle, participant ACL, combatant snapshots, final results, and immutable event count byte-for-byte while activating canonical combatant mass, mass-adjusted forced movement, reciprocal terrain impact damage, material presentation, and team replay audio.'

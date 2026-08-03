@@ -57,7 +57,8 @@ Phase 21 closes through
   ally-wide support, and continued legal actions after one teammate is defeated;
 - `compileTeamTechniqueSlice` compiles structural content without adding a domain-to-content
   dependency;
-- `content/techniques/shared-team-effects-1.json` defines the exact ten-technique activation set,
+- `content/techniques/shared-team-effects-1.json` defines the original ten-technique activation set;
+  Phase 44 extends it with Cinder Spit as the first live projectile technique,
   bounded team rules, six new statuses, and reuse of `status.burning` and `status.soaked` from G21;
 - JSON Schema, parser, semantic validation, generator, and server-only content output are implemented;
 - cross-package tests compile and execute all ten canonical techniques against a stable two-target

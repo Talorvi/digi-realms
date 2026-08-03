@@ -6,7 +6,7 @@ STATUS: VERIFIED LOCALLY AND ON ISOLATED MAINCLOUD DESKTOP AND MOBILE
 
 1. The player opens an immutable replay.
 2. The replay immediately resolves stable player and opponent sprite profiles.
-3. Each `BattleSprite` lazy-loads only its selected atlas profile.
+3. The replay lazy-loads only the atlas profiles selected for its combatants.
 4. The sprite uses pose-specific frame count, timing, and loop behaviour.
 5. Camera and impact presentation can read stable hit and projectile anchors.
 6. A failed or delayed atlas load leaves a readable silhouette instead of a broken image.

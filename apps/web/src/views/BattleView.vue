@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import type { PetId, TeamBattleTargetPreference } from '@digital-realms/contracts';
+import type { PetId, TeamBattleDeploymentSlotKey } from '@digital-realms/contracts';
 import { computed, ref, watch } from 'vue';
 
+import BattleReplayHistory from '../features/battle-hub/BattleReplayHistory.vue';
+import { buildBattleHistory } from '../features/battle-hub/battle-history';
+import {
+  defaultTeamDeploymentSlots,
+  isTeamDeploymentSlotKey,
+  teamDeploymentSlots,
+  teamTactics,
+  type TeamTacticKey,
+} from '../features/battle-replay/team/team-tactics';
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const session = useSpacetimeSessionStore();
@@ -9,6 +18,14 @@ const session = useSpacetimeSessionStore();
 const latestBattle = computed(() => session.practiceBattles[0] ?? null);
 const latestRichBattle = computed(() => session.richPracticeBattles[0] ?? null);
 const latestTeamBattle = computed(() => session.teamBattles[0] ?? null);
+const battleHistory = computed(() =>
+  buildBattleHistory(
+    session.practiceBattles,
+    session.richPracticeBattles,
+    session.teamBattles,
+    session.player?.playerId ?? null,
+  ),
+);
 const latestTeamOwnSide = computed<'alpha' | 'beta'>(() => {
   const battle = latestTeamBattle.value;
   const playerId = session.player?.playerId;
@@ -54,13 +71,17 @@ const richTechniques = computed(() =>
 const teamEligiblePartners = computed(() =>
   session.partnerLibrary.filter(
     (partner) =>
-      partner.status === 'active' && ['Rookie', 'Champion', 'Ultimate'].includes(partner.stage),
+      partner.status === 'active' &&
+      ['Rookie', 'Champion', 'Ultimate', 'Mega'].includes(partner.stage),
   ),
 );
 const selectedTeamPetIds = ref<PetId[]>([]);
-const teamTargetPreferences = ref<Record<string, TeamBattleTargetPreference>>({});
-const selectedTeamTargetPreferences = computed(() =>
-  selectedTeamPetIds.value.map((petId) => teamTargetPreferences.value[petId] ?? 'lowest_health'),
+const selectedTeamTactic = ref<TeamTacticKey>('balanced');
+const teamDeploymentByPetId = ref<Record<string, TeamBattleDeploymentSlotKey>>({});
+const selectedTeamDeploymentSlots = computed(() =>
+  selectedTeamPetIds.value.map(
+    (petId, index) => teamDeploymentByPetId.value[petId] ?? defaultTeamDeploymentSlots(4)[index]!,
+  ),
 );
 const teamComputerCount = ref(6);
 const teamOpponentUsername = ref('');
@@ -101,12 +122,6 @@ watch(
   teamEligiblePartners,
   (partners) => {
     const eligible = new Set(partners.map((partner) => partner.petId));
-    teamTargetPreferences.value = Object.fromEntries(
-      partners.map((partner) => [
-        partner.petId,
-        teamTargetPreferences.value[partner.petId] ?? 'lowest_health',
-      ]),
-    );
     const preserved = selectedTeamPetIds.value.filter((petId) => eligible.has(petId)).slice(0, 4);
     if (preserved.length > 0) {
       selectedTeamPetIds.value = preserved;
@@ -114,6 +129,31 @@ watch(
     }
     const preferred = partners.find((partner) => partner.selected) ?? partners[0];
     selectedTeamPetIds.value = preferred ? [preferred.petId] : [];
+  },
+  { immediate: true },
+);
+
+watch(
+  selectedTeamPetIds,
+  (petIds) => {
+    const next: Record<string, TeamBattleDeploymentSlotKey> = {};
+    const used = new Set<TeamBattleDeploymentSlotKey>();
+    const defaults = defaultTeamDeploymentSlots(4);
+    petIds.forEach((petId, index) => {
+      const existing = teamDeploymentByPetId.value[petId];
+      if (existing && !used.has(existing)) {
+        next[petId] = existing;
+        used.add(existing);
+        return;
+      }
+      const fallback =
+        defaults.find((slot, offset) => offset >= index && !used.has(slot)) ??
+        teamDeploymentSlots.find((slot) => !used.has(slot.key))?.key;
+      if (!fallback) return;
+      next[petId] = fallback;
+      used.add(fallback);
+    });
+    teamDeploymentByPetId.value = next;
   },
   { immediate: true },
 );
@@ -229,6 +269,25 @@ function toggleTeamPartner(petId: PetId): void {
   selectedTeamPetIds.value = selected;
 }
 
+function setTeamDeploymentSlot(petId: PetId, value: string): void {
+  if (!isTeamDeploymentSlotKey(value)) return;
+  const current = teamDeploymentByPetId.value[petId];
+  const occupant = selectedTeamPetIds.value.find(
+    (candidate) => candidate !== petId && teamDeploymentByPetId.value[candidate] === value,
+  );
+  const next = { ...teamDeploymentByPetId.value, [petId]: value };
+  if (occupant && current) next[occupant] = current;
+  teamDeploymentByPetId.value = next;
+}
+
+function partnerInDeploymentSlot(slotKey: TeamBattleDeploymentSlotKey) {
+  const petId = selectedTeamPetIds.value.find(
+    (candidate) => teamDeploymentByPetId.value[candidate] === slotKey,
+  );
+  if (!petId) return null;
+  return teamEligiblePartners.value.find((partner) => partner.petId === petId) ?? null;
+}
+
 function teamEventText(eventJson: string): string {
   let event: Record<string, unknown>;
   try {
@@ -237,12 +296,64 @@ function teamEventText(eventJson: string): string {
     return 'A team replay event could not be read.';
   }
   switch (event.kind) {
-    case 'battle_started':
-      return `${String((event.alphaCombatantIds as unknown[] | undefined)?.length ?? 0)} allies engaged ${String((event.betaCombatantIds as unknown[] | undefined)?.length ?? 0)} opponents.`;
+    case 'battle_started': {
+      const battlefield =
+        typeof event.battlefield === 'object' && event.battlefield !== null
+          ? (event.battlefield as Record<string, unknown>)
+          : null;
+      const profile = String(battlefield?.profileKey ?? 'battlefield.standard')
+        .replace('battlefield.', '')
+        .replaceAll('_', ' ');
+      const width = Number(battlefield?.widthMilliTiles ?? 12_000) / 1000;
+      const height = Number(battlefield?.heightMilliTiles ?? 9_000) / 1000;
+      return `${String((event.alphaCombatantIds as unknown[] | undefined)?.length ?? 0)} allies engaged ${String((event.betaCombatantIds as unknown[] | undefined)?.length ?? 0)} opponents on ${profile} ${width}×${height} around ${String((event.obstacles as unknown[] | undefined)?.length ?? 0)} terrain obstacles.`;
+    }
     case 'round_started':
       return `Round ${String(event.round)} began with ${String((event.actionOrder as unknown[] | undefined)?.length ?? 0)} scheduled combatants.`;
+    case 'combatant_moved':
+      return `${String(event.combatantId)} moved ${String(event.distanceMilliTiles)} milli-tiles from tick ${String(event.startedAtTick ?? '?')} to ${String(event.completedAtTick ?? '?')}.`;
+    case 'movement_replanned':
+      return `${String(event.combatantId)} replanned its route at tick ${String(event.replannedAtTick)} after ${String(event.sourceCombatantId)} changed battlefield occupancy.`;
+    case 'forced_movement_applied':
+      return `${String(event.combatantId)} was moved by ${String(event.mode)} for ${String(event.actualDistanceMilliTiles)} milli-tiles at tick ${String(event.tick)}${Number(event.massAdjustedDistanceMilliTiles ?? event.requestedDistanceMilliTiles) === Number(event.requestedDistanceMilliTiles) ? '' : ` after mass ${String(event.combatantMassMilliUnits)} adjusted ${String(event.requestedDistanceMilliTiles)} to ${String(event.massAdjustedDistanceMilliTiles)}`}.`;
+    case 'collision_damage_applied':
+      return `${String(event.combatantId)} took ${String(event.mitigatedDamage)} collision damage after hitting ${event.obstacleId ? `${String(event.obstacleMaterialClass ?? 'terrain')} ${String(event.obstacleId)}` : 'the battlefield edge'} with ${String(event.impactDistanceMilliTiles)} milli-tiles of blocked force.`;
+    case 'terrain_created':
+      return `${techniqueName(event.techniqueKey)} ${event.change === 'refreshed' ? 'refreshed' : 'created'} ${String(event.fieldKey)} until round ${String(event.expiresAfterRound)}.`;
+    case 'terrain_damaged':
+      return `${event.source === 'collision' ? `Collision with ${String(event.collisionCombatantId)}` : techniqueName(event.techniqueKey)} dealt ${String(event.damage)} of ${String(event.rawDamage ?? event.damage)} structural damage to ${String(event.materialClass ?? 'terrain')} ${String(event.obstacleId)} after ${String(event.armourAbsorbed ?? 0)} armour absorption and ${String(10000 - Number(event.resistanceBasisPoints ?? 10000))} resistance basis points, leaving ${String(event.durabilityAfter)} durability.`;
+    case 'terrain_repaired':
+      return `${techniqueName(event.techniqueKey)} repaired ${String(event.materialClass ?? 'terrain')} obstacle ${String(event.obstacleId)} for ${String(event.repairedAmount)} from ${String(event.requestedAmount ?? event.repairedAmount)} requested support, leaving ${String(event.durabilityAfter)}/${String(event.maximumDurability)} durability.`;
+    case 'terrain_reinforced':
+      return `${techniqueName(event.techniqueKey)} reinforced ${String(event.materialClass ?? 'terrain')} obstacle ${String(event.obstacleId)} by ${String(event.addedDurability)} maximum durability from ${String(event.requestedAmount ?? event.addedDurability)} requested support, reaching ${String(event.maximumDurabilityAfter)} and ${String(event.armourClassAfter)} armour.`;
+    case 'field_effect_applied':
+      return event.capabilityImmunityApplied === true
+        ? `${String(event.targetCombatantId)} ignored ${String(event.fieldKey)} through ${String(event.matchedImmunityCapability)} at tick ${String(event.tick)}.`
+        : `${String(event.fieldKey)} ${event.effect === 'healing' ? 'restored' : 'damaged'} ${String(event.targetCombatantId)} for ${String(event.rawAmount)} at tick ${String(event.tick)}, with ${String(event.resistedAmount ?? 0)} resisted.`;
+    case 'terrain_removed':
+      return `${String(event.fieldKey)} was removed at tick ${String(event.tick)} (${String(event.reason)}).`;
+    case 'movement_interrupted':
+      return `${String(event.combatantId)} stopped moving at tick ${String(event.interruptedAtTick)} (${String(event.reason)}).`;
+    case 'cast_started':
+      return `${String(event.actorId)} began ${techniqueName(event.techniqueKey)} at tick ${String(event.startedAtTick)}; impact is scheduled for tick ${String(event.impactTick)}.`;
+    case 'cast_interrupted':
+      return `${String(event.actorId)} lost ${techniqueName(event.techniqueKey)} at tick ${String(event.interruptedAtTick)} (${String(event.reason)}).`;
+    case 'projectile_launched':
+      return `${String(event.actorId)} launched ${techniqueName(event.techniqueKey)} at tick ${String(event.launchedAtTick)}.`;
+    case 'projectile_travelled':
+      return `${techniqueName(event.techniqueKey)} travelled until tick ${String(event.completedAtTick)}.`;
+    case 'projectile_collided':
+      return event.targetCombatantId
+        ? `${techniqueName(event.techniqueKey)} collided with ${String(event.targetCombatantId)}${event.intercepted === true ? ' and was intercepted' : ''}.`
+        : event.obstacleId
+          ? `${techniqueName(event.techniqueKey)} collided with terrain ${String(event.obstacleId)}.`
+          : `${techniqueName(event.techniqueKey)} reached its destination without a combatant collision.`;
+    case 'projectile_impacted':
+      return `${techniqueName(event.techniqueKey)} impacted at tick ${String(event.tick)}.`;
     case 'technique_used':
-      return `${techniqueName(event.techniqueKey)} targeted ${String((event.targetIds as unknown[] | undefined)?.length ?? 0)} combatants.`;
+      return `${techniqueName(event.techniqueKey)} targeted ${String((event.targetIds as unknown[] | undefined)?.length ?? 0)} combatants at tick ${String(event.impactTick ?? '?')}.`;
+    case 'recovery_completed':
+      return `${String(event.actorId)} completed recovery from ${techniqueName(event.techniqueKey)} at tick ${String(event.tick)}.`;
     case 'target_roll':
       return `${techniqueName(event.techniqueKey)} accuracy roll ${String(event.roll)} / ${String(event.accuracyBasisPoints)} ${event.hit === true ? 'hit' : 'missed'} ${String(event.targetId)}.`;
     case 'status_roll':
@@ -260,7 +371,9 @@ function teamEventText(eventJson: string): string {
     case 'combatant_defeated':
       return `${String(event.combatantId)} was defeated; surviving allies remain in the battle.`;
     case 'combatant_waited':
-      return `${String(event.combatantId)} waited (${String(event.reason)}).`;
+      return event.reason === 'recovering'
+        ? `${String(event.combatantId)} remained in recovery while the next movement window opened.`
+        : `${String(event.combatantId)} waited (${String(event.reason)}).`;
     case 'battle_finished':
       return event.winnerSide === null
         ? 'The team battle reached its round limit.'
@@ -286,7 +399,8 @@ async function sendTeamChallenge(): Promise<void> {
     await session.createTeamBattleChallenge(
       teamOpponentUsername.value,
       selectedTeamPetIds.value,
-      selectedTeamTargetPreferences.value,
+      selectedTeamTactic.value,
+      selectedTeamDeploymentSlots.value,
     );
     teamChallengeFeedback.value = `Challenge sent to ${teamOpponentUsername.value.trim().toLowerCase()}.`;
     teamOpponentUsername.value = '';
@@ -302,7 +416,8 @@ async function acceptTeamChallenge(challengeId: string): Promise<void> {
       challengeId,
       true,
       selectedTeamPetIds.value,
-      selectedTeamTargetPreferences.value,
+      selectedTeamTactic.value,
+      selectedTeamDeploymentSlots.value,
     );
     teamChallengeFeedback.value = 'Challenge accepted and resolved with the selected roster.';
   } catch (error) {
@@ -390,11 +505,13 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
 <template>
   <section aria-labelledby="battle-heading">
     <p class="text-sm font-semibold text-cyan-700">Server-authoritative practice</p>
-    <h1 id="battle-heading" class="mt-2 text-3xl font-semibold tracking-tight">Battle</h1>
+    <h1 id="battle-heading" class="mt-2 text-3xl font-semibold tracking-tight">Battle Hub</h1>
     <p class="mt-3 max-w-3xl leading-7 text-stone-600">
       Run a safe Signal Calibration duel. Completion grants partner experience but does not change
       care, persistent health, battle statistics, or evolution eligibility.
     </p>
+
+    <BattleReplayHistory :entries="battleHistory" />
 
     <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       <article class="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -629,26 +746,99 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
               <label
                 v-if="selectedTeamPetIds.includes(partner.petId)"
                 class="mt-3 block text-xs font-semibold text-stone-600"
-                :for="`team-target-preference-${partner.petId}`"
+                :for="`team-deployment-${partner.petId}`"
               >
-                Single-target strategy
+                Starting slot
               </label>
               <select
                 v-if="selectedTeamPetIds.includes(partner.petId)"
-                :id="`team-target-preference-${partner.petId}`"
-                v-model="teamTargetPreferences[partner.petId]"
+                :id="`team-deployment-${partner.petId}`"
                 class="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
-                :data-testid="`team-target-preference-${partner.petId}`"
+                :value="teamDeploymentByPetId[partner.petId]"
+                :data-testid="`team-deployment-${partner.petId}`"
+                @change="
+                  setTeamDeploymentSlot(partner.petId, ($event.target as HTMLSelectElement).value)
+                "
               >
-                <option value="lowest_health">Lowest health</option>
-                <option value="highest_health">Highest health</option>
-                <option value="lowest_id">Lowest stable ID</option>
+                <option v-for="slot in teamDeploymentSlots" :key="slot.key" :value="slot.key">
+                  {{ slot.label }}
+                </option>
               </select>
             </div>
           </div>
           <p v-else class="mt-4 rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
             No raising Rookie, Champion, or Ultimate partner is available for team combat.
           </p>
+
+          <fieldset v-if="selectedTeamPetIds.length > 0" class="mt-5">
+            <legend class="text-sm font-semibold">Starting formation 4×2</legend>
+            <p class="mt-1 text-xs leading-5 text-stone-500">
+              Front and back ranks are authoritative battle preparation. Units may leave these slots
+              after the automatic battle starts.
+            </p>
+            <div
+              class="mt-3 grid grid-cols-4 gap-2 rounded-2xl border border-violet-200 bg-violet-950 p-3"
+              data-testid="team-deployment-preview"
+            >
+              <div
+                v-for="slot in teamDeploymentSlots"
+                :key="slot.key"
+                class="grid min-h-16 place-content-center rounded-xl border px-2 py-2 text-center"
+                :class="
+                  partnerInDeploymentSlot(slot.key)
+                    ? slot.rank === 'front'
+                      ? 'border-amber-300/60 bg-amber-300/15 text-amber-50'
+                      : 'border-cyan-300/50 bg-cyan-300/10 text-cyan-50'
+                    : 'border-white/10 bg-black/20 text-violet-300'
+                "
+                :data-testid="`team-deployment-slot-${slot.key}`"
+              >
+                <small class="text-[0.6rem] font-semibold uppercase tracking-wide opacity-70">
+                  {{ slot.rank }} {{ slot.lane }}
+                </small>
+                <strong class="mt-1 truncate text-xs">
+                  {{
+                    partnerInDeploymentSlot(slot.key)?.nickname ??
+                    partnerInDeploymentSlot(slot.key)?.displayName ??
+                    'empty'
+                  }}
+                </strong>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="mt-5">
+            <legend class="text-sm font-semibold">Team tactic</legend>
+            <p class="mt-1 text-xs leading-5 text-stone-500">
+              Choose the overall plan. The combat AI decides technique order, targets, and movement.
+            </p>
+            <div class="mt-3 grid gap-2 sm:grid-cols-2" data-testid="team-tactic-selector">
+              <label
+                v-for="tactic in teamTactics"
+                :key="tactic.key"
+                class="cursor-pointer rounded-xl border p-3 transition"
+                :data-testid="`team-tactic-card-${tactic.key}`"
+                :class="
+                  selectedTeamTactic === tactic.key
+                    ? 'border-violet-500 bg-violet-50'
+                    : 'border-stone-200 bg-white hover:border-violet-300'
+                "
+              >
+                <input
+                  v-model="selectedTeamTactic"
+                  class="sr-only"
+                  type="radio"
+                  name="team-tactic"
+                  :value="tactic.key"
+                  :data-testid="`team-tactic-${tactic.key}`"
+                />
+                <span class="block text-sm font-semibold text-stone-900">{{ tactic.label }}</span>
+                <span class="mt-1 block text-xs leading-5 text-stone-500">
+                  {{ tactic.summary }}
+                </span>
+              </label>
+            </div>
+          </fieldset>
 
           <label class="mt-5 block text-sm font-semibold" for="team-computer-count">
             Computer opponents
@@ -688,7 +878,8 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
             @click="
               session.startTeamPracticeBattle(
                 selectedTeamPetIds,
-                selectedTeamTargetPreferences,
+                selectedTeamTactic,
+                selectedTeamDeploymentSlots,
                 teamComputerCount,
               )
             "
@@ -767,6 +958,17 @@ async function moveStrategy(techniqueKey: string, direction: -1 | 1): Promise<vo
                 </div>
               </div>
             </div>
+
+            <RouterLink
+              :to="{
+                name: 'team-battle-replay',
+                params: { battleId: latestTeamBattle.id },
+              }"
+              class="mt-4 block rounded-xl bg-violet-800 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-violet-700"
+              data-testid="watch-team-battle-replay"
+            >
+              Watch directed team replay
+            </RouterLink>
 
             <ol
               class="mt-5 max-h-[30rem] space-y-2 overflow-y-auto"

@@ -3,6 +3,8 @@ import type { BattleReplaySide } from '../types';
 export type BattleSpritePose =
   'idle' | 'acting' | 'moving' | 'defending' | 'hit' | 'dodge' | 'victory' | 'defeat';
 
+export type BattleSpriteClip = 'idle' | 'action';
+
 export interface BattleSpriteAnimationDefinition {
   readonly row: number;
   readonly frameCount: number;
@@ -31,7 +33,10 @@ export interface BattleSpritePresentation {
   readonly scale: number;
   readonly groundOffset: number;
   readonly shadowScale: number;
-  readonly animations: Readonly<Record<BattleSpritePose, BattleSpriteAnimationDefinition>>;
+  readonly animations: Readonly<{
+    readonly idle: BattleSpriteAnimationDefinition;
+    readonly action?: BattleSpriteAnimationDefinition;
+  }>;
   readonly anchors: BattleSpriteAnchors;
 }
 
@@ -44,14 +49,8 @@ interface BattleSpriteProfile extends Omit<BattleSpritePresentation, 'sheetUrl'>
 
 const previewAnimations = Object.freeze({
   idle: Object.freeze({ row: 0, frameCount: 8, durationMs: 880, loop: true }),
-  moving: Object.freeze({ row: 1, frameCount: 8, durationMs: 720, loop: true }),
-  defeat: Object.freeze({ row: 2, frameCount: 8, durationMs: 900, loop: false }),
-  defending: Object.freeze({ row: 3, frameCount: 8, durationMs: 920, loop: true }),
-  acting: Object.freeze({ row: 4, frameCount: 8, durationMs: 760, loop: false }),
-  victory: Object.freeze({ row: 5, frameCount: 8, durationMs: 980, loop: true }),
-  hit: Object.freeze({ row: 6, frameCount: 8, durationMs: 620, loop: false }),
-  dodge: Object.freeze({ row: 1, frameCount: 8, durationMs: 720, loop: false }),
-} satisfies Readonly<Record<BattleSpritePose, BattleSpriteAnimationDefinition>>);
+  action: Object.freeze({ row: 4, frameCount: 8, durationMs: 760, loop: false }),
+});
 
 function previewProfile(input: {
   readonly key: string;
@@ -263,5 +262,12 @@ export function spriteAnimationFor(
   sprite: BattleSpritePresentation,
   pose: BattleSpritePose,
 ): BattleSpriteAnimationDefinition {
-  return sprite.animations[pose] ?? sprite.animations.idle;
+  return sprite.animations[spriteClipForPose(sprite, pose)] ?? sprite.animations.idle;
+}
+
+export function spriteClipForPose(
+  sprite: BattleSpritePresentation,
+  pose: BattleSpritePose,
+): BattleSpriteClip {
+  return pose === 'acting' && sprite.animations.action ? 'action' : 'idle';
 }

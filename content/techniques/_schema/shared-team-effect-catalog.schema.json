@@ -60,8 +60,8 @@
     },
     "activatedTechniqueKeys": {
       "type": "array",
-      "minItems": 10,
-      "maxItems": 10,
+      "minItems": 11,
+      "maxItems": 11,
       "uniqueItems": true,
       "items": { "type": "string", "pattern": "^technique\\.shared\\.[a-z0-9_.-]+$" }
     },
@@ -91,7 +91,9 @@
           "speedDelta",
           "accuracyDeltaBasisPoints",
           "periodicDamage",
-          "periodicHealing"
+          "periodicHealing",
+          "interruptsCasting",
+          "interruptsMovement"
         ],
         "properties": {
           "key": { "type": "string", "pattern": "^status\\.[a-z0-9_.-]+$" },
@@ -105,7 +107,19 @@
           "speedDelta": { "type": "integer" },
           "accuracyDeltaBasisPoints": { "type": "integer", "minimum": -10000, "maximum": 10000 },
           "periodicDamage": { "type": "integer", "minimum": 0 },
-          "periodicHealing": { "type": "integer", "minimum": 0 }
+          "periodicHealing": { "type": "integer", "minimum": 0 },
+          "fieldDamageResistanceBasisPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "fieldMovementResistanceBasisPoints": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "interruptsCasting": { "type": "boolean" },
+          "interruptsMovement": { "type": "boolean" }
         }
       }
     }

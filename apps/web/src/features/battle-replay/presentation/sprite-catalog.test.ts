@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { battleSpriteDescriptorFor, loadBattleSprite, spriteAnimationFor } from './sprite-catalog';
+import {
+  battleSpriteDescriptorFor,
+  loadBattleSprite,
+  spriteAnimationFor,
+  spriteClipForPose,
+} from './sprite-catalog';
 
 describe('battle sprite runtime catalog', () => {
   it('maps canonical species to stable runtime profiles with anchors', () => {
@@ -20,19 +25,42 @@ describe('battle sprite runtime catalog', () => {
     expect(mirebit.key).toBe('sporeling');
   });
 
-  it('describes pose-specific frame counts, timing, and loop behaviour', () => {
+  it('resolves every replay pose through at most idle and action atlas clips', () => {
     const descriptor = battleSpriteDescriptorFor('species.cinderlyn', 'Cinderlyn', 'player');
+    const sprite = { ...descriptor, sheetUrl: null };
 
-    expect(spriteAnimationFor({ ...descriptor, sheetUrl: null }, 'idle')).toEqual({
+    expect(Object.keys(descriptor.animations).sort()).toEqual(['action', 'idle']);
+    expect(spriteClipForPose(sprite, 'idle')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'moving')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'defending')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'hit')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'dodge')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'victory')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'defeat')).toBe('idle');
+    expect(spriteClipForPose(sprite, 'acting')).toBe('action');
+    expect(spriteAnimationFor(sprite, 'idle')).toEqual({
       row: 0,
       frameCount: 8,
       durationMs: 880,
       loop: true,
     });
-    expect(spriteAnimationFor({ ...descriptor, sheetUrl: null }, 'hit')).toMatchObject({
-      row: 6,
+    expect(spriteAnimationFor(sprite, 'acting')).toMatchObject({
+      row: 4,
       loop: false,
     });
+    expect(spriteAnimationFor(sprite, 'hit')).toMatchObject({ row: 0, loop: true });
+  });
+
+  it('allows an idle-only battle sheet and falls back for action poses', () => {
+    const descriptor = battleSpriteDescriptorFor('species.cinderlyn', 'Cinderlyn', 'player');
+    const idleOnly = {
+      ...descriptor,
+      sheetUrl: null,
+      animations: Object.freeze({ idle: descriptor.animations.idle }),
+    };
+
+    expect(spriteClipForPose(idleOnly, 'acting')).toBe('idle');
+    expect(spriteAnimationFor(idleOnly, 'acting')).toBe(descriptor.animations.idle);
   });
 
   it('lazy-loads and caches only the selected atlas profile', async () => {

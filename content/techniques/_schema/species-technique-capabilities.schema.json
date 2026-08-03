@@ -48,6 +48,8 @@
       "required": [
         "speciesKey",
         "stage",
+        "combatMassMilliUnits",
+        "behaviorProfileKey",
         "affinities",
         "anatomy",
         "forbidden",
@@ -59,6 +61,26 @@
         "stage": {
           "type": "string",
           "enum": ["Egg", "Fresh", "In-Training", "Rookie", "Champion", "Ultimate", "Mega"]
+        },
+        "combatMassMilliUnits": {
+          "type": "integer",
+          "minimum": 500,
+          "maximum": 3000
+        },
+        "behaviorProfileKey": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "support",
+            "guardian",
+            "striker",
+            "controller",
+            "artillery",
+            "skirmisher",
+            "terrain_specialist",
+            "bruiser",
+            "setup_striker"
+          ]
         },
         "affinities": { "$ref": "#/$defs/stringTags" },
         "anatomy": { "$ref": "#/$defs/stringTags" },

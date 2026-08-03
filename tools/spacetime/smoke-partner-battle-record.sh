@@ -99,7 +99,7 @@ grep -Eq '[|[:space:]]2[[:space:]]*\|[[:space:]]*0[[:space:]]*\|[[:space:]]*0[[:
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
   start_practice_battle "$(cat /proc/sys/kernel/random/uuid)" encounter.practice.signal_droid
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \
-  start_team_practice_battle "$(cat /proc/sys/kernel/random/uuid)" "[$PET_ARG]" '["highest_health"]' 1
+  start_team_practice_battle "$(cat /proc/sys/kernel/random/uuid)" "[$PET_ARG]" break_frontline '["front_1"]' 1
 
 RECORD_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   "SELECT form_sequence, current_form_battles, current_form_wins, current_form_losses, current_form_draws, lifetime_battles, lifetime_wins, lifetime_losses, lifetime_draws FROM partner_battle_record WHERE pet_id = '$PET_ID'")"

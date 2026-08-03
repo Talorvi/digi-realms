@@ -94,6 +94,7 @@ tag through biological, mineral, fungal, mythic, or other coherent anatomy.
 | `single_enemy` | One chosen enemy. | The opposing creature. |
 | `single_ally` | One chosen ally; self is legal unless forbidden. | Usually self. |
 | `all_enemies` | Every active enemy. | The opposing creature. |
+| `all_party_allies` | Every active ally in the user's party, including the user. | The user. |
 | `all_allies` | Every active ally, including the user. | The user. |
 | `all_combatants` | Everyone on both teams, including the user. | Both creatures. |
 | `all_other_combatants` | Everyone except the user; friendly fire is possible. | The opposing creature. |
@@ -104,8 +105,9 @@ tiles. These can be added later through new selectors such as `front_row`, `adja
 without changing existing target meanings.
 
 Each affected target receives its own deterministic accuracy, resistance, and status roll unless the
-technique explicitly uses a shared roll. The immutable event stream stores the resolved target list and
-per-target result.
+technique explicitly uses a shared roll. Friendly support patterns always pass the primary accuracy
+check and are not weakened by offensive Accuracy Down. The immutable event stream stores the resolved
+target list and per-target result.
 
 ## 5. Statistics and balance scale
 
@@ -173,10 +175,21 @@ statuses, fields, and effect operators. A signature move should not introduce cu
 Encounter-only boss actions use `technique.encounter.<encounter>.<name>`. They must be rejected by
 normal player loadout validation.
 
-## 8. Multi-battle strategy selectors
+## 8. Multi-battle behavior and target selectors
 
-Automatic and asynchronous team battles need declarative target preferences in addition to technique
-order. Initial selectors should include:
+Automatic and asynchronous team battles separate three responsibilities:
+
+- the loadout defines which techniques are available;
+- a canonical behavior profile scores every legal and useful action plan;
+- the team tactic provides target preference and the stable target fallback.
+
+Behavior profiles include support, guardian, striker, controller, artillery, skirmisher, terrain
+specialist, bruiser, setup striker, and balanced fallback. Utility scoring considers current health,
+predicted damage and defeat, cleanse urgency, protection, status value, number of affected targets,
+terrain interaction, movement, energy, cast time, and recovery. Strategy order is only a stable
+tie-breaker after score.
+
+Target preferences include:
 
 - lowest-health ally;
 - ally with a removable harmful status;
@@ -187,8 +200,14 @@ order. Initial selectors should include:
 - preserve current target when still legal;
 - deterministic stable-ID fallback.
 
-The browser configures priorities. The backend resolves the final legal target list and records it in
-the battle event stream.
+The browser configures loadout, formation, and team tactic. The backend resolves the final technique,
+legal target list, movement plan, behavior profile, and utility score and records them in the battle
+event stream.
+
+Pulseglass is the first automated utility baseline. Its matrix distinguishes resource-blocked waits,
+intentional rejection of redundant actions, stale casts, and invalid waits despite a legal action.
+Exact mirrors verify deterministic side neutrality, while non-mirror solo win rates remain diagnostic
+because support and guardian identities are primarily team roles rather than solo-duel promises.
 
 ## 9. Activation sequence
 

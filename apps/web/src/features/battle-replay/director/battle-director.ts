@@ -16,6 +16,7 @@ import type {
   BattleReplaySummary,
   BattleReplayTimeline,
 } from '../types';
+import { buildPostBattleAnalysis } from '../analysis/post-battle-analysis';
 import { resolveBattleFieldStyle } from '../presentation/field-presentation';
 import { resolveTechniquePresentation } from '../presentation/technique-presentation';
 
@@ -785,5 +786,6 @@ export function buildBattleReplayTimeline(
     opponentCombatantId,
     beats: Object.freeze(beats),
     insights: makeInsights(beats, summary),
+    analysis: buildPostBattleAnalysis(beats, summary),
   });
 }

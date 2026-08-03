@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 import BattleStage from '../features/battle-replay/components/BattleStage.vue';
+import { useBattleReplayPreferences } from '../features/battle-replay/accessibility/use-battle-replay-preferences';
+import { useBattleAudioDirector } from '../features/battle-replay/audio/battle-audio-director';
 import {
   buildBattleReplayTimeline,
   techniqueDisplayName,
@@ -90,26 +92,15 @@ const beats = computed(() => timeline.value?.beats ?? Object.freeze([]));
 const playback = useBattlePlayback(beats);
 const currentBeat = computed(() => playback.currentBeat.value);
 const showTacticalLog = ref(false);
-const reducedMotion = ref(false);
+const showReplaySettings = ref(false);
+const { preferences, reducedMotion, reset: resetReplayPreferences } = useBattleReplayPreferences();
 const actionPhase = useBattleActionPhase(
   currentBeat,
   playback.playing,
   playback.speed,
   reducedMotion,
 );
-let motionQuery: MediaQueryList | null = null;
-
-function syncMotionPreference(event?: MediaQueryListEvent): void {
-  reducedMotion.value = event?.matches ?? motionQuery?.matches ?? false;
-}
-
-onMounted(() => {
-  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-  syncMotionPreference();
-  motionQuery.addEventListener('change', syncMotionPreference);
-});
-
-onBeforeUnmount(() => motionQuery?.removeEventListener('change', syncMotionPreference));
+const audioDirector = useBattleAudioDirector(currentBeat, playback.playing, preferences);
 
 const playerSprite = computed(() =>
   summary.value
@@ -150,10 +141,20 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
   }
   return kind.replaceAll('_', ' ');
 }
+
+async function togglePlayback(): Promise<void> {
+  playback.toggle();
+  if (playback.playing.value) await audioDirector.activate();
+}
+
+async function restartPlayback(): Promise<void> {
+  playback.restart();
+  await audioDirector.activate();
+}
 </script>
 
 <template>
-  <div class="battle-replay-page">
+  <div class="battle-replay-page" :class="{ 'is-high-contrast': preferences.highContrast }">
     <header class="battle-replay-header">
       <RouterLink class="battle-replay-back" to="/battle">← Battle Hub</RouterLink>
       <div class="battle-replay-title">
@@ -199,6 +200,8 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
         :player-sprite="playerSprite"
         :opponent-sprite="opponentSprite"
         :reduced-motion="reducedMotion"
+        :captions="preferences.captions"
+        :announce-actions="preferences.announceActions"
         :phase="actionPhase.phase.value"
       />
 
@@ -224,7 +227,7 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
             type="button"
             class="battle-playback-controls__primary"
             data-testid="toggle-battle-replay"
-            @click="playback.toggle"
+            @click="togglePlayback"
           >
             {{ playback.finished.value ? 'Replay' : playback.playing.value ? 'Pause' : 'Play' }}
           </button>
@@ -265,12 +268,84 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
           >
             {{ showTacticalLog ? 'Hide log' : 'Tactical log' }}
           </button>
+          <button
+            type="button"
+            data-testid="toggle-battle-replay-settings"
+            @click="showReplaySettings = !showReplaySettings"
+          >
+            {{ showReplaySettings ? 'Hide settings' : 'Audio & access' }}
+          </button>
         </div>
 
         <p class="battle-playback-position">
           Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} · Round
           {{ currentBeat.round || 1 }}
         </p>
+      </section>
+
+      <section
+        v-if="showReplaySettings"
+        class="battle-replay-settings"
+        aria-label="Battle replay audio and accessibility settings"
+        data-testid="battle-replay-settings"
+      >
+        <div class="battle-replay-settings__heading">
+          <div>
+            <p>Replay preferences</p>
+            <h2>Audio, motion and readability</h2>
+          </div>
+          <button type="button" @click="resetReplayPreferences">Restore defaults</button>
+        </div>
+
+        <div class="battle-replay-settings__grid">
+          <label>
+            <span>Master volume</span>
+            <input
+              v-model.number="preferences.masterVolume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+          </label>
+          <label>
+            <span>Music</span>
+            <input
+              v-model.number="preferences.musicVolume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+          </label>
+          <label>
+            <span>Effects</span>
+            <input
+              v-model.number="preferences.effectsVolume"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+            />
+          </label>
+          <label>
+            <span>Motion</span>
+            <select v-model="preferences.motion">
+              <option value="system">Follow device</option>
+              <option value="reduced">Always reduced</option>
+              <option value="full">Full animation</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="battle-replay-settings__toggles">
+          <label><input v-model="preferences.muted" type="checkbox" /> Mute all audio</label>
+          <label><input v-model="preferences.captions" type="checkbox" /> Show captions</label>
+          <label><input v-model="preferences.highContrast" type="checkbox" /> High contrast</label>
+          <label>
+            <input v-model="preferences.announceActions" type="checkbox" /> Announce actions
+          </label>
+        </div>
       </section>
 
       <section
@@ -285,7 +360,7 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
             <p>{{ resultDetail }}</p>
           </div>
           <div class="battle-result-panel__actions">
-            <button type="button" data-testid="restart-battle-replay" @click="playback.restart">
+            <button type="button" data-testid="restart-battle-replay" @click="restartPlayback">
               Watch again
             </button>
             <RouterLink data-testid="return-to-battle-hub" to="/battle">Return to hub</RouterLink>
@@ -299,6 +374,27 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
             <span>{{ insight.detail }}</span>
           </article>
         </div>
+
+        <section class="battle-analysis" data-testid="post-battle-analysis">
+          <p class="battle-analysis__eyebrow">Why this result happened</p>
+          <h3>{{ timeline.analysis.headline }}</h3>
+          <p class="battle-analysis__summary">{{ timeline.analysis.summary }}</p>
+          <div class="battle-analysis__reasons">
+            <article
+              v-for="reason in timeline.analysis.reasons"
+              :key="reason.key"
+              :data-impact="reason.impact"
+            >
+              <span>{{ reason.impact }}</span>
+              <h4>{{ reason.title }}</h4>
+              <p>{{ reason.detail }}</p>
+              <small>{{ reason.evidence }}</small>
+            </article>
+          </div>
+          <p class="battle-analysis__next">
+            <strong>Next adjustment:</strong> {{ timeline.analysis.nextStep }}
+          </p>
+        </section>
       </section>
 
       <section v-if="showTacticalLog" class="battle-tactical-log" data-testid="battle-tactical-log">
@@ -434,11 +530,99 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
 
 .battle-playback-panel,
 .battle-result-panel,
-.battle-tactical-log {
+.battle-tactical-log,
+.battle-replay-settings {
   border: 1px solid rgb(52 211 153 / 0.14);
   border-radius: 1.2rem;
   background: linear-gradient(145deg, rgb(6 20 16 / 0.92), rgb(4 13 11 / 0.86));
   box-shadow: 0 18px 45px rgb(0 0 0 / 0.2);
+}
+
+.battle-replay-settings {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.battle-replay-settings__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.battle-replay-settings__heading p,
+.battle-analysis__eyebrow {
+  color: #5eead4;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.battle-replay-settings__heading h2 {
+  margin-top: 0.18rem;
+  font-size: 1.15rem;
+}
+
+.battle-replay-settings__heading button {
+  border: 1px solid rgb(148 163 184 / 0.18);
+  border-radius: 0.72rem;
+  background: rgb(15 31 27 / 0.92);
+  padding: 0.5rem 0.78rem;
+  color: #d6e5df;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.battle-replay-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.battle-replay-settings__grid label {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid rgb(110 231 183 / 0.11);
+  border-radius: 0.9rem;
+  background: rgb(10 30 24 / 0.58);
+  padding: 0.85rem;
+  color: #b6c8c0;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.battle-replay-settings input[type='range'] {
+  width: 100%;
+  accent-color: #10b981;
+}
+
+.battle-replay-settings select {
+  border: 1px solid rgb(148 163 184 / 0.22);
+  border-radius: 0.55rem;
+  background: #08130f;
+  padding: 0.45rem 0.55rem;
+  color: #e7f4ee;
+}
+
+.battle-replay-settings__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem 1rem;
+  margin-top: 1rem;
+  color: #aebfb8;
+  font-size: 0.72rem;
+}
+
+.battle-replay-settings__toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.battle-replay-settings__toggles input {
+  accent-color: #10b981;
 }
 
 .battle-playback-panel {
@@ -598,6 +782,93 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
   line-height: 1.45;
 }
 
+.battle-analysis {
+  margin-top: 1rem;
+  border-top: 1px solid rgb(110 231 183 / 0.11);
+  padding-top: 1rem;
+}
+
+.battle-analysis h3 {
+  margin-top: 0.25rem;
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+}
+
+.battle-analysis__summary {
+  margin-top: 0.35rem;
+  color: #91a39b;
+  font-size: 0.76rem;
+}
+
+.battle-analysis__reasons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+
+.battle-analysis__reasons article {
+  border: 1px solid rgb(148 163 184 / 0.13);
+  border-radius: 0.9rem;
+  background: rgb(3 12 9 / 0.44);
+  padding: 0.85rem;
+}
+
+.battle-analysis__reasons article[data-impact='advantage'] {
+  border-color: rgb(52 211 153 / 0.28);
+}
+
+.battle-analysis__reasons article[data-impact='disadvantage'] {
+  border-color: rgb(251 113 133 / 0.28);
+}
+
+.battle-analysis__reasons article > span {
+  color: #81958c;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.battle-analysis__reasons h4 {
+  margin-top: 0.28rem;
+  font-size: 0.9rem;
+}
+
+.battle-analysis__reasons p {
+  margin-top: 0.35rem;
+  color: #a7b8b1;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.battle-analysis__reasons small {
+  display: block;
+  margin-top: 0.55rem;
+  color: #64756e;
+  font-size: 0.64rem;
+}
+
+.battle-analysis__next {
+  margin-top: 0.85rem;
+  border-radius: 0.75rem;
+  background: rgb(4 120 87 / 0.16);
+  padding: 0.75rem;
+  color: #b7d9cc;
+  font-size: 0.75rem;
+}
+
+.battle-replay-page.is-high-contrast {
+  background: #000;
+}
+
+.battle-replay-page.is-high-contrast .battle-playback-panel,
+.battle-replay-page.is-high-contrast .battle-result-panel,
+.battle-replay-page.is-high-contrast .battle-tactical-log,
+.battle-replay-page.is-high-contrast .battle-replay-settings {
+  border-color: #fff;
+  background: #000;
+}
+
 .battle-tactical-log {
   padding: clamp(1rem, 3vw, 1.5rem);
 }
@@ -681,7 +952,8 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
 
   .battle-playback-panel,
   .battle-result-panel,
-  .battle-tactical-log {
+  .battle-tactical-log,
+  .battle-replay-settings {
     margin-inline: 0.65rem;
     border-radius: 1rem;
   }
@@ -697,6 +969,11 @@ function rawEventLabel(event: Readonly<Record<string, unknown>>): string {
 
   .battle-result-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .battle-replay-settings__grid,
+  .battle-analysis__reasons {
+    grid-template-columns: 1fr;
   }
 
   .battle-tactical-log li {

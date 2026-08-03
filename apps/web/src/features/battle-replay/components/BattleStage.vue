@@ -22,6 +22,8 @@ const props = defineProps<{
   playerSprite: BattleSpritePresentation;
   opponentSprite: BattleSpritePresentation;
   reducedMotion: boolean;
+  captions: boolean;
+  announceActions: boolean;
   phase: BattleReplayActionPhase;
 }>();
 
@@ -292,7 +294,11 @@ const stageClasses = computed(() => [
       </div>
     </BattleCameraRig>
 
-    <div class="battle-stage__narration" aria-live="polite">
+    <div
+      class="battle-stage__narration"
+      :class="{ 'battle-stage__narration--hidden': !captions }"
+      :aria-live="announceActions ? 'polite' : 'off'"
+    >
       <p v-if="action" class="battle-stage__technique-name">{{ action.techniqueName }}</p>
       <p>{{ beat.narration }}</p>
     </div>
@@ -1054,6 +1060,16 @@ const stageClasses = computed(() => [
   line-height: 1.5;
   box-shadow: 0 16px 32px rgb(0 0 0 / 0.22);
   backdrop-filter: blur(12px);
+}
+
+.battle-stage__narration--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .battle-stage__technique-name {

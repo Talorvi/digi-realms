@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import { webEnvironmentKey } from '../../config/environment';
 import { useSpacetimeSessionStore } from '../../stores/spacetime-session';
@@ -126,6 +127,25 @@ const shortIdentity = computed(() =>
         >
           {{ diagnostics.isPinging ? 'Waiting for subscription…' : 'Send diagnostic ping' }}
         </button>
+      </div>
+    </div>
+
+    <div class="mt-8 rounded-3xl border border-cyan-200 bg-cyan-50 p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-5">
+        <div>
+          <p class="text-sm font-semibold text-cyan-950">Replay presentation laboratory</p>
+          <p class="mt-2 max-w-2xl text-sm leading-6 text-cyan-900/75">
+            Open six deterministic team-battle fixtures covering 1v1 through 4v16, projectiles,
+            support behavior, terrain, collisions, dense rosters, mobile layout, and both replay
+            perspectives.
+          </p>
+        </div>
+        <RouterLink
+          to="/__diagnostics/replays"
+          class="rounded-xl bg-cyan-950 px-4 py-2.5 text-sm font-semibold text-white no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-700"
+        >
+          Open Replay Test Lab
+        </RouterLink>
       </div>
     </div>
   </section>

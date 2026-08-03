@@ -109,6 +109,10 @@ test('runs Quick Claw through isolated rich combat without changing the V1 loado
     'data-sprite-pose',
     'acting',
   );
+  await expect(page.getByTestId('battle-sprite-player')).toHaveAttribute(
+    'data-sprite-clip',
+    'action',
+  );
   await page.getByTestId('toggle-battle-tactical-log').click();
   await expect(page.getByTestId('battle-tactical-log')).toBeVisible();
   await page.getByTestId('skip-battle-replay').click();

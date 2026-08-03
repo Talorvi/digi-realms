@@ -25,11 +25,17 @@ const decorationKeysByExposure = Object.freeze({
   ]),
 } as const);
 
-const replacementControlByKey = Object.freeze({
-  'terrarium.heating_stone': 'terrarium.heat_lamp',
-  'terrarium.pressure_bubbler': 'terrarium.deep_water_column',
-  'terrarium.daylight_panel': 'terrarium.dimming_canopy',
-  'terrarium.humidifier': 'terrarium.dehumidifier',
+const decorationSlotByKey = Object.freeze({
+  'terrarium.heat_lamp': 'temperature',
+  'terrarium.heating_stone': 'temperature',
+  'terrarium.cooling_fan': 'temperature',
+  'terrarium.humidifier': 'humidity',
+  'terrarium.dehumidifier': 'humidity',
+  'terrarium.daylight_panel': 'lighting',
+  'terrarium.dimming_canopy': 'lighting',
+  'terrarium.shallow_water_basin': 'water',
+  'terrarium.deep_water_column': 'water',
+  'terrarium.pressure_bubbler': 'water',
 } as const);
 
 type SupportedEnvironmentExposure = keyof typeof decorationKeysByExposure;
@@ -57,14 +63,13 @@ export async function establishTerrariumExposure(
   await expect(terrariumControl.or(legacyControl)).toBeVisible({ timeout: 10_000 });
   if (await terrariumControl.isVisible()) {
     if (await terrariumControl.isDisabled()) {
-      const replacementKey =
-        replacementControlByKey[decorationKey as keyof typeof replacementControlByKey];
-      if (!replacementKey) {
-        throw new Error(`No replacement control can reactivate ${decorationKey}`);
+      const slotKey = decorationSlotByKey[decorationKey as keyof typeof decorationSlotByKey];
+      if (!slotKey) {
+        throw new Error(`No terrarium slot is configured for ${decorationKey}`);
       }
-      const replacementControl = page.getByTestId(`terrarium-place-${replacementKey}`);
-      await expect(replacementControl).toBeEnabled({ timeout: 10_000 });
-      await replacementControl.click();
+      const removeControl = page.getByTestId(`terrarium-remove-${slotKey}`);
+      await expect(removeControl).toBeEnabled({ timeout: 10_000 });
+      await removeControl.click();
       await expect(terrariumControl).toBeEnabled({ timeout: 10_000 });
     }
     await terrariumControl.click();

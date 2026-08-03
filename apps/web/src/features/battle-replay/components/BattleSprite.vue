@@ -8,6 +8,7 @@ import { computed, shallowRef, watch } from 'vue';
 import {
   loadBattleSpriteByKey,
   spriteAnimationFor,
+  spriteClipForPose,
   type BattleSpritePose,
   type BattleSpritePresentation,
 } from '../presentation/sprite-catalog';
@@ -18,6 +19,7 @@ const props = defineProps<{
   side: BattleReplaySide;
   pose: BattleSpritePose;
   reducedMotion: boolean;
+  compact?: boolean;
 }>();
 
 const loadedSprite = shallowRef<BattleSpritePresentation | null>(null);
@@ -37,6 +39,7 @@ watch(
 );
 
 const currentSprite = computed(() => loadedSprite.value ?? props.sprite);
+const clip = computed(() => spriteClipForPose(currentSprite.value, props.pose));
 const animation = computed(() => spriteAnimationFor(currentSprite.value, props.pose));
 const spriteStyle = computed(() => ({
   '--battle-sprite-sheet': currentSprite.value.sheetUrl
@@ -67,7 +70,7 @@ const spriteStyle = computed(() => ({
     :class="[
       `battle-sprite-slot--${side}`,
       `battle-sprite-slot--${pose}`,
-      { 'is-reduced': reducedMotion },
+      { 'is-reduced': reducedMotion, 'battle-sprite-slot--compact': compact },
     ]"
     :style="spriteStyle"
     :aria-label="`${currentSprite.label} battle sprite`"
@@ -76,6 +79,7 @@ const spriteStyle = computed(() => ({
     :data-sprite-source="currentSprite.sourceKind"
     :data-sprite-loaded="currentSprite.sheetUrl ? 'true' : 'false'"
     :data-sprite-pose="pose"
+    :data-sprite-clip="clip"
     :data-hit-anchor="`${currentSprite.anchors.hit.x},${currentSprite.anchors.hit.y}`"
     :data-projectile-anchor="`${currentSprite.anchors.projectileOrigin.x},${currentSprite.anchors.projectileOrigin.y}`"
   >
@@ -94,6 +98,26 @@ const spriteStyle = computed(() => ({
   height: clamp(8.5rem, 20vw, 14.5rem);
   transform-origin: 50% 100%;
   will-change: transform, filter;
+}
+
+.battle-sprite-slot--compact {
+  width: 5.5rem;
+  height: 6.25rem;
+}
+
+.battle-sprite-slot--compact .battle-sprite-frame {
+  bottom: calc(0.8rem + var(--battle-sprite-ground-offset));
+  transform: translateX(-50%) scale(calc(var(--battle-sprite-scale) * 0.58));
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.48));
+}
+
+.battle-sprite-slot--compact.battle-sprite-slot--opponent .battle-sprite-frame {
+  transform: translateX(-50%) scaleX(-1) scale(calc(var(--battle-sprite-scale) * 0.58));
+}
+
+.battle-sprite-slot--compact .battle-sprite-shadow {
+  bottom: 0.45rem;
+  height: 0.75rem;
 }
 
 .battle-sprite-frame {
@@ -276,6 +300,15 @@ const spriteStyle = computed(() => ({
   .battle-sprite-slot {
     width: 7.5rem;
     height: 9rem;
+  }
+
+  .battle-sprite-slot--compact {
+    width: 4.25rem;
+    height: 4.9rem;
+  }
+
+  .battle-sprite-slot--compact .battle-sprite-frame {
+    --battle-sprite-scale: 1.8 !important;
   }
 }
 

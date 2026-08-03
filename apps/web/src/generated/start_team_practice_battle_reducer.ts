@@ -13,6 +13,7 @@ import {
 export default {
   commandId: __t.string(),
   petIds: __t.array(__t.uuid()),
-  targetPreferences: __t.array(__t.string()),
+  tacticKey: __t.string(),
+  deploymentSlots: __t.array(__t.string()),
   computerCount: __t.u8(),
 };

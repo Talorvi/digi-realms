@@ -1759,7 +1759,8 @@ export class FoundationSpacetimeClient {
     await this.#connection.reducers.startTeamPracticeBattle({
       commandId: input.commandId,
       petIds: input.petIds.map((petId) => Uuid.parse(petId)),
-      targetPreferences: [...input.targetPreferences],
+      tacticKey: input.tacticKey,
+      deploymentSlots: [...input.deploymentSlots],
       computerCount: input.computerCount,
     });
   }
@@ -1772,7 +1773,8 @@ export class FoundationSpacetimeClient {
       commandId: input.commandId,
       opponentUsername: input.opponentUsername,
       petIds: input.petIds.map((petId) => Uuid.parse(petId)),
-      targetPreferences: [...input.targetPreferences],
+      tacticKey: input.tacticKey,
+      deploymentSlots: [...input.deploymentSlots],
     });
   }
 
@@ -1785,7 +1787,8 @@ export class FoundationSpacetimeClient {
       challengeId: input.challengeId,
       accept: input.accept,
       petIds: input.petIds.map((petId) => Uuid.parse(petId)),
-      targetPreferences: [...input.targetPreferences],
+      tacticKey: input.tacticKey,
+      deploymentSlots: [...input.deploymentSlots],
     });
   }
 
@@ -3684,6 +3687,7 @@ export class FoundationSpacetimeClient {
       'single_enemy',
       'single_ally',
       'all_enemies',
+      'all_party_allies',
       'all_allies',
       'all_combatants',
       'all_other_combatants',
@@ -3743,6 +3747,7 @@ export class FoundationSpacetimeClient {
       'single_enemy',
       'single_ally',
       'all_enemies',
+      'all_party_allies',
       'all_allies',
       'all_combatants',
       'all_other_combatants',
@@ -4236,8 +4241,26 @@ export class FoundationSpacetimeClient {
       'battle_started',
       'round_started',
       'energy_changed',
+      'combatant_moved',
+      'movement_replanned',
+      'movement_interrupted',
+      'forced_movement_applied',
+      'collision_damage_applied',
+      'terrain_created',
+      'terrain_damaged',
+      'terrain_repaired',
+      'terrain_reinforced',
+      'field_effect_applied',
+      'terrain_removed',
+      'cast_started',
+      'cast_interrupted',
+      'projectile_launched',
+      'projectile_travelled',
+      'projectile_collided',
+      'projectile_impacted',
       'combatant_waited',
       'technique_used',
+      'recovery_completed',
       'target_roll',
       'status_roll',
       'damage_applied',
@@ -4294,6 +4317,7 @@ export class FoundationSpacetimeClient {
       'single_enemy',
       'single_ally',
       'all_enemies',
+      'all_party_allies',
       'all_allies',
       'all_combatants',
       'all_other_combatants',

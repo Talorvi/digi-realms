@@ -10,6 +10,19 @@ export const evolutionStages = [
 
 export type EvolutionStage = (typeof evolutionStages)[number];
 export type ContentStatus = 'concept' | 'review' | 'approved' | 'production' | 'released';
+export const combatBehaviorProfileKeys = [
+  'balanced',
+  'support',
+  'guardian',
+  'striker',
+  'controller',
+  'artillery',
+  'skirmisher',
+  'terrain_specialist',
+  'bruiser',
+  'setup_striker',
+] as const;
+export type CombatBehaviorProfileKey = (typeof combatBehaviorProfileKeys)[number];
 export type LaunchAvailability = 'available' | 'hidden' | 'future';
 export type RouteAvailability = 'launch' | 'hidden' | 'future';
 export type RouteMethod =
@@ -815,6 +828,7 @@ export const sharedTechniqueTargetPatterns = [
   'single_enemy',
   'single_ally',
   'all_enemies',
+  'all_party_allies',
   'all_allies',
   'all_combatants',
   'all_other_combatants',
@@ -823,6 +837,30 @@ export const sharedTechniqueTargetPatterns = [
 
 export type SharedTechniqueTargetPattern = (typeof sharedTechniqueTargetPatterns)[number];
 export type SharedTechniqueActivationState = 'planned' | 'approved' | 'pilot';
+export type SharedTechniqueSpatialTargeting =
+  'self' | 'unit' | 'ground' | 'direction' | 'battlefield';
+export type SharedTechniqueSpatialShape =
+  'single' | 'circle' | 'cone' | 'line' | 'ring' | 'battlefield';
+export type SharedTechniqueMovementProfile = 'engage' | 'hold' | 'kite';
+export type SharedTechniqueProjectileCollision = 'target_only' | 'first_enemy';
+
+export interface SharedTechniqueSpatialProfile {
+  readonly targeting: SharedTechniqueSpatialTargeting;
+  readonly shape: SharedTechniqueSpatialShape;
+  readonly minimumRangeMilliTiles: number;
+  readonly maximumRangeMilliTiles: number;
+  readonly radiusMilliTiles: number;
+  readonly widthMilliTiles: number;
+  readonly maximumTargets: number;
+  readonly movement: SharedTechniqueMovementProfile;
+  readonly castTicks: number;
+  readonly recoveryTicks: number;
+  readonly requiresLineOfSight: boolean;
+  readonly friendlyFire: boolean;
+  readonly projectileSpeedMilliTilesPerTick?: number;
+  readonly projectileRadiusMilliTiles?: number;
+  readonly projectileCollision?: SharedTechniqueProjectileCollision;
+}
 
 export interface SharedTechniqueCompatibilityRequirements {
   readonly requiredAll: readonly string[];
@@ -839,7 +877,12 @@ export interface SharedTechniqueEffectDefinition {
     | 'heal'
     | 'remove_status'
     | 'modify_stat'
-    | 'set_field';
+    | 'set_field'
+    | 'clear_field'
+    | 'damage_obstacle'
+    | 'repair_obstacle'
+    | 'reinforce_obstacle'
+    | 'force_movement';
   readonly targetPattern: SharedTechniqueTargetPattern;
   readonly power?: number;
   readonly amount?: number;
@@ -848,6 +891,12 @@ export interface SharedTechniqueEffectDefinition {
   readonly statKey?: string;
   readonly fieldKey?: string;
   readonly durationRounds?: number;
+  readonly maximumTargets?: number;
+  readonly armourPenetration?: number;
+  readonly structuralTags?: readonly string[];
+  readonly armourSteps?: number;
+  readonly mode?: 'push' | 'pull' | 'dash';
+  readonly distanceMilliTiles?: number;
 }
 
 export interface SharedTechniqueDefinition {
@@ -880,6 +929,8 @@ export interface SharedTechniqueCatalog {
   readonly statScale: 1000;
   readonly accuracyScale: 10000;
   readonly statusKeys: readonly string[];
+  readonly spatialProfiles: Readonly<Record<string, SharedTechniqueSpatialProfile>>;
+  readonly spatialAssignments: Readonly<Record<string, string>>;
   readonly techniques: readonly SharedTechniqueDefinition[];
 }
 
@@ -959,6 +1010,10 @@ export interface SharedTeamStatusDefinition {
   readonly accuracyDeltaBasisPoints: number;
   readonly periodicDamage: number;
   readonly periodicHealing: number;
+  readonly fieldDamageResistanceBasisPoints?: number;
+  readonly fieldMovementResistanceBasisPoints?: number;
+  readonly interruptsCasting: boolean;
+  readonly interruptsMovement: boolean;
 }
 
 export interface SharedTeamEffectCatalog {
@@ -977,6 +1032,8 @@ export interface SharedTeamEffectCatalog {
 export interface SpeciesTechniqueCapabilityProfile {
   readonly speciesKey: string;
   readonly stage: EvolutionStage;
+  readonly combatMassMilliUnits: number;
+  readonly behaviorProfileKey: CombatBehaviorProfileKey;
   readonly affinities: readonly string[];
   readonly anatomy: readonly string[];
   readonly forbidden: readonly string[];

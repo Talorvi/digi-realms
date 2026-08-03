@@ -66,7 +66,8 @@ import type {
   MyPollenCinderlynReadiness,
   MyPollenRookieRoute,
   RegisterPlayerInput,
-  TeamBattleTargetPreference,
+  TeamBattleDeploymentSlotKey,
+  TeamBattleTacticKey,
   TerrariumBackgroundKey,
   TerrariumSlotKey,
   UpdatePlayerProfileInput,
@@ -743,7 +744,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
 
   async function startTeamPracticeBattle(
     petIds: readonly MyPartnerLibraryEntry['petId'][],
-    targetPreferences: readonly TeamBattleTargetPreference[],
+    tacticKey: TeamBattleTacticKey,
+    deploymentSlots: readonly TeamBattleDeploymentSlotKey[],
     computerCount: number,
   ): Promise<void> {
     if (
@@ -752,7 +754,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       teamBattleCommandPending.value ||
       petIds.length === 0 ||
       petIds.length > 4 ||
-      targetPreferences.length !== petIds.length ||
+      deploymentSlots.length !== petIds.length ||
+      new Set(deploymentSlots).size !== deploymentSlots.length ||
       computerCount < 1 ||
       computerCount > 16
     ) {
@@ -774,7 +777,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       await client.value.startTeamPracticeBattle({
         commandId: crypto.randomUUID() as CommandId,
         petIds,
-        targetPreferences,
+        tacticKey,
+        deploymentSlots,
         computerCount,
       });
     } finally {
@@ -801,7 +805,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   async function createTeamBattleChallenge(
     opponentUsername: string,
     petIds: readonly MyPartnerLibraryEntry['petId'][],
-    targetPreferences: readonly TeamBattleTargetPreference[],
+    tacticKey: TeamBattleTacticKey,
+    deploymentSlots: readonly TeamBattleDeploymentSlotKey[],
   ): Promise<void> {
     const normalizedUsername = opponentUsername.trim().toLowerCase();
     if (
@@ -810,7 +815,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       teamBattleChallengeCommandPending.value ||
       !normalizedUsername ||
       !teamRosterIsValid(petIds) ||
-      targetPreferences.length !== petIds.length
+      deploymentSlots.length !== petIds.length ||
+      new Set(deploymentSlots).size !== deploymentSlots.length
     ) {
       return;
     }
@@ -820,7 +826,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
         commandId: crypto.randomUUID() as CommandId,
         opponentUsername: normalizedUsername,
         petIds,
-        targetPreferences,
+        tacticKey,
+        deploymentSlots,
       });
     } finally {
       teamBattleChallengeCommandPending.value = false;
@@ -831,14 +838,18 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     challengeId: string,
     accept: boolean,
     petIds: readonly MyPartnerLibraryEntry['petId'][] = Object.freeze([]),
-    targetPreferences: readonly TeamBattleTargetPreference[] = Object.freeze([]),
+    tacticKey: TeamBattleTacticKey = 'balanced',
+    deploymentSlots: readonly TeamBattleDeploymentSlotKey[] = Object.freeze([]),
   ): Promise<void> {
     if (
       !client.value ||
       !isReady.value ||
       teamBattleChallengeCommandPending.value ||
       !challengeId.trim() ||
-      (accept && (!teamRosterIsValid(petIds) || targetPreferences.length !== petIds.length))
+      (accept &&
+        (!teamRosterIsValid(petIds) ||
+          deploymentSlots.length !== petIds.length ||
+          new Set(deploymentSlots).size !== deploymentSlots.length))
     ) {
       return;
     }
@@ -849,7 +860,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
         challengeId,
         accept,
         petIds: accept ? petIds : Object.freeze([]),
-        targetPreferences: accept ? targetPreferences : Object.freeze([]),
+        tacticKey,
+        deploymentSlots: accept ? deploymentSlots : Object.freeze([]),
       });
     } finally {
       teamBattleChallengeCommandPending.value = false;

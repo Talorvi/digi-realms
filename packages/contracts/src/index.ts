@@ -769,12 +769,34 @@ export type TeamBattleSide = 'alpha' | 'beta';
 export type TeamBattleController = 'player' | 'computer';
 export type TeamBattleReason = 'team_defeated' | 'decision' | 'maximum_rounds';
 export type TeamBattleTargetPreference = 'lowest_health' | 'highest_health' | 'lowest_id';
+export type TeamBattleTacticKey =
+  'balanced' | 'focus_fire' | 'break_frontline' | 'controlled_advance';
+export type TeamBattleDeploymentSlotKey =
+  'front_1' | 'front_2' | 'front_3' | 'front_4' | 'back_1' | 'back_2' | 'back_3' | 'back_4';
 export type TeamBattleEventKind =
   | 'battle_started'
   | 'round_started'
   | 'energy_changed'
+  | 'combatant_moved'
+  | 'movement_replanned'
+  | 'movement_interrupted'
+  | 'forced_movement_applied'
+  | 'collision_damage_applied'
+  | 'terrain_created'
+  | 'terrain_damaged'
+  | 'terrain_repaired'
+  | 'terrain_reinforced'
+  | 'field_effect_applied'
+  | 'terrain_removed'
+  | 'cast_started'
+  | 'cast_interrupted'
+  | 'projectile_launched'
+  | 'projectile_travelled'
+  | 'projectile_collided'
+  | 'projectile_impacted'
   | 'combatant_waited'
   | 'technique_used'
+  | 'recovery_completed'
   | 'target_roll'
   | 'status_roll'
   | 'damage_applied'
@@ -895,6 +917,7 @@ export type SharedTechniqueTargetPattern =
   | 'single_enemy'
   | 'single_ally'
   | 'all_enemies'
+  | 'all_party_allies'
   | 'all_allies'
   | 'all_combatants'
   | 'all_other_combatants'
@@ -1407,7 +1430,8 @@ export interface StartRichPracticeBattleInput {
 export interface StartTeamPracticeBattleInput {
   readonly commandId: CommandId;
   readonly petIds: readonly PetId[];
-  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+  readonly tacticKey: TeamBattleTacticKey;
+  readonly deploymentSlots: readonly TeamBattleDeploymentSlotKey[];
   readonly computerCount: number;
 }
 
@@ -1415,7 +1439,8 @@ export interface CreateTeamBattleChallengeInput {
   readonly commandId: CommandId;
   readonly opponentUsername: string;
   readonly petIds: readonly PetId[];
-  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+  readonly tacticKey: TeamBattleTacticKey;
+  readonly deploymentSlots: readonly TeamBattleDeploymentSlotKey[];
 }
 
 export interface RespondTeamBattleChallengeInput {
@@ -1423,7 +1448,8 @@ export interface RespondTeamBattleChallengeInput {
   readonly challengeId: string;
   readonly accept: boolean;
   readonly petIds: readonly PetId[];
-  readonly targetPreferences: readonly TeamBattleTargetPreference[];
+  readonly tacticKey: TeamBattleTacticKey;
+  readonly deploymentSlots: readonly TeamBattleDeploymentSlotKey[];
 }
 
 export interface CancelTeamBattleChallengeInput {

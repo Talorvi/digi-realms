@@ -73,6 +73,30 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Global techniques and Combat Balance V2 decision](docs/decisions/0047-global-techniques-and-combat-balance-v2.md)
 - [Immutable cinematic battle replay decision](docs/decisions/0048-immutable-cinematic-battle-replays.md)
 - [Authoritative persistent battlefields decision](docs/decisions/0049-authoritative-persistent-battlefields.md)
+- [Spatial auto-battler and 2.5D battlefield decision](docs/decisions/0050-spatial-auto-battler-and-2-5d-battlefield.md)
+- [Authoritative team deployment and tactics decision](docs/decisions/0051-authoritative-team-deployment-and-tactics.md)
+- [Canonical spatial profiles and authoritative movement decision](docs/decisions/0052-canonical-spatial-profiles-and-authoritative-movement.md)
+- [Tick-scheduled movement and spatial target queries decision](docs/decisions/0053-tick-scheduled-movement-and-spatial-target-queries.md)
+- [Overlapping casts and authoritative interruptions decision](docs/decisions/0054-overlapping-casts-and-authoritative-interruptions.md)
+- [Concurrent movement windows decision](docs/decisions/0055-concurrent-movement-windows.md)
+- [Authoritative projectile lifecycle decision](docs/decisions/0056-authoritative-projectile-lifecycle.md)
+- [Cross-window projectiles and moving-target sampling decision](docs/decisions/0057-cross-window-projectiles-and-moving-target-sampling.md)
+- [Authoritative movement interruption decision](docs/decisions/0058-authoritative-movement-interruption.md)
+- [Dynamic movement replanning decision](docs/decisions/0059-dynamic-movement-replanning.md)
+- [Authoritative forced movement decision](docs/decisions/0060-authoritative-forced-movement.md)
+- [Static terrain and line-of-sight decision](docs/decisions/0061-static-terrain-and-line-of-sight.md)
+- [Dynamic terrain lifecycle decision](docs/decisions/0062-dynamic-terrain-lifecycle.md)
+- [Terrain durability and structural damage decision](docs/decisions/0063-terrain-durability-and-structural-damage.md)
+- [Active field effects and movement costs decision](docs/decisions/0064-active-field-effects-and-movement-costs.md)
+- [Terrain material, armour, and resistance decision](docs/decisions/0065-terrain-material-armour-and-resistance.md)
+- [Forced-movement collision damage decision](docs/decisions/0066-forced-movement-collision-damage.md)
+- [Terrain repair, reinforcement, and field resistance decision](docs/decisions/0067-terrain-repair-reinforcement-and-field-resistance.md)
+- [Field capability affinity and material-specific terrain support decision](docs/decisions/0068-field-capability-affinity-and-material-support.md)
+- [Combatant mass, reciprocal terrain impact, and material presentation decision](docs/decisions/0069-combatant-mass-reciprocal-terrain-impact-and-material-presentation.md)
+- [Minimal battle sprite clips decision](docs/decisions/0070-minimal-battle-sprite-clips.md)
+- [Utility behavior profiles and adaptive battlefields decision](docs/decisions/0071-utility-behavior-profiles-and-adaptive-battlefields.md)
+- [Pulseglass utility balance baseline decision](docs/decisions/0072-pulseglass-utility-balance-baseline.md)
+- [Deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
 - [Partner battle record decision](docs/decisions/0038-partner-battle-record.md)
 - [Automatic Champion-to-Ultimate decision](docs/decisions/0039-automatic-champion-ultimate-evolution.md)
 - [Agent implementation roadmap — Steps 0 and 1](docs/agent-implementation-roadmap-step-0-1.md)
@@ -105,6 +129,33 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 32 phased battle direction and camera rig roadmap](docs/agent-implementation-roadmap-phase-32.md)
 - [Phase 33 authoritative battlefields and impact language roadmap](docs/agent-implementation-roadmap-phase-33.md)
 - [Phase 34 runtime battle sprite pipeline roadmap](docs/agent-implementation-roadmap-phase-34.md)
+- [Phase 35 battle audio and replay accessibility roadmap](docs/agent-implementation-roadmap-phase-35.md)
+- [Phase 36 Battle Hub and replay history roadmap](docs/agent-implementation-roadmap-phase-36.md)
+- [Phase 37 Team Battle Director roadmap](docs/agent-implementation-roadmap-phase-37.md)
+- [Phase 38 spatial auto-battler presentation roadmap](docs/agent-implementation-roadmap-phase-38.md)
+- [Phase 39 authoritative team deployment and tactics roadmap](docs/agent-implementation-roadmap-phase-39.md)
+- [Phase 40 canonical spatial profiles and movement roadmap](docs/agent-implementation-roadmap-phase-40.md)
+- [Phase 41 tick movement and spatial target queries roadmap](docs/agent-implementation-roadmap-phase-41.md)
+- [Phase 42 overlapping casts and authoritative interruptions roadmap](docs/agent-implementation-roadmap-phase-42.md)
+- [Phase 43 concurrent movement windows roadmap](docs/agent-implementation-roadmap-phase-43.md)
+- [Phase 44 authoritative projectile lifecycle roadmap](docs/agent-implementation-roadmap-phase-44.md)
+- [Phase 45 cross-window projectile simulation roadmap](docs/agent-implementation-roadmap-phase-45.md)
+- [Phase 46 movement interruption roadmap](docs/agent-implementation-roadmap-phase-46.md)
+- [Phase 47 dynamic movement replanning roadmap](docs/agent-implementation-roadmap-phase-47.md)
+- [Phase 48 authoritative forced movement roadmap](docs/agent-implementation-roadmap-phase-48.md)
+- [Phase 49 static terrain and line-of-sight roadmap](docs/agent-implementation-roadmap-phase-49.md)
+- [Phase 50 dynamic terrain lifecycle roadmap](docs/agent-implementation-roadmap-phase-50.md)
+- [Phase 51 terrain durability roadmap](docs/agent-implementation-roadmap-phase-51.md)
+- [Phase 52 active field effects roadmap](docs/agent-implementation-roadmap-phase-52.md)
+- [Phase 53 terrain material and resistance roadmap](docs/agent-implementation-roadmap-phase-53.md)
+- [Phase 54 forced-movement collision damage roadmap](docs/agent-implementation-roadmap-phase-54.md)
+- [Phase 55 terrain support and field resistance roadmap](docs/agent-implementation-roadmap-phase-55.md)
+- [Phase 56 field affinity and material support roadmap](docs/agent-implementation-roadmap-phase-56.md)
+- [Phase 57 combatant mass and reciprocal terrain impact roadmap](docs/agent-implementation-roadmap-phase-57.md)
+- [Phase 58 minimal battle sprite clips roadmap](docs/agent-implementation-roadmap-phase-58.md)
+- [Phase 59 utility AI and adaptive battlefields roadmap](docs/agent-implementation-roadmap-phase-59.md)
+- [Phase 60 Pulseglass utility balance baseline roadmap](docs/agent-implementation-roadmap-phase-60.md)
+- [Phase 61 deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -147,6 +198,33 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G37 phased battle camera rig](docs/gates/G37-phased-battle-camera-rig.md)
 - [G38 authoritative battlefields and impact language](docs/gates/G38-authoritative-battlefields-and-impacts.md)
 - [G39 runtime battle sprite pipeline](docs/gates/G39-runtime-battle-sprite-pipeline.md)
+- [G40 battle audio and replay accessibility](docs/gates/G40-battle-audio-and-accessibility.md)
+- [G41 Battle Hub and replay history](docs/gates/G41-battle-hub-and-replay-history.md)
+- [G42 Team Battle Director](docs/gates/G42-team-battle-director.md)
+- [G43 spatial auto-battler presentation](docs/gates/G43-spatial-auto-battler-presentation.md)
+- [G44 authoritative team deployment and tactics](docs/gates/G44-authoritative-team-deployment-and-tactics.md)
+- [G45 canonical spatial profiles and movement](docs/gates/G45-canonical-spatial-profiles-and-movement.md)
+- [G46 tick movement and spatial target queries](docs/gates/G46-tick-movement-and-spatial-target-queries.md)
+- [G47 overlapping casts and interruptions](docs/gates/G47-overlapping-casts-and-interruptions.md)
+- [G48 concurrent movement windows](docs/gates/G48-concurrent-movement-windows.md)
+- [G49 authoritative projectiles](docs/gates/G49-authoritative-projectiles.md)
+- [G50 moving projectile sampling](docs/gates/G50-moving-projectile-sampling.md)
+- [G51 movement interruptions](docs/gates/G51-movement-interruptions.md)
+- [G52 dynamic movement replanning](docs/gates/G52-dynamic-movement-replanning.md)
+- [G53 authoritative forced movement](docs/gates/G53-authoritative-forced-movement.md)
+- [G54 static terrain and line of sight](docs/gates/G54-static-terrain-line-of-sight.md)
+- [G55 dynamic terrain lifecycle](docs/gates/G55-dynamic-terrain-lifecycle.md)
+- [G56 terrain durability](docs/gates/G56-terrain-durability.md)
+- [G57 active field effects](docs/gates/G57-active-field-effects.md)
+- [G58 terrain material and structural resistance](docs/gates/G58-terrain-material-resistance.md)
+- [G59 forced-movement collision damage](docs/gates/G59-forced-movement-collision-damage.md)
+- [G60 terrain support and field resistance](docs/gates/G60-terrain-support-field-resistance.md)
+- [G61 field affinity and material-specific terrain support](docs/gates/G61-field-affinity-material-support.md)
+- [G62 combatant mass and reciprocal terrain impact](docs/gates/G62-combat-mass-reciprocal-terrain-impact.md)
+- [G63 minimal battle sprite clips](docs/gates/G63-minimal-battle-sprite-clips.md)
+- [G64 utility AI and adaptive battlefields](docs/gates/G64-utility-ai-and-adaptive-battlefields.md)
+- [G65 Pulseglass utility balance baseline](docs/gates/G65-pulseglass-utility-balance-baseline.md)
+- [G66 deterministic replay test laboratory](docs/gates/G66-deterministic-replay-test-lab.md)
 
 ## Status
 
@@ -284,6 +362,32 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G37 phased battle camera rig verified locally and on isolated Maincloud desktop and mobile
 - [x] G38 authoritative battlefields and impact language verified locally and on isolated Maincloud desktop and mobile
 - [x] G39 runtime battle sprite pipeline verified locally and on isolated Maincloud desktop and mobile
+- [x] G40 battle audio and replay accessibility verified locally
+- [x] G41 Battle Hub, replay history, and 1v1 result analysis verified locally
+- [x] G42 Team Battle Director and team result analysis verified locally
+- [x] G43 compact 2.5D team battlefield and predefined tactic selector verified locally
+- [x] G44 authoritative 4×2 team deployment and predefined tactic snapshots verified locally
+- [x] G45 canonical spatial profiles, bounded AoE targets, and authoritative movement verified locally
+- [x] G46 tick movement, path reservations, and authoritative geometric targets verified locally
+- [x] G47 overlapping cast windows, authoritative interruptions, and explicit recovery verified locally
+- [x] G48 concurrent movement windows and tick-level collision reservations verified locally
+- [x] G49 authoritative projectile launch, travel, interception, and impact verified locally
+- [x] G50 cross-window projectiles and moving-target collision sampling verified locally
+- [x] G51 defeat and movement-breaking statuses truncate authoritative movement paths
+- [x] G52 occupancy changes deterministically replan remaining active movement paths
+- [x] G53 push, pull, and dash produce authoritative displacement and occupancy replanning
+- [x] G54 static terrain blocks movement segments, line of sight, and projectiles authoritatively
+- [x] G55 dynamic terrain creation, destruction, expiry, and replay are authoritative
+- [x] G56 dynamic terrain durability and structural collapse are authoritative
+- [x] G57 periodic field effects and movement costs are authoritative
+- [x] G58 terrain material, armour, mass, and structural resistance are authoritative
+- [x] G59 mass-scaled forced-movement collision damage and wall impacts are authoritative
+- [x] G60 allied terrain repair, reinforcement, and active-field resistance are authoritative
+- [x] G61 capability-based field affinity and material-specific terrain support are authoritative
+- [x] G62 combatant mass, reciprocal terrain impact, and material presentation are authoritative
+- [x] G63 battle sprites require only idle plus an optional action clip
+- [x] G64 role-aware utility AI and roster-sized authoritative battlefields are implemented
+- [x] G65 Pulseglass utility decisions have a deterministic role and mirror-balance baseline
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners
