@@ -15,6 +15,8 @@ All 29 permanent forms from Underbloom Egg through the six Mega endpoints now ha
 
 Their anatomy, proportions, materials, movement, emotional readability, care profiles, Habitat behaviour, combat resources, convergent inheritance, VFX, audio, production risks, and originality safeguards should be treated as the active source for future implementation and concept art.
 
+All 26 battle-ready forms now also have a four-slot launch moveset and a machine-checked shared-technique compatibility profile. Signature-technique values remain a review-stage balance target until an Underbloom combat ruleset activates them.
+
 **Grand Mycelium** remains a temporary exceptional awakening rather than a permanent species. Its detailed canonical brief is defined in [Grand Mycelium](awakenings/grand-mycelium.md).
 
 ## Family thesis
@@ -141,7 +143,11 @@ Grand Mycelium has no central body, shared personality, owner, permanent health 
 - `design-notes.md` — shared ecology, evolution, care, gameplay, and originality rules;
 - `art-direction.md` — visual and production language;
 - `digipedia.md` — research visibility and player-facing presentation;
+- `movesets.md` — signature-technique balance targets, four-slot launch loadouts, and route-inheritance rules;
 - `awakenings/grand-mycelium.md` — canonical exceptional-awakening brief;
 - `assets/` — derived prompts, metadata, lightweight references, and reviewed production notes;
 - `creatures/*.md` — canonical records for individual forms.
+
+The shared-technique capability matrix lives in
+`content/techniques/underbloom-capabilities-1.json`.
 

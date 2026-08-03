@@ -59,13 +59,14 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('rookie-route-readiness')).toBeHidden();
-  await expect(page.getByTestId('care-call-card')).toBeHidden();
+  await expect(page.locator('[data-testid^="care-call-care_call.pollen."]')).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByTestId('active-partner')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('partner-display-name')).toHaveText('Mirebit');
   await expect(page.getByTestId('pet-id')).toHaveText(petId ?? '');
   await expect(page.getByTestId('partner-form-history').locator('li')).toHaveCount(3);
+  await expect(page.locator('[data-testid^="care-call-care_call.pollen."]')).toHaveCount(0);
   await expect(page.getByTestId('condition-hearts')).toHaveAttribute(
     'aria-label',
     '5 of 5 condition hearts',

@@ -24,7 +24,7 @@ replacements = {
     currentPlayer,
     ctx.db.playerDailyRoutine.playerId.find(currentPlayer.id),
   );
-  if (!currentPlayer.username.startsWith('replay_')) return canonical;
+  if (currentPlayer.username.startsWith('rhythm_')) return canonical;
   const now = new Date(Number(ctx.timestamp.toMillis()));
   const currentUtcMinute = now.getUTCHours() * 60 + now.getUTCMinutes();
   return Object.freeze({
@@ -34,6 +34,40 @@ replacements = {
     restDurationMinutes: 2,
   }); // fast-test replay partners stay in an active window regardless of wall-clock time
 }""",
+    "  const routine = currentPlayer\n    ? routineConfigFromRow(currentPlayer, routineRow)\n    : Object.freeze({\n        timezone: 'UTC',\n        wakeLocalMinute: pulseglassRestRuleset.defaultWakeLocalMinute,\n        activeDurationMinutes: pulseglassRestRuleset.activeDurationMinutes,\n        restDurationMinutes: pulseglassRestRuleset.restDurationMinutes,\n      });": """  const routine =
+    currentPlayer && !currentPlayer.username.startsWith('rhythm_')
+      ? (() => {
+          const currentUtcMinute = now.toDate().getUTCHours() * 60 + now.toDate().getUTCMinutes();
+          return Object.freeze({
+            timezone: 'UTC',
+            wakeLocalMinute: (currentUtcMinute + 1439) % 1440,
+            activeDurationMinutes: 1438,
+            restDurationMinutes: 2,
+          });
+        })()
+      : currentPlayer
+        ? routineConfigFromRow(currentPlayer, routineRow)
+        : Object.freeze({
+            timezone: 'UTC',
+            wakeLocalMinute: pulseglassRestRuleset.defaultWakeLocalMinute,
+            activeDurationMinutes: pulseglassRestRuleset.activeDurationMinutes,
+            restDurationMinutes: pulseglassRestRuleset.restDurationMinutes,
+          }); // fast-test care advancement stays in an active window""",
+    "  const desired = desiredPartnerRestState(current, atMilliseconds, routine);": """  const desired = currentPlayer.username.startsWith('rhythm_')
+    ? desiredPartnerRestState(current, atMilliseconds, routine)
+    : current.state === 'awake'
+      ? Object.freeze({
+          state: 'awake' as const,
+          stateEnteredAt: Number(current.stateEnteredAt.toMillis()),
+          sleepStartedAt: null,
+          nextTransitionAt: Number(current.nextTransitionAt.toMillis()),
+        })
+      : Object.freeze({
+          state: 'awake' as const,
+          stateEnteredAt: atMilliseconds,
+          sleepStartedAt: null,
+          nextTransitionAt: atMilliseconds + 7 * 24 * 60 * 60 * 1_000,
+        }); // fast-test non-rhythm fixtures stay awake""",
     "function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {\n  const released = richReleasedSharedTechniqueKeys();\n  const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);\n  return new Set(\n    (compatibility?.techniqueKeys ?? []).filter((techniqueKey) => released.has(techniqueKey)),\n  );\n}": """function compatibleRichSharedTechniqueKeys(speciesKey: string): Set<string> {
   const released = richReleasedSharedTechniqueKeys();
   const compatibility = sharedTechniqueCompatibilityForSpecies(speciesKey);

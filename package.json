@@ -17,6 +17,7 @@
     "combat:balance": "vitest run --config tools/combat-balance/vitest.config.ts --reporter=verbose",
     "combat:balance:utility": "vitest run tools/combat-balance/pulseglass-team-utility.test.ts --config tools/combat-balance/vitest.config.ts --reporter=verbose",
     "combat:balance:compositions": "vitest run tools/combat-balance/pulseglass-team-composition-research.test.ts --config tools/combat-balance/vitest.config.ts --reporter=verbose",
+    "combat:balance:cross-eggs": "vitest run tools/combat-balance/cross-egg-balance.test.ts --config tools/combat-balance/vitest.config.ts --reporter=verbose",
     "typecheck": "corepack pnpm -r --if-present typecheck",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

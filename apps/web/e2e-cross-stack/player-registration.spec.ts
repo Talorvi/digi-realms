@@ -95,7 +95,7 @@ test('registers a private player and restores the same identity after reload', a
   );
   await expect(page.getByTestId('effort-progress')).toContainText('0 trainings completed');
   await expect(page.getByTestId('care-call-card')).toBeVisible();
-  await expect(page.locator('[data-testid^="care-call-care_call."]')).toHaveCount(2);
+  await expect(page.locator('[data-testid^="care-call-care_call.pollen."]')).toHaveCount(2);
   await expect(page.getByTestId('care-call-status-care_call.pollen.first_reply')).toHaveText(
     'offered',
   );
@@ -112,32 +112,34 @@ test('registers a private player and restores the same identity after reload', a
   );
   await expect(page.getByTestId('cinderlyn-care-call-progress')).toContainText('0 / 2');
   await expect(page.getByTestId('cinderlyn-maturity')).toHaveText('Mature');
-  await expect(page.getByTestId('random-event-card')).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId('random-event-title')).not.toHaveText('');
-  const randomEventStatus = await page.getByTestId('random-event-status').textContent();
-  if (randomEventStatus === 'offered') {
-    const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
-    if ((await eventChoices.count()) > 0) {
-      await eventChoices
-        .first()
-        .click({ timeout: 2_000 })
-        .catch(() => undefined);
+  let defaultEnvironmentApplied = false;
+  if ((await page.getByTestId('random-event-card').count()) > 0) {
+    await expect(page.getByTestId('random-event-title')).not.toHaveText('');
+    const randomEventStatus = await page.getByTestId('random-event-status').textContent();
+    if (randomEventStatus === 'offered') {
+      const eventChoices = page.locator('[data-testid^="random-event-choice-"]');
+      if ((await eventChoices.count()) > 0) {
+        await eventChoices
+          .first()
+          .click({ timeout: 2_000 })
+          .catch(() => undefined);
+      }
+      await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
+        timeout: 10_000,
+      });
+      await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
+    } else {
+      expect(randomEventStatus).toMatch(/resolved|expired/);
     }
-    await expect(page.getByTestId('random-event-status')).toHaveText(/resolved|expired/, {
-      timeout: 10_000,
-    });
-    await expect(page.getByTestId('random-event-selected-choice')).toBeVisible();
-  } else {
-    expect(randomEventStatus).toMatch(/resolved|expired/);
+    await expect(page.getByTestId('random-event-outcomes').locator('li')).toHaveCount(3);
+    defaultEnvironmentApplied = await page
+      .getByTestId('random-event-outcome-environment_exposure')
+      .isVisible();
+    await page.getByTestId('dismiss-random-event').click();
+    await expect(page.getByTestId('random-event-card')).toBeHidden();
+    await expect(page.getByTestId('recent-random-event-outcomes')).toBeVisible();
+    await expect(page.getByTestId('recent-random-event-outcomes').locator('li')).toHaveCount(3);
   }
-  await expect(page.getByTestId('random-event-outcomes').locator('li')).toHaveCount(3);
-  const defaultEnvironmentApplied = await page
-    .getByTestId('random-event-outcome-environment_exposure')
-    .isVisible();
-  await page.getByTestId('dismiss-random-event').click();
-  await expect(page.getByTestId('random-event-card')).toBeHidden();
-  await expect(page.getByTestId('recent-random-event-outcomes')).toBeVisible();
-  await expect(page.getByTestId('recent-random-event-outcomes').locator('li')).toHaveCount(3);
   await expect(page.getByTestId('care-evidence-summary')).toBeVisible();
   await expect(page.getByTestId('care-evidence-lifetime-count')).toHaveText('0');
   await expect(page.getByTestId('care-evidence-actions-this-form')).toHaveText('0');

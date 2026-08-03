@@ -11,6 +11,11 @@ used by multiple compatible creature species.
 
 The first approved catalog is [`shared-foundation-1.md`](shared-foundation-1.md).
 
+Approved species compatibility matrices:
+
+- [`pulseglass-capabilities-1.json`](pulseglass-capabilities-1.json) — active Pulseglass combat roster;
+- [`underbloom-capabilities-1.json`](underbloom-capabilities-1.json) — all 26 battle-ready Underbloom Covenant forms, prepared for a future runtime slice.
+
 ## Authority and activation
 
 The catalog is authoritative for shared technique identity, design statistics, targeting, and

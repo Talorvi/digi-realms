@@ -1,0 +1,517 @@
+{
+  "$schema": "./_schema/species-technique-capabilities.schema.json",
+  "schemaVersion": "1.0.0",
+  "catalogKey": "technique_capabilities.underbloom_covenant.foundation",
+  "catalogVersion": "underbloom-capabilities-1",
+  "contentRelease": "underbloom-covenant-design-1",
+  "rulesetVersion": "underbloom-covenant-design-1",
+  "status": "approved",
+  "profiles": [
+    {
+      "speciesKey": "species.mosscap",
+      "stage": "Rookie",
+      "combatMassMilliUnits": 1100,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.current"],
+      "anatomy": ["photosynthesis", "pressure_organ", "spore_sacs"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.mending_sap"
+    },
+    {
+      "speciesKey": "species.rootkin",
+      "stage": "Rookie",
+      "combatMassMilliUnits": 950,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["burrowing", "roots", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.thorn_lash"
+    },
+    {
+      "speciesKey": "species.puffskip",
+      "stage": "Rookie",
+      "combatMassMilliUnits": 800,
+      "behaviorProfileKey": "skirmisher",
+      "affinities": ["affinity.bloom", "affinity.gale"],
+      "anatomy": ["aerodynamic_body", "limbs", "sensory_membrane", "spore_sacs", "tail"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.body.tail_sweep",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.tailwind_path"
+    },
+    {
+      "speciesKey": "species.plasmire",
+      "stage": "Rookie",
+      "combatMassMilliUnits": 900,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.resonance"],
+      "anatomy": ["resonance_organ", "sensory_membrane", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.dissonant_snap"
+    },
+    {
+      "speciesKey": "species.bracketusk",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1900,
+      "behaviorProfileKey": "guardian",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["heavy_frame", "jaws", "limbs", "roots"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.body.crushing_bite",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.quarry_slam"
+    },
+    {
+      "speciesKey": "species.lichenback",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1600,
+      "behaviorProfileKey": "terrain_specialist",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["burrowing", "photosynthesis", "roots"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.overgrowth"
+    },
+    {
+      "speciesKey": "species.rhizohart",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1500,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.current"],
+      "anatomy": ["photosynthesis", "pressure_organ", "roots", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.current.cooling_mist"
+    },
+    {
+      "speciesKey": "species.orchidwisp",
+      "stage": "Champion",
+      "combatMassMilliUnits": 850,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.gale"],
+      "anatomy": ["aerodynamic_body", "photosynthesis", "sensory_membrane", "spore_sacs", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.tailwind_path"
+    },
+    {
+      "speciesKey": "species.sporehorn",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1250,
+      "behaviorProfileKey": "skirmisher",
+      "affinities": ["affinity.bloom", "affinity.gale"],
+      "anatomy": ["aerodynamic_body", "horns", "limbs", "sensory_membrane", "spore_sacs"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.stone.quarry_slam"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.dive_breaker"
+    },
+    {
+      "speciesKey": "species.stinkmaw",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1400,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.venom"],
+      "anatomy": ["acid_gland", "breath_weapon", "jaws", "spore_sacs", "toxin_resistance", "venom_gland"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.body.crushing_bite",
+        "technique.shared.venom.acid_spit",
+        "technique.shared.venom.antidote_secretion",
+        "technique.shared.venom.miasma_basin",
+        "technique.shared.venom.toxic_mist",
+        "technique.shared.venom.venom_fang"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.venom.toxic_mist"
+    },
+    {
+      "speciesKey": "species.mazeplasmod",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1050,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.resonance"],
+      "anatomy": ["resonance_organ", "sensory_membrane", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.harmonic_lattice"
+    },
+    {
+      "speciesKey": "species.rotward",
+      "stage": "Champion",
+      "combatMassMilliUnits": 1550,
+      "behaviorProfileKey": "guardian",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["acid_gland", "heavy_frame", "limbs", "roots", "tendrils", "toxin_resistance"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground",
+        "technique.shared.venom.antidote_secretion"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.venom.antidote_secretion"
+    },
+    {
+      "speciesKey": "species.canopyweaver",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1600,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.current", "affinity.gale"],
+      "anatomy": ["photosynthesis", "pressure_organ", "roots", "sensory_membrane", "spore_sacs", "tendrils", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.overgrowth"
+    },
+    {
+      "speciesKey": "species.lichen_citadel",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 2400,
+      "behaviorProfileKey": "guardian",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["burrowing", "heavy_frame", "limbs", "photosynthesis", "roots"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.unstable_ground"
+    },
+    {
+      "speciesKey": "species.orchid_pact",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1350,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.gale", "affinity.resonance"],
+      "anatomy": ["aerodynamic_body", "photosynthesis", "resonance_organ", "sensory_membrane", "spore_sacs", "tendrils", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.harmonic_lattice"
+    },
+    {
+      "speciesKey": "species.spore_tempest",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1450,
+      "behaviorProfileKey": "artillery",
+      "affinities": ["affinity.bloom", "affinity.gale"],
+      "anatomy": ["aerodynamic_body", "sensory_membrane", "spore_sacs", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.stormfront"
+    },
+    {
+      "speciesKey": "species.labyrinth_sage",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1250,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.resonance"],
+      "anatomy": ["resonance_organ", "roots", "sensory_membrane", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.harmonic_lattice"
+    },
+    {
+      "speciesKey": "species.molder_regent",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 2000,
+      "behaviorProfileKey": "terrain_specialist",
+      "affinities": ["affinity.bloom", "affinity.stone", "affinity.venom"],
+      "anatomy": ["acid_gland", "burrowing", "heavy_frame", "roots", "spore_sacs", "tendrils", "toxin_resistance", "venom_gland"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.unstable_ground",
+        "technique.shared.venom.antidote_secretion",
+        "technique.shared.venom.miasma_basin",
+        "technique.shared.venom.toxic_mist"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.venom.miasma_basin"
+    },
+    {
+      "speciesKey": "species.mycoforger",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 1850,
+      "behaviorProfileKey": "setup_striker",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["heavy_frame", "jaws", "limbs", "roots", "spore_sacs", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.body.crushing_bite",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.quarry_slam"
+    },
+    {
+      "speciesKey": "species.hollow_nursery",
+      "stage": "Ultimate",
+      "combatMassMilliUnits": 2500,
+      "behaviorProfileKey": "guardian",
+      "affinities": ["affinity.bloom", "affinity.current", "affinity.stone"],
+      "anatomy": ["heavy_frame", "limbs", "photosynthesis", "pressure_organ", "roots", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.mending_sap"
+    },
+    {
+      "speciesKey": "species.worldroot_concord",
+      "stage": "Mega",
+      "combatMassMilliUnits": 2500,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.current", "affinity.resonance"],
+      "anatomy": ["conductivity", "photosynthesis", "pressure_organ", "resonance_organ", "roots", "sensory_membrane", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.resonance.harmonic_lattice"
+    },
+    {
+      "speciesKey": "species.walking_biome",
+      "stage": "Mega",
+      "combatMassMilliUnits": 3000,
+      "behaviorProfileKey": "guardian",
+      "affinities": ["affinity.bloom", "affinity.current", "affinity.stone"],
+      "anatomy": ["aquatic_body", "burrowing", "heavy_frame", "limbs", "photosynthesis", "pressure_organ", "roots", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.high_tide",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.current.riptide_arc",
+        "technique.shared.current.undertow_grip",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.current.high_tide"
+    },
+    {
+      "speciesKey": "species.thousandpath_oracle",
+      "stage": "Mega",
+      "combatMassMilliUnits": 1800,
+      "behaviorProfileKey": "controller",
+      "affinities": ["affinity.bloom", "affinity.gale", "affinity.resonance"],
+      "anatomy": ["conductivity", "fins", "resonance_organ", "roots", "sensory_membrane", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice",
+        "technique.shared.resonance.dissonant_snap",
+        "technique.shared.resonance.echo_bolt",
+        "technique.shared.resonance.harmonic_lattice",
+        "technique.shared.resonance.overload_chorus",
+        "technique.shared.resonance.resonant_wave"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.gale.stormfront"
+    },
+    {
+      "speciesKey": "species.pale_renewal",
+      "stage": "Mega",
+      "combatMassMilliUnits": 2300,
+      "behaviorProfileKey": "support",
+      "affinities": ["affinity.bloom", "affinity.current"],
+      "anatomy": ["acid_gland", "photosynthesis", "pressure_organ", "roots", "tendrils", "toxin_resistance"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.mending_sap",
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.current.cooling_mist",
+        "technique.shared.current.pressure_jet",
+        "technique.shared.venom.antidote_secretion"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.venom.antidote_secretion"
+    },
+    {
+      "speciesKey": "species.storm_of_seeds",
+      "stage": "Mega",
+      "combatMassMilliUnits": 2100,
+      "behaviorProfileKey": "artillery",
+      "affinities": ["affinity.bloom", "affinity.gale"],
+      "anatomy": ["aerodynamic_body", "sensory_membrane", "spore_sacs", "wings"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.pollen_cloud",
+        "technique.shared.bloom.spore_dart",
+        "technique.shared.gale.crosswind_barrage",
+        "technique.shared.gale.dive_breaker",
+        "technique.shared.gale.stormfront",
+        "technique.shared.gale.tailwind_path",
+        "technique.shared.gale.wind_slice"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.bloom.pollen_cloud"
+    },
+    {
+      "speciesKey": "species.crown_beneath_soil",
+      "stage": "Mega",
+      "combatMassMilliUnits": 2900,
+      "behaviorProfileKey": "terrain_specialist",
+      "affinities": ["affinity.bloom", "affinity.stone"],
+      "anatomy": ["burrowing", "heavy_frame", "limbs", "roots", "tendrils"],
+      "forbidden": [],
+      "expectedTechniqueKeys": [
+        "technique.shared.bloom.overgrowth",
+        "technique.shared.bloom.thorn_lash",
+        "technique.shared.stone.faultline_wave",
+        "technique.shared.stone.quarry_slam",
+        "technique.shared.stone.unstable_ground"
+      ],
+      "pilotGrantTechniqueKey": "technique.shared.stone.unstable_ground"
+    }
+  ]
+}

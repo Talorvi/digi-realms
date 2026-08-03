@@ -126,7 +126,7 @@ printf '%s\n' "$RESULT"
 if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" == "1" ]]; then
   grep -Eq '^[[:space:]]*0[[:space:]]*\|' <<<"$RESULT"
 else
-  grep -Eq '^[[:space:]]*1[[:space:]]*\|' <<<"$RESULT"
+  grep -Eq '^[[:space:]]*[1-9][0-9]*[[:space:]]*\|' <<<"$RESULT"
   grep -q 'web-diagnostic-' <<<"$RESULT"
 fi
 

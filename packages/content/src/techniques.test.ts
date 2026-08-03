@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  loadEvolutionLineManifestFile,
   loadSharedRichStatusCatalogFile,
   loadSharedTeamEffectCatalogFile,
   loadSharedTechniqueCatalogFile,
@@ -15,6 +16,7 @@ import {
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const techniquesRoot = `${root}content/techniques`;
+const underbloomRoot = `${root}content/evolution-lines/underbloom-covenant`;
 
 describe('shared technique catalog', () => {
   it('loads forty stable techniques and resolves the approved Pulseglass matrix', async () => {
@@ -143,6 +145,62 @@ describe('shared technique catalog', () => {
     expect(rampartusk).toBeDefined();
     expect(isSharedTechniqueCompatible(stonehide!, mirebit!)).toBe(true);
     expect(isSharedTechniqueCompatible(stonehide!, rampartusk!)).toBe(true);
+  });
+
+  it('covers every battle-ready Underbloom form with a checked shared-technique pool', async () => {
+    const catalog = await loadSharedTechniqueCatalogFile(
+      `${techniquesRoot}/shared-foundation-1.json`,
+    );
+    const capabilities = await loadSpeciesTechniqueCapabilitiesCatalogFile(
+      `${techniquesRoot}/underbloom-capabilities-1.json`,
+    );
+    const manifest = await loadEvolutionLineManifestFile(`${underbloomRoot}/manifest.json`);
+    const resolved = assertExpectedSpeciesTechniqueCompatibility(catalog, capabilities);
+    const battleReadySpecies = manifest.nodes
+      .filter((node) => !['Egg', 'Fresh', 'In-Training'].includes(node.stage))
+      .map((node) => node.key)
+      .sort();
+
+    expect(capabilities.profiles).toHaveLength(26);
+    expect(capabilities.profiles.map((profile) => profile.speciesKey).sort()).toEqual(
+      battleReadySpecies,
+    );
+    expect(
+      capabilities.profiles.every(
+        (profile) => profile.combatMassMilliUnits >= 500 && profile.combatMassMilliUnits <= 3000,
+      ),
+    ).toBe(true);
+    expect(resolved.find((entry) => entry.speciesKey === 'species.mosscap')).toMatchObject({
+      pilotGrantTechniqueKey: 'technique.shared.bloom.mending_sap',
+      techniqueKeys: expect.arrayContaining([
+        'technique.shared.bloom.pollen_cloud',
+        'technique.shared.bloom.spore_dart',
+        'technique.shared.current.cooling_mist',
+      ]),
+    });
+    expect(resolved.find((entry) => entry.speciesKey === 'species.stinkmaw')).toMatchObject({
+      pilotGrantTechniqueKey: 'technique.shared.venom.toxic_mist',
+      techniqueKeys: expect.arrayContaining([
+        'technique.shared.venom.acid_spit',
+        'technique.shared.venom.antidote_secretion',
+        'technique.shared.venom.miasma_basin',
+      ]),
+    });
+    expect(resolved.find((entry) => entry.speciesKey === 'species.walking_biome')).toMatchObject({
+      pilotGrantTechniqueKey: 'technique.shared.current.high_tide',
+      techniqueKeys: expect.arrayContaining([
+        'technique.shared.bloom.overgrowth',
+        'technique.shared.current.high_tide',
+        'technique.shared.stone.unstable_ground',
+      ]),
+    });
+    expect(
+      resolved.every((entry) =>
+        entry.techniqueKeys.every(
+          (techniqueKey) => !techniqueKey.startsWith('technique.shared.ember.'),
+        ),
+      ),
+    ).toBe(true);
   });
 
   it('loads the approved rich-status and battlefield slice for fourteen techniques', async () => {
