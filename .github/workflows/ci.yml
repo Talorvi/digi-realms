@@ -114,6 +114,16 @@ jobs:
         run: pnpm smoke:web:spacetime
 
       - name: Run browser E2E tests
+        env:
+          VITE_DIGITAL_REALMS_ENV: local
+          VITE_LOG_LEVEL: debug
+          VITE_SPACETIME_SERVER_URL: http://127.0.0.1:3100
+          VITE_SPACETIME_DATABASE: digital-realms-development
+          VITE_CONTENT_RELEASE: development
+          VITE_RULESET_VERSION: pulseglass-foundation-1
+          VITE_OIDC_ISSUER: ''
+          VITE_OIDC_CLIENT_ID: ''
+          PLAYWRIGHT_VITE_MODE: local-development
         run: pnpm test:e2e
 
       - name: Upload Playwright report
