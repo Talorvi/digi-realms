@@ -17,7 +17,7 @@ import {
 import TeamBattleStage from '../../features/battle-replay/team/TeamBattleStage.vue';
 import { buildTeamBattleReplayTimeline } from '../../features/battle-replay/team/team-battle-director';
 
-const selectedKey = ref(teamReplayScenarios[0]!.key);
+const selectedKey = ref('four-by-four-crossfire');
 const selectedScenario = computed(() => teamReplayScenario(selectedKey.value));
 const ownSide = ref<TeamBattleSide>(selectedScenario.value.defaultOwnSide);
 const { preferences, reducedMotion } = useBattleReplayPreferences();
@@ -76,6 +76,21 @@ const currentEventKinds = computed(() =>
     ...new Set(currentBeat.value?.rawEvents.map((event) => String(event.kind ?? 'unknown')) ?? []),
   ]),
 );
+const maximumTick = computed(() =>
+  beats.value.reduce((maximum, beat) => Math.max(maximum, beat.tick ?? 0), 0),
+);
+const simultaneousBeatCount = computed(
+  () => beats.value.filter((beat) => beat.kind === 'simultaneous').length,
+);
+const currentActorNames = computed(() => {
+  const actorIds =
+    currentBeat.value?.actorIds ?? (currentBeat.value?.actorId ? [currentBeat.value.actorId] : []);
+  return actorIds.map(
+    (actorId) =>
+      selectedScenario.value.combatants.find((combatant) => combatant.combatantId === actorId)
+        ?.displayName ?? actorId,
+  );
+});
 const scenarioCoverage = computed(() => {
   const kinds = new Set(beats.value.map((beat) => beat.kind));
   return selectedScenario.value.expectedBeatKinds.map((kind) => ({
@@ -118,7 +133,7 @@ async function restartPlayback(): Promise<void> {
       <div>
         <p>Development replay suite</p>
         <h1>Team Replay Test Lab</h1>
-        <span>Six deterministic scenarios using the production replay director</span>
+        <span>Continuous auto-battle fixtures using the production replay director</span>
       </div>
       <div class="replay-lab__perspective" aria-label="Replay perspective">
         <span>Perspective</span>
@@ -179,12 +194,12 @@ async function restartPlayback(): Promise<void> {
               <dd>{{ timeline.battlefield.profileKey.replace('battlefield.', '') }}</dd>
             </div>
             <div>
-              <dt>Events</dt>
-              <dd>{{ selectedScenario.events.length }}</dd>
+              <dt>Duration</dt>
+              <dd>{{ (maximumTick / 10).toFixed(1) }}s</dd>
             </div>
             <div>
-              <dt>Beats</dt>
-              <dd>{{ beats.length }}</dd>
+              <dt>Team clashes</dt>
+              <dd>{{ simultaneousBeatCount }}</dd>
             </div>
           </dl>
         </div>
@@ -195,6 +210,21 @@ async function restartPlayback(): Promise<void> {
         </div>
 
         <template v-else>
+          <section class="replay-lab__live-strip" data-testid="replay-live-strip">
+            <div>
+              <span>Live timeline</span>
+              <strong>Tick {{ currentBeat.tick ?? 0 }}</strong>
+              <small>T+{{ ((currentBeat.tick ?? 0) / 10).toFixed(1) }}s</small>
+            </div>
+            <p v-if="currentActorNames.length > 1">
+              {{ currentActorNames.length }} combatants act together:
+              <strong>{{ currentActorNames.join(' · ') }}</strong>
+            </p>
+            <p v-else>
+              {{ currentActorNames[0] ?? 'Battle director' }} controls this timeline beat.
+            </p>
+          </section>
+
           <TeamBattleStage
             :beat="currentBeat"
             :battlefield="timeline.battlefield"
@@ -253,8 +283,12 @@ async function restartPlayback(): Promise<void> {
               </div>
               <dl>
                 <div>
-                  <dt>Actor</dt>
-                  <dd>{{ currentBeat.actorId ?? 'system' }}</dd>
+                  <dt>Actors</dt>
+                  <dd>{{ currentActorNames.length || 'system' }}</dd>
+                </div>
+                <div>
+                  <dt>Actions</dt>
+                  <dd>{{ currentBeat.actions?.length ?? (currentBeat.action ? 1 : 0) }}</dd>
                 </div>
                 <div>
                   <dt>Targets</dt>
@@ -299,7 +333,11 @@ async function restartPlayback(): Promise<void> {
             >
               <small>{{ String(index + 1).padStart(2, '0') }}</small>
               <strong>{{ beat.kind }}</strong>
+              <em>tick {{ beat.tick ?? 0 }} · T+{{ ((beat.tick ?? 0) / 10).toFixed(1) }}s</em>
               <span>{{ beat.narration }}</span>
+              <b v-if="(beat.actorIds?.length ?? 0) > 1">
+                {{ beat.actorIds?.length }} actors together
+              </b>
             </button>
           </section>
         </template>
@@ -496,6 +534,7 @@ async function restartPlayback(): Promise<void> {
 }
 
 .replay-lab__summary,
+.replay-lab__live-strip,
 .replay-lab__controls,
 .replay-lab__beat-inspector,
 .replay-lab__coverage,
@@ -510,6 +549,42 @@ async function restartPlayback(): Promise<void> {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 1rem;
   padding: 0.9rem 1rem;
+}
+
+.replay-lab__live-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-color: rgb(34 211 238 / 0.28);
+  background: linear-gradient(90deg, rgb(8 145 178 / 0.2), rgb(124 58 237 / 0.14));
+  padding: 0.65rem 0.8rem;
+}
+
+.replay-lab__live-strip > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+
+.replay-lab__live-strip span,
+.replay-lab__live-strip small {
+  color: #67e8f9;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.replay-lab__live-strip strong {
+  color: #f8fafc;
+}
+
+.replay-lab__live-strip p {
+  color: #cbd5e1;
+  font-size: 0.68rem;
+  text-align: right;
 }
 
 .replay-lab__summary h2 {
@@ -711,6 +786,22 @@ async function restartPlayback(): Promise<void> {
   text-transform: uppercase;
 }
 
+.replay-lab__timeline em {
+  color: #a78bfa;
+  font-size: 0.52rem;
+  font-style: normal;
+  font-weight: 760;
+}
+
+.replay-lab__timeline b {
+  width: fit-content;
+  border-radius: 999px;
+  background: rgb(8 145 178 / 0.2);
+  padding: 0.18rem 0.35rem;
+  color: #67e8f9;
+  font-size: 0.5rem;
+}
+
 .replay-lab__timeline span {
   display: -webkit-box;
   overflow: hidden;
@@ -724,6 +815,7 @@ async function restartPlayback(): Promise<void> {
 .replay-lab--high-contrast .replay-lab__scenario,
 .replay-lab--high-contrast .replay-lab__summary,
 .replay-lab--high-contrast .replay-lab__controls,
+.replay-lab--high-contrast .replay-lab__live-strip,
 .replay-lab--high-contrast .replay-lab__beat-inspector,
 .replay-lab--high-contrast .replay-lab__coverage,
 .replay-lab--high-contrast .replay-lab__timeline {
@@ -783,6 +875,7 @@ async function restartPlayback(): Promise<void> {
 
   .replay-lab__summary,
   .replay-lab__beat-inspector,
+  .replay-lab__live-strip,
   .replay-lab__inspectors {
     grid-template-columns: 1fr;
   }
@@ -792,6 +885,13 @@ async function restartPlayback(): Promise<void> {
     justify-content: flex-start;
   }
 
+  .replay-lab__live-strip {
+    align-items: flex-start;
+  }
+
+  .replay-lab__live-strip p {
+    text-align: left;
+  }
   .replay-lab__coverage ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

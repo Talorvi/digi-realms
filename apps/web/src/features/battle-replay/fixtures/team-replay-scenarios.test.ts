@@ -21,6 +21,13 @@ describe('team replay diagnostic scenarios', () => {
       ).toEqual(scenario.events.map((_, index) => index));
       expect(scenario.events[0]?.kind, scenario.key).toBe('battle_started');
       expect(scenario.events.at(-1)?.kind, scenario.key).toBe('battle_finished');
+      expect(
+        scenario.events.some((event) => event.kind === 'round_started'),
+        scenario.key,
+      ).toBe(false);
+      expect(JSON.parse(scenario.events[0]!.eventJson)).toMatchObject({
+        timelineMode: 'continuous',
+      });
 
       for (const ownSide of ['alpha', 'beta'] as const) {
         const timeline = buildTeamBattleReplayTimeline(

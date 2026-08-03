@@ -417,6 +417,7 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
     })),
     obstacles,
     tickRatePerSecond: 10,
+    timelineMode: 'continuous',
   });
 
   const context: ScenarioBuildContext = {
@@ -435,9 +436,9 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
     },
     center,
     push,
-    round: (round, actionOrder = [...alphaIds, ...betaIds]) => {
-      push('round_started', { round, startingTick: (round - 1) * 30, actionOrder });
-    },
+    // Scenario blocks retain the compatibility index used by stored event payloads, but the
+    // continuous replay deliberately emits no player-facing round boundary events.
+    round: () => undefined,
     move: (round, combatantId, to, options = {}) => {
       const from = positions.get(combatantId)!;
       positions.set(combatantId, to);
@@ -1323,7 +1324,14 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
       'Concurrent movement',
       'Cover collision',
     ],
-    expectedBeatKinds: ['move', 'projectile', 'displacement', 'collision', 'terrain', 'finish'],
+    expectedBeatKinds: [
+      'simultaneous',
+      'projectile',
+      'displacement',
+      'collision',
+      'terrain',
+      'finish',
+    ],
     mode: 'pvp',
     battlefield: {
       profileKey: 'battlefield.large',
