@@ -1591,6 +1591,49 @@ describe('team battle director', () => {
     expect(timeline.analysis.headline).toContain('Your team won');
   });
 
+  it('resolves missing knockout events from the authoritative final snapshot before finishing', () => {
+    const incompleteEvents: readonly MyTeamBattleEvent[] = [
+      events[0]!,
+      event(1, 'battle_finished', {
+        round: 1,
+        tick: 30,
+        winnerSide: 'alpha',
+        reason: 'team_defeated',
+      }),
+    ];
+    const timeline = buildTeamBattleReplayTimeline(
+      { ...battle, eventCount: incompleteEvents.length },
+      combatants,
+      incompleteEvents,
+      'alpha',
+    );
+    const resolution = timeline.beats.at(-2);
+    const finish = timeline.beats.at(-1);
+
+    expect(resolution).toMatchObject({
+      id: `${battle.id}:final-defeats`,
+      kind: 'simultaneous',
+      tick: 30,
+      actorIds: ['beta:one', 'beta:two'],
+      targetIds: ['beta:one', 'beta:two'],
+    });
+    expect(
+      resolution?.stateAfter.combatants.filter(
+        (combatant) => combatant.side === 'beta' && !combatant.defeated,
+      ),
+    ).toHaveLength(0);
+    expect(finish).toMatchObject({
+      kind: 'finish',
+      tick: 30,
+      narration: 'Your roster wins by eliminating the opposing team.',
+    });
+    expect(
+      finish?.stateAfter.combatants.filter(
+        (combatant) => combatant.side === 'beta' && combatant.health > 0,
+      ),
+    ).toHaveLength(0);
+  });
+
   it('keeps the persisted winner as the explanation perspective', () => {
     const betaTimeline = buildTeamBattleReplayTimeline(battle, combatants, events, 'beta');
     expect(betaTimeline.analysis.outcome).toBe('defeat');

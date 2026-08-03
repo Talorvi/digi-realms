@@ -375,6 +375,7 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
   const obstacles = Object.freeze([...(definition.obstacles ?? [])]);
   const obstacleById = new Map(obstacles.map((obstacle) => [obstacle.obstacleId, obstacle]));
   const events: MyTeamBattleEvent[] = [];
+  const defeatedIds = new Set<string>();
   const push = (kind: TeamBattleEventKind, payload: Readonly<Record<string, unknown>>): void => {
     const sequence = events.length;
     events.push(
@@ -549,12 +550,36 @@ function createScenario(definition: ScenarioDefinition): TeamReplayScenario {
       });
     },
     defeat: (round, combatantId, side) => {
-      push('combatant_defeated', { round, combatantId, side });
+      if (defeatedIds.has(combatantId)) return;
+      defeatedIds.add(combatantId);
+      push('combatant_defeated', { round, tick: round * 30, combatantId, side });
     },
     finish: () => {
+      const finishTick = definition.roundsCompleted * 30;
+      if (definition.reason === 'team_defeated' && definition.winnerSide !== null) {
+        const losingSide: TeamBattleSide = definition.winnerSide === 'alpha' ? 'beta' : 'alpha';
+        const losingIds = losingSide === 'alpha' ? alphaIds : betaIds;
+        const losingRoster = losingSide === 'alpha' ? definition.alpha : definition.beta;
+        losingRoster.forEach((entry, index) => {
+          if (entry.finalHealth > 0) {
+            throw new Error(
+              `Elimination fixture ${definition.key} leaves ${losingIds[index]} alive.`,
+            );
+          }
+          const combatantId = losingIds[index]!;
+          if (defeatedIds.has(combatantId)) return;
+          defeatedIds.add(combatantId);
+          push('combatant_defeated', {
+            round: definition.roundsCompleted,
+            tick: finishTick,
+            combatantId,
+            side: losingSide,
+          });
+        });
+      }
       push('battle_finished', {
         round: definition.roundsCompleted,
-        tick: definition.roundsCompleted * 30,
+        tick: finishTick,
         winnerSide: definition.winnerSide,
         reason: definition.reason,
       });
@@ -735,7 +760,7 @@ function signalDrone(index: number): RosterEntry {
     displayName: `Signal Drone ${String(index + 1).padStart(2, '0')}`,
     behaviorProfileKey: index % 3 === 0 ? 'controller' : index % 3 === 1 ? 'striker' : 'skirmisher',
     maximumHealth: 900,
-    finalHealth: index < 4 ? 0 : 420,
+    finalHealth: 0,
     finalEnergy: 90,
   });
 }
@@ -834,8 +859,8 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     title: 'Living Bulwark Formation',
     eyebrow: '2v2 · Standard battlefield',
     summary:
-      'A role-focused replay showing party barriers, beneficial statuses, area pressure and a Guardian protecting a dedicated Support.',
-    featureLabels: ['Support AI', 'Party barriers', 'AoE attacks', 'Decision finish'],
+      'A role-focused replay showing party barriers, beneficial statuses, area pressure and a Guardian protecting a dedicated Support through a complete elimination.',
+    featureLabels: ['Support AI', 'Party barriers', 'AoE attacks', 'Full elimination'],
     expectedBeatKinds: ['action', 'defeat', 'finish'],
     mode: 'pve',
     battlefield: {
@@ -874,11 +899,11 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         displayName: 'Gravemaw',
         behaviorProfileKey: 'bruiser',
         maximumHealth: 1700,
-        finalHealth: 620,
+        finalHealth: 0,
       },
     ],
     winnerSide: 'alpha',
-    reason: 'decision',
+    reason: 'team_defeated',
     roundsCompleted: 3,
     build: (context) => {
       const [skyribbon, rampartusk] = context.alphaIds;
@@ -1042,26 +1067,26 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         displayName: 'Tidecoil',
         behaviorProfileKey: 'controller',
         maximumHealth: 1350,
-        finalHealth: 710,
+        finalHealth: 0,
       },
       {
         speciesKey: 'species.veilwing',
         displayName: 'Veilwing',
         behaviorProfileKey: 'skirmisher',
         maximumHealth: 1050,
-        finalHealth: 650,
+        finalHealth: 0,
       },
       {
         speciesKey: 'species.gravemaw',
         displayName: 'Gravemaw',
         behaviorProfileKey: 'bruiser',
         maximumHealth: 1750,
-        finalHealth: 980,
+        finalHealth: 0,
       },
     ],
     obstacles: [mineralRidge, organicThicket],
     winnerSide: 'alpha',
-    reason: 'decision',
+    reason: 'team_defeated',
     roundsCompleted: 3,
     build: (context) => {
       const [bastiora, hearthloom, kernox] = context.alphaIds;
@@ -1376,33 +1401,33 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
         displayName: 'Kilnkin',
         behaviorProfileKey: 'striker',
         maximumHealth: 1000,
-        finalHealth: 420,
+        finalHealth: 0,
       },
       {
         speciesKey: 'species.tidecoil',
         displayName: 'Tidecoil',
         behaviorProfileKey: 'controller',
         maximumHealth: 1350,
-        finalHealth: 730,
+        finalHealth: 0,
       },
       {
         speciesKey: 'species.gravemaw',
         displayName: 'Gravemaw',
         behaviorProfileKey: 'bruiser',
         maximumHealth: 1750,
-        finalHealth: 980,
+        finalHealth: 0,
       },
       {
         speciesKey: 'species.patchmire',
         displayName: 'Patchmire',
         behaviorProfileKey: 'controller',
         maximumHealth: 1250,
-        finalHealth: 690,
+        finalHealth: 0,
       },
     ],
     obstacles: [constructedWall],
     winnerSide: 'alpha',
-    reason: 'decision',
+    reason: 'team_defeated',
     roundsCompleted: 2,
     build: (context) => {
       const [cinderlyn, mirebit, veilwing, skyribbon] = context.alphaIds;
@@ -1619,9 +1644,9 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     title: 'Sovereign Signal Break',
     eyebrow: '1v6 · Large battlefield',
     summary:
-      'A boss-style asymmetrical replay testing dense enemy presentation, all-enemy effects, repeated wait beats and a decision outcome against a horde.',
+      'A boss-style asymmetrical replay testing dense enemy presentation, all-enemy effects, repeated wait beats and a complete elimination against a horde.',
     featureLabels: ['Asymmetric 1v6', 'Dense enemy HUD', 'All-enemy AoE', 'Wait diagnostics'],
-    expectedBeatKinds: ['action', 'wait', 'defeat', 'finish'],
+    expectedBeatKinds: ['action', 'wait', 'simultaneous', 'finish'],
     mode: 'pve',
     battlefield: {
       profileKey: 'battlefield.large',
@@ -1642,7 +1667,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     ],
     beta: Array.from({ length: 6 }, (_, index) => signalDrone(index)),
     winnerSide: 'alpha',
-    reason: 'decision',
+    reason: 'team_defeated',
     roundsCompleted: 2,
     build: (context) => {
       const [sovereign] = context.alphaIds;
@@ -1709,9 +1734,9 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     title: 'Twenty-Signal Stress Test',
     eyebrow: '4v16 · Horde battlefield',
     summary:
-      'The maximum supported combatant count in a deliberately short replay, intended to expose mobile layout, sprite density, HUD and timeline performance regressions.',
+      'The maximum supported combatant count in a fast complete replay, intended to expose mobile layout, sprite density, HUD, finale and timeline performance regressions.',
     featureLabels: ['Maximum 20 units', 'Horde map', 'Mobile density', 'Large AoE payload'],
-    expectedBeatKinds: ['move', 'action', 'wait', 'finish'],
+    expectedBeatKinds: ['move', 'action', 'wait', 'simultaneous', 'finish'],
     mode: 'pve',
     battlefield: {
       profileKey: 'battlefield.horde',
@@ -1752,7 +1777,7 @@ export const teamReplayScenarios: readonly TeamReplayScenario[] = Object.freeze(
     ],
     beta: Array.from({ length: 16 }, (_, index) => signalDrone(index)),
     winnerSide: 'alpha',
-    reason: 'maximum_rounds',
+    reason: 'team_defeated',
     roundsCompleted: 2,
     build: (context) => {
       const [sovereign, kinetarch, bastiora, hearthloom] = context.alphaIds;

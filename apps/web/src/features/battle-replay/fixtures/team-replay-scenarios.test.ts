@@ -37,8 +37,31 @@ describe('team replay diagnostic scenarios', () => {
           ownSide,
         );
         const beatKinds = new Set(timeline.beats.map((beat) => beat.kind));
+        const finalBeat = timeline.beats.at(-1)!;
         expect(timeline.beats[0]?.kind, `${scenario.key}:${ownSide}`).toBe('intro');
-        expect(timeline.beats.at(-1)?.kind, `${scenario.key}:${ownSide}`).toBe('finish');
+        expect(finalBeat.kind, `${scenario.key}:${ownSide}`).toBe('finish');
+        expect(finalBeat.tick, `${scenario.key}:${ownSide}:finish-tick`).toBeGreaterThanOrEqual(
+          timeline.beats.at(-2)?.tick ?? 0,
+        );
+        if (scenario.battle.reason === 'team_defeated') {
+          const losingSide = scenario.battle.winnerSide === 'alpha' ? 'beta' : 'alpha';
+          expect(
+            scenario.combatants
+              .filter((combatant) => combatant.side === losingSide)
+              .every((combatant) => combatant.defeated && combatant.finalHealth === 0),
+            `${scenario.key}:persisted-elimination`,
+          ).toBe(true);
+          expect(
+            finalBeat.stateAfter.combatants.filter(
+              (combatant) =>
+                combatant.side === losingSide && combatant.health > 0 && !combatant.defeated,
+            ),
+            `${scenario.key}:${ownSide}:visible-survivors`,
+          ).toHaveLength(0);
+          expect(finalBeat.narration, `${scenario.key}:${ownSide}:finish-copy`).toContain(
+            'eliminating the opposing team',
+          );
+        }
         expect(
           new Set(timeline.beats.map((beat) => beat.id)).size,
           `${scenario.key}:${ownSide}`,

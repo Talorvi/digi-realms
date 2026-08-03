@@ -1723,18 +1723,64 @@ export function buildTeamBattleReplayTimeline(
       continue;
     }
     if (kind === 'battle_finished') {
-      const before = freezeState(mutable);
+      const beforeResolution = freezeState(mutable);
       applyEvent(mutable, event);
+      const newlyDefeatedIds: string[] = [];
+      for (const persisted of combatants) {
+        const current = mutable.combatants.get(persisted.combatantId);
+        if (!current) continue;
+        if (!current.defeated && persisted.defeated) newlyDefeatedIds.push(persisted.combatantId);
+        current.health = persisted.finalHealth;
+        current.energy = persisted.finalEnergy;
+        current.barrier = persisted.finalBarrier;
+        current.defeated = persisted.defeated;
+      }
+      const eventTick = numberValue(event.tick);
+      const previousTick = Math.max(
+        0,
+        ...beats.map((beat) => replayBeatTick(beat) ?? beat.tick ?? 0),
+      );
+      const finishTick = Math.max(previousTick, eventTick ?? previousTick);
+      if (newlyDefeatedIds.length > 0) {
+        const resolved = freezeState(mutable);
+        const defeatedNames = newlyDefeatedIds.map((combatantId) =>
+          nameFor(beforeResolution, combatantId),
+        );
+        beats.push(
+          Object.freeze({
+            id: `${battle.id}:final-defeats`,
+            kind: newlyDefeatedIds.length > 1 ? ('simultaneous' as const) : ('defeat' as const),
+            round: mutable.round,
+            tick: finishTick,
+            durationMs: 1600,
+            narration: `${defeatedNames.join(', ')} ${newlyDefeatedIds.length === 1 ? 'falls' : 'fall'} in the final exchange.`,
+            actorId: newlyDefeatedIds.length === 1 ? newlyDefeatedIds[0]! : null,
+            actorIds: Object.freeze(newlyDefeatedIds),
+            targetIds: Object.freeze(newlyDefeatedIds),
+            action: null,
+            stateBefore: beforeResolution,
+            stateAfter: resolved,
+            rawEvents: Object.freeze([]),
+          }),
+        );
+      }
+      const before = freezeState(mutable);
+      const winner = battle.winnerSide === ownSide ? 'Your roster' : 'The opposing roster';
       beats.push(
         Object.freeze({
           id: `${battle.id}:finish`,
           kind: 'finish',
           round: mutable.round,
+          tick: finishTick,
           durationMs: 2800,
           narration:
             battle.winnerSide === null
-              ? 'The team battle reaches its round limit.'
-              : `${battle.winnerSide === ownSide ? 'Your roster' : 'The opposing roster'} wins the battle.`,
+              ? battle.reason === 'maximum_rounds'
+                ? 'The team battle is resolved at the technical safety limit.'
+                : 'The team battle ends without a winner.'
+              : battle.reason === 'team_defeated'
+                ? `${winner} wins by eliminating the opposing team.`
+                : `${winner} wins on a technical decision.`,
           actorId: null,
           targetIds: Object.freeze([]),
           action: null,

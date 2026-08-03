@@ -58,6 +58,14 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 2');
   await expect(page.getByTestId('replay-scene-counter')).toContainText('tick');
 
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await expect(page.locator('.battle-simulation__team--opponent strong')).toHaveText('0');
+  await expect(page.getByTestId('team-battle-replay-stage')).toHaveAttribute(
+    'aria-label',
+    /eliminating the opposing team/,
+  );
+  await expect(page.getByTestId('replay-live-strip')).not.toContainText('Tick 0');
+
   await page.getByRole('button', { name: 'beta' }).click();
   await expect(page.getByTestId('team-battle-replay-stage')).toBeVisible();
 });
