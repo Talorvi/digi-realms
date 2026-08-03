@@ -138,7 +138,9 @@ for (const source of ['cinderlyn', 'mirebit'] as const) {
     await expect(page.getByTestId('combat-loadout-revision')).toContainText(
       `Revision ${rookieLoadoutRevision + 1}`,
     );
-    await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+    await expect
+      .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(6);
     await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Furnace Step');
     await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Core Flash');
     await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(

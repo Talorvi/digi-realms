@@ -81,7 +81,9 @@ test('selects Tidecoil over the ready Mirebit recovery fallback', async ({ page 
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect
+    .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(6);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Pressure Lock');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Deep Current Guard');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(

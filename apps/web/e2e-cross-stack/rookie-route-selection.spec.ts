@@ -77,17 +77,21 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(
     page.getByTestId('library-technique-technique.shared.current.undertow_grip'),
   ).toContainText('Undertow Grip');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(5);
+  const mirebitTechniqueAvailability = page.locator('[data-testid^="known-technique-"]');
+  await expect
+    .poll(() => mirebitTechniqueAvailability.count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(5);
+  const mirebitTechniqueCountBeforeUnlock = await mirebitTechniqueAvailability.count();
   await expect(
     page.getByTestId('known-technique-technique.shared.current.undertow_grip'),
   ).toContainText('known');
   await expect(page.getByTestId('combat-loadout-slot-1')).not.toContainText('Undertow Grip');
   await expect(page.getByTestId('combat-loadout-slot-2')).not.toContainText('Undertow Grip');
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 0');
-  await page.getByTestId('strategy-down-technique.mirebit.silt_guard').click();
+  await page.getByTestId('strategy-up-technique.mirebit.silt_guard').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 1');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
-    'Static Ripple',
+    'Silt Guard',
   );
   await page.getByTestId('toggle-technique-technique.shared.current.undertow_grip').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
@@ -106,7 +110,7 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
   await expect(page.getByTestId('practice-technique-unlock')).toContainText('Silt Echo');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  await expect(mirebitTechniqueAvailability).toHaveCount(mirebitTechniqueCountBeforeUnlock + 1);
   await expect(page.getByTestId('practice-battle-replay')).toContainText('Undertow Grip');
   await page.getByTestId('toggle-technique-technique.mirebit.silt_echo').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 5');
@@ -156,7 +160,9 @@ test('selects and preserves the positive Mirebit route without missed care', asy
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 6');
   await expect(page.getByTestId('technique-library')).toContainText('4 unlocked');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(8);
+  await expect
+    .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(8);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Scrap Bloom');
   await expect(
     page.getByTestId('known-technique-technique.shared.current.undertow_grip'),

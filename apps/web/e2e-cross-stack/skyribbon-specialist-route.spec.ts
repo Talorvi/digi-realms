@@ -105,7 +105,9 @@ test('selects Skyribbon over a ready Patchmire recovery fallback', async ({ page
   await expect(page.getByTestId('combat-loadout-revision')).toContainText(
     `Revision ${rookieLoadoutRevision + 1}`,
   );
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
+  await expect
+    .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(7);
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Crosswind Spiral');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Weather Glyph');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(

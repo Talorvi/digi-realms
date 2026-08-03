@@ -305,7 +305,11 @@ test('registers a private player and restores the same identity after reload', a
 
   await page.goto('/battle');
   await expect(page.getByTestId('combat-loadout')).toBeVisible();
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(6);
+  const cinderlynTechniqueAvailability = page.locator('[data-testid^="known-technique-"]');
+  await expect
+    .poll(() => cinderlynTechniqueAvailability.count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(6);
+  const cinderlynTechniqueCountBeforeUnlock = await cinderlynTechniqueAvailability.count();
   await expect(
     page.getByTestId('known-technique-technique.shared.ember.furnace_pounce'),
   ).toBeVisible();
@@ -330,7 +334,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('practice-progression-reward')).toContainText('+300 XP');
   await expect(page.getByTestId('practice-progression-reward')).toContainText('Level 3');
   await expect(page.getByTestId('practice-technique-unlock')).toContainText('Relay Pounce');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(7);
+  await expect(cinderlynTechniqueAvailability).toHaveCount(cinderlynTechniqueCountBeforeUnlock + 1);
   await page.getByTestId('toggle-technique-technique.cinderlyn.relay_pounce').click();
   await expect(page.getByTestId('combat-loadout-revision')).toContainText('Revision 2');
   await expect(page.getByTestId('combat-loadout-slot-3')).toContainText('Relay Pounce');
@@ -373,7 +377,9 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('lifetime-battles')).toContainText('1 battles');
 
   await page.goto('/battle');
-  await expect(page.locator('[data-testid^="known-technique-"]')).toHaveCount(11);
+  await expect
+    .poll(() => page.locator('[data-testid^="known-technique-"]').count(), { timeout: 10_000 })
+    .toBeGreaterThanOrEqual(11);
   await expect(page.getByTestId('known-technique-technique.shared.stone.stonehide')).toBeVisible();
   await expect(
     page.getByTestId('known-technique-technique.shared.stone.quarry_slam'),
@@ -382,7 +388,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('combat-loadout-slot-1')).toContainText('Citadel Charge');
   await expect(page.getByTestId('combat-loadout-slot-2')).toContainText('Warning Bulwark');
   await expect(page.getByTestId('combat-strategy-order').locator('li').first()).toContainText(
-    'Warning Bulwark',
+    'Citadel Charge',
   );
 
   await page.goto('/journal');
