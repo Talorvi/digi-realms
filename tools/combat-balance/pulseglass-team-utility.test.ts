@@ -74,7 +74,7 @@ describe('Pulseglass team utility balance matrix', () => {
       {
         name: 'controller-skirmisher',
         alpha: ['species.patchmire', 'species.veilwing'],
-        beta: ['species.tidecoil', 'species.gravemaw'],
+        beta: ['species.rampartusk', 'species.tidecoil'],
       },
       {
         name: 'ultimate-protection',

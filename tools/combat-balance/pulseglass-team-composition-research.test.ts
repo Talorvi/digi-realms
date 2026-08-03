@@ -11,6 +11,23 @@ import {
 const twoVersusTwoSamples = 6;
 const fourVersusFourSamples = 3;
 
+function combinations<T>(values: readonly T[], size: number): readonly (readonly T[])[] {
+  const result: T[][] = [];
+  const visit = (start: number, selected: T[]): void => {
+    if (selected.length === size) {
+      result.push([...selected]);
+      return;
+    }
+    for (let index = start; index < values.length; index += 1) {
+      selected.push(values[index]!);
+      visit(index + 1, selected);
+      selected.pop();
+    }
+  };
+  visit(0, []);
+  return result;
+}
+
 describe('Pulseglass Champion composition research', () => {
   it('ranks every unique 2v2 and 4v4 roster without mutating canonical techniques', () => {
     const techniquesBefore = JSON.stringify(pulseglassUtilityTeamSlice.techniques);
@@ -59,8 +76,8 @@ describe('Pulseglass Champion composition research', () => {
     ).toBe(true);
     expect(twoVersusTwo.unexpectedLegalWaits).toBe(0);
     expect(fourVersusFour.unexpectedLegalWaitRate).toBeLessThanOrEqual(0.005);
-    expect(twoVersusTwo.sideWinBiasRate).toBeLessThanOrEqual(0.15);
-    expect(fourVersusFour.sideWinBiasRate).toBeLessThanOrEqual(0.15);
+    expect(twoVersusTwo.sideWinBiasRate).toBeLessThanOrEqual(0.03);
+    expect(fourVersusFour.sideWinBiasRate).toBeLessThanOrEqual(0.03);
     expect(twoVersusTwo.compositions[0]!.scoreRate).toBeGreaterThan(
       twoVersusTwo.compositions.at(-1)!.scoreRate,
     );
@@ -96,5 +113,55 @@ describe('Pulseglass Champion composition research', () => {
       expect(first.events.some((event) => event.kind === 'technique_used')).toBe(true);
       expect(first.combatants).toHaveLength(research.teamSize * 2);
     }
+  });
+
+  it('keeps exact four-creature mirrors side-neutral across deterministic seeds', () => {
+    const rosters = combinations(pulseglassChampionSpeciesKeys, 4);
+    let alphaWins = 0;
+    let betaWins = 0;
+    let draws = 0;
+    let alphaFirstWindows = 0;
+    let betaFirstWindows = 0;
+
+    for (const [rosterIndex, roster] of rosters.entries()) {
+      for (let sample = 1; sample <= 20; sample += 1) {
+        const result = runUtilityBattle({
+          battleId: `composition-side-mirror:4v4:${rosterIndex}:${sample}`,
+          seed: 9_000_000 + rosterIndex * 100 + sample,
+          alphaSpeciesKeys: roster,
+          betaSpeciesKeys: roster,
+          alphaTacticKey: 'balanced',
+          betaTacticKey: 'balanced',
+          reverseAlphaLoadout: sample % 2 === 0,
+          reverseBetaLoadout: sample % 2 === 0,
+          timelineMode: 'continuous',
+        });
+        if (result.winnerSide === 'alpha') alphaWins += 1;
+        else if (result.winnerSide === 'beta') betaWins += 1;
+        else draws += 1;
+        for (const event of result.events) {
+          if (event.kind !== 'round_started' || event.round !== 1) continue;
+          const first = event.actionOrder[0];
+          if (first?.startsWith('alpha:')) alphaFirstWindows += 1;
+          if (first?.startsWith('beta:')) betaFirstWindows += 1;
+        }
+      }
+    }
+
+    const totalBattles = alphaWins + betaWins + draws;
+    const winBias = Math.abs(alphaWins - betaWins) / Math.max(1, totalBattles);
+    const totalWindows = alphaFirstWindows + betaFirstWindows;
+    const firstActionBias =
+      Math.abs(alphaFirstWindows - betaFirstWindows) / Math.max(1, totalWindows);
+    console.log(
+      `4v4 exact mirrors: alpha ${alphaWins}, beta ${betaWins}, draws ${draws}; win bias ${(winBias * 100).toFixed(2)}%`,
+    );
+    console.log(
+      `4v4 exact mirror first windows: alpha ${alphaFirstWindows}, beta ${betaFirstWindows}; bias ${(firstActionBias * 100).toFixed(2)}%`,
+    );
+
+    expect(draws).toBe(0);
+    expect(firstActionBias).toBeLessThanOrEqual(0.03);
+    expect(winBias).toBeLessThanOrEqual(0.05);
   });
 });

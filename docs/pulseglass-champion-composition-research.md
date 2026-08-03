@@ -47,13 +47,13 @@ current matrix produced no draws.
 
 | Rank | Composition | Score | Wins by elimination | Average survivors | Average health remaining | Average duration |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | Kilnkin + Tidecoil | 91.3% | 100.0% | 1.74 | 53.9% | 177.7 ticks |
-| 2 | Gravemaw + Kilnkin | 85.0% | 99.5% | 1.51 | 37.1% | 189.9 ticks |
+| 1 | Kilnkin + Tidecoil | 91.3% | 100.0% | 1.74 | 54.0% | 177.7 ticks |
+| 2 | Gravemaw + Kilnkin | 83.8% | 99.5% | 1.49 | 40.8% | 184.7 ticks |
 | 3 | Rampartusk + Tidecoil | 80.8% | 100.0% | 1.47 | 38.1% | 225.1 ticks |
-| 4 | Gravemaw + Tidecoil | 73.3% | 100.0% | 1.29 | 37.3% | 244.6 ticks |
-| 5 | Tidecoil + Veilwing | 72.9% | 99.4% | 1.30 | 30.9% | 234.9 ticks |
+| 4 | Gravemaw + Tidecoil | 75.0% | 100.0% | 1.30 | 39.3% | 244.6 ticks |
+| 5 | Tidecoil + Veilwing | 73.3% | 99.4% | 1.31 | 31.3% | 233.5 ticks |
 | 6 | Kilnkin + Rampartusk | 71.7% | 100.0% | 1.21 | 27.3% | 202.1 ticks |
-| 7 | Patchmire + Tidecoil | 67.9% | 100.0% | 1.15 | 30.1% | 252.1 ticks |
+| 7 | Patchmire + Tidecoil | 67.1% | 100.0% | 1.13 | 30.1% | 251.6 ticks |
 | 8 | Kilnkin + Veilwing | 66.7% | 100.0% | 1.21 | 25.7% | 184.8 ticks |
 | 9 | Kilnkin + Patchmire | 66.3% | 98.7% | 1.19 | 22.8% | 178.6 ticks |
 | 10 | Kilnkin + Skyribbon | 55.0% | 100.0% | 1.00 | 22.6% | 219.3 ticks |
@@ -75,71 +75,72 @@ Average composition score by creature:
 
 | Creature | Average score across its six duos | Top-quartile appearances |
 |---|---:|---:|
-| Kilnkin | 72.6% | 3/6 |
-| Tidecoil | 71.7% | 4/6 |
-| Gravemaw | 53.5% | 2/6 |
-| Rampartusk | 45.5% | 2/6 |
-| Veilwing | 39.8% | 1/6 |
-| Patchmire | 39.4% | 0/6 |
-| Skyribbon | 27.4% | 0/6 |
+| Kilnkin | 72.4% | 3/6 |
+| Tidecoil | 72.1% | 4/6 |
+| Gravemaw | 52.3% | 2/6 |
+| Rampartusk | 46.5% | 2/6 |
+| Veilwing | 40.7% | 1/6 |
+| Patchmire | 39.7% | 0/6 |
+| Skyribbon | 26.4% | 0/6 |
 
 ## 4v4 ranking
 
 | Rank | Composition | Score | Wins by elimination | Average survivors | Average health remaining | Average duration |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | Gravemaw + Kilnkin + Rampartusk + Tidecoil | 78.4% | 99.4% | 2.57 | 37.6% | 267.3 ticks |
-| 2 | Kilnkin + Rampartusk + Skyribbon + Tidecoil | 77.9% | 98.1% | 2.51 | 36.3% | 382.4 ticks |
-| 3 | Gravemaw + Kilnkin + Skyribbon + Tidecoil | 76.0% | 97.4% | 2.39 | 35.4% | 396.2 ticks |
-| 4 | Gravemaw + Kilnkin + Tidecoil + Veilwing | 73.0% | 99.3% | 2.05 | 27.8% | 296.5 ticks |
-| 5 | Gravemaw + Rampartusk + Skyribbon + Tidecoil | 69.6% | 99.3% | 2.11 | 31.5% | 324.3 ticks |
-| 6 | Kilnkin + Rampartusk + Tidecoil + Veilwing | 66.2% | 98.5% | 2.08 | 28.3% | 361.8 ticks |
-| 7 | Gravemaw + Rampartusk + Tidecoil + Veilwing | 62.7% | 100.0% | 1.76 | 23.0% | 278.5 ticks |
-| 8 | Gravemaw + Kilnkin + Rampartusk + Skyribbon | 60.8% | 100.0% | 1.79 | 20.9% | 288.4 ticks |
-| 9 | Kilnkin + Patchmire + Rampartusk + Tidecoil | 60.3% | 95.9% | 1.98 | 26.6% | 537.3 ticks |
-| 10 | Gravemaw + Patchmire + Rampartusk + Tidecoil | 59.8% | 99.2% | 1.66 | 23.2% | 297.2 ticks |
+| 1 | Gravemaw + Kilnkin + Rampartusk + Tidecoil | 78.4% | 99.4% | 2.50 | 37.8% | 232.3 ticks |
+| 2 | Kilnkin + Rampartusk + Tidecoil + Veilwing | 76.5% | 96.8% | 2.50 | 34.4% | 331.3 ticks |
+| 3 | Gravemaw + Kilnkin + Tidecoil + Veilwing | 75.0% | 100.0% | 2.22 | 30.7% | 268.8 ticks |
+| 4 | Kilnkin + Rampartusk + Skyribbon + Tidecoil | 74.5% | 97.4% | 2.27 | 34.7% | 380.4 ticks |
+| 5 | Gravemaw + Kilnkin + Skyribbon + Tidecoil | 74.0% | 98.7% | 2.25 | 35.2% | 332.2 ticks |
+| 6 | Gravemaw + Kilnkin + Patchmire + Tidecoil | 69.1% | 98.6% | 1.97 | 26.4% | 273.2 ticks |
+| 7 | Gravemaw + Rampartusk + Skyribbon + Tidecoil | 64.7% | 100.0% | 2.09 | 29.6% | 276.5 ticks |
+| 8 | Gravemaw + Rampartusk + Tidecoil + Veilwing | 64.7% | 100.0% | 1.92 | 25.1% | 254.9 ticks |
+| 9 | Patchmire + Skyribbon + Tidecoil + Veilwing | 57.4% | 86.3% | 1.66 | 26.4% | 601.4 ticks |
+| 10 | Gravemaw + Kilnkin + Rampartusk + Veilwing | 55.9% | 98.2% | 1.38 | 14.7% | 294.7 ticks |
 
 ### 4v4 interpretation
 
-The strongest current aggressive composition is:
+The strongest current composition is:
 
 > **Gravemaw + Kilnkin + Rampartusk + Tidecoil**
 
-It combines two finishers, a durable frontline, and the strongest current control anchor. It is
-also substantially faster than the next two compositions.
+It combines two finishers, a durable frontline, and Tidecoil's control. It is also the fastest of
+the leading teams and preserves the most health among the top three.
 
-The strongest more balanced composition is:
+The strongest Veilwing variant is:
 
-> **Kilnkin + Rampartusk + Skyribbon + Tidecoil**
+> **Kilnkin + Rampartusk + Tidecoil + Veilwing**
 
-Its score is only 0.5 percentage point lower than the leader. It trades some direct pressure for
-more support and control actions, but its average battle is much longer.
+It trades some direct pressure for mixed utility and finishes second. **Gravemaw + Kilnkin +
+Tidecoil + Veilwing** is the more aggressive Veilwing alternative, while the two Skyribbon teams
+in fourth and fifth place provide the most support-oriented leading options.
 
 Skyribbon improves noticeably from 2v2 to 4v4. Its team-wide and area-oriented value has more
 targets and more time to matter. Patchmire currently scales least successfully into four-creature
-teams and appears in only one top-quartile composition.
+teams and appears in only two top-quartile compositions.
 
 Average composition score by creature:
 
 | Creature | Average score across its twenty squads | Top-quartile appearances |
 |---|---:|---:|
-| Tidecoil | 58.6% | 8/20 |
-| Kilnkin | 52.3% | 7/20 |
-| Gravemaw | 52.2% | 6/20 |
-| Rampartusk | 51.7% | 7/20 |
-| Skyribbon | 47.3% | 4/20 |
-| Veilwing | 45.7% | 3/20 |
-| Patchmire | 42.2% | 1/20 |
+| Tidecoil | 57.8% | 9/20 |
+| Kilnkin | 53.3% | 6/20 |
+| Gravemaw | 52.1% | 6/20 |
+| Rampartusk | 50.5% | 5/20 |
+| Skyribbon | 47.5% | 4/20 |
+| Veilwing | 47.3% | 4/20 |
+| Patchmire | 41.5% | 2/20 |
 
 ## Current conclusions
 
 1. **Tidecoil is the strongest general team anchor.** It appears in four of the six top-quartile
-   duos and eight of the nine top-quartile 4v4 squads.
+   duos and all nine top-quartile 4v4 squads.
 2. **Kilnkin is the strongest offensive partner.** Its speed and pressure convert Tidecoil's control
    into short, decisive fights.
-3. **Gravemaw is strongest when another creature protects or controls space for it.** It performs
-   especially well beside Kilnkin or in the full leading 4v4 core.
+3. **Gravemaw remains a strong pressure piece, but Kilnkin is slightly more transferable in the
+   final neutral matrix.** Each appears in six top-quartile squads.
 4. **Rampartusk is more valuable in complete teams than its individual average suggests.** It
-   appears in seven top-quartile 4v4 squads.
+   appears in five top-quartile 4v4 squads.
 5. **Skyribbon is a scaling team piece rather than a strong duo anchor.** Its relative position
    improves materially in 4v4.
 6. **Patchmire needs observation, not an immediate technique change.** The current result may come
@@ -148,19 +149,32 @@ Average composition score by creature:
 
 ## Caveats discovered by the matrix
 
-### Alpha-side initiative
+### Team-side neutrality audit
 
-- 2v2 side-win bias: 1.59%;
-- 4v4 side-win bias: 12.55% in favor of alpha.
+The first 4v4 run exposed a 12.55% alpha-side advantage. The initiative hash itself was neutral;
+the difference came from two spatial asymmetries:
 
-Every composition receives the same number of alpha and beta games, so composition exposure is
-balanced. The larger 4v4 initiative bias should still be investigated before treating small gaps
-between neighboring squads as definitive.
+1. `battlefield.standard` and `battlefield.large` were centred 1,000 milli-tiles toward the alpha
+   side. Both teams are now shifted by 500 milli-tiles to centre the engagement while preserving
+   the original distance between formations.
+2. Collision-avoidance candidate offsets and emergency escape directions used opposite authored X
+   conventions. They now have separate side-aware transforms so both teams prefer forward movement
+   before backward movement without changing technique ranges or movement speed.
+
+Current results after both corrections:
+
+- 2v2: alpha 1,249, beta 1,271, no draws, 0.87% absolute bias;
+- 4v4: alpha 1,784, beta 1,786, no draws, 0.06% absolute bias;
+- 700 exact 4v4 mirrors: alpha 344, beta 356, 1.71% absolute bias;
+- first decision window in exact mirrors: alpha 350, beta 350.
+
+The research test now rejects a full-matrix side bias above 3%, an exact-mirror bias above 5%, or
+a first-window initiative bias above 3%.
 
 ### Legal-action waits
 
-- 2v2: 0 unexpected legal waits across 102,543 actions and no-legal-technique waits;
-- 4v4: 131 across 713,880, or 0.018%.
+- 2v2: 0 unexpected legal waits across 105,930 actions and no-legal-technique waits;
+- 4v4: 143 across 680,632, or 0.021%.
 
 This is small enough not to invalidate the ranking, but it identifies a separate utility-selector
 edge case in dense battles. The research records it without changing selector or technique logic.

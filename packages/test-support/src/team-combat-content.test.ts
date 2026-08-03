@@ -113,7 +113,7 @@ describe('canonical shared team-technique content', () => {
     const idle = technique('technique.shared.body.rallying_roar');
     const wall: TeamBattlefieldObstacle = {
       obstacleId: 'obstacle.test.canonical_signal_wall',
-      center: { xMilliTiles: 10600, yMilliTiles: 3350 },
+      center: { xMilliTiles: 11100, yMilliTiles: 3350 },
       radiusMilliTiles: 350,
       blocksMovement: true,
       blocksLineOfSight: true,

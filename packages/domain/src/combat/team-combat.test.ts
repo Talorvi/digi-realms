@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  TEAM_BATTLEFIELD_PROFILES,
   defaultTeamDeploymentSlot,
   resolveDeterministicTeamBattle,
   resolveTeamTargets,
   teamBattlefieldForRoster,
+  teamDeploymentPosition,
   teamTargetPreferenceForTactic,
   type TeamBattlefieldObstacle,
   type TeamBattlefieldPosition,
   type TeamCombatRules,
   type TeamCombatantInput,
+  type TeamDeploymentSlotKey,
   type TeamStatusDefinition,
   type TeamTechniqueDefinition,
 } from './team-combat.js';
@@ -48,6 +51,25 @@ const pvpTeams = [
   { side: 'alpha', controller: 'player', ownerId: 'player:alpha' },
   { side: 'beta', controller: 'player', ownerId: 'player:beta' },
 ] as const;
+
+describe('team battlefield deployment', () => {
+  it('mirrors every explicit deployment slot across the battlefield centre', () => {
+    for (const battlefield of Object.values(TEAM_BATTLEFIELD_PROFILES)) {
+      for (const rank of ['front', 'back'] as const) {
+        for (let lane = 1; lane <= 4; lane += 1) {
+          const slot = `${rank}_${lane}` as TeamDeploymentSlotKey;
+          const alpha = teamDeploymentPosition('alpha', slot, lane - 1, 4, battlefield);
+          const beta = teamDeploymentPosition('beta', slot, lane - 1, 4, battlefield);
+
+          expect(alpha.xMilliTiles + beta.xMilliTiles, `${battlefield.profileKey}:${slot}`).toBe(
+            battlefield.widthMilliTiles,
+          );
+          expect(alpha.yMilliTiles, `${battlefield.profileKey}:${slot}`).toBe(beta.yMilliTiles);
+        }
+      }
+    }
+  });
+});
 
 const centralRock: TeamBattlefieldObstacle = {
   obstacleId: 'obstacle.test.central_rock',
@@ -915,6 +937,83 @@ function combatant(
 }
 
 describe('generic deterministic team combat', () => {
+  it('mirrors collision-avoidance movement choices for opposing sides', () => {
+    const movementTechnique: TeamTechniqueDefinition = {
+      key: 'technique.test.mirrored_movement',
+      displayName: 'Mirrored movement',
+      energyCost: 0,
+      cooldownRounds: 0,
+      priority: 0,
+      accuracyBasisPoints: 10_000,
+      targetPattern: 'single_enemy',
+      effects: [{ kind: 'deal_damage', targetPattern: 'single_enemy', power: 1 }],
+      spatialProfileKey: 'spatial.test.mirrored_movement',
+      spatial: {
+        targeting: 'unit',
+        shape: 'single',
+        minimumRangeMilliTiles: 0,
+        maximumRangeMilliTiles: 900,
+        radiusMilliTiles: 450,
+        widthMilliTiles: 900,
+        maximumTargets: 1,
+        movement: 'engage',
+        castTicks: 0,
+        recoveryTicks: 1,
+        requiresLineOfSight: false,
+        friendlyFire: false,
+      },
+    };
+    const run = (movingSide: 'alpha' | 'beta') =>
+      resolveDeterministicTeamBattle({
+        battleId: `battle.team.test:mirrored-collision-avoidance:${movingSide}`,
+        seed: 812,
+        rulesetVersion: 'test',
+        mode: 'pvp',
+        teams: pvpTeams,
+        rules: { ...rules, maximumRounds: 1 },
+        techniques: [movementTechnique, expensiveWait],
+        statuses: [],
+        battlefield: TEAM_BATTLEFIELD_PROFILES['battlefield.standard'],
+        combatants: [
+          combatant(
+            'alpha:unit',
+            'alpha',
+            movingSide === 'alpha' ? movementTechnique : expensiveWait,
+            {
+              deploymentSlot: 'front_2',
+              speed: movingSide === 'alpha' ? 400 : 100,
+              energy: movingSide === 'alpha' ? 500 : 0,
+            },
+          ),
+          combatant(
+            'beta:unit',
+            'beta',
+            movingSide === 'beta' ? movementTechnique : expensiveWait,
+            {
+              deploymentSlot: 'front_2',
+              speed: movingSide === 'beta' ? 400 : 100,
+              energy: movingSide === 'beta' ? 500 : 0,
+            },
+          ),
+        ],
+      });
+    const alpha = run('alpha').events.find(
+      (event) => event.kind === 'combatant_moved' && event.combatantId === 'alpha:unit',
+    );
+    const beta = run('beta').events.find(
+      (event) => event.kind === 'combatant_moved' && event.combatantId === 'beta:unit',
+    );
+
+    expect(alpha?.kind).toBe('combatant_moved');
+    expect(beta?.kind).toBe('combatant_moved');
+    if (alpha?.kind === 'combatant_moved' && beta?.kind === 'combatant_moved') {
+      expect(alpha.to.xMilliTiles + beta.to.xMilliTiles).toBe(
+        TEAM_BATTLEFIELD_PROFILES['battlefield.standard'].widthMilliTiles,
+      );
+      expect(alpha.to.yMilliTiles).toBe(beta.to.yMilliTiles);
+    }
+  });
+
   it.each([
     ['push', forcedPush],
     ['pull', forcedPull],
@@ -993,7 +1092,7 @@ describe('generic deterministic team combat', () => {
             massMilliUnits: technique === forcedDash ? targetMassMilliUnits : 1000,
           }),
           combatant('beta:target', 'beta', expensiveWait, {
-            deploymentSlot: 'back_2',
+            deploymentSlot: 'front_2',
             energy: 0,
             massMilliUnits: targetMassMilliUnits,
           }),
@@ -1051,7 +1150,7 @@ describe('generic deterministic team combat', () => {
           speed: 700,
         }),
         combatant('beta:target', 'beta', expensiveWait, {
-          deploymentSlot: 'back_2',
+          deploymentSlot: 'front_2',
           energy: 0,
           barrier: 100,
         }),
@@ -1066,7 +1165,7 @@ describe('generic deterministic team combat', () => {
       requestedDistanceMilliTiles: 3000,
       massAdjustedDistanceMilliTiles: 3000,
       combatantMassMilliUnits: 1000,
-      actualDistanceMilliTiles: 500,
+      actualDistanceMilliTiles: 1550,
       blocked: true,
       to: { xMilliTiles: 10050, yMilliTiles: 3350 },
     });
@@ -1079,13 +1178,13 @@ describe('generic deterministic team combat', () => {
       combatantMassMilliUnits: 1000,
       requestedDistanceMilliTiles: 3000,
       massAdjustedDistanceMilliTiles: 3000,
-      actualDistanceMilliTiles: 500,
-      impactDistanceMilliTiles: 2500,
-      rawDamage: 1000,
-      mitigatedDamage: 900,
+      actualDistanceMilliTiles: 1550,
+      impactDistanceMilliTiles: 1450,
+      rawDamage: 580,
+      mitigatedDamage: 480,
       barrierAbsorbed: 100,
       healthBefore: 1000,
-      healthAfter: 200,
+      healthAfter: 620,
       impactPosition: { xMilliTiles: 10050, yMilliTiles: 3350 },
     });
     if (
@@ -1132,10 +1231,10 @@ describe('generic deterministic team combat', () => {
       combatantMassMilliUnits: 1000,
       requestedDistanceMilliTiles: 3000,
       massAdjustedDistanceMilliTiles: 3000,
-      actualDistanceMilliTiles: 2000,
-      impactDistanceMilliTiles: 1000,
-      rawDamage: 300,
-      mitigatedDamage: 200,
+      actualDistanceMilliTiles: 1500,
+      impactDistanceMilliTiles: 1500,
+      rawDamage: 450,
+      mitigatedDamage: 350,
       healthBefore: 150,
       healthAfter: 0,
     });
@@ -1169,7 +1268,7 @@ describe('generic deterministic team combat', () => {
           speed: 700,
         }),
         combatant('beta:target', 'beta', expensiveWait, {
-          deploymentSlot: 'back_2',
+          deploymentSlot: 'front_2',
           energy: 0,
           massMilliUnits: 1000,
         }),
@@ -2502,23 +2601,19 @@ describe('generic deterministic team combat', () => {
           energy: 100,
         }),
         combatant('alpha:anchor', 'alpha', expensiveWait, {
-          deploymentSlot: 'front_1',
+          deploymentSlot: 'front_4',
           energy: 0,
         }),
         combatant('beta:runner', 'beta', delayedRunnerStrike, {
-          deploymentSlot: 'back_3',
-          speed: 1000,
-          energy: 0,
-        }),
-        combatant('beta:follower', 'beta', delayedRunnerStrike, {
           deploymentSlot: 'back_4',
-          speed: 850,
-          energy: 0,
-        }),
-        combatant('beta:intended', 'beta', expensiveWait, {
-          deploymentSlot: 'back_2',
+          speed: 250,
           energy: 0,
           health: 400,
+        }),
+        combatant('beta:follower', 'beta', delayedRunnerStrike, {
+          deploymentSlot: 'back_3',
+          speed: 425,
+          energy: 0,
         }),
       ],
     });
@@ -2943,12 +3038,12 @@ describe('generic deterministic team combat', () => {
         expect.objectContaining({
           combatantId: 'alpha:actor',
           slotKey: 'back_1',
-          position: { xMilliTiles: 1450, yMilliTiles: 1200 },
+          position: { xMilliTiles: 1950, yMilliTiles: 1200 },
         }),
         expect.objectContaining({
           combatantId: 'beta:target',
           slotKey: 'front_1',
-          position: { xMilliTiles: 8000, yMilliTiles: 1200 },
+          position: { xMilliTiles: 8500, yMilliTiles: 1200 },
         }),
       ]),
     });
@@ -2956,7 +3051,7 @@ describe('generic deterministic team combat', () => {
       kind: 'combatant_moved',
       combatantId: 'alpha:actor',
       techniqueKey: spatialContactStrike.key,
-      from: { xMilliTiles: 1450, yMilliTiles: 1200 },
+      from: { xMilliTiles: 1950, yMilliTiles: 1200 },
       distanceMilliTiles: expect.any(Number),
       durationTicks: expect.any(Number),
     });
@@ -2996,11 +3091,11 @@ describe('generic deterministic team combat', () => {
       statuses,
       combatants: [
         combatant('alpha:mover', 'alpha', spatialContactStrike, {
-          deploymentSlot: 'back_2',
+          deploymentSlot: 'front_2',
           speed: 650,
         }),
         combatant('beta:mover', 'beta', spatialContactStrike, {
-          deploymentSlot: 'back_2',
+          deploymentSlot: 'front_2',
           speed: 500,
         }),
       ],
@@ -3114,7 +3209,7 @@ describe('generic deterministic team combat', () => {
     );
     expect(moved?.kind).toBe('combatant_moved');
     if (moved?.kind === 'combatant_moved') {
-      const blocker = { xMilliTiles: 3000, yMilliTiles: 3350 };
+      const blocker = { xMilliTiles: 3500, yMilliTiles: 3350 };
       expect(
         moved.path.every(
           (step) =>

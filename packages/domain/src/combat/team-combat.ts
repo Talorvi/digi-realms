@@ -216,17 +216,17 @@ const TEAM_BATTLEFIELD_DEPLOYMENT_LAYOUTS = Object.freeze({
     laneYMilliTiles: Object.freeze([900, 2_550, 4_450, 6_100]),
   }),
   'battlefield.standard': Object.freeze({
-    alphaBackX: 1_450,
-    alphaFrontX: 3_000,
-    betaFrontX: 8_000,
-    betaBackX: 9_550,
+    alphaBackX: 1_950,
+    alphaFrontX: 3_500,
+    betaFrontX: 8_500,
+    betaBackX: 10_050,
     laneYMilliTiles: Object.freeze([1_200, 3_350, 5_650, 7_800]),
   }),
   'battlefield.large': Object.freeze({
-    alphaBackX: 2_450,
-    alphaFrontX: 4_000,
-    betaFrontX: 9_000,
-    betaBackX: 10_550,
+    alphaBackX: 2_950,
+    alphaFrontX: 4_500,
+    betaFrontX: 9_500,
+    betaBackX: 11_050,
     laneYMilliTiles: Object.freeze([1_400, 4_100, 6_900, 9_600]),
   }),
   'battlefield.horde': Object.freeze({
@@ -1735,7 +1735,15 @@ function nearestAvailablePositionAtTick(
   obstacles: readonly TeamBattlefieldObstacle[] = [],
   battlefield: TeamBattlefieldDefinition = TEAM_BATTLEFIELD_SIZE,
 ): TeamBattlefieldPosition {
-  for (const [offsetX, offsetY] of TEAM_MOVEMENT_CANDIDATE_OFFSETS) {
+  const movingSide = combatants.find(
+    (combatant) => combatant.combatantId === movingCombatantId,
+  )?.side;
+  // Candidate offsets are authored from negative X, while escape directions start at positive X.
+  // Orient each list separately so both sides try forward movement before retreating.
+  const candidateHorizontalMirror = movingSide === 'alpha' ? -1 : 1;
+  const escapeHorizontalMirror = movingSide === 'beta' ? -1 : 1;
+  for (const [authoredOffsetX, offsetY] of TEAM_MOVEMENT_CANDIDATE_OFFSETS) {
+    const offsetX = authoredOffsetX * candidateHorizontalMirror;
     const candidate = Object.freeze({
       xMilliTiles: clampBattlefieldCoordinate(
         desired.xMilliTiles + offsetX,
@@ -1781,7 +1789,8 @@ function nearestAvailablePositionAtTick(
     [0.707, -0.707],
   ] as const;
   for (const scale of [1, 0.5] as const) {
-    for (const [directionX, directionY] of escapeDirections) {
+    for (const [authoredDirectionX, directionY] of escapeDirections) {
+      const directionX = authoredDirectionX * escapeHorizontalMirror;
       const candidate = Object.freeze({
         xMilliTiles: clampBattlefieldCoordinate(
           previous.xMilliTiles + directionX * escapeDistance * scale,
