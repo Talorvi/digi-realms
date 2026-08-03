@@ -401,6 +401,7 @@ export function runUtilityBattle(input: {
   readonly reverseAlphaLoadout?: boolean;
   readonly reverseBetaLoadout?: boolean;
   readonly initialHealthBasisPoints?: number;
+  readonly timelineMode?: 'rounds' | 'continuous';
 }): TeamBattleResult {
   const alphaTacticKey = input.alphaTacticKey ?? 'balanced';
   const betaTacticKey = input.betaTacticKey ?? 'balanced';
@@ -438,7 +439,15 @@ export function runUtilityBattle(input: {
         tacticKey: betaTacticKey,
       }),
     ]),
-    rules: pulseglassUtilityRules,
+    rules:
+      input.timelineMode === 'continuous'
+        ? Object.freeze({
+            ...pulseglassUtilityRules,
+            timelineMode: 'continuous' as const,
+            upkeepIntervalTicks: 10,
+            maximumSimulationTicks: 3600,
+          })
+        : pulseglassUtilityRules,
     balance: pulseglassCombatRuleset.balance,
     techniques: pulseglassUtilityTeamSlice.techniques,
     statuses: pulseglassUtilityTeamSlice.statuses,

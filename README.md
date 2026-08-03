@@ -96,6 +96,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Minimal battle sprite clips decision](docs/decisions/0070-minimal-battle-sprite-clips.md)
 - [Utility behavior profiles and adaptive battlefields decision](docs/decisions/0071-utility-behavior-profiles-and-adaptive-battlefields.md)
 - [Pulseglass utility balance baseline decision](docs/decisions/0072-pulseglass-utility-balance-baseline.md)
+- [Pulseglass Champion team-composition research](docs/pulseglass-champion-composition-research.md)
 - [Deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
 - [Continuous tick combat and top-down replay decision](docs/decisions/0073-continuous-tick-combat-and-top-down-replay.md)
 - [Continuous top-down auto-battle roadmap](docs/agent-implementation-roadmap-phase-62.md)
