@@ -2,7 +2,7 @@ import type { MyEvolutionTreeEdge, MyEvolutionTreeNode } from '@digital-realms/c
 import { describe, expect, it } from 'vitest';
 
 import { buildEvolutionTreeLayout } from './evolution-tree-layout';
-import { journalStageOrder } from './journal-presentation';
+import { evolutionTreeStageOrder, journalStageOrder } from './journal-presentation';
 
 function node(nodeId: string, stage: string): MyEvolutionTreeNode {
   return {
@@ -70,6 +70,19 @@ describe('buildEvolutionTreeLayout', () => {
     expect(positionedEdge.targetX).toBe(target.x);
     expect(positionedEdge.path).toContain(`M ${positionedEdge.sourceX} ${positionedEdge.sourceY}`);
     expect(positionedEdge.path).toContain(`${positionedEdge.targetX} ${positionedEdge.targetY}`);
+  });
+
+  it('omits egg nodes and their connectors from the journal evolution tree', () => {
+    const nodes = [node('known-egg', 'Egg'), node('known-fresh', 'Fresh')];
+    const edges = [edge('known-egg', 'known-fresh', 1)];
+    const layout = buildEvolutionTreeLayout(nodes, edges, evolutionTreeStageOrder);
+
+    expect(layout.stages.map((stage) => stage.stage)).toEqual(evolutionTreeStageOrder);
+    expect(layout.stages.some((stage) => stage.stage === 'Egg')).toBe(false);
+    expect(layout.nodes.map((positionedNode) => positionedNode.node.nodeId)).toEqual([
+      'known-fresh',
+    ]);
+    expect(layout.edges).toHaveLength(0);
   });
 
   it('stays compact for wide branches and never overlaps cards within a stage', () => {

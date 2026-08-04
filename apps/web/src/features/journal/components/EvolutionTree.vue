@@ -3,7 +3,7 @@ import type { MyEvolutionTreeEdge, MyEvolutionTreeNode } from '@digital-realms/c
 import { computed } from 'vue';
 
 import { buildEvolutionTreeLayout } from '../evolution-tree-layout';
-import { formatKey, journalStageOrder, type JournalFamilyKey } from '../journal-presentation';
+import { evolutionTreeStageOrder, formatKey, type JournalFamilyKey } from '../journal-presentation';
 import CreaturePortrait from './CreaturePortrait.vue';
 
 const props = defineProps<{
@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const layout = computed(() =>
-  buildEvolutionTreeLayout(props.nodes, props.edges, journalStageOrder),
+  buildEvolutionTreeLayout(props.nodes, props.edges, evolutionTreeStageOrder),
 );
 
 const incomingEdgesByNode = computed(() => {

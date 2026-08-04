@@ -52,6 +52,10 @@ export const journalStageOrder = Object.freeze([
   'Mega',
 ] as const);
 
+export const evolutionTreeStageOrder = Object.freeze(
+  journalStageOrder.filter((stage) => stage !== 'Egg'),
+);
+
 const underbloomPreviewKeys = new Set([
   'species.sporeling',
   'species.mosscap',
