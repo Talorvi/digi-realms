@@ -16,10 +16,24 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
   await expect(battlefield).toHaveAttribute('data-scale-model', 'tile-unified');
   await expect(battlefield.locator('canvas')).toBeVisible();
   await expect(page.getByTestId('replay-live-strip')).toContainText('Live timeline');
-  await expect(page.getByTestId('replay-live-strip')).toContainText('Tick 0');
+  await expect(page.getByTestId('replay-live-strip')).toContainText('Tick');
   await expect(page.locator('[data-camera="top-down"]')).toBeVisible();
-  await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 1');
+  await expect(page.getByTestId('replay-scene-counter')).toContainText('Live event');
   await expect(page.getByTestId('replay-scene-counter')).not.toContainText('round');
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-playback-tick')), {
+      timeout: 4000,
+    })
+    .toBeGreaterThan(0.25);
+
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  const pausedTick = Number(await battlefield.getAttribute('data-playback-tick'));
+  await page.waitForTimeout(250);
+  expect(Number(await battlefield.getAttribute('data-playback-tick'))).toBeCloseTo(pausedTick, 1);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect
+    .poll(async () => Number(await battlefield.getAttribute('data-playback-tick')))
+    .toBeGreaterThan(pausedTick);
 
   await expect
     .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
@@ -74,7 +88,7 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
     .toBeLessThan(compactUnitSize);
 
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByTestId('replay-scene-counter')).toContainText('Scene 2');
+  await expect(page.getByTestId('replay-scene-counter')).toContainText('Live event');
   await expect(page.getByTestId('replay-scene-counter')).toContainText('tick');
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();

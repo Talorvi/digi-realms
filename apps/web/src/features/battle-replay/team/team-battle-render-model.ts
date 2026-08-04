@@ -38,6 +38,7 @@ export interface BattleScaleMetrics extends BattleViewportRect {
 
 export interface BattleRenderUnit {
   readonly combatant: TeamReplayCombatantState;
+  readonly beforeCombatant: TeamReplayCombatantState;
   readonly from: BattleViewportPoint;
   readonly to: BattleViewportPoint;
   readonly diameter: number;
@@ -303,6 +304,7 @@ export function buildTeamBattleRenderFrame(input: {
     const before = stateCombatant(combatant.combatantId, beat.stateBefore) ?? combatant;
     return Object.freeze({
       combatant,
+      beforeCombatant: before,
       from: battlefieldPointToViewport(before.presentationPosition, metrics),
       to: battlefieldPointToViewport(combatant.presentationPosition, metrics),
       diameter: metrics.unitDiameter,

@@ -159,6 +159,11 @@ async function restartPlayback(): Promise<void> {
         :winner-side="battle.winnerSide"
         :sprites="sprites"
         :reduced-motion="reducedMotion"
+        :playback-progress="playback.segmentProgress.value"
+        :playback-tick="playback.currentTick.value"
+        :segment-duration-ms="playback.currentSegment.value.durationMs"
+        :playing="playback.playing.value"
+        :speed="playback.speed.value"
       />
 
       <section class="team-replay-controls" aria-label="Team replay controls">
@@ -193,8 +198,8 @@ async function restartPlayback(): Promise<void> {
           </button>
         </div>
         <p>
-          Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} · Tick
-          {{ currentBeat.tick ?? 0 }}
+          Live event {{ playback.currentIndex.value + 1 }} / {{ beats.length }} · Tick
+          {{ Math.floor(playback.currentTick.value) }}
         </p>
       </section>
 

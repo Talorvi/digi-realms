@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
+import type { BattleReplaySpeed } from '../types';
 import { buildTeamBattleRenderFrame, type TeamBattleRenderFrame } from './team-battle-render-model';
 import type {
   TeamReplayBeat,
@@ -19,6 +20,11 @@ const props = defineProps<{
   ownSide: TeamBattleSide;
   sprites: Readonly<Record<string, BattleSpritePresentation>>;
   reducedMotion: boolean;
+  playbackProgress: number;
+  playbackTick: number;
+  segmentDurationMs: number;
+  playing: boolean;
+  speed: BattleReplaySpeed;
 }>();
 
 const host = ref<HTMLElement | null>(null);
@@ -252,6 +258,7 @@ function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         strokeThickness: 4,
       })
       .setOrigin(0.5, 0.5)
+      .setAlpha(props.reducedMotion ? 1 : 0)
       .setDepth(120);
 
     if (!props.reducedMotion) {
@@ -259,8 +266,9 @@ function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         targets: text,
         y: startY - frame.metrics.unitDiameter * 0.58,
         alpha: { from: 1, to: 0 },
-        duration: Phaser.Math.Clamp(props.beat.durationMs * 0.82, 620, 1250),
-        delay: stack * 90,
+        duration: Math.max(80, props.segmentDurationMs * 0.32),
+        delay: props.segmentDurationMs * 0.68 + stack * 90,
+        onStart: () => text.setAlpha(1),
         ease: 'Cubic.Out',
       });
     }
@@ -295,7 +303,7 @@ function drawProjectiles(scene: Phaser.Scene, frame: TeamBattleRenderFrame): voi
         targets: projectile,
         x: entry.to.x,
         y: entry.to.y,
-        duration: Phaser.Math.Clamp(props.beat.durationMs * 0.72, 260, 850),
+        duration: Math.max(80, props.segmentDurationMs * 0.94),
         ease: 'Sine.InOut',
       });
     }
@@ -345,9 +353,14 @@ function addUnitSprite(
 }
 
 function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
-  const duration = Phaser.Math.Clamp(props.beat.durationMs * 0.7, 260, 900);
+  const duration = Math.max(80, props.segmentDurationMs * 0.94);
+  const instant = props.reducedMotion || !props.playing || props.playbackProgress >= 0.999;
+  const resolutionDelay = duration * 0.68;
+  const resolutionDuration = Math.max(60, duration * 0.32);
   for (const unit of frame.units) {
-    const { combatant, diameter } = unit;
+    const { combatant, beforeCombatant, diameter } = unit;
+    const beforeHealth = healthRatio(beforeCombatant);
+    const beforeBarrier = barrierRatio(beforeCombatant);
     const color = colorForSide(combatant.side);
     const shadow = scene.add.ellipse(
       0,
@@ -377,12 +390,13 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
       .rectangle(
         -barWidth / 2,
         -diameter * 0.58,
-        barWidth * healthRatio(combatant),
+        barWidth,
         barHeight,
         combatant.side === props.ownSide ? 0x34d399 : 0xfb7185,
         1,
       )
-      .setOrigin(0, 0.5);
+      .setOrigin(0, 0.5)
+      .setScale(instant ? healthRatio(combatant) : beforeHealth, 1);
     const barrierBarHeight = Math.max(2, barHeight * 0.72);
     const barrierBack = scene.add
       .rectangle(
@@ -391,19 +405,20 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         barWidth,
         barrierBarHeight,
         0x020617,
-        combatant.barrier > 0 ? 0.92 : 0,
+        (instant ? combatant.barrier : beforeCombatant.barrier) > 0 ? 0.92 : 0,
       )
       .setOrigin(0, 0.5);
     const barrier = scene.add
       .rectangle(
         -barWidth / 2,
         -diameter * 0.7,
-        barWidth * barrierRatio(combatant),
+        barWidth,
         barrierBarHeight,
         0x67e8f9,
-        combatant.barrier > 0 ? 1 : 0,
+        (instant ? combatant.barrier : beforeCombatant.barrier) > 0 ? 1 : 0,
       )
-      .setOrigin(0, 0.5);
+      .setOrigin(0, 0.5)
+      .setScale(instant ? barrierRatio(combatant) : beforeBarrier, 1);
     const denseRoster = frame.units.length > 10;
     const labelText =
       denseRoster && combatant.side !== props.ownSide
@@ -433,9 +448,49 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
       ])
       .setDepth(20 + unit.to.y);
 
-    if (combatant.defeated) {
+    if (!instant) {
+      scene.tweens.add({
+        targets: health,
+        scaleX: healthRatio(combatant),
+        duration: resolutionDuration,
+        delay: resolutionDelay,
+        ease: 'Cubic.Out',
+      });
+      scene.tweens.add({
+        targets: barrier,
+        scaleX: barrierRatio(combatant),
+        alpha: combatant.barrier > 0 ? 1 : 0,
+        duration: resolutionDuration,
+        delay: resolutionDelay,
+        ease: 'Cubic.Out',
+      });
+      scene.tweens.add({
+        targets: barrierBack,
+        alpha: combatant.barrier > 0 ? 0.92 : 0,
+        duration: resolutionDuration,
+        delay: resolutionDelay,
+        ease: 'Cubic.Out',
+      });
+    }
+
+    if (combatant.defeated && (instant || beforeCombatant.defeated)) {
       container.setAlpha(0.42);
       sprite.setAngle(90);
+    } else if (combatant.defeated) {
+      scene.tweens.add({
+        targets: container,
+        alpha: 0.42,
+        duration: Math.max(80, duration * 0.14),
+        delay: duration * 0.86,
+        ease: 'Cubic.In',
+      });
+      scene.tweens.add({
+        targets: sprite,
+        angle: 90,
+        duration: Math.max(100, duration * 0.18),
+        delay: duration * 0.82,
+        ease: 'Back.In',
+      });
     } else if (!props.reducedMotion && unit.isActor) {
       scene.tweens.add({
         targets: selection,
@@ -453,6 +508,7 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         targets: sprite,
         alpha: { from: 1, to: 0.48 },
         duration: 110,
+        delay: resolutionDelay,
         yoyo: true,
         repeat: 2,
       });
@@ -460,6 +516,7 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
 
     if (
       props.reducedMotion ||
+      !props.playing ||
       (!unit.isMoving && unit.from.x === unit.to.x && unit.from.y === unit.to.y)
     ) {
       container.setPosition(unit.to.x, unit.to.y);
@@ -546,6 +603,8 @@ async function buildGame(): Promise<void> {
         if (generation !== rebuildGeneration) return;
         sceneRef.value = this;
         renderScene(this);
+        this.tweens.timeScale = props.speed;
+        if (!props.playing) this.tweens.pauseAll();
         this.scale.on('resize', () => renderScene(this));
       },
     },
@@ -560,6 +619,18 @@ watch(
   },
   { flush: 'post' },
 );
+watch(
+  () => [props.playing, props.speed] as const,
+  ([playing, speed]) => {
+    const scene = sceneRef.value;
+    if (!scene) return;
+    scene.tweens.timeScale = speed;
+    if (playing) scene.tweens.resumeAll();
+    else scene.tweens.pauseAll();
+  },
+  { flush: 'post' },
+);
+
 watch(spriteSignature, () => void buildGame());
 
 onMounted(() => void buildGame());
@@ -576,7 +647,7 @@ onBeforeUnmount(() => {
     ref="host"
     class="phaser-battlefield"
     role="img"
-    :aria-label="`${battlefield.width} by ${battlefield.height} top-down battlefield at tick ${beat.tick ?? 0}`"
+    :aria-label="`${battlefield.width} by ${battlefield.height} live top-down battlefield at tick ${Math.floor(playbackTick)}`"
     data-testid="phaser-battlefield"
     data-camera="top-down"
     data-renderer="phaser"
@@ -589,6 +660,8 @@ onBeforeUnmount(() => {
     :data-field-pixel-height="scaleMetrics.fieldHeight.toFixed(3)"
     :data-effect-count="effectCount"
     :data-feedback-count="feedbackCount"
+    :data-playback-tick="playbackTick.toFixed(2)"
+    :data-playback-progress="playbackProgress.toFixed(3)"
     :data-shielded-unit-count="shieldedUnitCount"
   />
 </template>

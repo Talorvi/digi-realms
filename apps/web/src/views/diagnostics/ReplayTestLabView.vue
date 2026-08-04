@@ -104,8 +104,7 @@ function selectScenario(key: string): void {
 }
 
 function selectBeat(index: number): void {
-  playback.playing.value = false;
-  playback.currentIndex.value = Math.max(0, Math.min(index, beats.value.length - 1));
+  playback.seek(index);
 }
 
 async function togglePlayback(): Promise<void> {
@@ -213,8 +212,8 @@ async function restartPlayback(): Promise<void> {
           <section class="replay-lab__live-strip" data-testid="replay-live-strip">
             <div>
               <span>Live timeline</span>
-              <strong>Tick {{ currentBeat.tick ?? 0 }}</strong>
-              <small>T+{{ ((currentBeat.tick ?? 0) / 10).toFixed(1) }}s</small>
+              <strong>Tick {{ Math.floor(playback.currentTick.value) }}</strong>
+              <small>T+{{ (playback.currentTick.value / 10).toFixed(1) }}s</small>
             </div>
             <p v-if="currentActorNames.length > 1">
               {{ currentActorNames.length }} combatants act together:
@@ -235,6 +234,11 @@ async function restartPlayback(): Promise<void> {
             :winner-side="selectedScenario.battle.winnerSide"
             :sprites="sprites"
             :reduced-motion="reducedMotion"
+            :playback-progress="playback.segmentProgress.value"
+            :playback-tick="playback.currentTick.value"
+            :segment-duration-ms="playback.currentSegment.value.durationMs"
+            :playing="playback.playing.value"
+            :speed="playback.speed.value"
           />
 
           <section class="replay-lab__controls" aria-label="Diagnostic replay controls">
@@ -270,8 +274,8 @@ async function restartPlayback(): Promise<void> {
               </button>
             </div>
             <p data-testid="replay-scene-counter">
-              Scene {{ playback.currentIndex.value + 1 }} / {{ beats.length }} ·
-              {{ currentBeat.kind }} · tick {{ currentBeat.tick ?? 0 }}
+              Live event {{ playback.currentIndex.value + 1 }} / {{ beats.length }} ·
+              {{ currentBeat.kind }} · tick {{ Math.floor(playback.currentTick.value) }}
             </p>
           </section>
 

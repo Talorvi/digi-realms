@@ -4,6 +4,8 @@ import { computed } from 'vue';
 
 import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
 import PhaserBattlefield from './PhaserBattlefield.vue';
+import type { BattleReplaySpeed } from '../types';
+import { interpolateTeamReplayState } from './team-battle-live-state';
 import type {
   TeamReplayBeat,
   TeamReplayCombatantState,
@@ -22,9 +24,15 @@ const props = defineProps<{
   winnerSide: TeamBattleSide | null;
   sprites: Readonly<Record<string, BattleSpritePresentation>>;
   reducedMotion: boolean;
+  playbackProgress: number;
+  playbackTick: number;
+  segmentDurationMs: number;
+  playing: boolean;
+  speed: BattleReplaySpeed;
 }>();
 
 const opponentSide = computed<TeamBattleSide>(() => (props.ownSide === 'alpha' ? 'beta' : 'alpha'));
+const liveState = computed(() => interpolateTeamReplayState(props.beat, props.playbackProgress));
 const activeActions = computed(
   () => props.beat.actions ?? (props.beat.action ? [props.beat.action] : []),
 );
@@ -32,18 +40,18 @@ const activeActorIds = computed(
   () => props.beat.actorIds ?? activeActions.value.map((action) => action.actorId),
 );
 const ownStanding = computed(() =>
-  props.beat.stateAfter.combatants.filter(
+  liveState.value.combatants.filter(
     (combatant) => combatant.side === props.ownSide && combatant.health > 0 && !combatant.defeated,
   ),
 );
 const opponentStanding = computed(() =>
-  props.beat.stateAfter.combatants.filter(
+  liveState.value.combatants.filter(
     (combatant) =>
       combatant.side === opponentSide.value && combatant.health > 0 && !combatant.defeated,
   ),
 );
 const sortedCombatants = computed(() =>
-  [...props.beat.stateAfter.combatants].sort(
+  [...liveState.value.combatants].sort(
     (left, right) =>
       left.side.localeCompare(right.side) ||
       left.ordinal - right.ordinal ||
@@ -68,10 +76,7 @@ const activeTargetCount = computed(
   () => new Set(activeActions.value.flatMap((action) => action.targetIds)).size,
 );
 const currentCombatantById = computed(
-  () =>
-    new Map(
-      props.beat.stateAfter.combatants.map((combatant) => [combatant.combatantId, combatant]),
-    ),
+  () => new Map(liveState.value.combatants.map((combatant) => [combatant.combatantId, combatant])),
 );
 const actorNames = computed(() =>
   activeActorIds.value
@@ -89,7 +94,7 @@ function healthPercent(combatant: TeamReplayCombatantState): number {
   <section
     class="battle-simulation"
     :class="{ 'battle-simulation--reduced': reducedMotion }"
-    :aria-label="`Battle tick ${beat.tick ?? 0}: ${beat.narration}`"
+    :aria-label="`Battle tick ${Math.floor(playbackTick)}: ${beat.narration}`"
     data-testid="team-battle-replay-stage"
   >
     <header class="battle-simulation__scoreboard">
@@ -100,7 +105,7 @@ function healthPercent(combatant: TeamReplayCombatantState): number {
       </div>
 
       <div class="battle-simulation__clock">
-        <span>Tick {{ beat.tick ?? 0 }}</span>
+        <span>Tick {{ Math.floor(playbackTick) }}</span>
         <strong>{{ phaseTitle }}</strong>
         <small>1 tile = 1 battlefield unit</small>
       </div>
@@ -120,6 +125,11 @@ function healthPercent(combatant: TeamReplayCombatantState): number {
         :own-side="ownSide"
         :sprites="sprites"
         :reduced-motion="reducedMotion"
+        :playback-progress="playbackProgress"
+        :playback-tick="playbackTick"
+        :segment-duration-ms="segmentDurationMs"
+        :playing="playing"
+        :speed="speed"
       />
 
       <aside v-if="activeActions.length" class="battle-simulation__action-card">
@@ -140,7 +150,7 @@ function healthPercent(combatant: TeamReplayCombatantState): number {
           </div>
           <div>
             <dt>Tick</dt>
-            <dd>{{ beat.tick ?? 0 }}</dd>
+            <dd>{{ Math.floor(playbackTick) }}</dd>
           </div>
         </dl>
       </aside>
