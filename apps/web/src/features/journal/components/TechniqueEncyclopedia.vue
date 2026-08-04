@@ -6,14 +6,14 @@ import type {
 } from '@digital-realms/contracts';
 import { computed, ref, watch } from 'vue';
 
-import bloomIcon from '../../../assets/technique-schools/bloom.svg?url';
-import bodyIcon from '../../../assets/technique-schools/body.svg?url';
-import currentIcon from '../../../assets/technique-schools/current.svg?url';
-import emberIcon from '../../../assets/technique-schools/ember.svg?url';
-import galeIcon from '../../../assets/technique-schools/gale.svg?url';
-import resonanceIcon from '../../../assets/technique-schools/resonance.svg?url';
-import stoneIcon from '../../../assets/technique-schools/stone.svg?url';
-import venomIcon from '../../../assets/technique-schools/venom.svg?url';
+import bloomIcon from '../../../assets/technique-schools/bloom.png?url';
+import bodyIcon from '../../../assets/technique-schools/body.png?url';
+import currentIcon from '../../../assets/technique-schools/current.png?url';
+import emberIcon from '../../../assets/technique-schools/ember.png?url';
+import galeIcon from '../../../assets/technique-schools/gale.png?url';
+import resonanceIcon from '../../../assets/technique-schools/resonance.png?url';
+import stoneIcon from '../../../assets/technique-schools/stone.png?url';
+import venomIcon from '../../../assets/technique-schools/venom.png?url';
 import { techniqueSchoolCopy, type JournalTechniqueEntry } from '../journal-presentation';
 
 const props = defineProps<{
