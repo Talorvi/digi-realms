@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue';
 
-import type { BattleReplaySpeed } from '../types';
+import { BATTLE_REPLAY_BASE_SLOWDOWN, type BattleReplaySpeed } from '../types';
 
 interface PlaybackBeat {
   readonly id: string;
@@ -14,10 +14,10 @@ export interface PlaybackSegment {
   readonly durationMs: number;
 }
 
-const TICK_RATE_PER_SECOND = 10;
-const INTRO_DURATION_MS = 650;
-const SAME_TICK_DURATION_MS = 180;
-const MINIMUM_TICK_SEGMENT_MS = 120;
+const TICK_RATE_PER_SECOND = 10 / BATTLE_REPLAY_BASE_SLOWDOWN;
+const INTRO_DURATION_MS = 650 * BATTLE_REPLAY_BASE_SLOWDOWN;
+const SAME_TICK_DURATION_MS = 180 * BATTLE_REPLAY_BASE_SLOWDOWN;
+const MINIMUM_TICK_SEGMENT_MS = 120 * BATTLE_REPLAY_BASE_SLOWDOWN;
 
 function authoredTick(beat: PlaybackBeat): number | null {
   return typeof beat.tick === 'number' && Number.isFinite(beat.tick)
@@ -41,9 +41,12 @@ export function playbackSegmentAt(beats: readonly PlaybackBeat[], index: number)
   const tickDelta = Math.max(0, endTick - startTick);
   const durationMs =
     index === 0
-      ? Math.min(INTRO_DURATION_MS, Math.max(SAME_TICK_DURATION_MS, beat.durationMs))
+      ? Math.min(
+          INTRO_DURATION_MS,
+          Math.max(SAME_TICK_DURATION_MS, beat.durationMs * BATTLE_REPLAY_BASE_SLOWDOWN),
+        )
       : authoredTick(beat) === null
-        ? Math.max(240, beat.durationMs)
+        ? Math.max(240, beat.durationMs) * BATTLE_REPLAY_BASE_SLOWDOWN
         : tickDelta === 0
           ? SAME_TICK_DURATION_MS
           : Math.max(MINIMUM_TICK_SEGMENT_MS, (tickDelta * 1000) / TICK_RATE_PER_SECOND);

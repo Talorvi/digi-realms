@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 
 import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
-import type { BattleReplaySpeed } from '../types';
+import { BATTLE_REPLAY_BASE_SLOWDOWN, type BattleReplaySpeed } from '../types';
 import { buildTeamBattleRenderFrame, type TeamBattleRenderFrame } from './team-battle-render-model';
 import type {
   TeamReplayBeat,
@@ -342,7 +342,7 @@ function addUnitSprite(
           start: firstFrame,
           end: firstFrame + animation.frameCount - 1,
         }),
-        duration: animation.durationMs,
+        duration: animation.durationMs * BATTLE_REPLAY_BASE_SLOWDOWN,
         repeat: animation.loop ? -1 : 0,
       });
     }

@@ -1,3 +1,5 @@
+export const BATTLE_REPLAY_BASE_SLOWDOWN = 4;
+
 export type BattleReplayKind = 'practice' | 'rich';
 export type BattleReplaySide = 'player' | 'opponent';
 export type BattleReplaySchool =

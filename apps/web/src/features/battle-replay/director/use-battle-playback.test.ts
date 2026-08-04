@@ -17,15 +17,20 @@ const beats = [
 describe('continuous battle playback clock', () => {
   it('keeps the visible clock monotonic when stored beats overlap in event order', () => {
     expect(beats.map((_, index) => playbackTickAtIndex(beats, index))).toEqual([0, 7, 7, 14, 14]);
+    expect(playbackSegmentAt(beats, 0)).toEqual({
+      startTick: 0,
+      endTick: 0,
+      durationMs: 2600,
+    });
     expect(playbackSegmentAt(beats, 1)).toEqual({
       startTick: 0,
       endTick: 7,
-      durationMs: 700,
+      durationMs: 2800,
     });
     expect(playbackSegmentAt(beats, 2)).toEqual({
       startTick: 7,
       endTick: 7,
-      durationMs: 180,
+      durationMs: 720,
     });
   });
 
