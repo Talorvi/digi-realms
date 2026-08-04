@@ -7,7 +7,11 @@ export interface SessionRouteState {
   readonly routeName: unknown;
 }
 
-const sessionIndependentRouteNames = new Set(['spacetime-diagnostic', 'replay-test-lab']);
+const sessionIndependentRouteNames = new Set([
+  'spacetime-diagnostic',
+  'replay-test-lab',
+  'calendar',
+]);
 
 export function resolveSessionRouteRedirect(state: SessionRouteState): string | null {
   if (

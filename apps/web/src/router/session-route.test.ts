@@ -25,7 +25,7 @@ describe('session route resolution', () => {
     ).toBe('/onboarding');
   });
 
-  it.each(['spacetime-diagnostic', 'replay-test-lab'])(
+  it.each(['spacetime-diagnostic', 'replay-test-lab', 'calendar'])(
     'keeps the %s route independent from player registration',
     (routeName) => {
       expect(
