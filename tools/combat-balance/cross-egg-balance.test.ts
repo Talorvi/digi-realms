@@ -6,7 +6,9 @@ import {
   crossEggSpeciesFor,
   crossEggTechniqueActionCategories,
   crossEggTechniqueSlice,
+  openEggRosterMatchups,
   runCrossEggMatchupAggregate,
+  runOpenEggRosterAggregate,
   type CrossEggActionCategory,
   type CrossEggFamily,
   type CrossEggMode,
@@ -22,6 +24,11 @@ const samplesByMode: Readonly<Record<CrossEggMode, number>> = Object.freeze({
   '1v1': 80,
   '2v2': 60,
   '4v4': 80,
+});
+const openRosterSamplesByMode: Readonly<Record<CrossEggMode, number>> = Object.freeze({
+  '1v1': 24,
+  '2v2': 18,
+  '4v4': 18,
 });
 function rate(value: number, total: number): number {
   return value / Math.max(1, total);
@@ -196,5 +203,110 @@ describe('Pulseglass versus Underbloom normalized balance matrix', () => {
       primaryRole: 'Controller',
       behaviorProfileKey: 'artillery',
     });
+  });
+});
+
+describe('open Egg roster balance matrix', () => {
+  it.each(['1v1', '2v2', '4v4'] as const)('builds valid %s open-roster matchups', (mode) => {
+    const expectedSize = Number(mode[0]);
+    expect(openEggRosterMatchups[mode].length, mode).toBeGreaterThan(0);
+    for (const matchup of openEggRosterMatchups[mode]) {
+      expect(matchup.rosterA, `${matchup.key}:a`).toHaveLength(expectedSize);
+      expect(matchup.rosterB, `${matchup.key}:b`).toHaveLength(expectedSize);
+      for (const speciesKey of [...matchup.rosterA, ...matchup.rosterB]) {
+        expect(crossEggSpeciesFor(speciesKey).stage, speciesKey).toBe(matchup.stage);
+      }
+      if (mode === '1v1') continue;
+      for (const [label, roster] of [
+        ['a', matchup.rosterA],
+        ['b', matchup.rosterB],
+      ] as const) {
+        expect(
+          new Set(roster.map((speciesKey) => crossEggSpeciesFor(speciesKey).family)),
+          `${matchup.key}:${label}`,
+        ).toEqual(new Set(['pulseglass', 'underbloom']));
+      }
+    }
+  });
+
+  it.each(['1v1', '2v2', '4v4'] as const)(
+    'keeps %s mixed/open roster simulations bounded across mirrored sides and slot rotations',
+    (mode) => {
+      const results = openEggRosterMatchups[mode].map((matchup) =>
+        runOpenEggRosterAggregate({ matchup, samples: openRosterSamplesByMode[mode] }),
+      );
+      console.table(
+        results.map((result) => ({
+          mode: result.mode,
+          stage: result.stage,
+          matchup: result.matchupKey,
+          rosterA: `${(rate(result.rosterAWins, result.battles) * 100).toFixed(1)}%`,
+          rosterB: `${(rate(result.rosterBWins, result.battles) * 100).toFixed(1)}%`,
+          draw: `${(rate(result.draws, result.battles) * 100).toFixed(1)}%`,
+          sideBias: `${(
+            rate(Math.abs(result.alphaWins - result.betaWins), result.battles) * 100
+          ).toFixed(1)}%`,
+          medianTicks: result.medianTicks,
+          p90Ticks: result.p90Ticks,
+        })),
+      );
+
+      const totalBattles = results.reduce((total, result) => total + result.battles, 0);
+      const rosterAWins = results.reduce((total, result) => total + result.rosterAWins, 0);
+      const draws = results.reduce((total, result) => total + result.draws, 0);
+      const sideBias = results.reduce(
+        (total, result) => total + Math.abs(result.alphaWins - result.betaWins),
+        0,
+      );
+      const actions = results.reduce((total, result) => total + result.actions, 0);
+      const staleCasts = results.reduce(
+        (total, result) => total + result.noLongerUsefulInterruptions,
+        0,
+      );
+      const unexpectedLegalWaits = results.reduce(
+        (total, result) => total + result.unexpectedLegalWaits,
+        0,
+      );
+
+      expect(rate(rosterAWins, totalBattles), mode).toBeGreaterThanOrEqual(0.1);
+      expect(rate(rosterAWins, totalBattles), mode).toBeLessThanOrEqual(0.9);
+      expect(rate(draws, totalBattles), mode).toBeLessThanOrEqual(0.02);
+      expect(rate(sideBias, totalBattles), mode).toBeLessThanOrEqual(0.12);
+      expect(rate(staleCasts, actions), mode).toBeLessThanOrEqual(0.04);
+      expect(rate(unexpectedLegalWaits, actions + unexpectedLegalWaits), mode).toBeLessThanOrEqual(
+        0.001,
+      );
+      expect(Math.max(...results.map((result) => result.p90Ticks)), mode).toBeLessThanOrEqual(3600);
+    },
+  );
+
+  it('keeps both Egg families active inside mixed 2v2 and 4v4 teams', () => {
+    const results = (['2v2', '4v4'] as const).flatMap((mode) =>
+      openEggRosterMatchups[mode].map((matchup) =>
+        runOpenEggRosterAggregate({ matchup, samples: 8 }),
+      ),
+    );
+    const counts = {
+      pulseglass: { offense: 0, support: 0, control: 0, terrain: 0 },
+      underbloom: { offense: 0, support: 0, control: 0, terrain: 0 },
+    } satisfies Record<CrossEggFamily, Record<CrossEggActionCategory, number>>;
+    for (const result of results) {
+      for (const family of ['pulseglass', 'underbloom'] as const) {
+        for (const category of ['offense', 'support', 'control', 'terrain'] as const) {
+          counts[family][category] += result.actionCategoryCountsByFamily[family][category];
+        }
+      }
+    }
+
+    for (const family of ['pulseglass', 'underbloom'] as const) {
+      expect(
+        Object.values(counts[family]).reduce((total, value) => total + value, 0),
+        family,
+      ).toBeGreaterThan(0);
+      expect(counts[family].offense, `${family}:offense`).toBeGreaterThan(0);
+      expect(counts[family].support, `${family}:support`).toBeGreaterThan(0);
+      expect(counts[family].control, `${family}:control`).toBeGreaterThan(0);
+    }
+    expect(counts.underbloom.terrain).toBeGreaterThan(0);
   });
 });

@@ -9,10 +9,11 @@ player account, historical database rows, or a manually assembled battle roster.
 
 1. Added the guarded `/__diagnostics/replays` route and linked it from the SpaceTimeDB diagnostic
    surface.
-2. Added six immutable replay fixtures using the same public projection records consumed by live
+2. Added three immutable replay fixtures using the same public projection records consumed by live
    SpaceTimeDB replays.
-3. Covered 1v1, 2v2, 3v3, 4v4, 1v6, and the maximum supported 4v16 roster.
-4. Covered compact, standard, large, and horde battlefield profiles.
+3. Covered the player-facing 1v1, 2v2, and 4v4 formats, including mixed Pulseglass–Underbloom teams
+   in both team modes.
+4. Covered compact, standard, and large battlefield profiles.
 5. Exercised movement, concurrent movement, projectiles, interception, support effects, statuses,
    dynamic terrain, field effects, terrain reinforcement, structural damage, forced movement,
    collision damage, waits, defeats, and decision outcomes.
@@ -20,7 +21,8 @@ player account, historical database rows, or a manually assembled battle roster.
    audio direction, and the production playback controller.
 7. Added Alpha/Beta perspective switching, speed controls, direct beat navigation, raw-event
    inspection, and expected-beat coverage indicators.
-8. Added deterministic fixture integrity tests and desktop/mobile Playwright coverage.
+8. Added deterministic fixture integrity tests and desktop/mobile Playwright coverage, including
+   assertions that each 2v2 and 4v4 side contains partners from both Egg families.
 
 ## Access policy
 

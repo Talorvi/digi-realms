@@ -4,42 +4,40 @@ import { buildTeamBattleReplayTimeline } from '../team/team-battle-director';
 import { teamReplayScenarios } from './team-replay-scenarios';
 
 describe('team replay diagnostic scenarios', () => {
-  it('uses canonical stage-appropriate matchups instead of synthetic diagnostic opponents', () => {
+  it('uses open-roster matchups and mixed Egg teams instead of the retired fixture catalog', () => {
     const scenarios = new Map(teamReplayScenarios.map((scenario) => [scenario.key, scenario]));
     const speciesFor = (key: string): readonly string[] =>
       scenarios.get(key)?.combatants.map((combatant) => combatant.speciesKey) ?? [];
-    const championSpecies = new Set([
-      'species.rampartusk',
-      'species.gravemaw',
-      'species.veilwing',
-      'species.kilnkin',
-      'species.patchmire',
-      'species.skyribbon',
-      'species.tidecoil',
+    const underbloomSpecies = new Set([
+      'species.puffskip',
+      'species.orchidwisp',
+      'species.bracketusk',
+      'species.sporehorn',
+      'species.mazeplasmod',
     ]);
+    const familyFor = (speciesKey: string): 'pulseglass' | 'underbloom' =>
+      underbloomSpecies.has(speciesKey) ? 'underbloom' : 'pulseglass';
 
-    expect(speciesFor('rookie-projectile-duel')).toEqual(['species.cinderlyn', 'species.mirebit']);
-    for (const key of [
-      'guardian-support-formation',
-      'terrain-control-trial',
-      'four-by-four-crossfire',
-    ]) {
-      expect(
-        speciesFor(key).every((speciesKey) => championSpecies.has(speciesKey)),
-        key,
-      ).toBe(true);
+    expect([...scenarios.keys()]).toEqual([
+      'open-roster-duel',
+      'mixed-duo-counterplay',
+      'mixed-roster-field-clash',
+    ]);
+    expect(speciesFor('open-roster-duel')).toEqual(['species.cinderlyn', 'species.puffskip']);
+
+    for (const key of ['mixed-duo-counterplay', 'mixed-roster-field-clash']) {
+      const scenario = scenarios.get(key)!;
+      for (const side of ['alpha', 'beta'] as const) {
+        expect(
+          new Set(
+            scenario.combatants
+              .filter((combatant) => combatant.side === side)
+              .map((combatant) => familyFor(combatant.speciesKey)),
+          ),
+          `${key}:${side}`,
+        ).toEqual(new Set(['pulseglass', 'underbloom']));
+      }
     }
-    expect(
-      teamReplayScenarios
-        .flatMap((scenario) => scenario.combatants)
-        .every((combatant) => !combatant.displayName.includes('Signal Drone')),
-    ).toBe(true);
-    expect(
-      scenarios
-        .get('one-versus-six-horde')
-        ?.combatants.filter((combatant) => combatant.side === 'beta')
-        .every((combatant) => combatant.displayName.startsWith('Wild ')),
-    ).toBe(true);
   });
 
   it('keeps every fixture complete, ordered and replayable from both perspectives', () => {
@@ -113,7 +111,7 @@ describe('team replay diagnostic scenarios', () => {
     }
   });
 
-  it('covers every supported roster density and adaptive battlefield profile', () => {
+  it('covers the requested 1v1, 2v2 and 4v4 roster densities', () => {
     const rosterShapes = new Set(
       teamReplayScenarios.map(
         (scenario) =>
@@ -129,14 +127,9 @@ describe('team replay diagnostic scenarios', () => {
       }),
     );
 
-    expect(rosterShapes).toEqual(new Set(['1v1', '2v2', '3v3', '4v4', '1v6', '4v16']));
+    expect(rosterShapes).toEqual(new Set(['1v1', '2v2', '4v4']));
     expect(battlefieldProfiles).toEqual(
-      new Set([
-        'battlefield.compact',
-        'battlefield.standard',
-        'battlefield.large',
-        'battlefield.horde',
-      ]),
+      new Set(['battlefield.compact', 'battlefield.standard', 'battlefield.large']),
     );
     expect(
       Math.max(
@@ -144,7 +137,7 @@ describe('team replay diagnostic scenarios', () => {
           (scenario) => scenario.battle.alphaCombatantCount + scenario.battle.betaCombatantCount,
         ),
       ),
-    ).toBe(20);
+    ).toBe(8);
   });
 
   it('keeps diagnostic technique geometry and forced movement aligned with canonical content', () => {

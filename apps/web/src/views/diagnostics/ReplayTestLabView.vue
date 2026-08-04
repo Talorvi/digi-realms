@@ -17,7 +17,7 @@ import {
 import TeamBattleStage from '../../features/battle-replay/team/TeamBattleStage.vue';
 import { buildTeamBattleReplayTimeline } from '../../features/battle-replay/team/team-battle-director';
 
-const selectedKey = ref('four-by-four-crossfire');
+const selectedKey = ref('mixed-roster-field-clash');
 const selectedScenario = computed(() => teamReplayScenario(selectedKey.value));
 const ownSide = ref<TeamBattleSide>(selectedScenario.value.defaultOwnSide);
 const { preferences, reducedMotion } = useBattleReplayPreferences();

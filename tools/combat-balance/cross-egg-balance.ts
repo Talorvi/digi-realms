@@ -87,6 +87,13 @@ export interface CrossEggMatchup {
   readonly underbloom: readonly string[];
 }
 
+export interface OpenEggRosterMatchup {
+  readonly key: string;
+  readonly stage: CrossEggStage;
+  readonly rosterA: readonly string[];
+  readonly rosterB: readonly string[];
+}
+
 export interface CrossEggMatchupAggregate {
   readonly matchupKey: string;
   readonly mode: CrossEggMode;
@@ -94,6 +101,26 @@ export interface CrossEggMatchupAggregate {
   readonly battles: number;
   readonly pulseglassWins: number;
   readonly underbloomWins: number;
+  readonly draws: number;
+  readonly alphaWins: number;
+  readonly betaWins: number;
+  readonly medianTicks: number;
+  readonly p90Ticks: number;
+  readonly unexpectedLegalWaits: number;
+  readonly noLongerUsefulInterruptions: number;
+  readonly actions: number;
+  readonly actionCategoryCountsByFamily: Readonly<
+    Record<CrossEggFamily, Readonly<Record<CrossEggActionCategory, number>>>
+  >;
+}
+
+export interface OpenEggRosterAggregate {
+  readonly matchupKey: string;
+  readonly mode: CrossEggMode;
+  readonly stage: CrossEggStage;
+  readonly battles: number;
+  readonly rosterAWins: number;
+  readonly rosterBWins: number;
   readonly draws: number;
   readonly alphaWins: number;
   readonly betaWins: number;
@@ -783,6 +810,37 @@ function familyForSide(result: TeamBattleResult, side: TeamSide): CrossEggFamily
   return familyForCombatantId(combatant.combatantId);
 }
 
+interface BattleTelemetryAggregate {
+  unexpectedLegalWaits: number;
+  noLongerUsefulInterruptions: number;
+  actions: number;
+  ticks: number[];
+  categories: Record<CrossEggFamily, Record<CrossEggActionCategory, number>>;
+}
+
+function recordBattleTelemetry(
+  aggregate: BattleTelemetryAggregate,
+  result: TeamBattleResult,
+): void {
+  aggregate.ticks.push(result.ticksCompleted);
+  for (const event of result.events) {
+    if (event.kind === 'combatant_waited' && event.legalTechniqueCount > 0) {
+      aggregate.unexpectedLegalWaits += 1;
+    }
+    if (event.kind === 'cast_interrupted' && event.reason === 'no_longer_useful') {
+      aggregate.noLongerUsefulInterruptions += 1;
+    }
+    if (event.kind !== 'technique_used') continue;
+    aggregate.actions += 1;
+    const family = familyForCombatantId(event.actorId);
+    for (const category of crossEggTechniqueActionCategories(
+      crossEggTechnique(event.techniqueKey),
+    )) {
+      aggregate.categories[family][category] += 1;
+    }
+  }
+}
+
 function recordBattle(
   aggregate: {
     pulseglassWins: number;
@@ -806,23 +864,7 @@ function recordBattle(
     if (family === 'pulseglass') aggregate.pulseglassWins += 1;
     else aggregate.underbloomWins += 1;
   }
-  aggregate.ticks.push(result.ticksCompleted);
-  for (const event of result.events) {
-    if (event.kind === 'combatant_waited' && event.legalTechniqueCount > 0) {
-      aggregate.unexpectedLegalWaits += 1;
-    }
-    if (event.kind === 'cast_interrupted' && event.reason === 'no_longer_useful') {
-      aggregate.noLongerUsefulInterruptions += 1;
-    }
-    if (event.kind !== 'technique_used') continue;
-    aggregate.actions += 1;
-    const family = familyForCombatantId(event.actorId);
-    for (const category of crossEggTechniqueActionCategories(
-      crossEggTechnique(event.techniqueKey),
-    )) {
-      aggregate.categories[family][category] += 1;
-    }
-  }
+  recordBattleTelemetry(aggregate, result);
 }
 
 const tacticSchedule: readonly Readonly<{
@@ -835,6 +877,23 @@ const tacticSchedule: readonly Readonly<{
   Object.freeze({ pulseglass: 'controlled_advance', underbloom: 'balanced' }),
   Object.freeze({ pulseglass: 'balanced', underbloom: 'controlled_advance' }),
 ]);
+
+const openRosterTacticSchedule: readonly Readonly<{
+  rosterA: TeamTacticKey;
+  rosterB: TeamTacticKey;
+}>[] = Object.freeze([
+  Object.freeze({ rosterA: 'balanced', rosterB: 'balanced' }),
+  Object.freeze({ rosterA: 'focus_fire', rosterB: 'break_frontline' }),
+  Object.freeze({ rosterA: 'break_frontline', rosterB: 'focus_fire' }),
+  Object.freeze({ rosterA: 'controlled_advance', rosterB: 'balanced' }),
+  Object.freeze({ rosterA: 'balanced', rosterB: 'controlled_advance' }),
+]);
+
+function rotateRoster(roster: readonly string[], offset: number): readonly string[] {
+  if (roster.length <= 1) return roster;
+  const normalizedOffset = offset % roster.length;
+  return Object.freeze([...roster.slice(normalizedOffset), ...roster.slice(0, normalizedOffset)]);
+}
 
 export function runCrossEggMatchupAggregate(input: {
   readonly matchup: CrossEggMatchup;
@@ -897,6 +956,99 @@ export function runCrossEggMatchupAggregate(input: {
     battles: input.samples * 2,
     pulseglassWins: aggregate.pulseglassWins,
     underbloomWins: aggregate.underbloomWins,
+    draws: aggregate.draws,
+    alphaWins: aggregate.alphaWins,
+    betaWins: aggregate.betaWins,
+    medianTicks: percentile(aggregate.ticks, 0.5),
+    p90Ticks: percentile(aggregate.ticks, 0.9),
+    unexpectedLegalWaits: aggregate.unexpectedLegalWaits,
+    noLongerUsefulInterruptions: aggregate.noLongerUsefulInterruptions,
+    actions: aggregate.actions,
+    actionCategoryCountsByFamily: Object.freeze({
+      pulseglass: Object.freeze(aggregate.categories.pulseglass),
+      underbloom: Object.freeze(aggregate.categories.underbloom),
+    }),
+  });
+}
+
+export function runOpenEggRosterAggregate(input: {
+  readonly matchup: OpenEggRosterMatchup;
+  readonly samples: number;
+}): OpenEggRosterAggregate {
+  if (input.matchup.rosterA.length !== input.matchup.rosterB.length) {
+    throw new Error(`Open roster matchup ${input.matchup.key} must use equal team sizes`);
+  }
+  const aggregate = {
+    rosterAWins: 0,
+    rosterBWins: 0,
+    draws: 0,
+    alphaWins: 0,
+    betaWins: 0,
+    unexpectedLegalWaits: 0,
+    noLongerUsefulInterruptions: 0,
+    actions: 0,
+    ticks: [] as number[],
+    categories: {
+      pulseglass: { offense: 0, support: 0, control: 0, terrain: 0 },
+      underbloom: { offense: 0, support: 0, control: 0, terrain: 0 },
+    },
+  };
+  const record = (result: TeamBattleResult, alphaRoster: 'a' | 'b'): void => {
+    if (result.winnerSide === null) aggregate.draws += 1;
+    else {
+      if (result.winnerSide === 'alpha') aggregate.alphaWins += 1;
+      else aggregate.betaWins += 1;
+      const winningRoster =
+        result.winnerSide === 'alpha' ? alphaRoster : alphaRoster === 'a' ? 'b' : 'a';
+      if (winningRoster === 'a') aggregate.rosterAWins += 1;
+      else aggregate.rosterBWins += 1;
+    }
+    recordBattleTelemetry(aggregate, result);
+  };
+
+  for (let sample = 1; sample <= input.samples; sample += 1) {
+    const tactics = openRosterTacticSchedule[(sample - 1) % openRosterTacticSchedule.length]!;
+    const rosterA = rotateRoster(input.matchup.rosterA, sample - 1);
+    const rosterB = rotateRoster(input.matchup.rosterB, sample * 2 - 1);
+    const reverseRosterA = sample % 2 === 0;
+    const reverseRosterB = sample % 3 === 0;
+    const seed = input.matchup.rosterA.length * 200_000 + sample;
+    record(
+      runCrossEggBattle({
+        battleId: `open-egg-roster:${input.matchup.key}:${sample}:a-alpha`,
+        seed,
+        alphaSpeciesKeys: rosterA,
+        betaSpeciesKeys: rosterB,
+        alphaTacticKey: tactics.rosterA,
+        betaTacticKey: tactics.rosterB,
+        reverseAlphaLoadout: reverseRosterA,
+        reverseBetaLoadout: reverseRosterB,
+      }),
+      'a',
+    );
+    record(
+      runCrossEggBattle({
+        battleId: `open-egg-roster:${input.matchup.key}:${sample}:b-alpha`,
+        seed,
+        alphaSpeciesKeys: rosterB,
+        betaSpeciesKeys: rosterA,
+        alphaTacticKey: tactics.rosterB,
+        betaTacticKey: tactics.rosterA,
+        reverseAlphaLoadout: reverseRosterB,
+        reverseBetaLoadout: reverseRosterA,
+      }),
+      'b',
+    );
+  }
+  aggregate.ticks.sort((left, right) => left - right);
+  const mode = `${input.matchup.rosterA.length}v${input.matchup.rosterB.length}` as CrossEggMode;
+  return Object.freeze({
+    matchupKey: input.matchup.key,
+    mode,
+    stage: input.matchup.stage,
+    battles: input.samples * 2,
+    rosterAWins: aggregate.rosterAWins,
+    rosterBWins: aggregate.rosterBWins,
     draws: aggregate.draws,
     alphaWins: aggregate.alphaWins,
     betaWins: aggregate.betaWins,
@@ -1075,3 +1227,126 @@ export const crossEggMatchups: Readonly<Record<CrossEggMode, readonly CrossEggMa
       }),
     ]),
   });
+
+export const openEggRosterMatchups: Readonly<
+  Record<CrossEggMode, readonly OpenEggRosterMatchup[]>
+> = Object.freeze({
+  '1v1': Object.freeze([
+    Object.freeze({
+      key: 'rookie-cross-family-pressure',
+      stage: 'Rookie',
+      rosterA: Object.freeze(['species.cinderlyn']),
+      rosterB: Object.freeze(['species.puffskip']),
+    }),
+    Object.freeze({
+      key: 'rookie-pulseglass-internal',
+      stage: 'Rookie',
+      rosterA: Object.freeze(['species.cinderlyn']),
+      rosterB: Object.freeze(['species.mirebit']),
+    }),
+    Object.freeze({
+      key: 'rookie-underbloom-internal',
+      stage: 'Rookie',
+      rosterA: Object.freeze(['species.puffskip']),
+      rosterB: Object.freeze(['species.plasmire']),
+    }),
+    Object.freeze({
+      key: 'champion-cross-family-support',
+      stage: 'Champion',
+      rosterA: Object.freeze(['species.skyribbon']),
+      rosterB: Object.freeze(['species.orchidwisp']),
+    }),
+  ]),
+  '2v2': Object.freeze([
+    Object.freeze({
+      key: 'champion-mixed-guardian-support',
+      stage: 'Champion',
+      rosterA: Object.freeze(['species.rampartusk', 'species.orchidwisp']),
+      rosterB: Object.freeze(['species.bracketusk', 'species.skyribbon']),
+    }),
+    Object.freeze({
+      key: 'champion-mixed-control-mobility',
+      stage: 'Champion',
+      rosterA: Object.freeze(['species.patchmire', 'species.sporehorn']),
+      rosterB: Object.freeze(['species.mazeplasmod', 'species.veilwing']),
+    }),
+    Object.freeze({
+      key: 'ultimate-mixed-protection',
+      stage: 'Ultimate',
+      rosterA: Object.freeze(['species.bastiora', 'species.hollow_nursery']),
+      rosterB: Object.freeze(['species.lichen_citadel', 'species.hearthloom']),
+    }),
+    Object.freeze({
+      key: 'mega-mixed-pressure',
+      stage: 'Mega',
+      rosterA: Object.freeze(['species.auralith_sovereign', 'species.storm_of_seeds']),
+      rosterB: Object.freeze(['species.walking_biome', 'species.kinetarch']),
+    }),
+  ]),
+  '4v4': Object.freeze([
+    Object.freeze({
+      key: 'rookie-mixed-complete',
+      stage: 'Rookie',
+      rosterA: Object.freeze([
+        'species.cinderlyn',
+        'species.mirebit',
+        'species.mosscap',
+        'species.puffskip',
+      ]),
+      rosterB: Object.freeze([
+        'species.cinderlyn',
+        'species.mirebit',
+        'species.rootkin',
+        'species.plasmire',
+      ]),
+    }),
+    Object.freeze({
+      key: 'champion-mixed-role-mesh',
+      stage: 'Champion',
+      rosterA: Object.freeze([
+        'species.rampartusk',
+        'species.skyribbon',
+        'species.sporehorn',
+        'species.mazeplasmod',
+      ]),
+      rosterB: Object.freeze([
+        'species.bracketusk',
+        'species.orchidwisp',
+        'species.veilwing',
+        'species.gravemaw',
+      ]),
+    }),
+    Object.freeze({
+      key: 'ultimate-mixed-role-mesh',
+      stage: 'Ultimate',
+      rosterA: Object.freeze([
+        'species.bastiora',
+        'species.hearthloom',
+        'species.mycoforger',
+        'species.spore_tempest',
+      ]),
+      rosterB: Object.freeze([
+        'species.kernox',
+        'species.bastiora',
+        'species.lichen_citadel',
+        'species.hollow_nursery',
+      ]),
+    }),
+    Object.freeze({
+      key: 'mega-mixed-role-mesh',
+      stage: 'Mega',
+      rosterA: Object.freeze([
+        'species.auralith_sovereign',
+        'species.kinetarch',
+        'species.storm_of_seeds',
+        'species.worldroot_concord',
+      ]),
+      rosterB: Object.freeze([
+        'species.auralith_sovereign',
+        'species.kinetarch',
+        'species.walking_biome',
+        'species.crown_beneath_soil',
+      ]),
+    }),
+  ]),
+});

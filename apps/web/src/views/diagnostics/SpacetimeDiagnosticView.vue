@@ -135,9 +135,9 @@ const shortIdentity = computed(() =>
         <div>
           <p class="text-sm font-semibold text-cyan-950">Replay presentation laboratory</p>
           <p class="mt-2 max-w-2xl text-sm leading-6 text-cyan-900/75">
-            Open six deterministic team-battle fixtures covering 1v1 through 4v16, projectiles,
-            support behavior, terrain, collisions, dense rosters, mobile layout, and both replay
-            perspectives.
+            Open three deterministic team-battle fixtures covering 1v1, 2v2, and 4v4 open rosters,
+            including teams that combine Pulseglass and Underbloom partners, projectiles, support,
+            terrain, collisions, mobile layout, and both replay perspectives.
           </p>
         </div>
         <RouterLink
