@@ -317,7 +317,7 @@ print(
     "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
     "terrariums, moving training, daily rest, recurring Care Mistakes, sanitation, injuries, "
     "universal healthy partner storage, biological aging, mortality rescue, Memorial records, "
-    "Legacy Eggs, persistent journal research, prepared live expeditions, and regional weather fronts."
+    "Legacy Eggs, persistent journal research, prepared live expeditions, regional weather fronts, and the shared First Reach calendar."
 )
 PYSCHEMA
 
@@ -342,7 +342,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.75.0-seeded-climate-fields' <<<"$RESULT"
-grep -Eq '[|[:space:]]53[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.76.0-world-calendar-seasons' <<<"$RESULT"
+grep -Eq '[|[:space:]]54[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

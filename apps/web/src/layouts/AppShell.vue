@@ -9,8 +9,10 @@ import LoadingState from '../components/system/LoadingState.vue';
 import UnauthenticatedState from '../components/system/UnauthenticatedState.vue';
 import { primaryRoutes } from '../router';
 import { useSystemStatusStore } from '../stores/system-status';
+import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const systemStatus = useSystemStatusStore();
+const session = useSpacetimeSessionStore();
 const route = useRoute();
 const environment = inject(webEnvironmentKey);
 if (!environment) {
@@ -21,6 +23,7 @@ const shortLabels: Record<(typeof primaryRoutes)[number]['name'], string> = {
   habitat: 'Home',
   partners: 'Partners',
   expeditions: 'Explore',
+  calendar: 'Calendar',
   battle: 'Battle',
   journal: 'Journal',
 };
@@ -28,8 +31,13 @@ const shortLabels: Record<(typeof primaryRoutes)[number]['name'], string> = {
 const isHabitatRoute = computed(() => route.name === 'habitat');
 const isBattleReplayRoute = computed(() => route.name === 'battle-replay');
 const isJournalRoute = computed(() => route.name === 'journal');
+const isCalendarRoute = computed(() => route.name === 'calendar');
 const isDarkRoute = computed(
-  () => isHabitatRoute.value || isBattleReplayRoute.value || isJournalRoute.value,
+  () =>
+    isHabitatRoute.value ||
+    isBattleReplayRoute.value ||
+    isJournalRoute.value ||
+    isCalendarRoute.value,
 );
 </script>
 
@@ -92,25 +100,31 @@ const isDarkRoute = computed(
           v-if="!isBattleReplayRoute"
           class="border-b px-5 py-4 backdrop-blur lg:px-8"
           :class="
-            isHabitatRoute || isJournalRoute
+            isHabitatRoute || isJournalRoute || isCalendarRoute
               ? 'border-emerald-950/80 bg-[#091311]/90'
               : 'border-stone-200 bg-white/90'
           "
         >
           <div
             class="mx-auto flex items-center justify-between gap-4"
-            :class="isHabitatRoute || isJournalRoute ? 'max-w-[1450px]' : 'max-w-6xl'"
+            :class="
+              isHabitatRoute || isJournalRoute || isCalendarRoute ? 'max-w-[1450px]' : 'max-w-6xl'
+            "
           >
             <div>
               <p
                 class="text-xs font-semibold uppercase tracking-[0.2em] lg:hidden"
-                :class="isHabitatRoute || isJournalRoute ? 'text-emerald-300' : 'text-cyan-700'"
+                :class="
+                  isHabitatRoute || isJournalRoute || isCalendarRoute
+                    ? 'text-emerald-300'
+                    : 'text-cyan-700'
+                "
               >
                 Digital Realms
               </p>
               <p
                 :class="
-                  isHabitatRoute || isJournalRoute
+                  isHabitatRoute || isJournalRoute || isCalendarRoute
                     ? 'text-sm text-stone-400'
                     : 'text-sm text-stone-500'
                 "
@@ -120,16 +134,32 @@ const isDarkRoute = computed(
                     ? 'Personal terrarium'
                     : isJournalRoute
                       ? 'Field archive'
-                      : 'First Pulse'
+                      : isCalendarRoute
+                        ? 'Shared world time'
+                        : 'First Pulse'
                 }}
                 ·
                 {{ environment.name }}
               </p>
             </div>
+            <RouterLink
+              v-if="session.worldCalendar"
+              to="/calendar"
+              class="hidden rounded-full border px-3 py-1.5 text-xs transition hover:-translate-y-0.5 sm:block"
+              :class="
+                isHabitatRoute || isJournalRoute || isCalendarRoute
+                  ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
+                  : 'border-stone-200 bg-stone-50 text-stone-600'
+              "
+            >
+              {{ session.worldCalendar.displayName }} ·
+              {{ session.worldCalendar.seasonDisplayName }}
+            </RouterLink>
             <div
+              v-else
               class="rounded-full border px-3 py-1.5 text-xs"
               :class="
-                isHabitatRoute || isJournalRoute
+                isHabitatRoute || isJournalRoute || isCalendarRoute
                   ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
                   : 'border-stone-200 bg-stone-50 text-stone-600'
               "
@@ -145,7 +175,7 @@ const isDarkRoute = computed(
           :class="
             isBattleReplayRoute
               ? 'w-full max-w-none p-0'
-              : isHabitatRoute || isJournalRoute
+              : isHabitatRoute || isJournalRoute || isCalendarRoute
                 ? 'max-w-[1450px] px-3 py-4 lg:px-5 lg:py-5'
                 : 'max-w-6xl px-5 py-8 lg:px-8 lg:py-10'
           "
@@ -161,9 +191,9 @@ const isDarkRoute = computed(
 
     <nav
       v-if="!isBattleReplayRoute"
-      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] backdrop-blur lg:hidden"
+      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] backdrop-blur lg:hidden"
       :class="
-        isHabitatRoute || isJournalRoute
+        isHabitatRoute || isJournalRoute || isCalendarRoute
           ? 'border-emerald-950 bg-[#091311]/95'
           : 'border-stone-200 bg-white/95'
       "
@@ -176,7 +206,7 @@ const isDarkRoute = computed(
         :to="item.path"
         class="rounded-lg px-1 py-2 text-center text-[0.68rem] font-medium text-stone-500 focus-visible:outline-2 focus-visible:outline-emerald-500"
         :active-class="
-          isHabitatRoute || isJournalRoute
+          isHabitatRoute || isJournalRoute || isCalendarRoute
             ? 'bg-emerald-950/80 text-emerald-200'
             : 'bg-cyan-50 text-cyan-800'
         "

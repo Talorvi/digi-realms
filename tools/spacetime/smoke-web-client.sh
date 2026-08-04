@@ -109,12 +109,12 @@ if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" != "1" ]]; then
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.config.ts \
-    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|records an exhaustion care mistake while the player is offline|starts a private expedition'
+    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|records an exhaustion care mistake while the player is offline|starts a private expedition|shows the shared fixed calendar'
 
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.mobile.config.ts \
-    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|starts a private expedition'
+    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|starts a private expedition|shows the shared fixed calendar'
 fi
 
 RESULT="$(spacetime sql \

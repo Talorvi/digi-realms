@@ -172,6 +172,8 @@ import type {
   UpdateDailyRoutineInput,
   UpdateCombatLoadoutInput,
   WakePartnerInput,
+  WorldCalendarState,
+  WorldRegionSeason,
 } from '@digital-realms/contracts';
 import { Uuid } from 'spacetimedb';
 
@@ -268,6 +270,8 @@ export interface FoundationClientSnapshot {
   readonly researchClues: readonly MyResearchClue[];
   readonly missionUnlocks: readonly MyMissionUnlock[];
   readonly achievements: readonly MyAchievement[];
+  readonly worldCalendar: WorldCalendarState | null;
+  readonly worldRegionSeasons: readonly WorldRegionSeason[];
   readonly expeditionPreparationOptions: readonly MyExpeditionPreparationOption[];
   readonly expeditionRegionOptions: readonly MyExpeditionRegionOption[];
   readonly expeditionWeatherForecast: readonly MyExpeditionWeatherForecast[];
@@ -1422,6 +1426,51 @@ interface MyExpeditionWeatherForecastRowLike {
   readonly endsAt: { toISOString(): string };
 }
 
+interface WorldCalendarRowLike {
+  readonly dateKey: string;
+  readonly displayName: string;
+  readonly year: number;
+  readonly gregorianDate: string;
+  readonly dayOfYear: number;
+  readonly leapYear: boolean;
+  readonly monthKey: string | undefined;
+  readonly monthDisplayName: string | undefined;
+  readonly monthOrdinal: number | undefined;
+  readonly dayOfMonth: number | undefined;
+  readonly weekOfMonth: number | undefined;
+  readonly weekdayKey: string | undefined;
+  readonly weekdayDisplayName: string | undefined;
+  readonly phaseKey: string | undefined;
+  readonly phaseDisplayName: string | undefined;
+  readonly seasonKey: string;
+  readonly seasonDisplayName: string;
+  readonly seasonSummary: string;
+  readonly specialDayKey: string | undefined;
+  readonly specialDayDisplayName: string | undefined;
+  readonly dayStartedAt: { toISOString(): string };
+  readonly dayEndsAt: { toISOString(): string };
+}
+
+interface WorldRegionSeasonRowLike {
+  readonly expressionKey: string;
+  readonly locationKey: string;
+  readonly locationKind: string;
+  readonly locationDisplayName: string;
+  readonly seasonKey: string;
+  readonly seasonDisplayName: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly positionXMilli: number;
+  readonly positionYMilli: number;
+  readonly elevationMilli: number;
+  readonly lockedContinuation: string;
+  readonly temperatureModifierMilli: number;
+  readonly moistureModifierMilli: number;
+  readonly windModifierMilli: number;
+  readonly instabilityModifierMilli: number;
+  readonly biologicalActivityModifierMilli: number;
+}
+
 interface MyExpeditionRunRowLike {
   readonly runId: string;
   readonly petId: { toString(): string };
@@ -1681,6 +1730,8 @@ export class FoundationSpacetimeClient {
   #researchClues: readonly MyResearchClue[] = Object.freeze([]);
   #missionUnlocks: readonly MyMissionUnlock[] = Object.freeze([]);
   #achievements: readonly MyAchievement[] = Object.freeze([]);
+  #worldCalendar: WorldCalendarState | null = null;
+  #worldRegionSeasons: readonly WorldRegionSeason[] = Object.freeze([]);
   #expeditionPreparationOptions: readonly MyExpeditionPreparationOption[] = Object.freeze([]);
   #expeditionRegionOptions: readonly MyExpeditionRegionOption[] = Object.freeze([]);
   #expeditionWeatherForecast: readonly MyExpeditionWeatherForecast[] = Object.freeze([]);
@@ -2824,6 +2875,24 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.worldCalendar.onInsert((_context, row) => this.#setWorldCalendar(row));
+    connection.db.worldCalendar.onUpdate((_context, _oldRow, row) => this.#setWorldCalendar(row));
+    connection.db.worldCalendar.onDelete(() => {
+      this.#worldCalendar = null;
+      this.#emitSnapshot();
+    });
+    connection.db.worldRegionSeasons.onInsert((_context, row) =>
+      this.#upsertWorldRegionSeason(row),
+    );
+    connection.db.worldRegionSeasons.onUpdate((_context, _oldRow, row) =>
+      this.#upsertWorldRegionSeason(row),
+    );
+    connection.db.worldRegionSeasons.onDelete((_context, row) => {
+      this.#worldRegionSeasons = Object.freeze(
+        this.#worldRegionSeasons.filter((entry) => entry.expressionKey !== row.expressionKey),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.myExpeditionPreparationOptions.onInsert((_context, row) =>
       this.#upsertExpeditionPreparationOption(row),
     );
@@ -3266,6 +3335,15 @@ export class FoundationSpacetimeClient {
             .map((entry) => this.#mapAchievement(entry))
             .sort((left, right) => left.achievementKey.localeCompare(right.achievementKey)),
         );
+        const worldCalendar = connection.db.worldCalendar.iter().next().value;
+        this.#worldCalendar = worldCalendar ? this.#mapWorldCalendar(worldCalendar) : null;
+        this.#worldRegionSeasons = Object.freeze(
+          Array.from(connection.db.worldRegionSeasons.iter())
+            .map((entry) => this.#mapWorldRegionSeason(entry))
+            .sort((left, right) =>
+              left.locationDisplayName.localeCompare(right.locationDisplayName),
+            ),
+        );
         this.#expeditionPreparationOptions = Object.freeze(
           Array.from(connection.db.myExpeditionPreparationOptions.iter())
             .map((entry) => this.#mapExpeditionPreparationOption(entry))
@@ -3431,6 +3509,8 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_research_clues',
         'SELECT * FROM my_mission_unlocks',
         'SELECT * FROM my_achievements',
+        'SELECT * FROM world_calendar',
+        'SELECT * FROM world_region_seasons',
         'SELECT * FROM my_expedition_preparation_options',
         'SELECT * FROM my_expedition_region_options',
         'SELECT * FROM my_expedition_weather_forecast',
@@ -3673,6 +3753,86 @@ export class FoundationSpacetimeClient {
         ),
         entry,
       ].sort((left, right) => left.achievementKey.localeCompare(right.achievementKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapWorldCalendar(row: WorldCalendarRowLike): WorldCalendarState {
+    const seasonKeys = [
+      'season.rootwake',
+      'season.bloomreach',
+      'season.high_sol',
+      'season.driftfall',
+      'season.deepquiet',
+    ] as const;
+    if (!seasonKeys.includes(row.seasonKey as (typeof seasonKeys)[number])) {
+      throw new Error(`Unsupported world season: ${row.seasonKey}`);
+    }
+    return Object.freeze({
+      dateKey: row.dateKey,
+      displayName: row.displayName,
+      year: row.year,
+      gregorianDate: row.gregorianDate,
+      dayOfYear: row.dayOfYear,
+      leapYear: row.leapYear,
+      monthKey: (row.monthKey as WorldCalendarState['monthKey'] | undefined) ?? null,
+      monthDisplayName: row.monthDisplayName ?? null,
+      monthOrdinal: row.monthOrdinal ?? null,
+      dayOfMonth: row.dayOfMonth ?? null,
+      weekOfMonth: row.weekOfMonth ?? null,
+      weekdayKey: (row.weekdayKey as WorldCalendarState['weekdayKey'] | undefined) ?? null,
+      weekdayDisplayName: row.weekdayDisplayName ?? null,
+      phaseKey: (row.phaseKey as WorldCalendarState['phaseKey'] | undefined) ?? null,
+      phaseDisplayName: row.phaseDisplayName ?? null,
+      seasonKey: row.seasonKey as WorldCalendarState['seasonKey'],
+      seasonDisplayName: row.seasonDisplayName,
+      seasonSummary: row.seasonSummary,
+      specialDayKey: (row.specialDayKey as WorldCalendarState['specialDayKey'] | undefined) ?? null,
+      specialDayDisplayName: row.specialDayDisplayName ?? null,
+      dayStartedAt: row.dayStartedAt.toISOString(),
+      dayEndsAt: row.dayEndsAt.toISOString(),
+    });
+  }
+
+  #setWorldCalendar(row: WorldCalendarRowLike): void {
+    this.#worldCalendar = this.#mapWorldCalendar(row);
+    this.#emitSnapshot();
+  }
+
+  #mapWorldRegionSeason(row: WorldRegionSeasonRowLike): WorldRegionSeason {
+    if (!['settlement', 'expedition_region'].includes(row.locationKind)) {
+      throw new Error(`Unsupported First Reach location kind: ${row.locationKind}`);
+    }
+    return Object.freeze({
+      expressionKey: row.expressionKey,
+      locationKey: row.locationKey,
+      locationKind: row.locationKind as WorldRegionSeason['locationKind'],
+      locationDisplayName: row.locationDisplayName,
+      seasonKey: row.seasonKey as WorldRegionSeason['seasonKey'],
+      seasonDisplayName: row.seasonDisplayName,
+      displayName: row.displayName,
+      summary: row.summary,
+      positionXMilli: row.positionXMilli,
+      positionYMilli: row.positionYMilli,
+      elevationMilli: row.elevationMilli,
+      lockedContinuation: row.lockedContinuation,
+      temperatureModifierMilli: row.temperatureModifierMilli,
+      moistureModifierMilli: row.moistureModifierMilli,
+      windModifierMilli: row.windModifierMilli,
+      instabilityModifierMilli: row.instabilityModifierMilli,
+      biologicalActivityModifierMilli: row.biologicalActivityModifierMilli,
+    });
+  }
+
+  #upsertWorldRegionSeason(row: WorldRegionSeasonRowLike): void {
+    const entry = this.#mapWorldRegionSeason(row);
+    this.#worldRegionSeasons = Object.freeze(
+      [
+        ...this.#worldRegionSeasons.filter(
+          (candidate) => candidate.expressionKey !== entry.expressionKey,
+        ),
+        entry,
+      ].sort((left, right) => left.locationDisplayName.localeCompare(right.locationDisplayName)),
     );
     this.#emitSnapshot();
   }
@@ -6590,6 +6750,8 @@ export class FoundationSpacetimeClient {
         researchClues: this.#researchClues,
         missionUnlocks: this.#missionUnlocks,
         achievements: this.#achievements,
+        worldCalendar: this.#worldCalendar,
+        worldRegionSeasons: this.#worldRegionSeasons,
         expeditionPreparationOptions: this.#expeditionPreparationOptions,
         expeditionRegionOptions: this.#expeditionRegionOptions,
         expeditionWeatherForecast: this.#expeditionWeatherForecast,

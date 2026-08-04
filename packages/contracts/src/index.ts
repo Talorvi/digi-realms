@@ -1275,6 +1275,150 @@ export interface MyAchievement {
   readonly updatedAt: string;
 }
 
+export type WorldMonthKey =
+  | 'month.brumel'
+  | 'month.rivia'
+  | 'month.viren'
+  | 'month.floren'
+  | 'month.aureth'
+  | 'month.celes'
+  | 'month.sol'
+  | 'month.zephra'
+  | 'month.fructa'
+  | 'month.vesper'
+  | 'month.nivara'
+  | 'month.umbrin'
+  | 'month.stillara';
+export type WorldWeekdayKey =
+  | 'weekday.luma'
+  | 'weekday.terra'
+  | 'weekday.virida'
+  | 'weekday.caela'
+  | 'weekday.fera'
+  | 'weekday.vespera'
+  | 'weekday.noctis';
+export type WorldMonthPhaseKey = 'phase.opening' | 'phase.rising' | 'phase.crest' | 'phase.turning';
+export type WorldSeasonKey =
+  | 'season.rootwake'
+  | 'season.bloomreach'
+  | 'season.high_sol'
+  | 'season.driftfall'
+  | 'season.deepquiet';
+export type WorldSpecialDayKey = 'special_day.leap_day' | 'special_day.year_day';
+export type FirstReachLocationKind = 'settlement' | 'expedition_region';
+
+export const WORLD_MONTH_CATALOG: readonly Readonly<{
+  key: WorldMonthKey;
+  displayName: string;
+  ordinal: number;
+  seasonKey: WorldSeasonKey;
+}>[] = Object.freeze([
+  { key: 'month.brumel', displayName: 'Brumel', ordinal: 1, seasonKey: 'season.rootwake' },
+  { key: 'month.rivia', displayName: 'Rivia', ordinal: 2, seasonKey: 'season.rootwake' },
+  { key: 'month.viren', displayName: 'Viren', ordinal: 3, seasonKey: 'season.rootwake' },
+  { key: 'month.floren', displayName: 'Floren', ordinal: 4, seasonKey: 'season.bloomreach' },
+  { key: 'month.aureth', displayName: 'Aureth', ordinal: 5, seasonKey: 'season.bloomreach' },
+  { key: 'month.celes', displayName: 'Celes', ordinal: 6, seasonKey: 'season.bloomreach' },
+  { key: 'month.sol', displayName: 'Sol', ordinal: 7, seasonKey: 'season.high_sol' },
+  { key: 'month.zephra', displayName: 'Zephra', ordinal: 8, seasonKey: 'season.driftfall' },
+  { key: 'month.fructa', displayName: 'Fructa', ordinal: 9, seasonKey: 'season.driftfall' },
+  { key: 'month.vesper', displayName: 'Vesper', ordinal: 10, seasonKey: 'season.driftfall' },
+  { key: 'month.nivara', displayName: 'Nivara', ordinal: 11, seasonKey: 'season.deepquiet' },
+  { key: 'month.umbrin', displayName: 'Umbrin', ordinal: 12, seasonKey: 'season.deepquiet' },
+  { key: 'month.stillara', displayName: 'Stillara', ordinal: 13, seasonKey: 'season.deepquiet' },
+]);
+
+export const WORLD_WEEKDAY_CATALOG: readonly Readonly<{
+  key: WorldWeekdayKey;
+  displayName: string;
+  ordinal: number;
+}>[] = Object.freeze([
+  { key: 'weekday.luma', displayName: 'Luma', ordinal: 1 },
+  { key: 'weekday.terra', displayName: 'Terra', ordinal: 2 },
+  { key: 'weekday.virida', displayName: 'Virida', ordinal: 3 },
+  { key: 'weekday.caela', displayName: 'Caela', ordinal: 4 },
+  { key: 'weekday.fera', displayName: 'Fera', ordinal: 5 },
+  { key: 'weekday.vespera', displayName: 'Vespera', ordinal: 6 },
+  { key: 'weekday.noctis', displayName: 'Noctis', ordinal: 7 },
+]);
+
+export const WORLD_SEASON_CATALOG: readonly Readonly<{
+  key: WorldSeasonKey;
+  displayName: string;
+  summary: string;
+}>[] = Object.freeze([
+  {
+    key: 'season.rootwake',
+    displayName: 'Rootwake',
+    summary: 'Thaw, emergence, and first migrations.',
+  },
+  {
+    key: 'season.bloomreach',
+    displayName: 'Bloomreach',
+    summary: 'Growth, nesting, and medicinal abundance.',
+  },
+  {
+    key: 'season.high_sol',
+    displayName: 'High Sol',
+    summary: 'Heat, storms, flowering, and anomalies.',
+  },
+  {
+    key: 'season.driftfall',
+    displayName: 'Driftfall',
+    summary: 'Seed dispersal, harvest, and long migrations.',
+  },
+  {
+    key: 'season.deepquiet',
+    displayName: 'Deepquiet',
+    summary: 'Dormancy, cold clarity, and preserved traces.',
+  },
+]);
+
+export interface WorldCalendarState {
+  readonly dateKey: string;
+  readonly displayName: string;
+  readonly year: number;
+  readonly gregorianDate: string;
+  readonly dayOfYear: number;
+  readonly leapYear: boolean;
+  readonly monthKey: WorldMonthKey | null;
+  readonly monthDisplayName: string | null;
+  readonly monthOrdinal: number | null;
+  readonly dayOfMonth: number | null;
+  readonly weekOfMonth: number | null;
+  readonly weekdayKey: WorldWeekdayKey | null;
+  readonly weekdayDisplayName: string | null;
+  readonly phaseKey: WorldMonthPhaseKey | null;
+  readonly phaseDisplayName: string | null;
+  readonly seasonKey: WorldSeasonKey;
+  readonly seasonDisplayName: string;
+  readonly seasonSummary: string;
+  readonly specialDayKey: WorldSpecialDayKey | null;
+  readonly specialDayDisplayName: string | null;
+  readonly dayStartedAt: string;
+  readonly dayEndsAt: string;
+}
+
+export interface WorldRegionSeason {
+  readonly expressionKey: string;
+  readonly locationKey: string;
+  readonly locationKind: FirstReachLocationKind;
+  readonly locationDisplayName: string;
+  readonly seasonKey: WorldSeasonKey;
+  readonly seasonDisplayName: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly positionXMilli: number;
+  readonly positionYMilli: number;
+  readonly elevationMilli: number;
+  readonly lockedContinuation: string;
+  readonly temperatureModifierMilli: number;
+  readonly moistureModifierMilli: number;
+  readonly windModifierMilli: number;
+  readonly instabilityModifierMilli: number;
+  readonly biologicalActivityModifierMilli: number;
+}
+
 export type ExpeditionDifficulty = 'gentle' | 'standard' | 'demanding';
 export type ExpeditionRunStatus = 'active' | 'completed';
 export type ExpeditionEventTone = 'pending' | 'positive' | 'negative' | 'neutral';

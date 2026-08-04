@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed.
+Accepted and implemented in schema 54.
 
 ## Context
 
@@ -13,16 +13,17 @@ reuse player-local care days or PvP season terminology.
 The calendar must make the world feel alive without requiring accelerated time, rewriting historical
 expedition snapshots, or creating one-time evolution opportunities that disappear for months.
 
-## Proposed decision
+## Decision
 
 Digital Realms uses the structure of the International Fixed Calendar as its global civil calendar.
 
 - The civil year contains thirteen months of twenty-eight days.
-- Month order is January, February, March, April, May, June, Sol, July, August, September, October,
-  November, and December.
+- Month order is Brumel, Rivia, Viren, Floren, Aureth, Celes, Sol, Zephra, Fructa, Vesper, Nivara,
+  Umbrin, and Stillara.
 - Every ordinary month contains exactly four seven-day weeks.
-- Year Day follows December 28 and belongs to no month or week.
-- Leap Day appears after June 28 and before Sol 1 in leap years and belongs to no month or week.
+- Weekday order is Luma, Terra, Virida, Caela, Fera, Vespera, and Noctis.
+- Year Day follows Stillara 28 and belongs to no month or week.
+- Leap Day appears after Celes 28 and before Sol 1 in leap years and belongs to no month or week.
 - Leap years follow the proleptic Gregorian rule.
 - The world date changes at 00:00 UTC.
 - The first implementation keeps one world day equal to one real day.
@@ -40,11 +41,11 @@ uses five named ecological seasons:
 
 | Season key | Display name | Calendar span | Broad character |
 |---|---|---|---|
-| `season.rootwake` | Rootwake | January–March | thaw, emergence, first migrations |
-| `season.bloomreach` | Bloomreach | April–June | growth, nesting, medicinal abundance |
+| `season.rootwake` | Rootwake | Brumel–Viren | thaw, emergence, first migrations |
+| `season.bloomreach` | Bloomreach | Floren–Celes | growth, nesting, medicinal abundance |
 | `season.high_sol` | High Sol | Leap Day and Sol | heat, storms, rapid flowering, anomalies |
-| `season.driftfall` | Driftfall | July–September | seed dispersal, drying, harvest, migration |
-| `season.deepquiet` | Deepquiet | October–December and Year Day | dormancy, cold, exposed ruins, memory |
+| `season.driftfall` | Driftfall | Zephra–Vesper | seed dispersal, drying, harvest, migration |
+| `season.deepquiet` | Deepquiet | Nivara–Stillara and Year Day | dormancy, cold, exposed ruins, memory |
 
 Each ordinary month also has four predictable ecological phases matching its four weeks:
 
@@ -69,7 +70,7 @@ Mosslight Shallows, glass heat in Rootglass Ravine, and a storm crown in Windsca
 Canonical calendar keys remain `year_day` and `leap_day`. Player-facing lore subtitles can be
 localized independently.
 
-Initial working subtitles:
+Canonical display names:
 
 - Year Day — Day of Returning Paths;
 - Leap Day — The Between Day.
@@ -87,6 +88,19 @@ on calendar weekday labels.
 - Weather remains the immediate field condition; season describes slower ecological context.
 - Historical expedition weather and event snapshots remain immutable.
 - Calendar and season rules are versioned separately from the world-weather seed.
+
+## Implementation boundary
+
+- SpaceTimeDB persists exactly one current world-date row and one scheduled reconciliation at the
+  following 00:00 UTC boundary.
+- Public `world_calendar` and `world_region_seasons` views expose shared, non-player-specific world
+  context.
+- The seeded weather model receives global and regional seasonal climate modifiers before resolving
+  each six-hour weather window.
+- The application shell exposes the current date and season, while `/calendar` renders the complete
+  thirteen-month year and all current First Reach expressions.
+- Seasonal encounter catalogs, migration-specific species pools, and seasonal research observations
+  remain a later content phase built on this foundation.
 
 ## Consequences
 

@@ -6,6 +6,7 @@ export const primaryRoutes = [
   { path: '/habitat', name: 'habitat', label: 'Habitat' },
   { path: '/partners', name: 'partners', label: 'Partners' },
   { path: '/expeditions', name: 'expeditions', label: 'Expeditions' },
+  { path: '/calendar', name: 'calendar', label: 'Calendar' },
   { path: '/battle', name: 'battle', label: 'Battle' },
   { path: '/journal', name: 'journal', label: 'Journal' },
 ] as const;
@@ -41,6 +42,12 @@ const routes: RouteRecordRaw[] = [
     name: 'expeditions',
     component: () => import('../views/ExpeditionsView.vue'),
     meta: { title: 'Expeditions' },
+  },
+  {
+    path: '/calendar',
+    name: 'calendar',
+    component: () => import('../views/WorldCalendarView.vue'),
+    meta: { title: 'World Calendar' },
   },
   {
     path: '/battle',

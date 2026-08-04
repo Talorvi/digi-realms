@@ -194,7 +194,7 @@ if [[ "$(grep -c '"weather\.' <<<"$EVENT_WEATHER_RESULT")" -ne 10 ]]; then
   printf '%s\n' 'Expected each of the ten generated route events to retain weather history.' >&2
   exit 1
 fi
-grep -q '"0.75.0-seeded-climate-fields"' <<<"$MODULE_RESULT"
-grep -Eq '[|[:space:]]53[[:space:]]*$' <<<"$MODULE_RESULT"
+grep -q '"0.76.0-world-calendar-seasons"' <<<"$MODULE_RESULT"
+grep -Eq '[|[:space:]]54[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' 'Expedition preparation, regional forecasts, immutable event weather, private revelation, and recoverable consequences passed on desktop and mobile.'

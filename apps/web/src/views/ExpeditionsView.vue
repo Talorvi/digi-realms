@@ -7,6 +7,7 @@ import type {
   MyExpeditionRun,
   MyExpeditionTimelineEvent,
   MyExpeditionWeatherForecast,
+  WorldRegionSeason,
 } from '@digital-realms/contracts';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
@@ -135,6 +136,12 @@ const selectedWeatherForecast = computed(() =>
 const selectedCurrentWeather = computed(
   () => selectedWeatherForecast.value.find((forecast) => forecast.current) ?? null,
 );
+const regionSeasonByKey = computed(
+  () => new Map(session.worldRegionSeasons.map((entry) => [entry.locationKey, entry])),
+);
+const selectedRegionSeason = computed(
+  () => regionSeasonByKey.value.get(selectedRegionKey.value) ?? null,
+);
 
 const walletMaterials = computed(() => {
   const wallet = session.expeditionWallet;
@@ -239,6 +246,10 @@ function durationLabel(minutes: number): string {
 
 function currentWeatherForRegion(regionKey: string): MyExpeditionWeatherForecast | null {
   return weatherForecastByRegion.value.get(regionKey)?.find((forecast) => forecast.current) ?? null;
+}
+
+function seasonForRegion(regionKey: string): WorldRegionSeason | null {
+  return regionSeasonByKey.value.get(regionKey) ?? null;
 }
 
 function weatherPeriodLabel(forecast: MyExpeditionWeatherForecast): string {
@@ -627,6 +638,10 @@ onUnmounted(() => {
             <small>{{ region.difficulty }} route</small>
             <strong>{{ region.displayName }}</strong>
             <span>{{ region.summary }}</span>
+            <span v-if="seasonForRegion(region.regionKey)" class="region-season-badge">
+              {{ seasonForRegion(region.regionKey)?.seasonDisplayName }} ·
+              {{ seasonForRegion(region.regionKey)?.displayName }}
+            </span>
             <span
               v-if="currentWeatherForRegion(region.regionKey)"
               class="region-weather-badge"
@@ -659,6 +674,10 @@ onUnmounted(() => {
               {{ selectedCurrentWeather?.weatherDisplayName ?? 'Forecast unavailable' }}
             </h3>
             <p>{{ selectedCurrentWeather?.weatherSummary }}</p>
+            <p v-if="selectedRegionSeason" class="weather-season-context">
+              <strong>{{ selectedRegionSeason.seasonDisplayName }}:</strong>
+              {{ selectedRegionSeason.displayName }} — {{ selectedRegionSeason.summary }}
+            </p>
           </div>
           <div
             v-if="selectedCurrentWeather"
@@ -1680,6 +1699,15 @@ onUnmounted(() => {
   font-weight: 650;
 }
 
+.region-card__content .region-season-badge {
+  width: fit-content;
+  border-left: 2px solid rgba(163, 230, 53, 0.45);
+  padding-left: 0.5rem;
+  color: #a3e635;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
 .region-weather-badge b {
   color: #67e8f9;
   font-size: 0.82rem;
@@ -1707,6 +1735,20 @@ onUnmounted(() => {
   margin-top: 0.18rem;
   font-size: 1.08rem;
   font-weight: 650;
+}
+
+.weather-season-context {
+  margin-top: 0.65rem;
+  max-width: 46rem;
+  border-left: 2px solid rgba(163, 230, 53, 0.35);
+  padding-left: 0.65rem;
+  color: #a8a29e;
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.weather-season-context strong {
+  color: #bef264;
 }
 
 .weather-forecast__heading p:last-child {

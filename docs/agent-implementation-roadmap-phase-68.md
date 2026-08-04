@@ -1,11 +1,15 @@
 # Phase 68 — International Fixed Calendar and First Reach seasonal foundation
 
+## Status
+
+Delivered locally as module `0.76.0-world-calendar-seasons`, schema 54.
+
 ## Goal
 
 Introduce a server-authoritative world date based on the International Fixed Calendar, establish five
 recurring ecological seasons, and define the first expandable world-map slice around Nova Nest.
 
-## Proposed scope
+## Delivered scope
 
 - pure calendar conversion and season-selection domain functions;
 - corresponding Gregorian year with thirteen 28-day months;
@@ -17,9 +21,9 @@ recurring ecological seasons, and define the first expandable world-map slice ar
 - content definitions for Nova Nest and the three current expedition regions;
 - local seasonal expressions that can influence expeditions without exposing private outcomes.
 
-## Expected schema
+## Schema
 
-Schema 54 is expected to add:
+Schema 54 adds:
 
 - `world_calendar_state`;
 - scheduled `world_calendar_schedule`;
@@ -52,6 +56,9 @@ per-player tables.
 5. Move first-region geography and seasonal expressions into versioned world content.
 6. Feed season context into climate, expedition pools, and research observations.
 7. Add migration and desktop/mobile smoke coverage.
+
+All seven delivery steps are complete for the calendar and climate foundation. Versioned seasonal
+encounter pools and research observations are intentionally left for the next world-content phase.
 
 ## Explicitly deferred
 

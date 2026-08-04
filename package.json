@@ -57,6 +57,8 @@
     "smoke:expedition-preparation": "bash tools/spacetime/smoke-expedition-preparation.sh",
     "smoke:expedition-weather": "bash tools/spacetime/smoke-expedition-preparation.sh",
     "smoke:migration:expedition-weather": "bash tools/spacetime/smoke-expedition-weather-migration.sh",
+    "smoke:world-calendar": "bash tools/spacetime/smoke-world-calendar.sh",
+    "smoke:migration:world-calendar": "bash tools/spacetime/smoke-world-calendar-migration.sh",
     "test:growth:fast": "bash tools/spacetime/smoke-web-client.sh",
     "smoke:migration:random-events": "bash tools/spacetime/smoke-random-event-migration.sh",
     "smoke:migration:cinderlyn": "bash tools/spacetime/smoke-cinderlyn-migration.sh",

@@ -1,4 +1,9 @@
 import { DomainInvariantError } from '../common/errors.js';
+import {
+  regionalSeasonExpressionAt,
+  worldSeasonalClimateAt,
+  type FirstReachLocationKey,
+} from '../world/index.js';
 
 export type ExpeditionEventTone = 'positive' | 'negative' | 'neutral';
 export type ExpeditionHazardKind = 'terrain' | 'weather' | 'exertion' | 'contamination';
@@ -753,17 +758,6 @@ function smoothValueNoise3D(seed: string, x: number, y: number, z: number): numb
   );
 }
 
-function positiveModulo(value: number, divisor: number): number {
-  return ((value % divisor) + divisor) % divisor;
-}
-
-function seasonalTemperatureCycle(sequence: number): number {
-  const windowsPerYear = (365.2425 * 24 * 60 * 60 * 1000) / EXPEDITION_WEATHER_WINDOW_MILLISECONDS;
-  const phase = positiveModulo(sequence, windowsPerYear) / windowsPerYear;
-  const triangle = 1 - 4 * Math.abs(phase - 0.5);
-  return triangle * (1.5 - 0.5 * triangle * triangle);
-}
-
 function travellingClimateField(
   worldSeed: string,
   channel: string,
@@ -815,7 +809,13 @@ function climateStateFor(
   sequence: number,
   profile: ExpeditionRegionWeatherProfile,
 ): ExpeditionClimateState {
-  const seasonalTemperature = seasonalTemperatureCycle(sequence);
+  const atMilliseconds =
+    EXPEDITION_WEATHER_EPOCH_MILLISECONDS + sequence * EXPEDITION_WEATHER_WINDOW_MILLISECONDS;
+  const worldSeason = worldSeasonalClimateAt(atMilliseconds);
+  const regionalSeason = regionalSeasonExpressionAt(
+    profile.regionKey as FirstReachLocationKey,
+    atMilliseconds,
+  );
   const longClimateCycle = smoothValueNoise1D(
     `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:multi-year-cycle`,
     sequence / (1461 * 5),
@@ -845,7 +845,8 @@ function climateStateFor(
   const temperature =
     profile.temperatureBias -
     profile.elevation * 0.34 +
-    seasonalTemperature * 0.54 +
+    (worldSeason.temperatureDeltaMilli / 1000) * 0.54 +
+    (regionalSeason.temperatureModifierMilli / 1000) * 0.36 +
     airMassField * 0.28 +
     longClimateCycle * 0.1 +
     localTemperature * 0.12;
@@ -853,7 +854,9 @@ function climateStateFor(
     profile.moistureBias +
     stormTrack * 0.46 +
     moistureField * 0.3 -
-    seasonalTemperature * 0.08 +
+    (worldSeason.temperatureDeltaMilli / 1000) * 0.08 +
+    (worldSeason.moistureDeltaMilli / 1000) * 0.35 +
+    (regionalSeason.moistureModifierMilli / 1000) * 0.45 +
     localMoisture * 0.12;
   const pressure =
     profile.pressureBias - stormTrack * 0.5 + pressureField * 0.42 + longClimateCycle * 0.08;
@@ -862,10 +865,13 @@ function climateStateFor(
     profile.windExposure +
     Math.abs(stormTrack) * 0.18 +
     stormGradient * 0.95 +
+    (regionalSeason.windModifierMilli / 1000) * 0.42 +
     Math.max(0, windField) * 0.26;
   const instability =
     0.12 +
     profile.instabilityBias +
+    (worldSeason.instabilityDeltaMilli / 1000) * 0.38 +
+    (regionalSeason.instabilityModifierMilli / 1000) * 0.46 +
     Math.max(0, temperature) * 0.22 +
     Math.max(0, moisture) * 0.3 +
     Math.max(0, -pressure) * 0.3 +

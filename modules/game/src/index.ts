@@ -299,10 +299,19 @@ import {
   normalizePlayerRegistration,
   PlayerProfileValidationError,
 } from '@digital-realms/domain/identity';
+import {
+  FIRST_REACH_LOCATIONS,
+  WORLD_CALENDAR_RULESET_VERSION,
+  regionalSeasonExpression,
+  requireWorldSeason,
+  worldCalendarAt,
+  worldCalendarDisplayName,
+  type WorldSeasonKey,
+} from '@digital-realms/domain/world';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.75.0-seeded-climate-fields';
-const SCHEMA_VERSION = 53;
+const MODULE_VERSION = '0.76.0-world-calendar-seasons';
+const SCHEMA_VERSION = 54;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
 const ACCOUNT_EXPERIENCE_REWARDS = Object.freeze({
@@ -834,6 +843,52 @@ const playerExpeditionEquipment = table(
     maxDurability: t.u16(),
     acquiredAt: t.timestamp(),
     updatedAt: t.timestamp(),
+  },
+);
+
+const worldCalendarState = table(
+  {},
+  {
+    id: t.u8().primaryKey(),
+    dateKey: t.string().unique(),
+    displayName: t.string(),
+    year: t.i32(),
+    gregorianDate: t.string(),
+    dayOfYear: t.u16(),
+    leapYear: t.bool(),
+    monthKey: t.option(t.string()),
+    monthDisplayName: t.option(t.string()),
+    monthOrdinal: t.option(t.u8()),
+    dayOfMonth: t.option(t.u8()),
+    weekOfMonth: t.option(t.u8()),
+    weekdayKey: t.option(t.string()),
+    weekdayDisplayName: t.option(t.string()),
+    phaseKey: t.option(t.string()),
+    phaseDisplayName: t.option(t.string()),
+    seasonKey: t.string(),
+    seasonDisplayName: t.string(),
+    seasonSummary: t.string(),
+    specialDayKey: t.option(t.string()),
+    specialDayDisplayName: t.option(t.string()),
+    dayStartedAt: t.timestamp(),
+    dayEndsAt: t.timestamp(),
+    revision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const worldCalendarSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledWorldCalendar },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    expectedDateKey: t.string(),
+    scheduledFor: t.timestamp(),
   },
 );
 
@@ -3748,6 +3803,52 @@ const myExpeditionWeatherForecastRow = t.row('MyExpeditionWeatherForecastRow', {
   endsAt: t.timestamp(),
 });
 
+const worldCalendarViewRow = t.row('WorldCalendarViewRow', {
+  id: t.u8().primaryKey(),
+  dateKey: t.string(),
+  displayName: t.string(),
+  year: t.i32(),
+  gregorianDate: t.string(),
+  dayOfYear: t.u16(),
+  leapYear: t.bool(),
+  monthKey: t.option(t.string()),
+  monthDisplayName: t.option(t.string()),
+  monthOrdinal: t.option(t.u8()),
+  dayOfMonth: t.option(t.u8()),
+  weekOfMonth: t.option(t.u8()),
+  weekdayKey: t.option(t.string()),
+  weekdayDisplayName: t.option(t.string()),
+  phaseKey: t.option(t.string()),
+  phaseDisplayName: t.option(t.string()),
+  seasonKey: t.string(),
+  seasonDisplayName: t.string(),
+  seasonSummary: t.string(),
+  specialDayKey: t.option(t.string()),
+  specialDayDisplayName: t.option(t.string()),
+  dayStartedAt: t.timestamp(),
+  dayEndsAt: t.timestamp(),
+});
+
+const worldRegionSeasonRow = t.row('WorldRegionSeasonRow', {
+  expressionKey: t.string().primaryKey(),
+  locationKey: t.string(),
+  locationKind: t.string(),
+  locationDisplayName: t.string(),
+  seasonKey: t.string(),
+  seasonDisplayName: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  positionXMilli: t.i32(),
+  positionYMilli: t.i32(),
+  elevationMilli: t.i32(),
+  lockedContinuation: t.string(),
+  temperatureModifierMilli: t.i32(),
+  moistureModifierMilli: t.i32(),
+  windModifierMilli: t.i32(),
+  instabilityModifierMilli: t.i32(),
+  biologicalActivityModifierMilli: t.i32(),
+});
+
 const myExpeditionRunRow = t.row('MyExpeditionRunRow', {
   runId: t.string().primaryKey(),
   petId: t.uuid(),
@@ -3979,6 +4080,8 @@ const spacetimedb = schema({
   playerExpeditionWallet,
   playerExpeditionSupply,
   playerExpeditionEquipment,
+  worldCalendarState,
+  worldCalendarSchedule,
   expeditionRegionWeatherState,
   expeditionWeatherSchedule,
   expeditionRun,
@@ -4080,12 +4183,14 @@ export const init = spacetimedb.init((ctx) => {
     pingCount: 0,
     lastPingRequestId: '',
   });
+  ensureWorldCalendarState(ctx);
   ensureExpeditionWeatherStates(ctx);
 });
 
 export const developmentPing = spacetimedb.reducer(
   { requestId: t.string() },
   (ctx, { requestId }) => {
+    ensureWorldCalendarState(ctx);
     ensureExpeditionWeatherStates(ctx);
     const current = ctx.db.moduleInfo.id.find(1);
     if (!current) {
@@ -4121,6 +4226,12 @@ type StoredPlayerExpeditionSupply = NonNullable<
 >;
 type StoredPlayerExpeditionEquipment = NonNullable<
   ReturnType<GameReducerContext['db']['playerExpeditionEquipment']['id']['find']>
+>;
+type StoredWorldCalendarState = NonNullable<
+  ReturnType<GameReducerContext['db']['worldCalendarState']['id']['find']>
+>;
+type StoredWorldCalendarSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['worldCalendarSchedule']['scheduledId']['find']>
 >;
 type StoredExpeditionRegionWeatherState = NonNullable<
   ReturnType<GameReducerContext['db']['expeditionRegionWeatherState']['regionKey']['find']>
@@ -4867,6 +4978,91 @@ function safeEvolutionTreesForPlayer(input: {
     });
     return Object.freeze({ lineKey: line.lineKey, ...tree });
   });
+}
+
+const WORLD_CONTENT_RELEASE = 'first-reach-calendar-1';
+const WORLD_RULESET_VERSION = WORLD_CALENDAR_RULESET_VERSION;
+
+function worldCalendarScheduleKey(dateKey: string): string {
+  return `world-calendar:${dateKey}`;
+}
+
+function persistWorldCalendarSchedule(
+  ctx: GameReducerContext,
+  state: StoredWorldCalendarState,
+): void {
+  const scheduleKey = worldCalendarScheduleKey(state.dateKey);
+  if (ctx.db.worldCalendarSchedule.scheduleKey.find(scheduleKey)) return;
+  ctx.db.worldCalendarSchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(state.dayEndsAt.microsSinceUnixEpoch),
+    scheduleKey,
+    expectedDateKey: state.dateKey,
+    scheduledFor: state.dayEndsAt,
+  });
+}
+
+function ensureWorldCalendarState(ctx: GameReducerContext): StoredWorldCalendarState {
+  const calendar = worldCalendarAt(Number(ctx.timestamp.toMillis()));
+  const season = requireWorldSeason(calendar.seasonKey);
+  const existing = ctx.db.worldCalendarState.id.find(1);
+  const unchanged =
+    existing?.dateKey === calendar.dateKey &&
+    existing.contentRelease === WORLD_CONTENT_RELEASE &&
+    existing.rulesetVersion === WORLD_RULESET_VERSION;
+  const row = {
+    id: 1,
+    dateKey: calendar.dateKey,
+    displayName: worldCalendarDisplayName(calendar),
+    year: calendar.year,
+    gregorianDate: calendar.gregorianDate,
+    dayOfYear: calendar.dayOfYear,
+    leapYear: calendar.leapYear,
+    monthKey: calendar.monthKey ?? undefined,
+    monthDisplayName: calendar.monthDisplayName ?? undefined,
+    monthOrdinal: calendar.monthOrdinal ?? undefined,
+    dayOfMonth: calendar.dayOfMonth ?? undefined,
+    weekOfMonth: calendar.weekOfMonth ?? undefined,
+    weekdayKey: calendar.weekdayKey ?? undefined,
+    weekdayDisplayName: calendar.weekdayDisplayName ?? undefined,
+    phaseKey: calendar.phaseKey ?? undefined,
+    phaseDisplayName: calendar.phaseDisplayName ?? undefined,
+    seasonKey: calendar.seasonKey,
+    seasonDisplayName: calendar.seasonDisplayName,
+    seasonSummary: season.summary,
+    specialDayKey: calendar.specialDayKey ?? undefined,
+    specialDayDisplayName: calendar.specialDayDisplayName ?? undefined,
+    dayStartedAt: Timestamp.fromDate(new Date(calendar.startsAtMilliseconds)),
+    dayEndsAt: Timestamp.fromDate(new Date(calendar.endsAtMilliseconds)),
+    revision: unchanged ? existing.revision : (existing?.revision ?? 0) + 1,
+    updatedAt: unchanged ? existing.updatedAt : ctx.timestamp,
+    contentRelease: WORLD_CONTENT_RELEASE,
+    rulesetVersion: WORLD_RULESET_VERSION,
+  };
+  const state = existing
+    ? unchanged
+      ? existing
+      : ctx.db.worldCalendarState.id.update(row)
+    : ctx.db.worldCalendarState.insert(row);
+  persistWorldCalendarSchedule(ctx, state);
+  return state;
+}
+
+function resolveAutomaticWorldCalendarSchedule(
+  ctx: GameReducerContext,
+  row: StoredWorldCalendarSchedule,
+): void {
+  const persisted = ctx.db.worldCalendarSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.expectedDateKey !== row.expectedDateKey ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  if (Number(ctx.timestamp.toMillis()) < Number(row.scheduledFor.toMillis())) return;
+  ensureWorldCalendarState(ctx);
 }
 
 const EXPEDITION_CONTENT_RELEASE = 'expeditions-weather-2';
@@ -16044,6 +16240,13 @@ export const resolveScheduledExpeditionWeather = spacetimedb.reducer(
   },
 );
 
+export const resolveScheduledWorldCalendar = spacetimedb.reducer(
+  { arg: worldCalendarSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticWorldCalendarSchedule(ctx, arg);
+  },
+);
+
 function normalizeRegistration(input: {
   readonly username: string;
   readonly displayName: string;
@@ -19060,6 +19263,73 @@ export const myExpeditionPreparationOptions = spacetimedb.view(
   },
 );
 
+export const worldCalendar = spacetimedb.view(
+  { name: 'world_calendar', public: true },
+  t.array(worldCalendarViewRow),
+  (ctx) => {
+    const state = ctx.db.worldCalendarState.id.find(1);
+    if (!state) return [];
+    return [
+      {
+        id: state.id,
+        dateKey: state.dateKey,
+        displayName: state.displayName,
+        year: state.year,
+        gregorianDate: state.gregorianDate,
+        dayOfYear: state.dayOfYear,
+        leapYear: state.leapYear,
+        monthKey: state.monthKey,
+        monthDisplayName: state.monthDisplayName,
+        monthOrdinal: state.monthOrdinal,
+        dayOfMonth: state.dayOfMonth,
+        weekOfMonth: state.weekOfMonth,
+        weekdayKey: state.weekdayKey,
+        weekdayDisplayName: state.weekdayDisplayName,
+        phaseKey: state.phaseKey,
+        phaseDisplayName: state.phaseDisplayName,
+        seasonKey: state.seasonKey,
+        seasonDisplayName: state.seasonDisplayName,
+        seasonSummary: state.seasonSummary,
+        specialDayKey: state.specialDayKey,
+        specialDayDisplayName: state.specialDayDisplayName,
+        dayStartedAt: state.dayStartedAt,
+        dayEndsAt: state.dayEndsAt,
+      },
+    ];
+  },
+);
+
+export const worldRegionSeasons = spacetimedb.view(
+  { name: 'world_region_seasons', public: true },
+  t.array(worldRegionSeasonRow),
+  (ctx) => {
+    const state = ctx.db.worldCalendarState.id.find(1);
+    if (!state) return [];
+    return FIRST_REACH_LOCATIONS.map((location) => {
+      const expression = regionalSeasonExpression(location.key, state.seasonKey as WorldSeasonKey);
+      return {
+        expressionKey: expression.expressionKey,
+        locationKey: expression.locationKey,
+        locationKind: location.kind,
+        locationDisplayName: expression.locationDisplayName,
+        seasonKey: expression.seasonKey,
+        seasonDisplayName: expression.seasonDisplayName,
+        displayName: expression.displayName,
+        summary: expression.summary,
+        positionXMilli: location.positionXMilli,
+        positionYMilli: location.positionYMilli,
+        elevationMilli: location.elevationMilli,
+        lockedContinuation: location.lockedContinuation,
+        temperatureModifierMilli: expression.temperatureModifierMilli,
+        moistureModifierMilli: expression.moistureModifierMilli,
+        windModifierMilli: expression.windModifierMilli,
+        instabilityModifierMilli: expression.instabilityModifierMilli,
+        biologicalActivityModifierMilli: expression.biologicalActivityModifierMilli,
+      };
+    });
+  },
+);
+
 export const myExpeditionWeatherForecast = spacetimedb.view(
   { name: 'my_expedition_weather_forecast', public: true },
   t.array(myExpeditionWeatherForecastRow),
@@ -19919,6 +20189,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
       schemaVersion: SCHEMA_VERSION,
     });
   }
+  ensureWorldCalendarState(ctx);
   ensureExpeditionWeatherStates(ctx);
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;

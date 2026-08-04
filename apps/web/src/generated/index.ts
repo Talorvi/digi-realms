@@ -153,6 +153,8 @@ import MyTechniqueJournalRow from "./my_technique_journal_table";
 import MyTechniqueLibraryRow from "./my_technique_library_table";
 import MyTrainingSessionsRow from "./my_training_sessions_table";
 import MyUltimateReadinessRow from "./my_ultimate_readiness_table";
+import WorldCalendarRow from "./world_calendar_table";
+import WorldRegionSeasonsRow from "./world_region_seasons_table";
 
 /** Type-only namespace exports for generated type groups. */
 
@@ -701,6 +703,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyUltimateReadinessRow),
+  worldCalendar: __table({
+    name: 'world_calendar',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, WorldCalendarRow),
+  worldRegionSeasons: __table({
+    name: 'world_region_seasons',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, WorldRegionSeasonsRow),
 });
 
 /** The schema information for all reducers in this module. This is defined the same way as the reducers would have been defined in the server, except the body of the reducer is omitted in code generation. */

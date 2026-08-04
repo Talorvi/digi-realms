@@ -87,6 +87,8 @@ import type {
   TerrariumBackgroundKey,
   TerrariumSlotKey,
   UpdatePlayerProfileInput,
+  WorldCalendarState,
+  WorldRegionSeason,
 } from '@digital-realms/contracts';
 import { computed, ref, shallowRef } from 'vue';
 import { defineStore } from 'pinia';
@@ -175,6 +177,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const researchClues = ref<readonly MyResearchClue[]>(Object.freeze([]));
   const missionUnlocks = ref<readonly MyMissionUnlock[]>(Object.freeze([]));
   const achievements = ref<readonly MyAchievement[]>(Object.freeze([]));
+  const worldCalendar = ref<WorldCalendarState | null>(null);
+  const worldRegionSeasons = ref<readonly WorldRegionSeason[]>(Object.freeze([]));
   const expeditionPreparationOptions = ref<readonly MyExpeditionPreparationOption[]>(
     Object.freeze([]),
   );
@@ -346,6 +350,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     researchClues.value = snapshot.researchClues;
     missionUnlocks.value = snapshot.missionUnlocks;
     achievements.value = snapshot.achievements;
+    worldCalendar.value = snapshot.worldCalendar;
+    worldRegionSeasons.value = snapshot.worldRegionSeasons;
     expeditionPreparationOptions.value = snapshot.expeditionPreparationOptions;
     expeditionRegionOptions.value = snapshot.expeditionRegionOptions;
     expeditionWeatherForecast.value = snapshot.expeditionWeatherForecast;
@@ -1180,6 +1186,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     researchClues,
     missionUnlocks,
     achievements,
+    worldCalendar,
+    worldRegionSeasons,
     expeditionPreparationOptions,
     expeditionRegionOptions,
     expeditionWeatherForecast,

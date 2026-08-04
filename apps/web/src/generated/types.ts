@@ -3386,3 +3386,97 @@ export const TrainingSession = __t.object("TrainingSession", {
 });
 export type TrainingSession = __Infer<typeof TrainingSession>;
 
+export const WorldCalendar = __t.object("WorldCalendar", {});
+export type WorldCalendar = __Infer<typeof WorldCalendar>;
+
+export const WorldCalendarSchedule = __t.object("WorldCalendarSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  expectedDateKey: __t.string(),
+  scheduledFor: __t.timestamp(),
+});
+export type WorldCalendarSchedule = __Infer<typeof WorldCalendarSchedule>;
+
+export const WorldCalendarState = __t.object("WorldCalendarState", {
+  id: __t.u8(),
+  dateKey: __t.string(),
+  displayName: __t.string(),
+  year: __t.i32(),
+  gregorianDate: __t.string(),
+  dayOfYear: __t.u16(),
+  leapYear: __t.bool(),
+  monthKey: __t.option(__t.string()),
+  monthDisplayName: __t.option(__t.string()),
+  monthOrdinal: __t.option(__t.u8()),
+  dayOfMonth: __t.option(__t.u8()),
+  weekOfMonth: __t.option(__t.u8()),
+  weekdayKey: __t.option(__t.string()),
+  weekdayDisplayName: __t.option(__t.string()),
+  phaseKey: __t.option(__t.string()),
+  phaseDisplayName: __t.option(__t.string()),
+  seasonKey: __t.string(),
+  seasonDisplayName: __t.string(),
+  seasonSummary: __t.string(),
+  specialDayKey: __t.option(__t.string()),
+  specialDayDisplayName: __t.option(__t.string()),
+  dayStartedAt: __t.timestamp(),
+  dayEndsAt: __t.timestamp(),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type WorldCalendarState = __Infer<typeof WorldCalendarState>;
+
+export const WorldCalendarViewRow = __t.object("WorldCalendarViewRow", {
+  id: __t.u8(),
+  dateKey: __t.string(),
+  displayName: __t.string(),
+  year: __t.i32(),
+  gregorianDate: __t.string(),
+  dayOfYear: __t.u16(),
+  leapYear: __t.bool(),
+  monthKey: __t.option(__t.string()),
+  monthDisplayName: __t.option(__t.string()),
+  monthOrdinal: __t.option(__t.u8()),
+  dayOfMonth: __t.option(__t.u8()),
+  weekOfMonth: __t.option(__t.u8()),
+  weekdayKey: __t.option(__t.string()),
+  weekdayDisplayName: __t.option(__t.string()),
+  phaseKey: __t.option(__t.string()),
+  phaseDisplayName: __t.option(__t.string()),
+  seasonKey: __t.string(),
+  seasonDisplayName: __t.string(),
+  seasonSummary: __t.string(),
+  specialDayKey: __t.option(__t.string()),
+  specialDayDisplayName: __t.option(__t.string()),
+  dayStartedAt: __t.timestamp(),
+  dayEndsAt: __t.timestamp(),
+});
+export type WorldCalendarViewRow = __Infer<typeof WorldCalendarViewRow>;
+
+export const WorldRegionSeasonRow = __t.object("WorldRegionSeasonRow", {
+  expressionKey: __t.string(),
+  locationKey: __t.string(),
+  locationKind: __t.string(),
+  locationDisplayName: __t.string(),
+  seasonKey: __t.string(),
+  seasonDisplayName: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  positionXMilli: __t.i32(),
+  positionYMilli: __t.i32(),
+  elevationMilli: __t.i32(),
+  lockedContinuation: __t.string(),
+  temperatureModifierMilli: __t.i32(),
+  moistureModifierMilli: __t.i32(),
+  windModifierMilli: __t.i32(),
+  instabilityModifierMilli: __t.i32(),
+  biologicalActivityModifierMilli: __t.i32(),
+});
+export type WorldRegionSeasonRow = __Infer<typeof WorldRegionSeasonRow>;
+
+export const WorldRegionSeasons = __t.object("WorldRegionSeasons", {});
+export type WorldRegionSeasons = __Infer<typeof WorldRegionSeasons>;
+
