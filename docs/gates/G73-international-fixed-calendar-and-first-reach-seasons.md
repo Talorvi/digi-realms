@@ -30,7 +30,7 @@ slice without changing player-local care time or historical expedition records.
 
 ## Result
 
-Passed locally.
+Passed and deployed.
 
 - `pnpm verify`: 60 test files and 441 tests passed;
 - calendar domain tests: 7/7;
@@ -43,4 +43,12 @@ Passed locally.
   three weather schedules and remained idempotent;
 - verified current fixture date: `Vespera, 20 Zephra 2026`, `Driftfall`;
 - verified module version: `0.76.1-world-calendar-seasons`, schema 54;
+- stale pre-G72 weather schedules were reconciled from six rows to exactly three current rows on the
+  permanent Maincloud database;
+- release commits `ae84719`, `6956b1f`, and `c9e368f` were pushed to `origin/main`;
+- permanent Maincloud database `digital-realms-staging-talorvi` exposes one world date, one midnight
+  schedule, four First Reach expressions, three current weather states, and three weather schedules;
+- production Vercel deployment `digi-realms-web-2j65-nb6a7akqv` reached `READY` behind
+  `https://digi-realms-web-2j65.vercel.app/`;
+- production public-calendar smoke passed 1 of 1 against the Maincloud-backed deployment;
 - server-private content remained absent from the production web bundle.
