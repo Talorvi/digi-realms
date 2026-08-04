@@ -301,7 +301,7 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.74.0-regional-weather-fronts';
+const MODULE_VERSION = '0.75.0-seeded-climate-fields';
 const SCHEMA_VERSION = 53;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
@@ -4869,10 +4869,10 @@ function safeEvolutionTreesForPlayer(input: {
   });
 }
 
-const EXPEDITION_CONTENT_RELEASE = 'expeditions-weather-1';
-const EXPEDITION_RULESET_VERSION = 'expeditions-weather-1';
-const EXPEDITION_WEATHER_CONTENT_RELEASE = 'expeditions-weather-1';
-const EXPEDITION_WEATHER_RULESET_VERSION = 'expeditions-weather-1';
+const EXPEDITION_CONTENT_RELEASE = 'expeditions-weather-2';
+const EXPEDITION_RULESET_VERSION = 'expeditions-weather-2';
+const EXPEDITION_WEATHER_CONTENT_RELEASE = 'expeditions-weather-2';
+const EXPEDITION_WEATHER_RULESET_VERSION = 'expeditions-weather-2';
 
 function expeditionWeatherScheduleKey(regionKey: string, windowSequence: number): string {
   return `expedition-weather:${regionKey}:${windowSequence}`;

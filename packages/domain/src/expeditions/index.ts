@@ -78,8 +78,17 @@ export interface ExpeditionWeatherWindow {
   readonly regionKey: string;
   readonly sequence: number;
   readonly weather: ExpeditionWeatherDefinition;
+  readonly climate: ExpeditionClimateState;
   readonly startsAtMilliseconds: number;
   readonly endsAtMilliseconds: number;
+}
+
+export interface ExpeditionClimateState {
+  readonly temperatureMilli: number;
+  readonly moistureMilli: number;
+  readonly pressureMilli: number;
+  readonly windMilli: number;
+  readonly instabilityMilli: number;
 }
 
 interface ExpeditionRegionWeatherWeight {
@@ -89,7 +98,23 @@ interface ExpeditionRegionWeatherWeight {
 
 interface ExpeditionRegionWeatherProfile {
   readonly regionKey: string;
+  readonly positionX: number;
+  readonly positionY: number;
+  readonly elevation: number;
+  readonly temperatureBias: number;
+  readonly moistureBias: number;
+  readonly pressureBias: number;
+  readonly windExposure: number;
+  readonly instabilityBias: number;
   readonly weights: readonly ExpeditionRegionWeatherWeight[];
+}
+
+export interface ExpeditionWorldWeatherSimulationInput {
+  readonly fromMilliseconds: number;
+  readonly toMilliseconds: number;
+  readonly regionKeys?: readonly string[];
+  readonly worldSeed?: string;
+  readonly maximumSnapshots?: number;
 }
 
 export interface ExpeditionDurationProfile {
@@ -142,6 +167,10 @@ export interface GeneratedExpeditionTimeline {
 
 export const EXPEDITION_WEATHER_WINDOW_MILLISECONDS = 6 * 60 * 60 * 1000;
 export const EXPEDITION_WEATHER_FORECAST_PERIODS = 4;
+export const EXPEDITION_WEATHER_EPOCH_MILLISECONDS = 946_684_800_000;
+export const EXPEDITION_WORLD_WEATHER_MODEL_VERSION = 'seeded-climate-fields-1';
+export const EXPEDITION_WORLD_WEATHER_SEED =
+  'digital-realms:world-weather:seeded-climate-fields:primary';
 
 export const EXPEDITION_WEATHER: readonly ExpeditionWeatherDefinition[] = Object.freeze([
   Object.freeze({
@@ -290,6 +319,14 @@ const EXPEDITION_REGION_WEATHER_PROFILES: readonly ExpeditionRegionWeatherProfil
   [
     Object.freeze({
       regionKey: 'region.mosslight_shallows',
+      positionX: -0.72,
+      positionY: -0.28,
+      elevation: -0.42,
+      temperatureBias: 0.08,
+      moistureBias: 0.42,
+      pressureBias: -0.04,
+      windExposure: -0.24,
+      instabilityBias: -0.02,
       weights: Object.freeze([
         Object.freeze({ weatherKey: 'weather.clear_skies', weight: 240 }),
         Object.freeze({ weatherKey: 'weather.soft_rain', weight: 310 }),
@@ -302,6 +339,14 @@ const EXPEDITION_REGION_WEATHER_PROFILES: readonly ExpeditionRegionWeatherProfil
     }),
     Object.freeze({
       regionKey: 'region.rootglass_ravine',
+      positionX: 0.02,
+      positionY: 0.08,
+      elevation: 0.16,
+      temperatureBias: 0.2,
+      moistureBias: -0.22,
+      pressureBias: 0.08,
+      windExposure: 0.02,
+      instabilityBias: -0.04,
       weights: Object.freeze([
         Object.freeze({ weatherKey: 'weather.clear_skies', weight: 300 }),
         Object.freeze({ weatherKey: 'weather.soft_rain', weight: 80 }),
@@ -315,6 +360,14 @@ const EXPEDITION_REGION_WEATHER_PROFILES: readonly ExpeditionRegionWeatherProfil
     }),
     Object.freeze({
       regionKey: 'region.windscar_canopy',
+      positionX: 0.58,
+      positionY: 0.52,
+      elevation: 0.76,
+      temperatureBias: -0.08,
+      moistureBias: 0.02,
+      pressureBias: -0.08,
+      windExposure: 0.46,
+      instabilityBias: 0.2,
       weights: Object.freeze([
         Object.freeze({ weatherKey: 'weather.clear_skies', weight: 180 }),
         Object.freeze({ weatherKey: 'weather.soft_rain', weight: 80 }),
@@ -653,6 +706,179 @@ function randomUnit(seed: string): number {
   return (state >>> 0) / 0x1_0000_0000;
 }
 
+function signedRandomUnit(seed: string): number {
+  return randomUnit(seed) * 2 - 1;
+}
+
+function clamp(value: number, minimum: number, maximum: number): number {
+  return Math.max(minimum, Math.min(maximum, value));
+}
+
+function interpolate(left: number, right: number, ratio: number): number {
+  return left + (right - left) * ratio;
+}
+
+function smootherStep(value: number): number {
+  const bounded = clamp(value, 0, 1);
+  return bounded * bounded * bounded * (bounded * (bounded * 6 - 15) + 10);
+}
+
+function smoothValueNoise1D(seed: string, coordinate: number): number {
+  const lower = Math.floor(coordinate);
+  const ratio = smootherStep(coordinate - lower);
+  return interpolate(
+    signedRandomUnit(`${seed}:${lower}`),
+    signedRandomUnit(`${seed}:${lower + 1}`),
+    ratio,
+  );
+}
+
+function smoothValueNoise3D(seed: string, x: number, y: number, z: number): number {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const z0 = Math.floor(z);
+  const xRatio = smootherStep(x - x0);
+  const yRatio = smootherStep(y - y0);
+  const zRatio = smootherStep(z - z0);
+  const lattice = (xOffset: number, yOffset: number, zOffset: number): number =>
+    signedRandomUnit(`${seed}:${x0 + xOffset}:${y0 + yOffset}:${z0 + zOffset}`);
+  const bottomNear = interpolate(lattice(0, 0, 0), lattice(1, 0, 0), xRatio);
+  const bottomFar = interpolate(lattice(0, 1, 0), lattice(1, 1, 0), xRatio);
+  const topNear = interpolate(lattice(0, 0, 1), lattice(1, 0, 1), xRatio);
+  const topFar = interpolate(lattice(0, 1, 1), lattice(1, 1, 1), xRatio);
+  return interpolate(
+    interpolate(bottomNear, bottomFar, yRatio),
+    interpolate(topNear, topFar, yRatio),
+    zRatio,
+  );
+}
+
+function positiveModulo(value: number, divisor: number): number {
+  return ((value % divisor) + divisor) % divisor;
+}
+
+function seasonalTemperatureCycle(sequence: number): number {
+  const windowsPerYear = (365.2425 * 24 * 60 * 60 * 1000) / EXPEDITION_WEATHER_WINDOW_MILLISECONDS;
+  const phase = positiveModulo(sequence, windowsPerYear) / windowsPerYear;
+  const triangle = 1 - 4 * Math.abs(phase - 0.5);
+  return triangle * (1.5 - 0.5 * triangle * triangle);
+}
+
+function travellingClimateField(
+  worldSeed: string,
+  channel: string,
+  sequence: number,
+  profile: ExpeditionRegionWeatherProfile,
+): number {
+  const sample = (
+    octave: string,
+    temporalScale: number,
+    spatialScale: number,
+    driftX: number,
+    driftY: number,
+  ): number =>
+    smoothValueNoise3D(
+      `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:${channel}:${octave}`,
+      sequence / temporalScale,
+      profile.positionX * spatialScale + (sequence / temporalScale) * driftX,
+      profile.positionY * spatialScale + (sequence / temporalScale) * driftY,
+    );
+  const globalSynoptic = smoothValueNoise1D(
+    `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:${channel}:global-synoptic`,
+    sequence / 28,
+  );
+  const globalSlow = smoothValueNoise1D(
+    `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:${channel}:global-slow`,
+    sequence / 120,
+  );
+  return clamp(
+    globalSynoptic * 0.35 +
+      globalSlow * 0.15 +
+      sample('synoptic', 32, 1.1, 0.08, -0.05) * 0.25 +
+      sample('regional', 12, 1.7, -0.05, 0.09) * 0.15 +
+      sample('local', 4, 2.5, 0.16, 0.04) * 0.1,
+    -1,
+    1,
+  );
+}
+
+function quantizeSignedMilli(value: number): number {
+  return Math.round(clamp(value, -1, 1) * 1000);
+}
+
+function quantizeUnsignedMilli(value: number): number {
+  return Math.round(clamp(value, 0, 1) * 1000);
+}
+
+function climateStateFor(
+  worldSeed: string,
+  sequence: number,
+  profile: ExpeditionRegionWeatherProfile,
+): ExpeditionClimateState {
+  const seasonalTemperature = seasonalTemperatureCycle(sequence);
+  const longClimateCycle = smoothValueNoise1D(
+    `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:multi-year-cycle`,
+    sequence / (1461 * 5),
+  );
+  const stormTrack = travellingClimateField(worldSeed, 'storm-track', sequence, profile);
+  const pressureField = travellingClimateField(worldSeed, 'pressure', sequence, profile);
+  const moistureField = travellingClimateField(worldSeed, 'moisture', sequence, profile);
+  const airMassField = travellingClimateField(worldSeed, 'air-mass', sequence, profile);
+  const windField = travellingClimateField(worldSeed, 'wind', sequence, profile);
+  const instabilityField = travellingClimateField(worldSeed, 'instability', sequence, profile);
+  const localTemperature = smoothValueNoise1D(
+    `${worldSeed}:${profile.regionKey}:temperature`,
+    sequence / 18,
+  );
+  const localMoisture = smoothValueNoise1D(
+    `${worldSeed}:${profile.regionKey}:moisture`,
+    sequence / 14,
+  );
+  const previousStormTrack = travellingClimateField(
+    worldSeed,
+    'storm-track',
+    sequence - 1,
+    profile,
+  );
+  const nextStormTrack = travellingClimateField(worldSeed, 'storm-track', sequence + 1, profile);
+  const stormGradient = Math.abs(nextStormTrack - previousStormTrack);
+  const temperature =
+    profile.temperatureBias -
+    profile.elevation * 0.34 +
+    seasonalTemperature * 0.54 +
+    airMassField * 0.28 +
+    longClimateCycle * 0.1 +
+    localTemperature * 0.12;
+  const moisture =
+    profile.moistureBias +
+    stormTrack * 0.46 +
+    moistureField * 0.3 -
+    seasonalTemperature * 0.08 +
+    localMoisture * 0.12;
+  const pressure =
+    profile.pressureBias - stormTrack * 0.5 + pressureField * 0.42 + longClimateCycle * 0.08;
+  const wind =
+    0.16 +
+    profile.windExposure +
+    Math.abs(stormTrack) * 0.18 +
+    stormGradient * 0.95 +
+    Math.max(0, windField) * 0.26;
+  const instability =
+    0.12 +
+    profile.instabilityBias +
+    Math.max(0, temperature) * 0.22 +
+    Math.max(0, moisture) * 0.3 +
+    Math.max(0, -pressure) * 0.3 +
+    Math.max(0, instabilityField) * 0.22;
+  return Object.freeze({
+    temperatureMilli: quantizeSignedMilli(temperature),
+    moistureMilli: quantizeSignedMilli(moisture),
+    pressureMilli: quantizeSignedMilli(pressure),
+    windMilli: quantizeUnsignedMilli(wind),
+    instabilityMilli: quantizeUnsignedMilli(instability),
+  });
+}
+
 function deterministicIndex(seed: string, length: number): number {
   if (length <= 0) {
     throw new DomainInvariantError('expedition.empty_catalog', 'Expedition catalog is empty');
@@ -685,70 +911,212 @@ function weatherProfileForRegion(regionKey: string): ExpeditionRegionWeatherProf
   return profile;
 }
 
-function weightedWeatherKey(
+function weatherScore(
+  weatherKey: ExpeditionWeatherKey,
   profile: ExpeditionRegionWeatherProfile,
+  climate: ExpeditionClimateState,
   sequence: number,
+  worldSeed: string,
+): number {
+  const archetypes: Readonly<
+    Record<ExpeditionWeatherKey, readonly [number, number, number, number, number]>
+  > = {
+    'weather.clear_skies': [100, -250, 350, 250, 100],
+    'weather.soft_rain': [100, 300, -100, 180, 180],
+    'weather.heavy_rain': [100, 650, -400, 350, 450],
+    'weather.low_fog': [-50, 450, 100, 100, 100],
+    'weather.strong_wind': [0, 0, 0, 700, 300],
+    'weather.dry_heat': [650, -550, 250, 300, 150],
+    'weather.cold_snap': [-650, -100, 200, 300, 150],
+    'weather.thunderstorm': [250, 650, -550, 700, 700],
+  };
+  const target = archetypes[weatherKey];
+  const values = [
+    climate.temperatureMilli,
+    climate.moistureMilli,
+    climate.pressureMilli,
+    climate.windMilli,
+    climate.instabilityMilli,
+  ] as const;
+  const dimensionWeights = [2, 4, 3, 2, 2] as const;
+  const distance = values.reduce((total, value, index) => {
+    const delta = value - (target[index] ?? 0);
+    return total + Math.round((delta * delta * (dimensionWeights[index] ?? 1)) / 1000);
+  }, 0);
+  const priorWeight = profile.weights.find((entry) => entry.weatherKey === weatherKey)?.weight ?? 0;
+  const regime = smoothValueNoise1D(
+    `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:${profile.regionKey}:${weatherKey}:regime`,
+    sequence / 4,
+  );
+  const tieBreak = signedRandomUnit(
+    `${worldSeed}:${EXPEDITION_WORLD_WEATHER_MODEL_VERSION}:${profile.regionKey}:${sequence}:${weatherKey}:tie`,
+  );
+  return -distance + priorWeight * 3 + Math.round(regime * 700) + Math.round(tieBreak * 120);
+}
+
+function climateWeatherKey(
+  profile: ExpeditionRegionWeatherProfile,
+  climate: ExpeditionClimateState,
+  sequence: number,
+  worldSeed: string,
 ): ExpeditionWeatherKey {
-  const totalWeight = profile.weights.reduce((total, entry) => total + entry.weight, 0);
-  if (totalWeight <= 0) {
+  const candidates = profile.weights.filter((entry) => entry.weight > 0);
+  if (candidates.length === 0) {
     throw new DomainInvariantError(
       'expedition.weather_profile_empty',
       'The expedition weather profile has no positive weights',
     );
   }
-  let roll = randomUnit(`expedition-weather-1:${profile.regionKey}:${sequence}`) * totalWeight;
-  for (const entry of profile.weights) {
-    roll -= entry.weight;
-    if (roll < 0) return entry.weatherKey;
+  return candidates.reduce((selected, candidate) =>
+    weatherScore(candidate.weatherKey, profile, climate, sequence, worldSeed) >
+    weatherScore(selected.weatherKey, profile, climate, sequence, worldSeed)
+      ? candidate
+      : selected,
+  ).weatherKey;
+}
+
+function normalizeWorldWeatherSeed(worldSeed: string | undefined): string {
+  const normalized = worldSeed?.trim() || EXPEDITION_WORLD_WEATHER_SEED;
+  if (normalized.length > 200) {
+    throw new DomainInvariantError(
+      'expedition.weather_seed_invalid',
+      'The expedition weather seed is too long',
+    );
   }
-  return profile.weights.at(-1)?.weatherKey ?? 'weather.clear_skies';
+  return normalized;
+}
+
+export function expeditionWeatherAtSequence(
+  regionKey: string,
+  sequence: number,
+  worldSeed?: string,
+): ExpeditionWeatherWindow {
+  assertInteger(sequence, 'sequence');
+  if (!Number.isSafeInteger(sequence)) {
+    throw new DomainInvariantError(
+      'expedition.weather_sequence_invalid',
+      'The expedition weather sequence must be a safe integer',
+    );
+  }
+  const profile = weatherProfileForRegion(regionKey);
+  const normalizedSeed = normalizeWorldWeatherSeed(worldSeed);
+  const startsAtMilliseconds =
+    EXPEDITION_WEATHER_EPOCH_MILLISECONDS + sequence * EXPEDITION_WEATHER_WINDOW_MILLISECONDS;
+  if (!Number.isSafeInteger(startsAtMilliseconds)) {
+    throw new DomainInvariantError(
+      'expedition.weather_time_invalid',
+      'The expedition weather window is outside the supported time range',
+    );
+  }
+  const climate = climateStateFor(normalizedSeed, sequence, profile);
+  return Object.freeze({
+    regionKey,
+    sequence,
+    weather: requireExpeditionWeather(
+      climateWeatherKey(profile, climate, sequence, normalizedSeed),
+    ),
+    climate,
+    startsAtMilliseconds,
+    endsAtMilliseconds: startsAtMilliseconds + EXPEDITION_WEATHER_WINDOW_MILLISECONDS,
+  });
 }
 
 export function expeditionWeatherAt(
   regionKey: string,
   atMilliseconds: number,
+  worldSeed?: string,
 ): ExpeditionWeatherWindow {
   assertInteger(atMilliseconds, 'atMilliseconds');
-  if (atMilliseconds < 0) {
+  if (!Number.isSafeInteger(atMilliseconds)) {
     throw new DomainInvariantError(
       'expedition.weather_time_invalid',
-      'Expedition weather time cannot be negative',
+      'Expedition weather time must be a safe integer',
     );
   }
-  const profile = weatherProfileForRegion(regionKey);
-  const sequence = Math.floor(atMilliseconds / EXPEDITION_WEATHER_WINDOW_MILLISECONDS);
-  const startsAtMilliseconds = sequence * EXPEDITION_WEATHER_WINDOW_MILLISECONDS;
-  return Object.freeze({
-    regionKey,
-    sequence,
-    weather: requireExpeditionWeather(weightedWeatherKey(profile, sequence)),
-    startsAtMilliseconds,
-    endsAtMilliseconds: startsAtMilliseconds + EXPEDITION_WEATHER_WINDOW_MILLISECONDS,
-  });
+  const sequence = Math.floor(
+    (atMilliseconds - EXPEDITION_WEATHER_EPOCH_MILLISECONDS) /
+      EXPEDITION_WEATHER_WINDOW_MILLISECONDS,
+  );
+  return expeditionWeatherAtSequence(regionKey, sequence, worldSeed);
 }
 
 export function expeditionWeatherForecast(input: {
   readonly regionKey: string;
   readonly atMilliseconds: number;
   readonly periods?: number;
+  readonly worldSeed?: string;
 }): readonly ExpeditionWeatherWindow[] {
   const periods = input.periods ?? EXPEDITION_WEATHER_FORECAST_PERIODS;
   assertInteger(periods, 'periods');
-  if (periods < 1 || periods > 12) {
+  if (periods < 1 || periods > 4096) {
     throw new DomainInvariantError(
       'expedition.weather_forecast_periods_invalid',
-      'Expedition weather forecast must contain between 1 and 12 periods',
+      'Expedition weather forecast must contain between 1 and 4096 periods',
     );
   }
-  const current = expeditionWeatherAt(input.regionKey, input.atMilliseconds);
+  const current = expeditionWeatherAt(input.regionKey, input.atMilliseconds, input.worldSeed);
   return Object.freeze(
     Array.from({ length: periods }, (_, index) =>
-      expeditionWeatherAt(
-        input.regionKey,
-        current.startsAtMilliseconds + index * EXPEDITION_WEATHER_WINDOW_MILLISECONDS,
-      ),
+      expeditionWeatherAtSequence(input.regionKey, current.sequence + index, input.worldSeed),
     ),
   );
+}
+
+export function simulateExpeditionWorldWeather(
+  input: ExpeditionWorldWeatherSimulationInput,
+): readonly ExpeditionWeatherWindow[] {
+  assertInteger(input.fromMilliseconds, 'fromMilliseconds');
+  assertInteger(input.toMilliseconds, 'toMilliseconds');
+  if (
+    !Number.isSafeInteger(input.fromMilliseconds) ||
+    !Number.isSafeInteger(input.toMilliseconds) ||
+    input.toMilliseconds <= input.fromMilliseconds
+  ) {
+    throw new DomainInvariantError(
+      'expedition.weather_simulation_range_invalid',
+      'The expedition weather simulation requires a valid ascending time range',
+    );
+  }
+  const maximumSnapshots = input.maximumSnapshots ?? 500_000;
+  assertInteger(maximumSnapshots, 'maximumSnapshots');
+  if (maximumSnapshots < 1 || maximumSnapshots > 2_000_000) {
+    throw new DomainInvariantError(
+      'expedition.weather_simulation_limit_invalid',
+      'The expedition weather simulation limit must be between 1 and 2000000 snapshots',
+    );
+  }
+  const regionKeys = input.regionKeys ?? EXPEDITION_REGIONS.map((region) => region.key);
+  if (regionKeys.length === 0 || new Set(regionKeys).size !== regionKeys.length) {
+    throw new DomainInvariantError(
+      'expedition.weather_simulation_regions_invalid',
+      'The expedition weather simulation requires unique region keys',
+    );
+  }
+  for (const regionKey of regionKeys) requireExpeditionRegion(regionKey);
+  const firstSequence = expeditionWeatherAt(
+    regionKeys[0] ?? '',
+    input.fromMilliseconds,
+    input.worldSeed,
+  ).sequence;
+  const finalSequence = expeditionWeatherAt(
+    regionKeys[0] ?? '',
+    input.toMilliseconds - 1,
+    input.worldSeed,
+  ).sequence;
+  const snapshotCount = (finalSequence - firstSequence + 1) * regionKeys.length;
+  if (snapshotCount > maximumSnapshots) {
+    throw new DomainInvariantError(
+      'expedition.weather_simulation_too_large',
+      'The expedition weather simulation exceeds its configured snapshot limit',
+    );
+  }
+  const windows: ExpeditionWeatherWindow[] = [];
+  for (let sequence = firstSequence; sequence <= finalSequence; sequence += 1) {
+    for (const regionKey of regionKeys) {
+      windows.push(expeditionWeatherAtSequence(regionKey, sequence, input.worldSeed));
+    }
+  }
+  return Object.freeze(windows);
 }
 
 export function expeditionWeatherRiskSummary(weather: ExpeditionWeatherDefinition): string {

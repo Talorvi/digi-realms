@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EXPEDITION_DURATION_PROFILES,
+  EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
   EXPEDITION_WEATHER_WINDOW_MILLISECONDS,
+  EXPEDITION_WORLD_WEATHER_SEED,
   expeditionWeatherAt,
+  expeditionWeatherAtSequence,
   expeditionWeatherForecast,
   generateExpeditionTimeline,
   normalizeExpeditionPreparation,
+  simulateExpeditionWorldWeather,
 } from './index.js';
 
 function firstWeatherWindow(regionKey: string, weatherKey: string): number {
@@ -15,6 +19,22 @@ function firstWeatherWindow(regionKey: string, weatherKey: string): number {
     if (expeditionWeatherAt(regionKey, at).weather.key === weatherKey) return at;
   }
   throw new Error(`Unable to find ${weatherKey} for ${regionKey}`);
+}
+
+function correlation(left: readonly number[], right: readonly number[]): number {
+  const leftMean = left.reduce((total, value) => total + value, 0) / left.length;
+  const rightMean = right.reduce((total, value) => total + value, 0) / right.length;
+  let numerator = 0;
+  let leftVariance = 0;
+  let rightVariance = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    const leftDelta = (left[index] ?? 0) - leftMean;
+    const rightDelta = (right[index] ?? 0) - rightMean;
+    numerator += leftDelta * rightDelta;
+    leftVariance += leftDelta * leftDelta;
+    rightVariance += rightDelta * rightDelta;
+  }
+  return numerator / Math.sqrt(leftVariance * rightVariance);
 }
 
 describe('expedition timeline generation', () => {
@@ -213,6 +233,119 @@ describe('expedition timeline generation', () => {
           index === 0 || window.startsAtMilliseconds === first[index - 1]?.endsAtMilliseconds,
       ),
     ).toBe(true);
+  });
+
+  it('reconstructs the same seeded climate centuries backward and forward', () => {
+    const tropicalYearMilliseconds = Math.round(365.2425 * 24 * 60 * 60 * 1000);
+    const ancientTime = EXPEDITION_WEATHER_EPOCH_MILLISECONDS - tropicalYearMilliseconds * 500;
+    const distantTime = EXPEDITION_WEATHER_EPOCH_MILLISECONDS + tropicalYearMilliseconds * 500;
+    const ancient = expeditionWeatherAt('region.rootglass_ravine', ancientTime);
+    const distant = expeditionWeatherAt('region.rootglass_ravine', distantTime);
+
+    expect(ancient.sequence).toBeLessThan(0);
+    expect(distant.sequence).toBeGreaterThan(0);
+    expect(expeditionWeatherAt('region.rootglass_ravine', ancientTime)).toEqual(ancient);
+    expect(expeditionWeatherAt('region.rootglass_ravine', distantTime)).toEqual(distant);
+    expect(expeditionWeatherAtSequence('region.rootglass_ravine', ancient.sequence)).toEqual(
+      ancient,
+    );
+  });
+
+  it('creates a different complete weather history for a different world seed', () => {
+    const first = expeditionWeatherForecast({
+      regionKey: 'region.mosslight_shallows',
+      atMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
+      periods: 128,
+      worldSeed: EXPEDITION_WORLD_WEATHER_SEED,
+    });
+    const second = expeditionWeatherForecast({
+      regionKey: 'region.mosslight_shallows',
+      atMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
+      periods: 128,
+      worldSeed: 'alternate-world-seed',
+    });
+
+    expect(second).toEqual(
+      expeditionWeatherForecast({
+        regionKey: 'region.mosslight_shallows',
+        atMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
+        periods: 128,
+        worldSeed: 'alternate-world-seed',
+      }),
+    );
+    expect(second.map((window) => window.climate)).not.toEqual(
+      first.map((window) => window.climate),
+    );
+  });
+
+  it('keeps global pressure systems correlated while preserving regional climates', () => {
+    const regions = [
+      'region.mosslight_shallows',
+      'region.rootglass_ravine',
+      'region.windscar_canopy',
+    ] as const;
+    const pressureByRegion = new Map<string, number[]>(regions.map((regionKey) => [regionKey, []]));
+    for (let sequence = 0; sequence < 1024; sequence += 1) {
+      for (const regionKey of regions) {
+        pressureByRegion
+          .get(regionKey)
+          ?.push(expeditionWeatherAtSequence(regionKey, sequence).climate.pressureMilli);
+      }
+    }
+
+    expect(
+      correlation(pressureByRegion.get(regions[0]) ?? [], pressureByRegion.get(regions[1]) ?? []),
+    ).toBeGreaterThan(0.5);
+    expect(
+      correlation(pressureByRegion.get(regions[1]) ?? [], pressureByRegion.get(regions[2]) ?? []),
+    ).toBeGreaterThan(0.5);
+    const mosslight = expeditionWeatherForecast({
+      regionKey: regions[0],
+      atMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
+      periods: 512,
+    });
+    const averagePressureChange =
+      mosslight
+        .slice(1)
+        .reduce(
+          (total, window, index) =>
+            total +
+            Math.abs(
+              window.climate.pressureMilli -
+                (mosslight[index]?.climate.pressureMilli ?? window.climate.pressureMilli),
+            ),
+          0,
+        ) / 511;
+    expect(averagePressureChange).toBeGreaterThan(0);
+    expect(averagePressureChange).toBeLessThan(100);
+  });
+
+  it('simulates distinct multi-year regional weather distributions', () => {
+    const tropicalYearMilliseconds = Math.round(365.2425 * 24 * 60 * 60 * 1000);
+    const simulation = simulateExpeditionWorldWeather({
+      fromMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS,
+      toMilliseconds: EXPEDITION_WEATHER_EPOCH_MILLISECONDS + tropicalYearMilliseconds * 2,
+    });
+    const count = (regionKey: string, weatherKeys: readonly string[]): number =>
+      simulation.filter(
+        (window) => regionKey === window.regionKey && weatherKeys.includes(window.weather.key),
+      ).length;
+    const regionWindowCount = simulation.length / 3;
+
+    expect(
+      count('region.mosslight_shallows', [
+        'weather.soft_rain',
+        'weather.heavy_rain',
+        'weather.low_fog',
+        'weather.thunderstorm',
+      ]),
+    ).toBeGreaterThan(regionWindowCount * 0.75);
+    expect(
+      count('region.rootglass_ravine', ['weather.clear_skies', 'weather.dry_heat']),
+    ).toBeGreaterThan(regionWindowCount * 0.6);
+    expect(
+      count('region.windscar_canopy', ['weather.strong_wind', 'weather.thunderstorm']),
+    ).toBeGreaterThan(regionWindowCount * 0.75);
   });
 
   it('lets severe weather increase route setbacks and raw hazard pressure', () => {

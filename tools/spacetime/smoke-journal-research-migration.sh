@@ -158,7 +158,7 @@ fi
 MODULE_RESULT="$(spacetime sql --no-config --server "$SERVER" "$DATABASE" \
   'SELECT module_version, schema_version FROM module_info')"
 printf '%s\n' "$MODULE_RESULT"
-grep -q '"0.74.0-regional-weather-fronts"' <<<"$MODULE_RESULT"
+grep -q '"0.75.0-seeded-climate-fields"' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]53[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' 'Schema 49 to 53 preserved partner history, backfilled journal progression idempotently, granted starter expedition supplies, and reconciled regional weather without data loss.'

@@ -195,7 +195,7 @@ grep -Eq '^[[:space:]]*3[[:space:]]*\|[[:space:]]*7[[:space:]]*\|[[:space:]]*4[[
 grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(sed -n '3p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(sed -n '4p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '^[[:space:]]*0[[:space:]]*$' <<<"$(sed -n '5p' <<<"$FIRST_SNAPSHOT")"
-grep -q '"0.74.0-regional-weather-fronts"' <<<"$(sed -n '6p' <<<"$FIRST_SNAPSHOT")"
+grep -q '"0.75.0-seeded-climate-fields"' <<<"$(sed -n '6p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '[|[:space:]]53[[:space:]]*$' <<<"$(sed -n '6p' <<<"$FIRST_SNAPSHOT")"
 
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \

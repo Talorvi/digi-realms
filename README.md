@@ -164,6 +164,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 63 persistent journal research roadmap](docs/agent-implementation-roadmap-phase-63.md)
 - [Phase 64 live expedition timeline roadmap](docs/agent-implementation-roadmap-phase-64.md)
 - [Phase 65 expedition preparation and field risk roadmap](docs/agent-implementation-roadmap-phase-65.md)
+- [Phase 66 regional weather fronts roadmap](docs/agent-implementation-roadmap-phase-66.md)
+- [Phase 67 seeded world climate fields roadmap](docs/agent-implementation-roadmap-phase-67.md)
+- [Seeded world climate fields decision](docs/decisions/0078-seeded-world-climate-fields.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
@@ -238,6 +241,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G69 live expedition timeline](docs/gates/G69-live-expedition-timeline.md)
 - [G70 expedition preparation and field risk](docs/gates/G70-expedition-preparation-and-field-risk.md)
 - [G71 regional weather fronts](docs/gates/G71-regional-weather-fronts.md)
+- [G72 seeded world climate fields](docs/gates/G72-seeded-world-climate-fields.md)
 ## Status
 
 - [x] Legacy README and code structure reviewed
@@ -404,6 +408,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G69 live expedition timelines and hidden future events deployed in schema 53
 - [x] G70 expedition preparation and revealed field risk deployed in schema 53
 - [x] G71 regional weather fronts deployed to Maincloud and production Vercel
+- [x] G72 seeded world climate fields verified locally on schema 53
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners
