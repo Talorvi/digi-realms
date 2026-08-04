@@ -417,7 +417,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G71 regional weather fronts deployed to Maincloud and production Vercel
 - [x] G72 seeded world climate fields verified locally on schema 53
 - [x] G73 International Fixed Calendar and First Reach seasons deployed on schema 54
-- [ ] G74 canonical pre-production database reset
+- [x] G74 canonical pre-production database reset completed on schema 54
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

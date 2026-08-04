@@ -5,6 +5,10 @@
 Remove accumulated legacy and test data from the shared database while retaining only the current
 schema and canonical global world state.
 
+## Status
+
+Delivered on 2026-08-04. Maincloud was reset and G74 passed.
+
 ## Scope
 
 - audit current Maincloud player, partner, technique, battle, and expedition rows;
