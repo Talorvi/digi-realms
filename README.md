@@ -167,8 +167,10 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 66 regional weather fronts roadmap](docs/agent-implementation-roadmap-phase-66.md)
 - [Phase 67 seeded world climate fields roadmap](docs/agent-implementation-roadmap-phase-67.md)
 - [Phase 68 International Fixed Calendar and First Reach seasonal roadmap](docs/agent-implementation-roadmap-phase-68.md)
+- [Phase 69 canonical pre-production database reset roadmap](docs/agent-implementation-roadmap-phase-69.md)
 - [Seeded world climate fields decision](docs/decisions/0078-seeded-world-climate-fields.md)
 - [International Fixed Calendar and seasonal world time decision](docs/decisions/0079-international-fixed-calendar-and-seasonal-world-time.md)
+- [Pre-production canonical database reset decision](docs/decisions/0080-preproduction-canonical-database-reset.md)
 - [First Reach worldbuilding plan](docs/worldbuilding/first-reach-world-plan.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
@@ -246,6 +248,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G71 regional weather fronts](docs/gates/G71-regional-weather-fronts.md)
 - [G72 seeded world climate fields](docs/gates/G72-seeded-world-climate-fields.md)
 - [G73 International Fixed Calendar and First Reach seasons](docs/gates/G73-international-fixed-calendar-and-first-reach-seasons.md)
+- [G74 canonical pre-production database reset](docs/gates/G74-canonical-preproduction-database-reset.md)
 ## Status
 
 - [x] Legacy README and code structure reviewed
@@ -414,6 +417,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G71 regional weather fronts deployed to Maincloud and production Vercel
 - [x] G72 seeded world climate fields verified locally on schema 53
 - [x] G73 International Fixed Calendar and First Reach seasons deployed on schema 54
+- [ ] G74 canonical pre-production database reset
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners
