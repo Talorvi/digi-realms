@@ -31,4 +31,6 @@ Passed.
 - desktop cross-stack: 9 of 9 passed;
 - mobile cross-stack: 6 of 6 passed;
 - the expedition privacy, reload, and scheduled live-reveal scenario passed on desktop and mobile;
-- unavailable-backend smoke: 1 of 1 passed.
+- unavailable-backend smoke: 1 of 1 passed;
+- released non-destructively to permanent Maincloud staging as part of module
+  `0.74.0-regional-weather-fronts`, schema 53.

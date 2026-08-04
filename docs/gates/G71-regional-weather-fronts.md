@@ -31,4 +31,12 @@ Passed.
 - schema 52-to-53 migration preserved the fixture player and the custom 7/4 supply inventory;
 - reconciliation produced exactly three weather states and three schedules and remained idempotent;
 - every verified run and route event retained its immutable weather snapshot;
-- server-private content remained absent from the production web bundle.
+- server-private content remained absent from the production web bundle;
+- release commit `a25a447` was pushed to `origin/main`;
+- permanent Maincloud database `digital-realms-staging-talorvi` reports module
+  `0.74.0-regional-weather-fronts`, schema 53, with exactly one active weather state and one scheduled
+  transition for each of the three regions;
+- production Vercel deployment at `https://digi-realms-web-2j65.vercel.app/` built commit `a25a447`
+  and reached `READY`;
+- remote generated-binding diagnostic passed 1 of 1 and the production forecast smoke exposed the
+  current front plus all four forecast periods on a newly registered account.

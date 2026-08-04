@@ -28,4 +28,6 @@ Passed.
 - schema 49-to-50 migration and repeated reconciliation passed;
 - desktop cross-stack: 8 of 8 passed;
 - mobile cross-stack: 5 of 5 passed;
-- unavailable-backend smoke: 1 of 1 passed.
+- unavailable-backend smoke: 1 of 1 passed;
+- released non-destructively to permanent Maincloud staging as part of module
+  `0.74.0-regional-weather-fronts`, schema 53.

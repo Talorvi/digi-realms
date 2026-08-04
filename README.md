@@ -400,9 +400,10 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G63 battle sprites require only idle plus an optional action clip
 - [x] G64 role-aware utility AI and roster-sized authoritative battlefields are implemented
 - [x] G65 Pulseglass utility decisions have a deterministic role and mirror-balance baseline
-- [x] G69 schema-51 live expedition timelines and hidden future events verified on desktop and mobile
-- [x] G70 schema-52 expedition preparation and revealed field risk verified locally on desktop and mobile
-- [x] G71 schema-53 regional weather fronts verified locally on desktop and mobile
+- [x] G68 persistent journal research and safe evolution projections deployed in schema 53
+- [x] G69 live expedition timelines and hidden future events deployed in schema 53
+- [x] G70 expedition preparation and revealed field risk deployed in schema 53
+- [x] G71 regional weather fronts deployed to Maincloud and production Vercel
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

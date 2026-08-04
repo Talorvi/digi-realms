@@ -34,4 +34,6 @@ Passed.
 - complete cross-stack regression passed 9 of 9 desktop tests, 6 of 6 mobile tests, and 1 of 1
   unavailable-backend tests;
 - production web build, SpaceTimeDB module build, generated-binding drift check, and server-private
-  bundle check passed.
+  bundle check passed;
+- released non-destructively to permanent Maincloud staging as part of module
+  `0.74.0-regional-weather-fronts`, schema 53.
