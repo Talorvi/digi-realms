@@ -29,6 +29,9 @@ import type {
   MyAccountProgressionEvent,
   MyAchievement,
   MyDailyRoutine,
+  MyDungeonFloor,
+  MyDungeonFloorResult,
+  MyDungeonOption,
   MyCareCall,
   MyCareMistakeEvent,
   MyCareEvidenceSummary,
@@ -144,6 +147,7 @@ import type {
   SetTerrariumBackgroundInput,
   SetPartnerLibraryStateInput,
   StartPracticeBattleInput,
+  StartDungeonFloorInput,
   StartRichPracticeBattleInput,
   StartTeamPracticeBattleInput,
   StartHealthTreatmentInput,
@@ -246,6 +250,9 @@ export interface FoundationClientSnapshot {
   readonly teamBattleChallenges: readonly MyTeamBattleChallenge[];
   readonly teamBattleCombatants: readonly MyTeamBattleCombatant[];
   readonly teamBattleEvents: readonly MyTeamBattleEvent[];
+  readonly dungeonOptions: readonly MyDungeonOption[];
+  readonly dungeonFloors: readonly MyDungeonFloor[];
+  readonly dungeonFloorResults: readonly MyDungeonFloorResult[];
   readonly practiceEncounters: readonly MyPracticeEncounter[];
   readonly knownTechniques: readonly MyKnownTechnique[];
   readonly techniqueLibrary: readonly MyTechniqueLibraryEntry[];
@@ -964,6 +971,64 @@ interface MyTeamBattleEventRowLike {
   readonly kind: string;
   readonly round: number | undefined;
   readonly eventJson: string;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyDungeonOptionRowLike {
+  readonly dungeonKey: string;
+  readonly regionKey: string;
+  readonly displayName: string;
+  readonly subtitle: string;
+  readonly summary: string;
+  readonly difficulty: string;
+  readonly totalFloors: number;
+  readonly nextFloorOrdinal: number;
+  readonly highestFloorCompleted: number;
+  readonly attemptNumber: number;
+  readonly clearCount: number;
+  readonly firstClearCompleted: boolean;
+  readonly status: string;
+  readonly unlocked: boolean;
+  readonly canEnter: boolean;
+  readonly lockedReason: string | undefined;
+  readonly rebuildReadyAt: { toISOString(): string } | undefined;
+  readonly rebuildSeconds: number;
+  readonly lastBattleId: string | undefined;
+  readonly rewardCurrency: number;
+  readonly rewardPartnerExperience: number;
+  readonly rewardOrganicMatter: number;
+  readonly rewardMineralFragments: number;
+  readonly rewardSalvagedComponents: number;
+  readonly rewardMedicinalSamples: number;
+  readonly rewardLivingCultures: number;
+  readonly rewardAnomalousResidue: number;
+}
+
+interface MyDungeonFloorRowLike {
+  readonly id: string;
+  readonly dungeonKey: string;
+  readonly floorOrdinal: number;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly formatLabel: string;
+  readonly playerCombatantCount: number;
+  readonly enemyCombatantCount: number;
+  readonly current: boolean;
+  readonly completedInAttempt: boolean;
+  readonly enemyRosterJson: string;
+}
+
+interface MyDungeonFloorResultRowLike {
+  readonly id: string;
+  readonly dungeonKey: string;
+  readonly dungeonDisplayName: string;
+  readonly attemptNumber: number;
+  readonly floorOrdinal: number;
+  readonly floorDisplayName: string;
+  readonly battleId: string;
+  readonly won: boolean;
+  readonly dungeonCompleted: boolean;
+  readonly progressReset: boolean;
   readonly occurredAt: { toISOString(): string };
 }
 
@@ -1706,6 +1771,9 @@ export class FoundationSpacetimeClient {
   #teamBattleChallenges: readonly MyTeamBattleChallenge[] = Object.freeze([]);
   #teamBattleCombatants: readonly MyTeamBattleCombatant[] = Object.freeze([]);
   #teamBattleEvents: readonly MyTeamBattleEvent[] = Object.freeze([]);
+  #dungeonOptions: readonly MyDungeonOption[] = Object.freeze([]);
+  #dungeonFloors: readonly MyDungeonFloor[] = Object.freeze([]);
+  #dungeonFloorResults: readonly MyDungeonFloorResult[] = Object.freeze([]);
   #practiceEncounters: readonly MyPracticeEncounter[] = Object.freeze([]);
   #knownTechniques: readonly MyKnownTechnique[] = Object.freeze([]);
   #techniqueLibrary: readonly MyTechniqueLibraryEntry[] = Object.freeze([]);
@@ -2108,6 +2176,21 @@ export class FoundationSpacetimeClient {
       tacticKey: input.tacticKey,
       deploymentSlots: [...input.deploymentSlots],
       computerCount: input.computerCount,
+    });
+  }
+
+  public async startDungeonFloor(input: StartDungeonFloorInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startDungeonFloor({
+      commandId: input.commandId,
+      dungeonKey: input.dungeonKey,
+      expectedAttemptNumber: input.expectedAttemptNumber,
+      expectedFloorOrdinal: input.expectedFloorOrdinal,
+      petIds: input.petIds.map((petId) => Uuid.parse(petId)),
+      tacticKey: input.tacticKey,
+      deploymentSlots: [...input.deploymentSlots],
     });
   }
 
@@ -2637,6 +2720,38 @@ export class FoundationSpacetimeClient {
     connection.db.myTeamBattleEvents.onDelete((_context, row) => {
       this.#teamBattleEvents = Object.freeze(
         this.#teamBattleEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myDungeonOptions.onInsert((_context, row) => this.#upsertDungeonOption(row));
+    connection.db.myDungeonOptions.onUpdate((_context, _oldRow, row) =>
+      this.#upsertDungeonOption(row),
+    );
+    connection.db.myDungeonOptions.onDelete((_context, row) => {
+      this.#dungeonOptions = Object.freeze(
+        this.#dungeonOptions.filter((option) => option.dungeonKey !== row.dungeonKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myDungeonFloors.onInsert((_context, row) => this.#upsertDungeonFloor(row));
+    connection.db.myDungeonFloors.onUpdate((_context, _oldRow, row) =>
+      this.#upsertDungeonFloor(row),
+    );
+    connection.db.myDungeonFloors.onDelete((_context, row) => {
+      this.#dungeonFloors = Object.freeze(
+        this.#dungeonFloors.filter((floor) => floor.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myDungeonFloorResults.onInsert((_context, row) =>
+      this.#upsertDungeonFloorResult(row),
+    );
+    connection.db.myDungeonFloorResults.onUpdate((_context, _oldRow, row) =>
+      this.#upsertDungeonFloorResult(row),
+    );
+    connection.db.myDungeonFloorResults.onDelete((_context, row) => {
+      this.#dungeonFloorResults = Object.freeze(
+        this.#dungeonFloorResults.filter((result) => result.id !== row.id),
       );
       this.#emitSnapshot();
     });
@@ -3219,6 +3334,25 @@ export class FoundationSpacetimeClient {
               (left, right) =>
                 left.battleId.localeCompare(right.battleId) || left.sequence - right.sequence,
             ),
+        );
+        this.#dungeonOptions = Object.freeze(
+          Array.from(connection.db.myDungeonOptions.iter())
+            .map((option) => this.#mapDungeonOption(option))
+            .sort((left, right) => left.dungeonKey.localeCompare(right.dungeonKey)),
+        );
+        this.#dungeonFloors = Object.freeze(
+          Array.from(connection.db.myDungeonFloors.iter())
+            .map((floor) => this.#mapDungeonFloor(floor))
+            .sort(
+              (left, right) =>
+                left.dungeonKey.localeCompare(right.dungeonKey) ||
+                left.floorOrdinal - right.floorOrdinal,
+            ),
+        );
+        this.#dungeonFloorResults = Object.freeze(
+          Array.from(connection.db.myDungeonFloorResults.iter())
+            .map((result) => this.#mapDungeonFloorResult(result))
+            .sort((left, right) => right.occurredAt.localeCompare(left.occurredAt)),
         );
         this.#practiceEncounters = Object.freeze(
           Array.from(connection.db.myPracticeEncounters.iter())
@@ -5525,6 +5659,118 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapDungeonOption(row: MyDungeonOptionRowLike): MyDungeonOption {
+    const rebuildReadyAt = row.rebuildReadyAt?.toISOString() ?? null;
+    const rebuildExpired = rebuildReadyAt !== null && Date.parse(rebuildReadyAt) <= Date.now();
+    const status = rebuildExpired && row.status === 'rebuilding' ? 'ready' : row.status;
+    return Object.freeze({
+      dungeonKey: row.dungeonKey,
+      regionKey: row.regionKey,
+      displayName: row.displayName,
+      subtitle: row.subtitle,
+      summary: row.summary,
+      difficulty: row.difficulty as MyDungeonOption['difficulty'],
+      totalFloors: row.totalFloors,
+      nextFloorOrdinal: row.nextFloorOrdinal,
+      highestFloorCompleted: row.highestFloorCompleted,
+      attemptNumber: row.attemptNumber,
+      clearCount: row.clearCount,
+      firstClearCompleted: row.firstClearCompleted,
+      status: status as MyDungeonOption['status'],
+      unlocked: row.unlocked,
+      canEnter: row.unlocked && (row.canEnter || rebuildExpired),
+      lockedReason: row.lockedReason ?? null,
+      rebuildReadyAt: rebuildExpired ? null : rebuildReadyAt,
+      rebuildSeconds: row.rebuildSeconds,
+      lastBattleId: row.lastBattleId ? (row.lastBattleId as TeamBattleId) : null,
+      nextReward: Object.freeze({
+        currency: row.rewardCurrency,
+        partnerExperience: row.rewardPartnerExperience,
+        organicMatter: row.rewardOrganicMatter,
+        mineralFragments: row.rewardMineralFragments,
+        salvagedComponents: row.rewardSalvagedComponents,
+        medicinalSamples: row.rewardMedicinalSamples,
+        livingCultures: row.rewardLivingCultures,
+        anomalousResidue: row.rewardAnomalousResidue,
+      }),
+    });
+  }
+
+  #upsertDungeonOption(row: MyDungeonOptionRowLike): void {
+    const option = this.#mapDungeonOption(row);
+    this.#dungeonOptions = Object.freeze(
+      [
+        ...this.#dungeonOptions.filter((candidate) => candidate.dungeonKey !== option.dungeonKey),
+        option,
+      ].sort((left, right) => left.dungeonKey.localeCompare(right.dungeonKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapDungeonFloor(row: MyDungeonFloorRowLike): MyDungeonFloor {
+    let enemies: MyDungeonFloor['enemies'];
+    try {
+      const parsed = JSON.parse(row.enemyRosterJson) as MyDungeonFloor['enemies'];
+      enemies = Object.freeze(
+        parsed.map((enemy) =>
+          Object.freeze({ ...enemy, techniqueKeys: Object.freeze([...enemy.techniqueKeys]) }),
+        ),
+      );
+    } catch {
+      enemies = Object.freeze([]);
+    }
+    return Object.freeze({
+      id: row.id,
+      dungeonKey: row.dungeonKey,
+      floorOrdinal: row.floorOrdinal,
+      displayName: row.displayName,
+      summary: row.summary,
+      formatLabel: row.formatLabel,
+      playerCombatantCount: row.playerCombatantCount,
+      enemyCombatantCount: row.enemyCombatantCount,
+      current: row.current,
+      completedInAttempt: row.completedInAttempt,
+      enemies,
+    });
+  }
+
+  #upsertDungeonFloor(row: MyDungeonFloorRowLike): void {
+    const floor = this.#mapDungeonFloor(row);
+    this.#dungeonFloors = Object.freeze(
+      [...this.#dungeonFloors.filter((candidate) => candidate.id !== floor.id), floor].sort(
+        (left, right) =>
+          left.dungeonKey.localeCompare(right.dungeonKey) || left.floorOrdinal - right.floorOrdinal,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapDungeonFloorResult(row: MyDungeonFloorResultRowLike): MyDungeonFloorResult {
+    return Object.freeze({
+      id: row.id,
+      dungeonKey: row.dungeonKey,
+      dungeonDisplayName: row.dungeonDisplayName,
+      attemptNumber: row.attemptNumber,
+      floorOrdinal: row.floorOrdinal,
+      floorDisplayName: row.floorDisplayName,
+      battleId: row.battleId as TeamBattleId,
+      won: row.won,
+      dungeonCompleted: row.dungeonCompleted,
+      progressReset: row.progressReset,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertDungeonFloorResult(row: MyDungeonFloorResultRowLike): void {
+    const result = this.#mapDungeonFloorResult(row);
+    this.#dungeonFloorResults = Object.freeze(
+      [...this.#dungeonFloorResults.filter((candidate) => candidate.id !== result.id), result].sort(
+        (left, right) => right.occurredAt.localeCompare(left.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
   #mapRichTechniqueCatalogEntry(row: MyRichTechniqueCatalogRowLike): MyRichTechniqueCatalogEntry {
     const categories: readonly MyRichTechniqueCatalogEntry['category'][] = [
       'attack',
@@ -6726,6 +6972,9 @@ export class FoundationSpacetimeClient {
         teamBattleChallenges: this.#teamBattleChallenges,
         teamBattleCombatants: this.#teamBattleCombatants,
         teamBattleEvents: this.#teamBattleEvents,
+        dungeonOptions: this.#dungeonOptions,
+        dungeonFloors: this.#dungeonFloors,
+        dungeonFloorResults: this.#dungeonFloorResults,
         practiceEncounters: this.#practiceEncounters,
         knownTechniques: this.#knownTechniques,
         techniqueLibrary: this.#techniqueLibrary,

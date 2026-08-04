@@ -175,6 +175,8 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Social authentication configuration runbook](docs/runbooks/social-authentication.md)
 - [Pre-production canonical database reset decision](docs/decisions/0080-preproduction-canonical-database-reset.md)
 - [First Reach worldbuilding plan](docs/worldbuilding/first-reach-world-plan.md)
+- [Server-authoritative regional dungeons decision](docs/decisions/0082-server-authoritative-regional-dungeons.md)
+- [First Reach regional dungeons roadmap](docs/agent-implementation-roadmap-phase-71.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)

@@ -121,6 +121,9 @@ for table_name in (
     "team_battle_combatant",
     "team_battle_event",
     "team_battle_challenge",
+    "player_dungeon_progress",
+    "dungeon_floor_result",
+    "dungeon_reward_claim",
     "partner_technique_knowledge",
     "player_technique_unlock",
     "partner_combat_loadout",
@@ -204,6 +207,7 @@ for reducer_name in (
     "start_practice_battle",
     "start_rich_practice_battle",
     "start_team_practice_battle",
+    "start_dungeon_floor",
     "create_team_battle_challenge",
     "respond_team_battle_challenge",
     "cancel_team_battle_challenge",
@@ -253,6 +257,9 @@ for view_name in (
     "my_team_battle_challenges",
     "my_team_battle_combatants",
     "my_team_battle_events",
+    "my_dungeon_options",
+    "my_dungeon_floors",
+    "my_dungeon_floor_results",
     "my_practice_encounters",
     "my_known_techniques",
     "my_technique_library",
@@ -317,7 +324,8 @@ print(
     "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
     "terrariums, moving training, daily rest, recurring Care Mistakes, sanitation, injuries, "
     "universal healthy partner storage, biological aging, mortality rescue, Memorial records, "
-    "Legacy Eggs, persistent journal research, prepared live expeditions, regional weather fronts, and the shared First Reach calendar."
+    "Legacy Eggs, persistent journal research, prepared live expeditions, regional weather fronts, "
+    "the shared First Reach calendar, and server-authoritative regional dungeons."
 )
 PYSCHEMA
 
@@ -342,8 +350,8 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.76.1-world-calendar-seasons' <<<"$RESULT"
-grep -Eq '[|[:space:]]54[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.77.0-first-reach-dungeons' <<<"$RESULT"
+grep -Eq '[|[:space:]]55[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 
 WEATHER_SCHEDULE_COUNT="$(spacetime sql \

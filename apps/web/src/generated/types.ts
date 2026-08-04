@@ -33,6 +33,45 @@ export const CareEvidenceEvent = __t.object("CareEvidenceEvent", {
 });
 export type CareEvidenceEvent = __Infer<typeof CareEvidenceEvent>;
 
+export const DungeonFloorResult = __t.object("DungeonFloorResult", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  dungeonKey: __t.string(),
+  dungeonDisplayName: __t.string(),
+  attemptNumber: __t.u32(),
+  floorOrdinal: __t.u16(),
+  floorDisplayName: __t.string(),
+  battleId: __t.string(),
+  won: __t.bool(),
+  dungeonCompleted: __t.bool(),
+  progressReset: __t.bool(),
+  occurredAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type DungeonFloorResult = __Infer<typeof DungeonFloorResult>;
+
+export const DungeonRewardClaim = __t.object("DungeonRewardClaim", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  dungeonKey: __t.string(),
+  clearCount: __t.u32(),
+  firstClear: __t.bool(),
+  battleId: __t.string(),
+  currency: __t.u32(),
+  partnerExperience: __t.u32(),
+  organicMatter: __t.u32(),
+  mineralFragments: __t.u32(),
+  salvagedComponents: __t.u32(),
+  medicinalSamples: __t.u32(),
+  livingCultures: __t.u32(),
+  anomalousResidue: __t.u32(),
+  awardedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type DungeonRewardClaim = __Infer<typeof DungeonRewardClaim>;
+
 export const ExpeditionEventWeather = __t.object("ExpeditionEventWeather", {
   eventId: __t.string(),
   runId: __t.string(),
@@ -406,6 +445,76 @@ export const MyDailyRoutineRow = __t.object("MyDailyRoutineRow", {
   updatedAt: __t.timestamp(),
 });
 export type MyDailyRoutineRow = __Infer<typeof MyDailyRoutineRow>;
+
+export const MyDungeonFloorResultRow = __t.object("MyDungeonFloorResultRow", {
+  id: __t.string(),
+  dungeonKey: __t.string(),
+  dungeonDisplayName: __t.string(),
+  attemptNumber: __t.u32(),
+  floorOrdinal: __t.u16(),
+  floorDisplayName: __t.string(),
+  battleId: __t.string(),
+  won: __t.bool(),
+  dungeonCompleted: __t.bool(),
+  progressReset: __t.bool(),
+  occurredAt: __t.timestamp(),
+});
+export type MyDungeonFloorResultRow = __Infer<typeof MyDungeonFloorResultRow>;
+
+export const MyDungeonFloorResults = __t.object("MyDungeonFloorResults", {});
+export type MyDungeonFloorResults = __Infer<typeof MyDungeonFloorResults>;
+
+export const MyDungeonFloorRow = __t.object("MyDungeonFloorRow", {
+  id: __t.string(),
+  dungeonKey: __t.string(),
+  floorOrdinal: __t.u16(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  formatLabel: __t.string(),
+  playerCombatantCount: __t.u8(),
+  enemyCombatantCount: __t.u8(),
+  current: __t.bool(),
+  completedInAttempt: __t.bool(),
+  enemyRosterJson: __t.string(),
+});
+export type MyDungeonFloorRow = __Infer<typeof MyDungeonFloorRow>;
+
+export const MyDungeonFloors = __t.object("MyDungeonFloors", {});
+export type MyDungeonFloors = __Infer<typeof MyDungeonFloors>;
+
+export const MyDungeonOptionRow = __t.object("MyDungeonOptionRow", {
+  dungeonKey: __t.string(),
+  regionKey: __t.string(),
+  displayName: __t.string(),
+  subtitle: __t.string(),
+  summary: __t.string(),
+  difficulty: __t.string(),
+  totalFloors: __t.u16(),
+  nextFloorOrdinal: __t.u16(),
+  highestFloorCompleted: __t.u16(),
+  attemptNumber: __t.u32(),
+  clearCount: __t.u32(),
+  firstClearCompleted: __t.bool(),
+  status: __t.string(),
+  unlocked: __t.bool(),
+  canEnter: __t.bool(),
+  lockedReason: __t.option(__t.string()),
+  rebuildReadyAt: __t.option(__t.timestamp()),
+  rebuildSeconds: __t.u32(),
+  lastBattleId: __t.option(__t.string()),
+  rewardCurrency: __t.u32(),
+  rewardPartnerExperience: __t.u32(),
+  rewardOrganicMatter: __t.u32(),
+  rewardMineralFragments: __t.u32(),
+  rewardSalvagedComponents: __t.u32(),
+  rewardMedicinalSamples: __t.u32(),
+  rewardLivingCultures: __t.u32(),
+  rewardAnomalousResidue: __t.u32(),
+});
+export type MyDungeonOptionRow = __Infer<typeof MyDungeonOptionRow>;
+
+export const MyDungeonOptions = __t.object("MyDungeonOptions", {});
+export type MyDungeonOptions = __Infer<typeof MyDungeonOptions>;
 
 export const MyEggs = __t.object("MyEggs", {});
 export type MyEggs = __Infer<typeof MyEggs>;
@@ -2893,6 +3002,24 @@ export const PlayerDailyRoutine = __t.object("PlayerDailyRoutine", {
   rulesetVersion: __t.string(),
 });
 export type PlayerDailyRoutine = __Infer<typeof PlayerDailyRoutine>;
+
+export const PlayerDungeonProgress = __t.object("PlayerDungeonProgress", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  dungeonKey: __t.string(),
+  status: __t.string(),
+  attemptNumber: __t.u32(),
+  nextFloorOrdinal: __t.u16(),
+  highestFloorCompleted: __t.u16(),
+  clearCount: __t.u32(),
+  firstClearCompleted: __t.bool(),
+  rebuildReadyAt: __t.option(__t.timestamp()),
+  lastBattleId: __t.option(__t.string()),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type PlayerDungeonProgress = __Infer<typeof PlayerDungeonProgress>;
 
 export const PlayerExpeditionEquipment = __t.object("PlayerExpeditionEquipment", {
   id: __t.string(),

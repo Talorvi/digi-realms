@@ -1,6 +1,7 @@
 export * from './common/index.js';
 export * from './combat/index.js';
 export * from './combat/battle-record.js';
+export * from './dungeons/index.js';
 export * from './collection/index.js';
 export * from './library/index.js';
 export * from './evolution/index.js';

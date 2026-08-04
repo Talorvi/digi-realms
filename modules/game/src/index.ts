@@ -147,6 +147,19 @@ import {
   type ExpeditionProvisionKey,
 } from '@digital-realms/domain/expeditions';
 import {
+  DUNGEON_CONTENT_RELEASE,
+  DUNGEON_DEFINITIONS,
+  DUNGEON_RULESET_VERSION,
+  dungeonFormatLabel,
+  dungeonRewardForClear,
+  requireDungeonDefinition,
+  requireDungeonFloor,
+  resolveDungeonAttemptAfterFloor,
+  type DungeonEnemyDefinition,
+  type DungeonMaterialKind,
+  type DungeonRewardDefinition,
+} from '@digital-realms/domain/dungeons';
+import {
   applyHealthCondition,
   assertPersistentHealthActionAllowed,
   beginHealthTreatment,
@@ -310,8 +323,8 @@ import {
 } from '@digital-realms/domain/world';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.76.1-world-calendar-seasons';
-const SCHEMA_VERSION = 54;
+const MODULE_VERSION = '0.77.0-first-reach-dungeons';
+const SCHEMA_VERSION = 55;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
 const ACCOUNT_EXPERIENCE_REWARDS = Object.freeze({
@@ -1326,6 +1339,69 @@ const teamBattleEvent = table(
     round: t.option(t.u16()),
     eventJson: t.string(),
     occurredAt: t.timestamp(),
+  },
+);
+
+const playerDungeonProgress = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    dungeonKey: t.string(),
+    status: t.string(),
+    attemptNumber: t.u32(),
+    nextFloorOrdinal: t.u16(),
+    highestFloorCompleted: t.u16(),
+    clearCount: t.u32(),
+    firstClearCompleted: t.bool(),
+    rebuildReadyAt: t.option(t.timestamp()),
+    lastBattleId: t.option(t.string()),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const dungeonFloorResult = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    dungeonKey: t.string(),
+    dungeonDisplayName: t.string(),
+    attemptNumber: t.u32(),
+    floorOrdinal: t.u16(),
+    floorDisplayName: t.string(),
+    battleId: t.string().index('hash'),
+    won: t.bool(),
+    dungeonCompleted: t.bool(),
+    progressReset: t.bool(),
+    occurredAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const dungeonRewardClaim = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    dungeonKey: t.string(),
+    clearCount: t.u32(),
+    firstClear: t.bool(),
+    battleId: t.string(),
+    currency: t.u32(),
+    partnerExperience: t.u32(),
+    organicMatter: t.u32(),
+    mineralFragments: t.u32(),
+    salvagedComponents: t.u32(),
+    medicinalSamples: t.u32(),
+    livingCultures: t.u32(),
+    anomalousResidue: t.u32(),
+    awardedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
   },
 );
 
@@ -3322,6 +3398,64 @@ const myTeamBattleEventRow = t.row('MyTeamBattleEventRow', {
   occurredAt: t.timestamp(),
 });
 
+const myDungeonOptionRow = t.row('MyDungeonOptionRow', {
+  dungeonKey: t.string().primaryKey(),
+  regionKey: t.string(),
+  displayName: t.string(),
+  subtitle: t.string(),
+  summary: t.string(),
+  difficulty: t.string(),
+  totalFloors: t.u16(),
+  nextFloorOrdinal: t.u16(),
+  highestFloorCompleted: t.u16(),
+  attemptNumber: t.u32(),
+  clearCount: t.u32(),
+  firstClearCompleted: t.bool(),
+  status: t.string(),
+  unlocked: t.bool(),
+  canEnter: t.bool(),
+  lockedReason: t.option(t.string()),
+  rebuildReadyAt: t.option(t.timestamp()),
+  rebuildSeconds: t.u32(),
+  lastBattleId: t.option(t.string()),
+  rewardCurrency: t.u32(),
+  rewardPartnerExperience: t.u32(),
+  rewardOrganicMatter: t.u32(),
+  rewardMineralFragments: t.u32(),
+  rewardSalvagedComponents: t.u32(),
+  rewardMedicinalSamples: t.u32(),
+  rewardLivingCultures: t.u32(),
+  rewardAnomalousResidue: t.u32(),
+});
+
+const myDungeonFloorRow = t.row('MyDungeonFloorRow', {
+  id: t.string().primaryKey(),
+  dungeonKey: t.string(),
+  floorOrdinal: t.u16(),
+  displayName: t.string(),
+  summary: t.string(),
+  formatLabel: t.string(),
+  playerCombatantCount: t.u8(),
+  enemyCombatantCount: t.u8(),
+  current: t.bool(),
+  completedInAttempt: t.bool(),
+  enemyRosterJson: t.string(),
+});
+
+const myDungeonFloorResultRow = t.row('MyDungeonFloorResultRow', {
+  id: t.string().primaryKey(),
+  dungeonKey: t.string(),
+  dungeonDisplayName: t.string(),
+  attemptNumber: t.u32(),
+  floorOrdinal: t.u16(),
+  floorDisplayName: t.string(),
+  battleId: t.string(),
+  won: t.bool(),
+  dungeonCompleted: t.bool(),
+  progressReset: t.bool(),
+  occurredAt: t.timestamp(),
+});
+
 const myTeamBattleChallengeRow = t.row('MyTeamBattleChallengeRow', {
   id: t.string().primaryKey(),
   direction: t.string(),
@@ -4148,6 +4282,9 @@ const spacetimedb = schema({
   teamBattleParticipant,
   teamBattleCombatant,
   teamBattleEvent,
+  playerDungeonProgress,
+  dungeonFloorResult,
+  dungeonRewardClaim,
   partnerBattleRecord,
   partnerBattleRecordEvent,
   teamBattleChallenge,
@@ -4247,6 +4384,9 @@ type StoredExpeditionTimelineEvent = NonNullable<
 >;
 type StoredExpeditionSchedule = NonNullable<
   ReturnType<GameReducerContext['db']['expeditionSchedule']['scheduledId']['find']>
+>;
+type StoredPlayerDungeonProgress = NonNullable<
+  ReturnType<GameReducerContext['db']['playerDungeonProgress']['id']['find']>
 >;
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
 type StoredTrainingSession = NonNullable<
@@ -8764,6 +8904,249 @@ function preparePlayerTeamEntries(
       });
     }),
   );
+}
+
+function dungeonProgressId(currentPlayer: StoredPlayer, dungeonKey: string): string {
+  return `${currentPlayer.id.toString()}:${dungeonKey}`;
+}
+
+function dungeonProgressFor(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  dungeonKey: string,
+): StoredPlayerDungeonProgress | null {
+  return ctx.db.playerDungeonProgress.id.find(dungeonProgressId(currentPlayer, dungeonKey)) ?? null;
+}
+
+function dungeonUnlockedForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  dungeonKey: string,
+): boolean {
+  const dungeon = requireDungeonDefinition(dungeonKey);
+  if (!dungeon.unlockDungeonKey) return true;
+  return (
+    dungeonProgressFor(ctx, currentPlayer, dungeon.unlockDungeonKey)?.firstClearCompleted === true
+  );
+}
+
+function ensureDungeonProgress(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  dungeonKey: string,
+): StoredPlayerDungeonProgress {
+  const existing = dungeonProgressFor(ctx, currentPlayer, dungeonKey);
+  if (existing) return existing;
+  return ctx.db.playerDungeonProgress.insert({
+    id: dungeonProgressId(currentPlayer, dungeonKey),
+    playerId: currentPlayer.id,
+    dungeonKey,
+    status: 'ready',
+    attemptNumber: 1,
+    nextFloorOrdinal: 1,
+    highestFloorCompleted: 0,
+    clearCount: 0,
+    firstClearCompleted: false,
+    rebuildReadyAt: undefined,
+    lastBattleId: undefined,
+    updatedAt: ctx.timestamp,
+    contentRelease: DUNGEON_CONTENT_RELEASE,
+    rulesetVersion: DUNGEON_RULESET_VERSION,
+  });
+}
+
+function reconcileDungeonProgressForEntry(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  dungeonKey: string,
+): StoredPlayerDungeonProgress {
+  const current = ensureDungeonProgress(ctx, currentPlayer, dungeonKey);
+  if (
+    current.status !== 'rebuilding' ||
+    !current.rebuildReadyAt ||
+    Number(current.rebuildReadyAt.toMillis()) > Number(ctx.timestamp.toMillis())
+  ) {
+    return current;
+  }
+  return ctx.db.playerDungeonProgress.id.update({
+    ...current,
+    status: 'ready',
+    attemptNumber: current.attemptNumber + 1,
+    nextFloorOrdinal: 1,
+    highestFloorCompleted: 0,
+    rebuildReadyAt: undefined,
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function dungeonEnemyCombatantSnapshot(
+  dungeonKey: string,
+  floorOrdinal: number,
+  enemy: DungeonEnemyDefinition,
+  index: number,
+): TeamCombatantInput {
+  const ordinal = String(index + 1).padStart(2, '0');
+  const combatantId = `dungeon:${dungeonKey}:floor:${floorOrdinal}:enemy:${ordinal}`;
+  return Object.freeze({
+    combatantId,
+    side: 'beta',
+    partyId: `dungeon:${dungeonKey}:floor:${floorOrdinal}`,
+    behaviorProfileKey: enemy.behaviorProfileKey,
+    displayName: `${enemy.displayName}${enemy.boss ? ' · Boss' : ` ${ordinal}`}`,
+    maximumHealth: enemy.maximumHealth,
+    health: enemy.maximumHealth,
+    energy: pulseglassCombatRuleset.initialEnergy,
+    barrier: 0,
+    attack: enemy.attack,
+    defence: enemy.defence,
+    speed: Math.max(1, enemy.speed - index),
+    massMilliUnits: enemy.massMilliUnits,
+    capabilities: Object.freeze([enemy.fieldFauna ? 'field_fauna' : 'training_construct']),
+    statuses: Object.freeze([]),
+    techniqueKeys: Object.freeze([...enemy.techniqueKeys]),
+    strategy: Object.freeze(
+      enemy.techniqueKeys.map((techniqueKey) =>
+        Object.freeze({ techniqueKey, targetPreference: enemy.targetPreference }),
+      ),
+    ),
+  });
+}
+
+function dungeonMaterialRewardAmount(
+  reward: DungeonRewardDefinition,
+  materialKind: DungeonMaterialKind,
+): number {
+  return reward.materials
+    .filter((entry) => entry.materialKind === materialKind)
+    .reduce((total, entry) => total + entry.amount, 0);
+}
+
+function awardDungeonPartnerExperience(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  input: {
+    readonly battleId: string;
+    readonly dungeonKey: string;
+    readonly dungeonDisplayName: string;
+    readonly experienceDelta: number;
+  },
+): void {
+  if (input.experienceDelta <= 0) return;
+  const eventId = `${input.battleId}:dungeon-progression:${currentPet.id.toString()}`;
+  if (ctx.db.partnerProgressionEvent.id.find(eventId)) return;
+  const current = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  const before = resolvePartnerProgression(current.experience, pulseglassProgressionRuleset.levels);
+  let after: ReturnType<typeof applyPartnerExperience>;
+  try {
+    after = applyPartnerExperience({
+      currentExperience: current.experience,
+      experienceDelta: input.experienceDelta,
+      levels: pulseglassProgressionRuleset.levels,
+    });
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  const nextRevision = current.revision + 1;
+  ctx.db.partnerProgressionState.petId.update({
+    ...current,
+    revision: nextRevision,
+    experience: after.experience,
+    level: after.level,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerProgressionEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    sourceKind: 'dungeon',
+    sourceRef: input.battleId,
+    rewardKey: input.dungeonKey,
+    rewardDisplayName: input.dungeonDisplayName,
+    experienceDelta: input.experienceDelta,
+    experienceBefore: before.experience,
+    experienceAfter: after.experience,
+    levelBefore: before.level,
+    levelAfter: after.level,
+    revisionBefore: current.revision,
+    revisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: DUNGEON_CONTENT_RELEASE,
+    rulesetVersion: DUNGEON_RULESET_VERSION,
+  });
+  for (const unlock of resolveNewTechniqueUnlocks(
+    currentPet.speciesKey,
+    before.level,
+    after.level,
+    pulseglassProgressionRuleset.techniqueUnlocks,
+  )) {
+    learnProgressionTechnique(ctx, currentPlayer, currentPet, unlock, 'level_unlock', eventId);
+  }
+}
+
+function awardDungeonRewards(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  dungeon: ReturnType<typeof requireDungeonDefinition>,
+  reward: DungeonRewardDefinition,
+  clearCount: number,
+  firstClear: boolean,
+  battleId: string,
+  playerEntries: readonly ReturnType<typeof preparePlayerTeamEntries>[number][],
+): void {
+  const claimId = `${currentPlayer.id.toString()}:${dungeon.key}:clear:${clearCount}`;
+  if (ctx.db.dungeonRewardClaim.id.find(claimId)) return;
+  const wallet = ensurePlayerExpeditionWallet(ctx, currentPlayer);
+  const organicMatter = dungeonMaterialRewardAmount(reward, 'organic_matter');
+  const mineralFragments = dungeonMaterialRewardAmount(reward, 'mineral_fragments');
+  const salvagedComponents = dungeonMaterialRewardAmount(reward, 'salvaged_components');
+  const medicinalSamples = dungeonMaterialRewardAmount(reward, 'medicinal_samples');
+  const livingCultures = dungeonMaterialRewardAmount(reward, 'living_cultures');
+  const anomalousResidue = dungeonMaterialRewardAmount(reward, 'anomalous_residue');
+  ctx.db.playerExpeditionWallet.playerId.update({
+    ...wallet,
+    revision: wallet.revision + 1,
+    currency: wallet.currency + reward.currency,
+    organicMatter: wallet.organicMatter + organicMatter,
+    mineralFragments: wallet.mineralFragments + mineralFragments,
+    salvagedComponents: wallet.salvagedComponents + salvagedComponents,
+    medicinalSamples: wallet.medicinalSamples + medicinalSamples,
+    livingCultures: wallet.livingCultures + livingCultures,
+    anomalousResidue: wallet.anomalousResidue + anomalousResidue,
+    updatedAt: ctx.timestamp,
+  });
+  const experiencePerPartner = Math.max(
+    1,
+    Math.floor(reward.partnerExperience / Math.max(1, playerEntries.length)),
+  );
+  for (const entry of playerEntries) {
+    awardDungeonPartnerExperience(ctx, currentPlayer, entry.currentPet, {
+      battleId,
+      dungeonKey: dungeon.key,
+      dungeonDisplayName: dungeon.displayName,
+      experienceDelta: experiencePerPartner,
+    });
+  }
+  ctx.db.dungeonRewardClaim.insert({
+    id: claimId,
+    playerId: currentPlayer.id,
+    dungeonKey: dungeon.key,
+    clearCount,
+    firstClear,
+    battleId,
+    currency: reward.currency,
+    partnerExperience: reward.partnerExperience,
+    organicMatter,
+    mineralFragments,
+    salvagedComponents,
+    medicinalSamples,
+    livingCultures,
+    anomalousResidue,
+    awardedAt: ctx.timestamp,
+    contentRelease: DUNGEON_CONTENT_RELEASE,
+    rulesetVersion: DUNGEON_RULESET_VERSION,
+  });
 }
 
 function tacticFromStoredTeamRoster(roster: readonly TeamCombatantInput[]): TeamTacticKey {
@@ -18335,6 +18718,151 @@ export const myTeamBattleEvents = spacetimedb.view(
   },
 );
 
+export const myDungeonOptions = spacetimedb.view(
+  { name: 'my_dungeon_options', public: true },
+  t.array(myDungeonOptionRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return DUNGEON_DEFINITIONS.map((dungeon) => {
+      const progress = ctx.db.playerDungeonProgress.id.find(
+        `${currentPlayer.id.toString()}:${dungeon.key}`,
+      );
+      const prerequisite = dungeon.unlockDungeonKey
+        ? DUNGEON_DEFINITIONS.find((candidate) => candidate.key === dungeon.unlockDungeonKey)
+        : null;
+      const prerequisiteProgress = dungeon.unlockDungeonKey
+        ? ctx.db.playerDungeonProgress.id.find(
+            `${currentPlayer.id.toString()}:${dungeon.unlockDungeonKey}`,
+          )
+        : undefined;
+      const unlocked =
+        dungeon.unlockDungeonKey === null || prerequisiteProgress?.firstClearCompleted;
+      const rebuilding =
+        unlocked === true &&
+        progress?.status === 'rebuilding' &&
+        progress.rebuildReadyAt !== undefined;
+      const inProgress =
+        unlocked === true && !rebuilding && progress !== null && progress.nextFloorOrdinal > 1;
+      const status = !unlocked
+        ? 'locked'
+        : rebuilding
+          ? 'rebuilding'
+          : inProgress
+            ? 'in_progress'
+            : 'ready';
+      const firstClearCompleted = progress?.firstClearCompleted ?? false;
+      const selectedReward = dungeonRewardForClear(dungeon, firstClearCompleted);
+      return {
+        dungeonKey: dungeon.key,
+        regionKey: dungeon.regionKey,
+        displayName: dungeon.displayName,
+        subtitle: dungeon.subtitle,
+        summary: dungeon.summary,
+        difficulty: dungeon.difficulty,
+        totalFloors: dungeon.floors.length,
+        nextFloorOrdinal: inProgress ? (progress?.nextFloorOrdinal ?? 1) : 1,
+        highestFloorCompleted: inProgress ? (progress?.highestFloorCompleted ?? 0) : 0,
+        attemptNumber: progress?.attemptNumber ?? 1,
+        clearCount: progress?.clearCount ?? 0,
+        firstClearCompleted,
+        status,
+        unlocked: unlocked === true,
+        canEnter: unlocked === true && !rebuilding,
+        lockedReason:
+          unlocked === true
+            ? undefined
+            : `Complete ${prerequisite?.displayName ?? 'the preceding dungeon'} first.`,
+        rebuildReadyAt: rebuilding ? progress?.rebuildReadyAt : undefined,
+        rebuildSeconds: dungeon.rebuildSeconds,
+        lastBattleId: progress?.lastBattleId,
+        rewardCurrency: selectedReward.currency,
+        rewardPartnerExperience: selectedReward.partnerExperience,
+        rewardOrganicMatter: dungeonMaterialRewardAmount(selectedReward, 'organic_matter'),
+        rewardMineralFragments: dungeonMaterialRewardAmount(selectedReward, 'mineral_fragments'),
+        rewardSalvagedComponents: dungeonMaterialRewardAmount(
+          selectedReward,
+          'salvaged_components',
+        ),
+        rewardMedicinalSamples: dungeonMaterialRewardAmount(selectedReward, 'medicinal_samples'),
+        rewardLivingCultures: dungeonMaterialRewardAmount(selectedReward, 'living_cultures'),
+        rewardAnomalousResidue: dungeonMaterialRewardAmount(selectedReward, 'anomalous_residue'),
+      };
+    });
+  },
+);
+
+export const myDungeonFloors = spacetimedb.view(
+  { name: 'my_dungeon_floors', public: true },
+  t.array(myDungeonFloorRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return DUNGEON_DEFINITIONS.flatMap((dungeon) => {
+      const progress = ctx.db.playerDungeonProgress.id.find(
+        `${currentPlayer.id.toString()}:${dungeon.key}`,
+      );
+      const rebuilding = progress?.status === 'rebuilding' && progress.rebuildReadyAt !== undefined;
+      const activeAttempt = !rebuilding && progress !== null && progress.nextFloorOrdinal > 1;
+      const nextFloorOrdinal = activeAttempt ? (progress?.nextFloorOrdinal ?? 1) : 1;
+      return dungeon.floors.map((floorDefinition) => ({
+        id: `${dungeon.key}:floor:${floorDefinition.ordinal}`,
+        dungeonKey: dungeon.key,
+        floorOrdinal: floorDefinition.ordinal,
+        displayName: floorDefinition.displayName,
+        summary: floorDefinition.summary,
+        formatLabel: dungeonFormatLabel(floorDefinition),
+        playerCombatantCount: floorDefinition.playerCombatantCount,
+        enemyCombatantCount: floorDefinition.enemies.length,
+        current: floorDefinition.ordinal === nextFloorOrdinal,
+        completedInAttempt: activeAttempt && floorDefinition.ordinal < nextFloorOrdinal,
+        enemyRosterJson: JSON.stringify(
+          floorDefinition.enemies.map((enemy, index) => ({
+            ordinal: index,
+            speciesKey: enemy.speciesKey,
+            displayName: enemy.displayName,
+            fieldFauna: enemy.fieldFauna,
+            boss: enemy.boss,
+            maximumHealth: enemy.maximumHealth,
+            attack: enemy.attack,
+            defence: enemy.defence,
+            speed: enemy.speed,
+            behaviorProfileKey: enemy.behaviorProfileKey,
+            techniqueKeys: enemy.techniqueKeys,
+          })),
+        ),
+      }));
+    });
+  },
+);
+
+export const myDungeonFloorResults = spacetimedb.view(
+  { name: 'my_dungeon_floor_results', public: true },
+  t.array(myDungeonFloorResultRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.dungeonFloorResult.playerId.filter(currentPlayer.id))
+      .sort((left, right) => {
+        const timeOrder = Number(right.occurredAt.toMillis() - left.occurredAt.toMillis());
+        return timeOrder !== 0 ? timeOrder : right.id.localeCompare(left.id);
+      })
+      .map((result) => ({
+        id: result.id,
+        dungeonKey: result.dungeonKey,
+        dungeonDisplayName: result.dungeonDisplayName,
+        attemptNumber: result.attemptNumber,
+        floorOrdinal: result.floorOrdinal,
+        floorDisplayName: result.floorDisplayName,
+        battleId: result.battleId,
+        won: result.won,
+        dungeonCompleted: result.dungeonCompleted,
+        progressReset: result.progressReset,
+        occurredAt: result.occurredAt,
+      }));
+  },
+);
+
 export const myTeamBattleChallenges = spacetimedb.view(
   { name: 'my_team_battle_challenges', public: true },
   t.array(myTeamBattleChallengeRow),
@@ -21488,7 +22016,6 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       deploymentSlots,
       'pve',
     );
-
     const opponentProfile = requireCombatProfile('combatant.practice.signal_droid');
     const opponentTechniqueKey = 'technique.shared.body.tail_sweep';
     if (!pulseglassTeamCombatSlice.techniques.some((entry) => entry.key === opponentTechniqueKey)) {
@@ -21675,6 +22202,273 @@ export const startTeamPracticeBattle = spacetimedb.reducer(
       command.key,
       commandId,
       'start_team_practice_battle',
+      battleId,
+    );
+  },
+);
+
+export const startDungeonFloor = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    dungeonKey: t.string(),
+    expectedAttemptNumber: t.u32(),
+    expectedFloorOrdinal: t.u16(),
+    petIds: t.array(t.uuid()),
+    tacticKey: t.string(),
+    deploymentSlots: t.array(t.string()),
+  },
+  (
+    ctx,
+    {
+      commandId,
+      dungeonKey,
+      expectedAttemptNumber,
+      expectedFloorOrdinal,
+      petIds,
+      tacticKey,
+      deploymentSlots,
+    },
+  ) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'start_dungeon_floor');
+    if (command.duplicate) return;
+
+    let dungeon: ReturnType<typeof requireDungeonDefinition>;
+    try {
+      dungeon = requireDungeonDefinition(dungeonKey.trim());
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    if (!dungeonUnlockedForPlayer(ctx, currentPlayer, dungeon.key)) {
+      reducerError('dungeon.locked', 'Complete the preceding dungeon before entering this route');
+    }
+    const progress = reconcileDungeonProgressForEntry(ctx, currentPlayer, dungeon.key);
+    if (
+      progress.status === 'rebuilding' &&
+      progress.rebuildReadyAt &&
+      Number(progress.rebuildReadyAt.toMillis()) > Number(ctx.timestamp.toMillis())
+    ) {
+      reducerError('dungeon.rebuilding', 'This dungeon is still rebuilding after the last clear');
+    }
+    if (
+      progress.attemptNumber !== expectedAttemptNumber ||
+      progress.nextFloorOrdinal !== expectedFloorOrdinal
+    ) {
+      reducerError(
+        'dungeon.checkpoint_stale',
+        'The dungeon checkpoint changed before this floor could start',
+      );
+    }
+
+    let floorDefinition: ReturnType<typeof requireDungeonFloor>;
+    try {
+      floorDefinition = requireDungeonFloor(dungeon.key, progress.nextFloorOrdinal);
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    if (petIds.length !== floorDefinition.playerCombatantCount) {
+      reducerError(
+        'dungeon.roster_size_invalid',
+        `${floorDefinition.displayName} requires exactly ${floorDefinition.playerCombatantCount} raising partner${floorDefinition.playerCombatantCount === 1 ? '' : 's'}`,
+      );
+    }
+    if (
+      petIds.length + floorDefinition.enemies.length >
+      pulseglassTeamCombatSlice.rules.maximumTotalCombatants
+    ) {
+      reducerError(
+        'dungeon.total_roster_invalid',
+        'The dungeon encounter exceeds the supported combatant limit',
+      );
+    }
+
+    const playerTacticKey = requireTeamTacticKey(tacticKey);
+    const playerEntries = preparePlayerTeamEntries(
+      ctx,
+      currentPlayer,
+      petIds,
+      'alpha',
+      playerTacticKey,
+      deploymentSlots,
+      'pve',
+    );
+    if (
+      dungeon.difficulty === 'tutorial' &&
+      playerEntries.some((entry) => !['Rookie', 'Champion'].includes(entry.currentPet.stage))
+    ) {
+      reducerError(
+        'dungeon.tutorial_stage_invalid',
+        'The tutorial dungeon accepts only Rookie and Champion partners',
+      );
+    }
+    const enemyOwnerId = `dungeon:${dungeon.key}:attempt:${progress.attemptNumber}:floor:${floorDefinition.ordinal}`;
+    const enemyEntries = floorDefinition.enemies.map((enemy, index) =>
+      Object.freeze({
+        enemy,
+        ordinal: index,
+        snapshot: dungeonEnemyCombatantSnapshot(dungeon.key, floorDefinition.ordinal, enemy, index),
+      }),
+    );
+    const teams = Object.freeze([
+      Object.freeze({
+        side: 'alpha' as const,
+        controller: 'player' as const,
+        ownerId: currentPlayer.id.toString(),
+        tacticKey: playerTacticKey,
+      }),
+      Object.freeze({
+        side: 'beta' as const,
+        controller: 'computer' as const,
+        ownerId: enemyOwnerId,
+        tacticKey: 'controlled_advance' as const,
+      }),
+    ] as const);
+    const roster = Object.freeze([
+      ...playerEntries.map((entry) => entry.snapshot),
+      ...enemyEntries.map((entry) => entry.snapshot),
+    ]);
+    const battlefield = teamBattlefieldForRoster(roster);
+    const battlefieldObstacles =
+      dungeon.difficulty === 'tutorial'
+        ? Object.freeze([])
+        : pulseglassTeamBattlefieldObstaclesFor(battlefield);
+    const seed = practiceBattleSeed(ctx);
+    const battleId = `${command.key}:dungeon:${dungeon.key}:floor:${floorDefinition.ordinal}`;
+    let result: ReturnType<typeof resolveDeterministicTeamBattle>;
+    try {
+      result = resolveDeterministicTeamBattle({
+        battleId,
+        seed,
+        rulesetVersion: DUNGEON_RULESET_VERSION,
+        mode: 'pve',
+        teams,
+        rules: pulseglassBalancedTeamCombatRules,
+        balance: pulseglassCombatRuleset.balance,
+        techniques: pulseglassTeamCombatSlice.techniques,
+        statuses: pulseglassTeamCombatSlice.statuses,
+        combatants: roster,
+        battlefield,
+        obstacles: battlefieldObstacles,
+      });
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+
+    const persistedRoster: readonly PersistedTeamCombatantInput[] = Object.freeze([
+      ...playerEntries.map((entry) =>
+        Object.freeze({
+          snapshot: entry.snapshot,
+          petId: entry.currentPet.id,
+          speciesKey: entry.currentPet.speciesKey,
+          controller: 'player' as const,
+          ownerId: currentPlayer.id.toString(),
+          ordinal: entry.ordinal,
+        }),
+      ),
+      ...enemyEntries.map((entry) =>
+        Object.freeze({
+          snapshot: entry.snapshot,
+          speciesKey: entry.enemy.speciesKey,
+          controller: 'computer' as const,
+          ownerId: enemyOwnerId,
+          ordinal: entry.ordinal,
+        }),
+      ),
+    ]);
+    persistResolvedTeamBattle(ctx, {
+      battleId,
+      commandId,
+      createdByPlayer: currentPlayer,
+      mode: 'pve',
+      encounterKey: `${dungeon.key}.floor.${floorDefinition.ordinal}`,
+      encounterDisplayName: `${dungeon.displayName} · Floor ${floorDefinition.ordinal}: ${floorDefinition.displayName}`,
+      teams,
+      roster: persistedRoster,
+      participants: Object.freeze([
+        Object.freeze({ player: currentPlayer, side: 'alpha' as const, role: 'owner' as const }),
+      ]),
+      battlefield,
+      obstacles: battlefieldObstacles,
+      result,
+    });
+
+    const won = result.winnerSide === 'alpha';
+    let resolution: ReturnType<typeof resolveDungeonAttemptAfterFloor>;
+    try {
+      resolution = resolveDungeonAttemptAfterFloor(
+        dungeon,
+        {
+          attemptNumber: progress.attemptNumber,
+          nextFloorOrdinal: progress.nextFloorOrdinal,
+          highestFloorCompleted: progress.highestFloorCompleted,
+          clearCount: progress.clearCount,
+          firstClearCompleted: progress.firstClearCompleted,
+        },
+        floorDefinition.ordinal,
+        won,
+      );
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+    const rebuildReadyAt = resolution.completed
+      ? Timestamp.fromDate(
+          new Date(Number(ctx.timestamp.toMillis()) + dungeon.rebuildSeconds * 1000),
+        )
+      : undefined;
+    ctx.db.playerDungeonProgress.id.update({
+      ...progress,
+      status: resolution.completed ? 'rebuilding' : resolution.won ? 'in_progress' : 'ready',
+      attemptNumber: resolution.attemptNumber,
+      nextFloorOrdinal: resolution.nextFloorOrdinal,
+      highestFloorCompleted: resolution.highestFloorCompleted,
+      clearCount: resolution.clearCount,
+      firstClearCompleted: resolution.firstClearCompleted,
+      rebuildReadyAt,
+      lastBattleId: battleId,
+      updatedAt: ctx.timestamp,
+      contentRelease: DUNGEON_CONTENT_RELEASE,
+      rulesetVersion: DUNGEON_RULESET_VERSION,
+    });
+    ctx.db.dungeonFloorResult.insert({
+      id: `${battleId}:floor-result`,
+      playerId: currentPlayer.id,
+      dungeonKey: dungeon.key,
+      dungeonDisplayName: dungeon.displayName,
+      attemptNumber: progress.attemptNumber,
+      floorOrdinal: floorDefinition.ordinal,
+      floorDisplayName: floorDefinition.displayName,
+      battleId,
+      won: resolution.won,
+      dungeonCompleted: resolution.completed,
+      progressReset: resolution.reset,
+      occurredAt: ctx.timestamp,
+      contentRelease: DUNGEON_CONTENT_RELEASE,
+      rulesetVersion: DUNGEON_RULESET_VERSION,
+    });
+    if (resolution.completed) {
+      const reward = dungeonRewardForClear(dungeon, progress.firstClearCompleted);
+      awardDungeonRewards(
+        ctx,
+        currentPlayer,
+        dungeon,
+        reward,
+        resolution.clearCount,
+        !progress.firstClearCompleted,
+        battleId,
+        playerEntries,
+      );
+    }
+
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_dungeon_floor',
       battleId,
     );
   },

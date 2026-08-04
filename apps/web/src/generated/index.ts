@@ -59,6 +59,7 @@ import SelectPartnerReducer from "./select_partner_reducer";
 import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import SetTerrariumBackgroundReducer from "./set_terrarium_background_reducer";
 import SetTerrariumControlReducer from "./set_terrarium_control_reducer";
+import StartDungeonFloorReducer from "./start_dungeon_floor_reducer";
 import StartExpeditionReducer from "./start_expedition_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartInjuryTreatmentReducer from "./start_injury_treatment_reducer";
@@ -88,6 +89,9 @@ import MyChampionReadinessRow from "./my_champion_readiness_table";
 import MyCombatLoadoutRow from "./my_combat_loadout_table";
 import MyCombatLoadoutStatusRow from "./my_combat_loadout_status_table";
 import MyDailyRoutineRow from "./my_daily_routine_table";
+import MyDungeonFloorResultsRow from "./my_dungeon_floor_results_table";
+import MyDungeonFloorsRow from "./my_dungeon_floors_table";
+import MyDungeonOptionsRow from "./my_dungeon_options_table";
 import MyEggsRow from "./my_eggs_table";
 import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
 import MyEvolutionTreeEdgesRow from "./my_evolution_tree_edges_table";
@@ -248,6 +252,27 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyDailyRoutineRow),
+  myDungeonFloorResults: __table({
+    name: 'my_dungeon_floor_results',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyDungeonFloorResultsRow),
+  myDungeonFloors: __table({
+    name: 'my_dungeon_floors',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyDungeonFloorsRow),
+  myDungeonOptions: __table({
+    name: 'my_dungeon_options',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyDungeonOptionsRow),
   myEggs: __table({
     name: 'my_eggs',
     indexes: [
@@ -746,6 +771,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_partner_library_state", SetPartnerLibraryStateReducer),
   __reducerSchema("set_terrarium_background", SetTerrariumBackgroundReducer),
   __reducerSchema("set_terrarium_control", SetTerrariumControlReducer),
+  __reducerSchema("start_dungeon_floor", StartDungeonFloorReducer),
   __reducerSchema("start_expedition", StartExpeditionReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_injury_treatment", StartInjuryTreatmentReducer),

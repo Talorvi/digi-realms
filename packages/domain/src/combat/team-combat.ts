@@ -4048,7 +4048,23 @@ function teamTechniqueUtility(
     battlefield,
   );
   if (!plan) return null;
-  const weights = TEAM_BEHAVIOR_WEIGHTS[actor.behaviorProfileKey];
+  const baseWeights = TEAM_BEHAVIOR_WEIGHTS[actor.behaviorProfileKey];
+  const hasLivingAlly = combatants.some(
+    (candidate) =>
+      candidate.side === actor.side &&
+      candidate.combatantId !== actor.combatantId &&
+      candidate.health > 0,
+  );
+  const weights: TeamBehaviorWeights =
+    !hasLivingAlly && actor.behaviorProfileKey === 'support'
+      ? {
+          ...baseWeights,
+          damage: Math.max(165, baseWeights.damage),
+          mobility: Math.max(125, baseWeights.mobility),
+          buff: Math.min(70, baseWeights.buff),
+          setup: Math.min(55, baseWeights.setup),
+        }
+      : baseWeights;
   let score = Math.max(0, 40 - strategyIndex * 10);
   const targetCount = Math.max(1, plan.targets.length);
   if (plan.targets.length > 1) score += (plan.targets.length - 1) * weights.area * 3;

@@ -807,6 +807,85 @@ export type TeamBattleEventKind =
   | 'combatant_defeated'
   | 'battle_finished';
 
+export type DungeonDifficulty = 'tutorial' | 'gentle' | 'standard' | 'demanding';
+export type DungeonProgressStatus = 'ready' | 'in_progress' | 'rebuilding' | 'locked';
+
+export interface DungeonEnemyPreview {
+  readonly ordinal: number;
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly fieldFauna: boolean;
+  readonly boss: boolean;
+  readonly maximumHealth: number;
+  readonly attack: number;
+  readonly defence: number;
+  readonly speed: number;
+  readonly behaviorProfileKey: string;
+  readonly techniqueKeys: readonly string[];
+}
+
+export interface DungeonRewardPreview {
+  readonly currency: number;
+  readonly partnerExperience: number;
+  readonly organicMatter: number;
+  readonly mineralFragments: number;
+  readonly salvagedComponents: number;
+  readonly medicinalSamples: number;
+  readonly livingCultures: number;
+  readonly anomalousResidue: number;
+}
+
+export interface MyDungeonOption {
+  readonly dungeonKey: string;
+  readonly regionKey: string;
+  readonly displayName: string;
+  readonly subtitle: string;
+  readonly summary: string;
+  readonly difficulty: DungeonDifficulty;
+  readonly totalFloors: number;
+  readonly nextFloorOrdinal: number;
+  readonly highestFloorCompleted: number;
+  readonly attemptNumber: number;
+  readonly clearCount: number;
+  readonly firstClearCompleted: boolean;
+  readonly status: DungeonProgressStatus;
+  readonly unlocked: boolean;
+  readonly canEnter: boolean;
+  readonly lockedReason: string | null;
+  readonly rebuildReadyAt: string | null;
+  readonly rebuildSeconds: number;
+  readonly lastBattleId: TeamBattleId | null;
+  readonly nextReward: DungeonRewardPreview;
+}
+
+export interface MyDungeonFloor {
+  readonly id: string;
+  readonly dungeonKey: string;
+  readonly floorOrdinal: number;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly formatLabel: string;
+  readonly playerCombatantCount: number;
+  readonly enemyCombatantCount: number;
+  readonly current: boolean;
+  readonly completedInAttempt: boolean;
+  readonly enemies: readonly DungeonEnemyPreview[];
+}
+
+export interface MyDungeonFloorResult {
+  readonly id: string;
+  readonly dungeonKey: string;
+  readonly dungeonDisplayName: string;
+  readonly attemptNumber: number;
+  readonly floorOrdinal: number;
+  readonly floorDisplayName: string;
+  readonly battleId: TeamBattleId;
+  readonly won: boolean;
+  readonly dungeonCompleted: boolean;
+  readonly progressReset: boolean;
+  readonly occurredAt: string;
+}
+
 export interface MyTeamBattle {
   readonly id: TeamBattleId;
   readonly mode: TeamBattleMode;
@@ -1171,7 +1250,7 @@ export interface MyPartnerProgression {
 export interface MyProgressionEvent {
   readonly id: string;
   readonly petId: PetId;
-  readonly sourceKind: 'practice_battle' | 'legacy_egg' | 'expedition';
+  readonly sourceKind: 'practice_battle' | 'legacy_egg' | 'expedition' | 'dungeon';
   readonly sourceRef: string;
   readonly rewardKey: string;
   readonly rewardDisplayName: string;
@@ -1857,6 +1936,16 @@ export interface StartTeamPracticeBattleInput {
   readonly tacticKey: TeamBattleTacticKey;
   readonly deploymentSlots: readonly TeamBattleDeploymentSlotKey[];
   readonly computerCount: number;
+}
+
+export interface StartDungeonFloorInput {
+  readonly commandId: CommandId;
+  readonly dungeonKey: string;
+  readonly expectedAttemptNumber: number;
+  readonly expectedFloorOrdinal: number;
+  readonly petIds: readonly PetId[];
+  readonly tacticKey: TeamBattleTacticKey;
+  readonly deploymentSlots: readonly TeamBattleDeploymentSlotKey[];
 }
 
 export interface CreateTeamBattleChallengeInput {

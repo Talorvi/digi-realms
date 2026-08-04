@@ -10,6 +10,9 @@ import type {
   MyAccountProgressionEvent,
   MyAchievement,
   MyDailyRoutine,
+  MyDungeonFloor,
+  MyDungeonFloorResult,
+  MyDungeonOption,
   MyCareCall,
   MyCareMistakeEvent,
   MyCareEvidenceSummary,
@@ -150,6 +153,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const teamBattleChallenges = ref<readonly MyTeamBattleChallenge[]>(Object.freeze([]));
   const teamBattleCombatants = ref<readonly MyTeamBattleCombatant[]>(Object.freeze([]));
   const teamBattleEvents = ref<readonly MyTeamBattleEvent[]>(Object.freeze([]));
+  const dungeonOptions = ref<readonly MyDungeonOption[]>(Object.freeze([]));
+  const dungeonFloors = ref<readonly MyDungeonFloor[]>(Object.freeze([]));
+  const dungeonFloorResults = ref<readonly MyDungeonFloorResult[]>(Object.freeze([]));
   const practiceEncounters = ref<readonly MyPracticeEncounter[]>(Object.freeze([]));
   const knownTechniques = ref<readonly MyKnownTechnique[]>(Object.freeze([]));
   const techniqueLibrary = ref<readonly MyTechniqueLibraryEntry[]>(Object.freeze([]));
@@ -204,6 +210,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const practiceBattleCommandPending = ref(false);
   const richPracticeBattleCommandPending = ref(false);
   const teamBattleCommandPending = ref(false);
+  const dungeonCommandPending = ref(false);
   const teamBattleChallengeCommandPending = ref(false);
   const combatLoadoutCommandPending = ref(false);
   const healthCommandPending = ref(false);
@@ -326,6 +333,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     teamBattleChallenges.value = snapshot.teamBattleChallenges;
     teamBattleCombatants.value = snapshot.teamBattleCombatants;
     teamBattleEvents.value = snapshot.teamBattleEvents;
+    dungeonOptions.value = snapshot.dungeonOptions;
+    dungeonFloors.value = snapshot.dungeonFloors;
+    dungeonFloorResults.value = snapshot.dungeonFloorResults;
     practiceEncounters.value = snapshot.practiceEncounters;
     knownTechniques.value = snapshot.knownTechniques;
     techniqueLibrary.value = snapshot.techniqueLibrary;
@@ -431,6 +441,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceBattleCommandPending.value = false;
     richPracticeBattleCommandPending.value = false;
     teamBattleCommandPending.value = false;
+    dungeonCommandPending.value = false;
     teamBattleChallengeCommandPending.value = false;
     combatLoadoutCommandPending.value = false;
     healthCommandPending.value = false;
@@ -921,6 +932,56 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
+  async function startDungeonFloor(
+    dungeonKey: string,
+    petIds: readonly MyPartnerLibraryEntry['petId'][],
+    tacticKey: TeamBattleTacticKey,
+    deploymentSlots: readonly TeamBattleDeploymentSlotKey[],
+  ): Promise<void> {
+    const option = dungeonOptions.value.find((candidate) => candidate.dungeonKey === dungeonKey);
+    const floor = dungeonFloors.value.find(
+      (candidate) => candidate.dungeonKey === dungeonKey && candidate.current,
+    );
+    if (
+      !client.value ||
+      !isReady.value ||
+      dungeonCommandPending.value ||
+      (!option?.canEnter &&
+        (!option?.rebuildReadyAt || Date.parse(option.rebuildReadyAt) > Date.now())) ||
+      !floor ||
+      petIds.length !== floor.playerCombatantCount ||
+      deploymentSlots.length !== petIds.length ||
+      new Set(petIds).size !== petIds.length ||
+      new Set(deploymentSlots).size !== deploymentSlots.length
+    ) {
+      return;
+    }
+    const raisingPartnerIds = new Set(
+      partnerLibrary.value
+        .filter(
+          (partner) =>
+            partner.status === 'active' &&
+            ['Rookie', 'Champion', 'Ultimate', 'Mega'].includes(partner.stage),
+        )
+        .map((partner) => partner.petId),
+    );
+    if (petIds.some((petId) => !raisingPartnerIds.has(petId))) return;
+    dungeonCommandPending.value = true;
+    try {
+      await client.value.startDungeonFloor({
+        commandId: crypto.randomUUID() as CommandId,
+        dungeonKey,
+        expectedAttemptNumber: option.attemptNumber,
+        expectedFloorOrdinal: floor.floorOrdinal,
+        petIds,
+        tacticKey,
+        deploymentSlots,
+      });
+    } finally {
+      dungeonCommandPending.value = false;
+    }
+  }
+
   function teamRosterIsValid(petIds: readonly MyPartnerLibraryEntry['petId'][]): boolean {
     if (petIds.length === 0 || petIds.length > 4 || new Set(petIds).size !== petIds.length) {
       return false;
@@ -1165,6 +1226,9 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     teamBattleChallenges,
     teamBattleCombatants,
     teamBattleEvents,
+    dungeonOptions,
+    dungeonFloors,
+    dungeonFloorResults,
     practiceEncounters,
     knownTechniques,
     techniqueLibrary,
@@ -1220,6 +1284,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     practiceBattleCommandPending,
     richPracticeBattleCommandPending,
     teamBattleCommandPending,
+    dungeonCommandPending,
     teamBattleChallengeCommandPending,
     combatLoadoutCommandPending,
     healthCommandPending,
@@ -1264,6 +1329,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     startPracticeBattle,
     startRichPracticeBattle,
     startTeamPracticeBattle,
+    startDungeonFloor,
     createTeamBattleChallenge,
     respondTeamBattleChallenge,
     cancelTeamBattleChallenge,
