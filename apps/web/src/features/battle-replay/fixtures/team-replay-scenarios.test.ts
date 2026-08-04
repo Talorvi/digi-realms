@@ -111,6 +111,39 @@ describe('team replay diagnostic scenarios', () => {
     }
   });
 
+  it('keeps terminal damage, defeat and victory causally adjacent', () => {
+    const scenario = teamReplayScenarios.find(
+      (candidate) => candidate.key === 'mixed-roster-field-clash',
+    )!;
+    const timeline = buildTeamBattleReplayTimeline(
+      scenario.battle,
+      scenario.combatants,
+      scenario.events,
+      'alpha',
+    );
+    const impactIndex = timeline.beats.findIndex(
+      (beat) => beat.action?.techniqueKey === 'technique.shared.resonance.resonant_wave',
+    );
+    const defeatIndex = timeline.beats.findIndex(
+      (beat, index) =>
+        index > impactIndex &&
+        (beat.kind === 'defeat' || beat.kind === 'simultaneous') &&
+        beat.targetIds.length === 4,
+    );
+    const finishIndex = timeline.beats.findIndex(
+      (beat, index) => index > defeatIndex && beat.kind === 'finish',
+    );
+    const impact = timeline.beats[impactIndex]!;
+    const defeat = timeline.beats[defeatIndex]!;
+    const finish = timeline.beats[finishIndex]!;
+
+    expect(impactIndex).toBeGreaterThanOrEqual(0);
+    expect(defeatIndex).toBe(impactIndex + 1);
+    expect(finishIndex).toBe(defeatIndex + 1);
+    expect((defeat.tick ?? 0) - (impact.tick ?? 0)).toBe(1);
+    expect((finish.tick ?? 0) - (defeat.tick ?? 0)).toBe(1);
+  });
+
   it('covers the requested 1v1, 2v2 and 4v4 roster densities', () => {
     const rosterShapes = new Set(
       teamReplayScenarios.map(

@@ -5,7 +5,22 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 
 import type { BattleSpritePresentation } from '../presentation/sprite-catalog';
 import { BATTLE_REPLAY_BASE_SLOWDOWN, type BattleReplaySpeed } from '../types';
-import { buildTeamBattleRenderFrame, type TeamBattleRenderFrame } from './team-battle-render-model';
+import {
+  battlefieldPointToViewport,
+  buildTeamBattleRenderFrame,
+  type BattleRenderFeedback,
+  type BattleRenderProjectile,
+  type BattleRenderUnit,
+  type TeamBattleRenderFrame,
+} from './team-battle-render-model';
+import {
+  clampReplayProgress,
+  interpolateTeamReplayState,
+  replayFeedbackProgress,
+  replayImpactProgress,
+  replayProjectileProgress,
+  smoothReplayProgress,
+} from './team-battle-live-state';
 import type {
   TeamReplayBeat,
   TeamReplayCombatantState,
@@ -33,9 +48,46 @@ const scaleMetrics = ref({ tileSize: 0, unitDiameter: 0, fieldWidth: 0, fieldHei
 const effectCount = ref(0);
 const feedbackCount = ref(0);
 const shieldedUnitCount = ref(0);
+const unitPositions = ref('');
 let game: Phaser.Game | null = null;
 let rebuildGeneration = 0;
 
+interface UnitRenderHandle {
+  readonly unit: BattleRenderUnit;
+  readonly container: Phaser.GameObjects.Container;
+  readonly sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Arc;
+  readonly selection: Phaser.GameObjects.Ellipse;
+  readonly health: Phaser.GameObjects.Rectangle;
+  readonly barrier: Phaser.GameObjects.Rectangle;
+  readonly barrierBack: Phaser.GameObjects.Rectangle;
+}
+
+interface ProjectileRenderHandle {
+  readonly entry: BattleRenderProjectile;
+  readonly object: Phaser.GameObjects.Arc;
+}
+
+interface EffectRenderHandle {
+  readonly object: Phaser.GameObjects.Graphics;
+}
+
+interface FeedbackRenderHandle {
+  readonly feedback: BattleRenderFeedback;
+  readonly object: Phaser.GameObjects.Text;
+  readonly stack: number;
+}
+
+interface TemporalRenderFrame {
+  readonly model: TeamBattleRenderFrame;
+  readonly units: readonly UnitRenderHandle[];
+  readonly projectiles: readonly ProjectileRenderHandle[];
+  readonly effects: readonly EffectRenderHandle[];
+  readonly feedback: readonly FeedbackRenderHandle[];
+}
+
+let temporalFrame: TemporalRenderFrame | null = null;
+
+const spriteAnimationProgress = new Map<string, number>();
 const spriteSignature = computed(() =>
   Object.entries(props.sprites)
     .map(([combatantId, sprite]) => `${combatantId}:${sprite.key}:${sprite.sheetUrl ?? 'fallback'}`)
@@ -138,7 +190,8 @@ function drawObstacles(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void 
   }
 }
 
-function drawEffects(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
+function drawEffects(scene: Phaser.Scene, frame: TeamBattleRenderFrame): EffectRenderHandle[] {
+  const handles: EffectRenderHandle[] = [];
   for (const effect of frame.effects) {
     const { bounds, geometry } = effect;
     const color = colorForSide(effect.side);
@@ -220,20 +273,13 @@ function drawEffects(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
       effectObject.strokeCircle(bounds.x, bounds.y, bounds.width / 2);
     }
 
-    if (!props.reducedMotion) {
-      scene.tweens.add({
-        targets: effectObject,
-        alpha: { from: 0.32, to: 0.82 },
-        duration: 460,
-        ease: 'Sine.Out',
-        yoyo: true,
-        repeat: 1,
-      });
-    }
+    handles.push(Object.freeze({ object: effectObject }));
   }
+  return handles;
 }
 
-function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
+function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): FeedbackRenderHandle[] {
+  const handles: FeedbackRenderHandle[] = [];
   const stackByCombatant = new Map<string, number>();
   for (const feedback of frame.feedback) {
     const stack = stackByCombatant.get(feedback.combatantId) ?? 0;
@@ -258,21 +304,12 @@ function drawFeedback(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         strokeThickness: 4,
       })
       .setOrigin(0.5, 0.5)
-      .setAlpha(props.reducedMotion ? 1 : 0)
+      .setAlpha(0)
       .setDepth(120);
 
-    if (!props.reducedMotion) {
-      scene.tweens.add({
-        targets: text,
-        y: startY - frame.metrics.unitDiameter * 0.58,
-        alpha: { from: 1, to: 0 },
-        duration: Math.max(80, props.segmentDurationMs * 0.32),
-        delay: props.segmentDurationMs * 0.68 + stack * 90,
-        onStart: () => text.setAlpha(1),
-        ease: 'Cubic.Out',
-      });
-    }
+    handles.push(Object.freeze({ feedback, object: text, stack }));
   }
+  return handles;
 }
 
 function drawMovements(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
@@ -285,7 +322,11 @@ function drawMovements(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void 
   }
 }
 
-function drawProjectiles(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
+function drawProjectiles(
+  scene: Phaser.Scene,
+  frame: TeamBattleRenderFrame,
+): ProjectileRenderHandle[] {
+  const handles: ProjectileRenderHandle[] = [];
   for (const entry of frame.projectiles) {
     const line = scene.add.graphics().setDepth(10);
     const color = entry.projectile.intercepted ? 0xfbbf24 : 0x67e8f9;
@@ -296,18 +337,9 @@ function drawProjectiles(scene: Phaser.Scene, frame: TeamBattleRenderFrame): voi
       .circle(entry.from.x, entry.from.y, frame.metrics.projectileDiameter / 2, color, 1)
       .setStrokeStyle(Math.max(1, frame.metrics.tileSize * 0.018), 0xffffff, 0.8)
       .setDepth(18);
-    if (props.reducedMotion) {
-      projectile.setPosition(entry.to.x, entry.to.y);
-    } else {
-      scene.tweens.add({
-        targets: projectile,
-        x: entry.to.x,
-        y: entry.to.y,
-        duration: Math.max(80, props.segmentDurationMs * 0.94),
-        ease: 'Sine.InOut',
-      });
-    }
+    handles.push(Object.freeze({ entry, object: projectile }));
   }
+  return handles;
 }
 
 function addUnitSprite(
@@ -347,16 +379,15 @@ function addUnitSprite(
       });
     }
     sprite.play(animationKey);
+    const savedProgress = spriteAnimationProgress.get(`${combatant.combatantId}:${animationKey}`);
+    if (savedProgress !== undefined) sprite.anims.setProgress(savedProgress);
   }
 
   return sprite;
 }
 
-function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
-  const duration = Math.max(80, props.segmentDurationMs * 0.94);
-  const instant = props.reducedMotion || !props.playing || props.playbackProgress >= 0.999;
-  const resolutionDelay = duration * 0.68;
-  const resolutionDuration = Math.max(60, duration * 0.32);
+function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): UnitRenderHandle[] {
+  const handles: UnitRenderHandle[] = [];
   for (const unit of frame.units) {
     const { combatant, beforeCombatant, diameter } = unit;
     const beforeHealth = healthRatio(beforeCombatant);
@@ -396,7 +427,7 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         1,
       )
       .setOrigin(0, 0.5)
-      .setScale(instant ? healthRatio(combatant) : beforeHealth, 1);
+      .setScale(beforeHealth, 1);
     const barrierBarHeight = Math.max(2, barHeight * 0.72);
     const barrierBack = scene.add
       .rectangle(
@@ -405,7 +436,7 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         barWidth,
         barrierBarHeight,
         0x020617,
-        (instant ? combatant.barrier : beforeCombatant.barrier) > 0 ? 0.92 : 0,
+        beforeCombatant.barrier > 0 ? 0.92 : 0,
       )
       .setOrigin(0, 0.5);
     const barrier = scene.add
@@ -415,10 +446,10 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
         barWidth,
         barrierBarHeight,
         0x67e8f9,
-        (instant ? combatant.barrier : beforeCombatant.barrier) > 0 ? 1 : 0,
+        beforeCombatant.barrier > 0 ? 1 : 0,
       )
       .setOrigin(0, 0.5)
-      .setScale(instant ? barrierRatio(combatant) : beforeBarrier, 1);
+      .setScale(beforeBarrier, 1);
     const denseRoster = frame.units.length > 10;
     const labelText =
       denseRoster && combatant.side !== props.ownSide
@@ -448,86 +479,106 @@ function drawUnits(scene: Phaser.Scene, frame: TeamBattleRenderFrame): void {
       ])
       .setDepth(20 + unit.to.y);
 
-    if (!instant) {
-      scene.tweens.add({
-        targets: health,
-        scaleX: healthRatio(combatant),
-        duration: resolutionDuration,
-        delay: resolutionDelay,
-        ease: 'Cubic.Out',
-      });
-      scene.tweens.add({
-        targets: barrier,
-        scaleX: barrierRatio(combatant),
-        alpha: combatant.barrier > 0 ? 1 : 0,
-        duration: resolutionDuration,
-        delay: resolutionDelay,
-        ease: 'Cubic.Out',
-      });
-      scene.tweens.add({
-        targets: barrierBack,
-        alpha: combatant.barrier > 0 ? 0.92 : 0,
-        duration: resolutionDuration,
-        delay: resolutionDelay,
-        ease: 'Cubic.Out',
-      });
-    }
+    handles.push(
+      Object.freeze({
+        unit,
+        container,
+        sprite,
+        selection,
+        health,
+        barrier,
+        barrierBack,
+      }),
+    );
+  }
+  return handles;
+}
 
-    if (combatant.defeated && (instant || beforeCombatant.defeated)) {
-      container.setAlpha(0.42);
-      sprite.setAngle(90);
-    } else if (combatant.defeated) {
-      scene.tweens.add({
-        targets: container,
-        alpha: 0.42,
-        duration: Math.max(80, duration * 0.14),
-        delay: duration * 0.86,
-        ease: 'Cubic.In',
-      });
-      scene.tweens.add({
-        targets: sprite,
-        angle: 90,
-        duration: Math.max(100, duration * 0.18),
-        delay: duration * 0.82,
-        ease: 'Back.In',
-      });
-    } else if (!props.reducedMotion && unit.isActor) {
-      scene.tweens.add({
-        targets: selection,
-        alpha: { from: 0.25, to: 0.72 },
-        scaleX: { from: 0.9, to: 1.12 },
-        scaleY: { from: 0.9, to: 1.12 },
-        duration: 420,
-        yoyo: true,
-        repeat: 1,
-      });
-    }
+function interpolate(from: number, to: number, progress: number): number {
+  return from + (to - from) * progress;
+}
 
-    if (!props.reducedMotion && unit.isTarget) {
-      scene.tweens.add({
-        targets: sprite,
-        alpha: { from: 1, to: 0.48 },
-        duration: 110,
-        delay: resolutionDelay,
-        yoyo: true,
-        repeat: 2,
-      });
-    }
+function applyTemporalFrame(progress = props.playbackProgress): void {
+  const frame = temporalFrame;
+  if (!frame) return;
+  const phase = props.reducedMotion ? 1 : clampReplayProgress(progress);
+  const impactPhase = replayImpactProgress(phase);
+  const liveState = interpolateTeamReplayState(props.beat, phase);
+  const liveCombatants = new Map(
+    liveState.combatants.map((combatant) => [combatant.combatantId, combatant]),
+  );
+  const positionSamples: string[] = [];
+  shieldedUnitCount.value = liveState.combatants.filter(
+    (combatant) => combatant.barrier > 0,
+  ).length;
 
-    if (
-      props.reducedMotion ||
-      !props.playing ||
-      (!unit.isMoving && unit.from.x === unit.to.x && unit.from.y === unit.to.y)
-    ) {
-      container.setPosition(unit.to.x, unit.to.y);
+  for (const handle of frame.units) {
+    const combatant = liveCombatants.get(handle.unit.combatant.combatantId);
+    if (!combatant) continue;
+    const position = battlefieldPointToViewport(
+      combatant.presentationPosition,
+      frame.model.metrics,
+    );
+    handle.container
+      .setPosition(position.x, position.y)
+      .setDepth(20 + position.y)
+      .setAlpha(combatant.defeated ? 0.42 : 1);
+    positionSamples.push(
+      `${combatant.combatantId}:${position.x.toFixed(2)},${position.y.toFixed(2)}`,
+    );
+    handle.health.setScale(healthRatio(combatant), 1);
+    handle.barrier.setScale(barrierRatio(combatant), 1).setAlpha(combatant.barrier > 0 ? 1 : 0);
+    handle.barrierBack.setAlpha(combatant.barrier > 0 ? 0.92 : 0);
+    handle.sprite.setAngle(combatant.defeated ? 90 : 0);
+
+    const actorPulse = handle.unit.isActor
+      ? Math.sin(smoothReplayProgress(phase) * Math.PI) ** 2
+      : 0;
+    handle.selection
+      .setAlpha(handle.unit.isActor ? 0.25 + actorPulse * 0.47 : 0.06)
+      .setScale(1 + actorPulse * 0.12);
+    const hitPulse =
+      handle.unit.isTarget && !combatant.defeated ? Math.sin(impactPhase * Math.PI * 3) ** 2 : 0;
+    handle.sprite.setAlpha(1 - hitPulse * 0.52);
+  }
+
+  const projectilePhase = replayProjectileProgress(phase);
+  for (const handle of frame.projectiles) {
+    handle.object.setPosition(
+      interpolate(handle.entry.from.x, handle.entry.to.x, projectilePhase),
+      interpolate(handle.entry.from.y, handle.entry.to.y, projectilePhase),
+    );
+  }
+  unitPositions.value = positionSamples.sort().join('|');
+
+  const buildup = smoothReplayProgress(phase / 0.68);
+  const recovery = 1 - impactPhase;
+  for (const handle of frame.effects) {
+    if (props.reducedMotion) {
+      handle.object.setAlpha(0.58).setScale(1);
     } else {
-      scene.tweens.add({
-        targets: container,
-        x: unit.to.x,
-        y: unit.to.y,
-        duration,
-        ease: 'Sine.InOut',
-      });
+      handle.object.setAlpha((0.12 + buildup * 0.7) * recovery).setScale(0.92 + buildup * 0.08);
+    }
+  }
+
+  for (const handle of frame.feedback) {
+    const delayRatio = (handle.stack * 90) / Math.max(1, props.segmentDurationMs);
+    const feedbackPhase = replayFeedbackProgress(phase, delayRatio);
+    const combatant = liveCombatants.get(handle.feedback.combatantId);
+    const basePosition = combatant
+      ? battlefieldPointToViewport(combatant.presentationPosition, frame.model.metrics)
+      : handle.feedback.position;
+    const startY =
+      basePosition.y - frame.model.metrics.unitDiameter * (0.92 + Math.min(handle.stack, 2) * 0.26);
+    if (props.reducedMotion) {
+      handle.object.setPosition(basePosition.x, startY).setAlpha(1);
+    } else {
+      handle.object
+        .setPosition(
+          basePosition.x,
+          startY - frame.model.metrics.unitDiameter * 0.58 * feedbackPhase,
+        )
+        .setAlpha(Math.sin(feedbackPhase * Math.PI));
     }
   }
 }
@@ -536,6 +587,18 @@ function renderScene(scene: Phaser.Scene): void {
   const width = Math.max(1, scene.scale.width);
   const height = Math.max(1, scene.scale.height);
   scene.tweens.killAll();
+  for (const handle of temporalFrame?.units ?? []) {
+    if (
+      handle.sprite instanceof Phaser.GameObjects.Sprite &&
+      handle.sprite.anims.currentAnim !== null
+    ) {
+      spriteAnimationProgress.set(
+        `${handle.unit.combatant.combatantId}:${handle.sprite.anims.currentAnim.key}`,
+        handle.sprite.anims.getProgress(),
+      );
+    }
+  }
+  temporalFrame = null;
   scene.children.removeAll(true);
 
   const frame = buildTeamBattleRenderFrame({
@@ -552,15 +615,22 @@ function renderScene(scene: Phaser.Scene): void {
   };
   effectCount.value = frame.effects.length;
   feedbackCount.value = frame.feedback.length;
-  shieldedUnitCount.value = frame.units.filter((unit) => unit.combatant.barrier > 0).length;
 
   drawArena(scene, frame);
   drawObstacles(scene, frame);
-  drawEffects(scene, frame);
+  const effects = drawEffects(scene, frame);
   drawMovements(scene, frame);
-  drawProjectiles(scene, frame);
-  drawUnits(scene, frame);
-  drawFeedback(scene, frame);
+  const projectiles = drawProjectiles(scene, frame);
+  const units = drawUnits(scene, frame);
+  const feedback = drawFeedback(scene, frame);
+  temporalFrame = Object.freeze({
+    model: frame,
+    units: Object.freeze(units),
+    projectiles: Object.freeze(projectiles),
+    effects: Object.freeze(effects),
+    feedback: Object.freeze(feedback),
+  });
+  applyTemporalFrame();
 }
 
 async function buildGame(): Promise<void> {
@@ -604,7 +674,11 @@ async function buildGame(): Promise<void> {
         sceneRef.value = this;
         renderScene(this);
         this.tweens.timeScale = props.speed;
-        if (!props.playing) this.tweens.pauseAll();
+        this.anims.globalTimeScale = props.speed;
+        if (!props.playing) {
+          this.tweens.pauseAll();
+          this.anims.pauseAll();
+        }
         this.scale.on('resize', () => renderScene(this));
       },
     },
@@ -620,13 +694,24 @@ watch(
   { flush: 'post' },
 );
 watch(
+  () => props.playbackProgress,
+  (progress) => applyTemporalFrame(progress),
+  { flush: 'sync' },
+);
+watch(
   () => [props.playing, props.speed] as const,
   ([playing, speed]) => {
     const scene = sceneRef.value;
     if (!scene) return;
     scene.tweens.timeScale = speed;
-    if (playing) scene.tweens.resumeAll();
-    else scene.tweens.pauseAll();
+    scene.anims.globalTimeScale = speed;
+    if (playing) {
+      scene.tweens.resumeAll();
+      scene.anims.resumeAll();
+    } else {
+      scene.tweens.pauseAll();
+      scene.anims.pauseAll();
+    }
   },
   { flush: 'post' },
 );
@@ -638,6 +723,8 @@ onBeforeUnmount(() => {
   rebuildGeneration += 1;
   game?.destroy(true);
   game = null;
+  temporalFrame = null;
+  spriteAnimationProgress.clear();
   sceneRef.value = null;
 });
 </script>
@@ -663,6 +750,7 @@ onBeforeUnmount(() => {
     :data-playback-tick="playbackTick.toFixed(2)"
     :data-playback-progress="playbackProgress.toFixed(3)"
     :data-shielded-unit-count="shieldedUnitCount"
+    :data-unit-positions="unitPositions"
   />
 </template>
 

@@ -26,14 +26,51 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
     })
     .toBeGreaterThan(0.25);
 
+  const initialPositions = await battlefield.getAttribute('data-unit-positions');
+  expect(initialPositions).toBeTruthy();
+  await expect
+    .poll(async () => await battlefield.getAttribute('data-unit-positions'), {
+      timeout: 8000,
+    })
+    .not.toBe(initialPositions);
+
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const pausedTick = Number(await battlefield.getAttribute('data-playback-tick'));
+  const pausedPositions = await battlefield.getAttribute('data-unit-positions');
   await page.waitForTimeout(250);
   expect(Number(await battlefield.getAttribute('data-playback-tick'))).toBeCloseTo(pausedTick, 1);
+  expect(await battlefield.getAttribute('data-unit-positions')).toBe(pausedPositions);
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect
     .poll(async () => Number(await battlefield.getAttribute('data-playback-tick')))
     .toBeGreaterThan(pausedTick);
+
+  const displacementBeat = page
+    .locator('.replay-lab__timeline button')
+    .filter({ hasText: 'displacement' })
+    .first();
+  await expect(displacementBeat).toBeVisible();
+  await displacementBeat.click();
+  await page.getByRole('button', { name: 'Previous', exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByTestId('replay-scene-counter')).toContainText('displacement');
+  const distinctDisplacementPositions = await battlefield.evaluate(
+    (element) =>
+      new Promise<number>((resolve) => {
+        const samples = new Set<string>();
+        const startedAt = performance.now();
+        const sample = () => {
+          samples.add(element.getAttribute('data-unit-positions') ?? '');
+          if (samples.size >= 4 || performance.now() - startedAt >= 6000) {
+            resolve(samples.size);
+            return;
+          }
+          requestAnimationFrame(sample);
+        };
+        sample();
+      }),
+  );
+  expect(distinctDisplacementPositions).toBeGreaterThanOrEqual(4);
 
   await expect
     .poll(async () => Number(await battlefield.getAttribute('data-unit-size')))
@@ -90,6 +127,20 @@ test('renders a scale-preserving Phaser team battle simulation', async ({ page }
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByTestId('replay-scene-counter')).toContainText('Live event');
   await expect(page.getByTestId('replay-scene-counter')).toContainText('tick');
+
+  const terminalCards = await page
+    .locator('.replay-lab__timeline button')
+    .evaluateAll((buttons) => buttons.slice(-3).map((button) => button.textContent ?? ''));
+  expect(terminalCards[0]).toContain('Resonant Wave');
+  expect(terminalCards[1]).toContain('defeated');
+  expect(terminalCards[2]).toContain('wins');
+  const terminalTicks = terminalCards.map((text) => {
+    const match = text.match(/tick\s+(\d+)/i);
+    expect(match).not.toBeNull();
+    return Number(match?.[1]);
+  });
+  expect(terminalTicks[1] - terminalTicks[0]).toBe(1);
+  expect(terminalTicks[2] - terminalTicks[1]).toBe(1);
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await expect(page.locator('.battle-simulation__team--opponent strong')).toHaveText('0');

@@ -717,6 +717,7 @@ const CONCURRENT_BEAT_KINDS = new Set<TeamReplayBeat['kind']>([
 ]);
 
 function replayBeatTick(beat: TeamReplayBeat): number | null {
+  if (beat.tick !== null && beat.tick !== undefined) return beat.tick;
   const actionTick =
     beat.kind === 'cast'
       ? beat.action?.castStartedAtTick
@@ -802,6 +803,66 @@ function mergeConcurrentReplayBeats(beats: readonly TeamReplayBeat[]): readonly 
     index = nextIndex;
   }
   return Object.freeze(merged);
+}
+
+function compactCausalResolutionTicks(beats: readonly TeamReplayBeat[]): readonly TeamReplayBeat[] {
+  let terminalImpact: { readonly tick: number; readonly combatantIds: ReadonlySet<string> } | null =
+    null;
+
+  return Object.freeze(
+    beats.map((beat) => {
+      const beforeById = new Map(
+        beat.stateBefore.combatants.map((combatant) => [combatant.combatantId, combatant]),
+      );
+      const newlyZeroHealth = beat.stateAfter.combatants
+        .filter((combatant) => {
+          const before = beforeById.get(combatant.combatantId);
+          return before !== undefined && before.health > 0 && combatant.health <= 0;
+        })
+        .map((combatant) => combatant.combatantId);
+      const isDamageImpact =
+        beat.action !== null ||
+        beat.rawEvents.some((event) =>
+          ['damage_applied', 'collision_damage_applied', 'field_effect_applied'].includes(
+            eventKind(event),
+          ),
+        );
+      const authoredTick = replayBeatTick(beat) ?? beat.tick ?? 0;
+
+      if (newlyZeroHealth.length > 0 && isDamageImpact) {
+        terminalImpact = {
+          tick: authoredTick,
+          combatantIds: new Set(newlyZeroHealth),
+        };
+        return beat.tick === authoredTick ? beat : Object.freeze({ ...beat, tick: authoredTick });
+      }
+
+      if (!terminalImpact) return beat;
+      const resolvesTerminalCombatant = beat.targetIds.some((combatantId) =>
+        terminalImpact!.combatantIds.has(combatantId),
+      );
+      if (resolvesTerminalCombatant && (beat.kind === 'defeat' || beat.kind === 'simultaneous')) {
+        return Object.freeze({ ...beat, tick: terminalImpact.tick + 1 });
+      }
+      if (beat.kind === 'finish') {
+        const compacted = Object.freeze({ ...beat, tick: terminalImpact.tick + 2 });
+        terminalImpact = null;
+        return compacted;
+      }
+      if (beat.kind === 'wait' || beat.kind === 'recovery') {
+        return Object.freeze({ ...beat, tick: terminalImpact.tick + 1 });
+      }
+      if (
+        beat.kind === 'action' ||
+        beat.kind === 'cast' ||
+        beat.kind === 'move' ||
+        beat.kind === 'projectile'
+      ) {
+        terminalImpact = null;
+      }
+      return beat;
+    }),
+  );
 }
 
 function targetOutcome(
@@ -1824,7 +1885,8 @@ export function buildTeamBattleReplayTimeline(
     );
   }
 
-  const concurrentBeats = mergeConcurrentReplayBeats(beats);
+  const causalBeats = compactCausalResolutionTicks(beats);
+  const concurrentBeats = mergeConcurrentReplayBeats(causalBeats);
   return Object.freeze({
     battleId: battle.id,
     ownSide,

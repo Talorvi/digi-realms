@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TeamReplayBeat, TeamReplayState } from './team-battle-types';
-import { interpolateTeamReplayState } from './team-battle-live-state';
+import {
+  interpolateTeamReplayState,
+  replayFeedbackProgress,
+  replayImpactProgress,
+  replayProjectileProgress,
+} from './team-battle-live-state';
 
 function state(x: number, health: number, defeated: boolean): TeamReplayState {
   return Object.freeze({
@@ -57,5 +62,33 @@ describe('live team replay state', () => {
     expect(complete.presentationPosition.x).toBe(8);
     expect(complete.health).toBe(0);
     expect(complete.defeated).toBe(true);
+  });
+
+  it('interpolates forced displacement at impact instead of teleporting', () => {
+    const displacementBeat: TeamReplayBeat = Object.freeze({
+      ...beat,
+      id: 'beat:displacement',
+      kind: 'displacement',
+      actorId: null,
+      movingActorIds: Object.freeze([]),
+    });
+
+    expect(
+      interpolateTeamReplayState(displacementBeat, 0.5).combatants[0]!.presentationPosition.x,
+    ).toBe(2);
+    expect(
+      interpolateTeamReplayState(displacementBeat, 0.84).combatants[0]!.presentationPosition.x,
+    ).toBeCloseTo(5);
+    expect(
+      interpolateTeamReplayState(displacementBeat, 1).combatants[0]!.presentationPosition.x,
+    ).toBe(8);
+  });
+
+  it('derives projectile, impact and feedback phases from one replay clock', () => {
+    expect(replayProjectileProgress(0.34)).toBeCloseTo(0.5);
+    expect(replayImpactProgress(0.5)).toBe(0);
+    expect(replayImpactProgress(0.84)).toBeCloseTo(0.5);
+    expect(replayFeedbackProgress(0.68)).toBe(0);
+    expect(replayFeedbackProgress(1)).toBe(1);
   });
 });
