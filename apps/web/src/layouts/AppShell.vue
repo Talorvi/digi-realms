@@ -27,7 +27,10 @@ const shortLabels: Record<(typeof primaryRoutes)[number]['name'], string> = {
 
 const isHabitatRoute = computed(() => route.name === 'habitat');
 const isBattleReplayRoute = computed(() => route.name === 'battle-replay');
-const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.value);
+const isJournalRoute = computed(() => route.name === 'journal');
+const isDarkRoute = computed(
+  () => isHabitatRoute.value || isBattleReplayRoute.value || isJournalRoute.value,
+);
 </script>
 
 <template>
@@ -89,31 +92,44 @@ const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.v
           v-if="!isBattleReplayRoute"
           class="border-b px-5 py-4 backdrop-blur lg:px-8"
           :class="
-            isHabitatRoute
+            isHabitatRoute || isJournalRoute
               ? 'border-emerald-950/80 bg-[#091311]/90'
               : 'border-stone-200 bg-white/90'
           "
         >
           <div
             class="mx-auto flex items-center justify-between gap-4"
-            :class="isHabitatRoute ? 'max-w-[1450px]' : 'max-w-6xl'"
+            :class="isHabitatRoute || isJournalRoute ? 'max-w-[1450px]' : 'max-w-6xl'"
           >
             <div>
               <p
                 class="text-xs font-semibold uppercase tracking-[0.2em] lg:hidden"
-                :class="isHabitatRoute ? 'text-emerald-300' : 'text-cyan-700'"
+                :class="isHabitatRoute || isJournalRoute ? 'text-emerald-300' : 'text-cyan-700'"
               >
                 Digital Realms
               </p>
-              <p :class="isHabitatRoute ? 'text-sm text-stone-400' : 'text-sm text-stone-500'">
-                {{ isHabitatRoute ? 'Personal terrarium' : 'First Pulse' }} ·
+              <p
+                :class="
+                  isHabitatRoute || isJournalRoute
+                    ? 'text-sm text-stone-400'
+                    : 'text-sm text-stone-500'
+                "
+              >
+                {{
+                  isHabitatRoute
+                    ? 'Personal terrarium'
+                    : isJournalRoute
+                      ? 'Field archive'
+                      : 'First Pulse'
+                }}
+                ·
                 {{ environment.name }}
               </p>
             </div>
             <div
               class="rounded-full border px-3 py-1.5 text-xs"
               :class="
-                isHabitatRoute
+                isHabitatRoute || isJournalRoute
                   ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
                   : 'border-stone-200 bg-stone-50 text-stone-600'
               "
@@ -129,7 +145,7 @@ const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.v
           :class="
             isBattleReplayRoute
               ? 'w-full max-w-none p-0'
-              : isHabitatRoute
+              : isHabitatRoute || isJournalRoute
                 ? 'max-w-[1450px] px-3 py-4 lg:px-5 lg:py-5'
                 : 'max-w-6xl px-5 py-8 lg:px-8 lg:py-10'
           "
@@ -147,7 +163,9 @@ const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.v
       v-if="!isBattleReplayRoute"
       class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] backdrop-blur lg:hidden"
       :class="
-        isHabitatRoute ? 'border-emerald-950 bg-[#091311]/95' : 'border-stone-200 bg-white/95'
+        isHabitatRoute || isJournalRoute
+          ? 'border-emerald-950 bg-[#091311]/95'
+          : 'border-stone-200 bg-white/95'
       "
       aria-label="Primary navigation"
       data-testid="mobile-primary-navigation"
@@ -158,7 +176,9 @@ const isDarkRoute = computed(() => isHabitatRoute.value || isBattleReplayRoute.v
         :to="item.path"
         class="rounded-lg px-1 py-2 text-center text-[0.68rem] font-medium text-stone-500 focus-visible:outline-2 focus-visible:outline-emerald-500"
         :active-class="
-          isHabitatRoute ? 'bg-emerald-950/80 text-emerald-200' : 'bg-cyan-50 text-cyan-800'
+          isHabitatRoute || isJournalRoute
+            ? 'bg-emerald-950/80 text-emerald-200'
+            : 'bg-cyan-50 text-cyan-800'
         "
       >
         {{ shortLabels[item.name] }}
