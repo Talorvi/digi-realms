@@ -106,7 +106,7 @@ grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$CALENDAR_COUNT")"
 grep -q '"world-date:' <<<"$SCHEDULE_RESULT"
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$SCHEDULE_COUNT")"
 grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(tail -n 1 <<<"$WEATHER_COUNT")"
-grep -q '"0.76.0-world-calendar-seasons"' <<<"$MODULE_RESULT"
+grep -q '"0.76.1-world-calendar-seasons"' <<<"$MODULE_RESULT"
 grep -Eq '[|[:space:]]54[[:space:]]*$' <<<"$MODULE_RESULT"
 
 printf '%s\n' 'World calendar, thirteen-month UI, five seasons, regional expressions, and schema-54 scheduling passed on desktop and mobile.'

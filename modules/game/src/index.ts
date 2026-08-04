@@ -310,7 +310,7 @@ import {
 } from '@digital-realms/domain/world';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.76.0-world-calendar-seasons';
+const MODULE_VERSION = '0.76.1-world-calendar-seasons';
 const SCHEMA_VERSION = 54;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
 
@@ -5079,6 +5079,15 @@ function persistExpeditionWeatherSchedule(
   state: StoredExpeditionRegionWeatherState,
 ): void {
   const scheduleKey = expeditionWeatherScheduleKey(state.regionKey, state.windowSequence);
+  for (const scheduled of ctx.db.expeditionWeatherSchedule.regionKey.filter(state.regionKey)) {
+    if (
+      scheduled.scheduleKey !== scheduleKey ||
+      scheduled.expectedWindowSequence !== state.windowSequence ||
+      scheduled.scheduledFor.toMillis() !== state.windowEndsAt.toMillis()
+    ) {
+      ctx.db.expeditionWeatherSchedule.delete(scheduled);
+    }
+  }
   if (ctx.db.expeditionWeatherSchedule.scheduleKey.find(scheduleKey)) return;
   ctx.db.expeditionWeatherSchedule.insert({
     scheduledId: 0n,

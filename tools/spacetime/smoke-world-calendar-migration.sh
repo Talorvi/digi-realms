@@ -140,7 +140,7 @@ grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(sed -n '3p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(sed -n '4p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(sed -n '5p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(sed -n '6p' <<<"$FIRST_SNAPSHOT")"
-grep -q '"0.76.0-world-calendar-seasons"' <<<"$(sed -n '7p' <<<"$FIRST_SNAPSHOT")"
+grep -q '"0.76.1-world-calendar-seasons"' <<<"$(sed -n '7p' <<<"$FIRST_SNAPSHOT")"
 grep -Eq '[|[:space:]]54[[:space:]]*$' <<<"$(sed -n '7p' <<<"$FIRST_SNAPSHOT")"
 
 spacetime call --no-config --server "$SERVER" --yes "$DATABASE" \

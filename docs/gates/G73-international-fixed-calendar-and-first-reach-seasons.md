@@ -42,5 +42,5 @@ Passed locally.
 - migration produced exactly one calendar state, one midnight schedule, three weather states, and
   three weather schedules and remained idempotent;
 - verified current fixture date: `Vespera, 20 Zephra 2026`, `Driftfall`;
-- verified module version: `0.76.0-world-calendar-seasons`, schema 54;
+- verified module version: `0.76.1-world-calendar-seasons`, schema 54;
 - server-private content remained absent from the production web bundle.

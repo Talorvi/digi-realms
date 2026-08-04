@@ -2,7 +2,7 @@
 
 ## Status
 
-Delivered locally as module `0.76.0-world-calendar-seasons`, schema 54.
+Delivered locally as module `0.76.1-world-calendar-seasons`, schema 54.
 
 ## Goal
 

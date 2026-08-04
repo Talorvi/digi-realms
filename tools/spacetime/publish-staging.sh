@@ -342,7 +342,21 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.76.0-world-calendar-seasons' <<<"$RESULT"
+grep -q '0.76.1-world-calendar-seasons' <<<"$RESULT"
 grep -Eq '[|[:space:]]54[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
+
+WEATHER_SCHEDULE_COUNT="$(spacetime sql \
+  --no-config \
+  --server "$SERVER" \
+  "$DATABASE" \
+  'SELECT COUNT(*) AS weather_schedule_count FROM expedition_weather_schedule')"
+CALENDAR_SCHEDULE_COUNT="$(spacetime sql \
+  --no-config \
+  --server "$SERVER" \
+  "$DATABASE" \
+  'SELECT COUNT(*) AS calendar_schedule_count FROM world_calendar_schedule')"
+printf '%s\n%s\n' "$WEATHER_SCHEDULE_COUNT" "$CALENDAR_SCHEDULE_COUNT"
+grep -Eq '^[[:space:]]*3[[:space:]]*$' <<<"$(tail -n 1 <<<"$WEATHER_SCHEDULE_COUNT")"
+grep -Eq '^[[:space:]]*1[[:space:]]*$' <<<"$(tail -n 1 <<<"$CALENDAR_SCHEDULE_COUNT")"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"
