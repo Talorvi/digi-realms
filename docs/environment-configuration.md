@@ -15,7 +15,16 @@ Required browser variables:
 - `VITE_CONTENT_RELEASE`;
 - `VITE_RULESET_VERSION`.
 
-OIDC issuer and public client ID are optional until the authentication task, but they must be supplied together.
+OIDC issuer and public client ID activate Google/Discord social authentication. They must be supplied
+together. Local development may leave both empty to preserve isolated anonymous tests. Preview and
+production should use:
+
+```text
+VITE_OIDC_ISSUER=https://auth.spacetimedb.com/oidc
+VITE_OIDC_CLIENT_ID=<SpacetimeAuth public client ID>
+```
+
+See `docs/runbooks/social-authentication.md` for provider callbacks and release verification.
 
 ## Private variables
 

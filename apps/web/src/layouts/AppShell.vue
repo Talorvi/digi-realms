@@ -6,13 +6,14 @@ import { webEnvironmentKey } from '../config/environment';
 import ConnectionBanner from '../components/system/ConnectionBanner.vue';
 import FatalErrorState from '../components/system/FatalErrorState.vue';
 import LoadingState from '../components/system/LoadingState.vue';
-import UnauthenticatedState from '../components/system/UnauthenticatedState.vue';
 import { primaryRoutes } from '../router';
+import { useAuthSessionStore } from '../stores/auth-session';
 import { useSystemStatusStore } from '../stores/system-status';
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const systemStatus = useSystemStatusStore();
 const session = useSpacetimeSessionStore();
+const auth = useAuthSessionStore();
 const route = useRoute();
 const environment = inject(webEnvironmentKey);
 if (!environment) {
@@ -32,6 +33,7 @@ const isHabitatRoute = computed(() => route.name === 'habitat');
 const isBattleReplayRoute = computed(() => route.name === 'battle-replay');
 const isJournalRoute = computed(() => route.name === 'journal');
 const isCalendarRoute = computed(() => route.name === 'calendar');
+const isAuthRoute = computed(() => route.name === 'login' || route.name === 'auth-callback');
 const isDarkRoute = computed(
   () =>
     isHabitatRoute.value ||
@@ -39,6 +41,11 @@ const isDarkRoute = computed(
     isJournalRoute.value ||
     isCalendarRoute.value,
 );
+
+async function signOut(): Promise<void> {
+  session.disconnect();
+  await auth.signOut();
+}
 </script>
 
 <template>
@@ -56,13 +63,13 @@ const isDarkRoute = computed(
     <div
       class="mx-auto grid min-h-dvh"
       :class="
-        isBattleReplayRoute
+        isBattleReplayRoute || isAuthRoute
           ? 'max-w-none lg:grid-cols-1'
           : 'max-w-[1900px] lg:grid-cols-[15rem_1fr]'
       "
     >
       <aside
-        v-if="!isBattleReplayRoute"
+        v-if="!isBattleReplayRoute && !isAuthRoute"
         class="hidden border-r border-emerald-950/80 bg-[radial-gradient(circle_at_top,#153025_0%,#090f0e_42%,#050908_100%)] px-5 py-7 text-stone-100 lg:flex lg:flex-col"
         aria-label="Primary navigation"
         data-testid="desktop-primary-navigation"
@@ -97,7 +104,7 @@ const isDarkRoute = computed(
       <div class="min-w-0" :class="isBattleReplayRoute ? 'pb-0' : 'pb-24 lg:pb-0'">
         <ConnectionBanner />
         <header
-          v-if="!isBattleReplayRoute"
+          v-if="!isBattleReplayRoute && !isAuthRoute"
           class="border-b px-5 py-4 backdrop-blur lg:px-8"
           :class="
             isHabitatRoute || isJournalRoute || isCalendarRoute
@@ -142,29 +149,53 @@ const isDarkRoute = computed(
                 {{ environment.name }}
               </p>
             </div>
-            <RouterLink
-              v-if="session.worldCalendar"
-              to="/calendar"
-              class="hidden rounded-full border px-3 py-1.5 text-xs transition hover:-translate-y-0.5 sm:block"
-              :class="
-                isHabitatRoute || isJournalRoute || isCalendarRoute
-                  ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
-                  : 'border-stone-200 bg-stone-50 text-stone-600'
-              "
-            >
-              {{ session.worldCalendar.displayName }} ·
-              {{ session.worldCalendar.seasonDisplayName }}
-            </RouterLink>
-            <div
-              v-else
-              class="rounded-full border px-3 py-1.5 text-xs"
-              :class="
-                isHabitatRoute || isJournalRoute || isCalendarRoute
-                  ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
-                  : 'border-stone-200 bg-stone-50 text-stone-600'
-              "
-            >
-              Server-authoritative
+            <div class="flex items-center gap-2">
+              <RouterLink
+                v-if="session.worldCalendar"
+                to="/calendar"
+                class="hidden rounded-full border px-3 py-1.5 text-xs transition hover:-translate-y-0.5 sm:block"
+                :class="
+                  isHabitatRoute || isJournalRoute || isCalendarRoute
+                    ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
+                    : 'border-stone-200 bg-stone-50 text-stone-600'
+                "
+              >
+                {{ session.worldCalendar.displayName }} ·
+                {{ session.worldCalendar.seasonDisplayName }}
+              </RouterLink>
+              <div
+                v-else
+                class="rounded-full border px-3 py-1.5 text-xs"
+                :class="
+                  isHabitatRoute || isJournalRoute || isCalendarRoute
+                    ? 'border-emerald-900/80 bg-emerald-950/40 text-emerald-200'
+                    : 'border-stone-200 bg-stone-50 text-stone-600'
+                "
+              >
+                Server-authoritative
+              </div>
+              <RouterLink
+                v-if="session.player"
+                to="/profile"
+                class="rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:-translate-y-0.5"
+                :class="
+                  isHabitatRoute || isJournalRoute || isCalendarRoute
+                    ? 'border-emerald-800 bg-emerald-950/50 text-emerald-100'
+                    : 'border-stone-300 bg-white text-stone-700'
+                "
+                data-testid="profile-link"
+              >
+                {{ session.player.displayName }}
+              </RouterLink>
+              <button
+                v-if="auth.isAuthenticated"
+                type="button"
+                class="rounded-full border border-stone-300 px-3 py-1.5 text-xs text-stone-500 transition hover:border-stone-400 hover:text-stone-800"
+                data-testid="sign-out"
+                @click="signOut"
+              >
+                Sign out
+              </button>
             </div>
           </div>
         </header>
@@ -183,14 +214,13 @@ const isDarkRoute = computed(
         >
           <FatalErrorState v-if="systemStatus.state === 'fatal-error'" />
           <LoadingState v-else-if="systemStatus.state === 'initializing'" />
-          <UnauthenticatedState v-else-if="systemStatus.state === 'unauthenticated'" />
           <RouterView v-else />
         </main>
       </div>
     </div>
 
     <nav
-      v-if="!isBattleReplayRoute"
+      v-if="!isBattleReplayRoute && !isAuthRoute && systemStatus.state !== 'unauthenticated'"
       class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-8px_24px_rgba(0,0,0,0.16)] backdrop-blur lg:hidden"
       :class="
         isHabitatRoute || isJournalRoute || isCalendarRoute

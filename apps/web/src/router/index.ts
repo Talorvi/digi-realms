@@ -14,6 +14,24 @@ export const primaryRoutes = [
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/habitat' },
   {
+    path: '/login',
+    name: 'login',
+    component: () => import('../components/system/UnauthenticatedState.vue'),
+    meta: { title: 'Sign in' },
+  },
+  {
+    path: '/auth/callback',
+    name: 'auth-callback',
+    component: () => import('../views/AuthCallbackView.vue'),
+    meta: { title: 'Completing sign in' },
+  },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: () => import('../views/ProfileView.vue'),
+    meta: { title: 'Player profile' },
+  },
+  {
     path: '/onboarding',
     name: 'onboarding',
     component: () => import('../views/OnboardingView.vue'),

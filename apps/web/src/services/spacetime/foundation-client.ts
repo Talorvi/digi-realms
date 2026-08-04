@@ -199,6 +199,7 @@ export type FoundationConnectionState =
 export interface FoundationClientConfig {
   readonly uri: string;
   readonly database: string;
+  readonly token?: string;
   readonly tokenStore?: SpacetimeTokenStore;
 }
 
@@ -1756,7 +1757,7 @@ export class FoundationSpacetimeClient {
   public constructor(config: FoundationClientConfig, listener: FoundationClientListener) {
     this.#config = config;
     this.#listener = listener;
-    this.#token = config.tokenStore?.load();
+    this.#token = config.token ?? config.tokenStore?.load();
   }
 
   public connect(): void {
@@ -2203,7 +2204,7 @@ export class FoundationSpacetimeClient {
           this.#clearConnectTimeout();
           this.#connection = connection;
           this.#token = token;
-          this.#config.tokenStore?.save(token);
+          if (this.#config.tokenStore) this.#config.tokenStore.save(token);
           this.#identity = identity.toHexString();
           this.#setState('subscribing', null);
           this.#subscribe(connection);

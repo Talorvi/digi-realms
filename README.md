@@ -168,8 +168,11 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 67 seeded world climate fields roadmap](docs/agent-implementation-roadmap-phase-67.md)
 - [Phase 68 International Fixed Calendar and First Reach seasonal roadmap](docs/agent-implementation-roadmap-phase-68.md)
 - [Phase 69 canonical pre-production database reset roadmap](docs/agent-implementation-roadmap-phase-69.md)
+- [Phase 70 Google and Discord social authentication roadmap](docs/agent-implementation-roadmap-phase-70.md)
 - [Seeded world climate fields decision](docs/decisions/0078-seeded-world-climate-fields.md)
 - [International Fixed Calendar and seasonal world time decision](docs/decisions/0079-international-fixed-calendar-and-seasonal-world-time.md)
+- [Google and Discord social authentication decision](docs/decisions/0081-google-discord-social-oidc-authentication.md)
+- [Social authentication configuration runbook](docs/runbooks/social-authentication.md)
 - [Pre-production canonical database reset decision](docs/decisions/0080-preproduction-canonical-database-reset.md)
 - [First Reach worldbuilding plan](docs/worldbuilding/first-reach-world-plan.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
@@ -249,6 +252,7 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G72 seeded world climate fields](docs/gates/G72-seeded-world-climate-fields.md)
 - [G73 International Fixed Calendar and First Reach seasons](docs/gates/G73-international-fixed-calendar-and-first-reach-seasons.md)
 - [G74 canonical pre-production database reset](docs/gates/G74-canonical-preproduction-database-reset.md)
+- [G75 Google and Discord social authentication](docs/gates/G75-google-discord-social-authentication.md)
 ## Status
 
 - [x] Legacy README and code structure reviewed

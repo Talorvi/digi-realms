@@ -37,6 +37,7 @@
     "playwright:install": "playwright install chromium",
     "test:e2e": "bash tools/playwright/run-e2e.sh",
     "test:e2e:headed": "bash tools/playwright/run-e2e.sh --headed",
+    "smoke:auth-ui": "bash tools/playwright/smoke-social-auth-ui.sh",
     "playwright:install:local-deps": "bash tools/playwright/install-local-deps.sh",
     "architecture:check": "dependency-cruise --config .dependency-cruiser.cjs apps/web/src modules/game/src packages/contracts/src packages/domain/src packages/content/src packages/test-support/src",
     "architecture:test": "bash tools/architecture/test-boundaries.sh",

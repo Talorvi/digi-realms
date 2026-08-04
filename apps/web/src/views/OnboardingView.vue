@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 
+import { useAuthSessionStore } from '../stores/auth-session';
 import { useSpacetimeSessionStore } from '../stores/spacetime-session';
 
 const session = useSpacetimeSessionStore();
+const auth = useAuthSessionStore();
 const form = reactive({
   username: '',
   displayName: '',
@@ -11,6 +13,19 @@ const form = reactive({
   locale: navigator.language || 'en',
 });
 const errorMessage = ref<string | null>(null);
+let defaultsApplied = false;
+
+watch(
+  () => auth.registrationDefaults,
+  (defaults) => {
+    if (defaultsApplied) return;
+    form.username = defaults.username;
+    form.displayName = defaults.displayName;
+    form.locale = defaults.locale;
+    defaultsApplied = true;
+  },
+  { immediate: true },
+);
 const canSubmit = computed(
   () =>
     session.isReady &&
@@ -37,8 +52,9 @@ async function submit(): Promise<void> {
       Create your player profile
     </h1>
     <p class="mt-3 leading-7 text-stone-600">
-      Your SpaceTimeDB identity authenticates this session. The profile below creates a separate,
-      stable player ID that will own eggs, partners, progress, and collection history.
+      Your Google or Discord identity authenticates this session. The profile below creates a
+      separate game identity that will own eggs, partners, progress, and collection history. Both
+      fields remain editable before registration.
     </p>
 
     <form

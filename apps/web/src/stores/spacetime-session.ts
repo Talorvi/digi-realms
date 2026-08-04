@@ -214,6 +214,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const expeditionCommandPending = ref(false);
   const expeditionCraftCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
+  const connectionToken = ref<string | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
   const isPinging = computed(() => pendingRequestId.value !== null);
@@ -394,19 +395,24 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     }
   }
 
-  function connect(environment: WebEnvironment): void {
-    if (client.value) return;
+  function connect(environment: WebEnvironment, token: string | null = null): void {
+    if (client.value && connectionToken.value === token) return;
+    if (client.value) disconnect();
     const nextClient = new FoundationSpacetimeClient(
       {
         uri: environment.spacetimeServerUrl,
         database: environment.spacetimeDatabase,
-        tokenStore: createSpacetimeTokenStore({
-          uri: environment.spacetimeServerUrl,
-          database: environment.spacetimeDatabase,
-        }),
+        token: token ?? undefined,
+        tokenStore: token
+          ? undefined
+          : createSpacetimeTokenStore({
+              uri: environment.spacetimeServerUrl,
+              database: environment.spacetimeDatabase,
+            }),
       },
       acceptSnapshot,
     );
+    connectionToken.value = token;
     client.value = nextClient;
     nextClient.connect();
   }
@@ -414,6 +420,7 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   function disconnect(): void {
     client.value?.disconnect();
     client.value = null;
+    connectionToken.value = null;
     pendingRequestId.value = null;
     profileCommandPending.value = false;
     eggCommandPending.value = false;

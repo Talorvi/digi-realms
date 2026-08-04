@@ -20,6 +20,7 @@ export function resolveSessionRouteRedirect(state: SessionRouteState): string | 
   )
     return null;
   if (!state.hasPlayer) return state.routeName === 'onboarding' ? null : '/onboarding';
+  if (state.routeName === 'profile') return null;
   if (!state.hasEgg) return state.routeName === 'starter-selection' ? null : '/starter';
   if (state.routeName === 'onboarding' || state.routeName === 'starter-selection')
     return '/habitat';

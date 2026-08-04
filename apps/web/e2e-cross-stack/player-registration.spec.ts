@@ -25,6 +25,13 @@ test('registers a private player and restores the same identity after reload', a
   await page.getByRole('button', { name: 'Create profile' }).click();
 
   await expect(page).toHaveURL(/\/starter$/, { timeout: 10_000 });
+  await page.goto('/profile');
+  await expect(page.getByTestId('profile-view')).toBeVisible();
+  await page.getByTestId('profile-display-name').fill('Renamed Signal');
+  await page.getByRole('button', { name: 'Save profile' }).click();
+  await expect(page.getByText('Profile saved.', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('profile-link')).toHaveText('Renamed Signal');
+
   await page.goto('/__diagnostics/spacetime');
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('player-username')).toHaveText(username);
@@ -39,6 +46,7 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('diagnostic-state')).toHaveText('ready', { timeout: 20_000 });
   await expect(page.getByTestId('player-id')).toHaveText(playerId ?? '');
   await expect(page.getByTestId('player-username')).toHaveText(username);
+  await expect(page.getByTestId('profile-link')).toHaveText('Renamed Signal');
 
   await page.goto('/starter');
   await page.getByRole('button', { name: 'Choose Pulseglass Egg' }).click();

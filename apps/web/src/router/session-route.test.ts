@@ -50,6 +50,17 @@ describe('session route resolution', () => {
     ).toBe('/starter');
   });
 
+  it('allows a registered player to edit the profile before choosing an Egg', () => {
+    expect(
+      resolveSessionRouteRedirect({
+        connectionState: 'ready',
+        hasPlayer: true,
+        hasEgg: false,
+        routeName: 'profile',
+      }),
+    ).toBeNull();
+  });
+
   it('routes a player with an Egg away from onboarding surfaces', () => {
     expect(
       resolveSessionRouteRedirect({
