@@ -17,6 +17,7 @@ import {
   type JournalFamilyKey,
 } from '../journal-presentation';
 import CreaturePortrait from './CreaturePortrait.vue';
+import EvolutionTree from './EvolutionTree.vue';
 
 const props = defineProps<{
   entries: readonly JournalCreatureEntry[];
@@ -94,14 +95,6 @@ const activeTreeNodes = computed(() =>
 const activeTreeEdges = computed(() =>
   props.evolutionTreeEdges.filter((edge) => edge.lineKey === activeLineKey.value),
 );
-
-function treeNodesForStage(stage: string): readonly MyEvolutionTreeNode[] {
-  return activeTreeNodes.value.filter((node) => node.stage === stage);
-}
-
-function incomingTreeEdge(nodeId: string): MyEvolutionTreeEdge | null {
-  return activeTreeEdges.value.find((edge) => edge.targetNodeId === nodeId) ?? null;
-}
 
 function selectFamily(family: JournalFamilyKey): void {
   activeFamily.value = family;
@@ -198,7 +191,7 @@ watch(
         </div>
       </header>
 
-      <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+      <div v-if="viewMode === 'field-guide'" class="mt-4 flex flex-col gap-3 sm:flex-row">
         <label class="relative flex-1">
           <span class="sr-only">Search creatures</span>
           <input
@@ -406,109 +399,25 @@ watch(
         </aside>
       </div>
 
-      <div v-else class="mt-5 overflow-x-auto pb-3">
-        <div
+      <div v-else>
+        <EvolutionTree
           v-if="activeTreeNodes.length > 0"
-          class="grid min-w-[980px] grid-cols-7 gap-3"
-          data-testid="evolution-tree"
-        >
-          <section v-for="stage in journalStageOrder" :key="stage" class="relative">
-            <header class="mb-3 border-b border-white/10 pb-2 text-center">
-              <p class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">
-                {{ stage }}
-              </p>
-            </header>
-
-            <div class="space-y-3">
-              <template v-for="node in treeNodesForStage(stage)" :key="node.nodeId">
-                <button
-                  v-if="node.speciesKey"
-                  type="button"
-                  :data-testid="`evolution-tree-node-${node.nodeId}`"
-                  class="relative w-full rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-left transition hover:border-cyan-700/60"
-                  @click="selectedSpeciesKey = node.speciesKey"
-                >
-                  <CreaturePortrait
-                    compact
-                    :species-key="node.speciesKey"
-                    :display-name="node.displayName"
-                    :stage="node.stage"
-                    :family="activeFamily"
-                  />
-                  <p class="mt-2 truncate text-xs font-semibold text-stone-200">
-                    {{ node.displayName }}
-                  </p>
-                  <p class="mt-0.5 text-[0.62rem] uppercase tracking-wider text-stone-600">
-                    {{ node.researchState ?? 'recognized' }}
-                  </p>
-                  <span
-                    v-if="incomingTreeEdge(node.nodeId)"
-                    class="absolute -left-3 top-8 h-px w-3"
-                    :class="
-                      incomingTreeEdge(node.nodeId)?.status === 'discovered'
-                        ? 'bg-cyan-400/70'
-                        : 'border-t border-dashed border-amber-500/60'
-                    "
-                  />
-                </button>
-
-                <div
-                  v-else
-                  :data-testid="`evolution-tree-node-${node.nodeId}`"
-                  class="relative rounded-2xl border border-dashed p-2"
-                  :class="
-                    node.visibility === 'hinted'
-                      ? 'border-amber-700/30 bg-amber-950/10'
-                      : 'border-white/10'
-                  "
-                >
-                  <CreaturePortrait
-                    compact
-                    obscured
-                    species-key="unknown"
-                    :display-name="node.displayName"
-                    :stage="node.stage"
-                    :family="activeFamily"
-                  />
-                  <p class="mt-2 text-xs font-medium text-stone-600">{{ node.displayName }}</p>
-                  <p class="mt-0.5 text-[0.62rem] text-stone-700">
-                    {{ incomingTreeEdge(node.nodeId)?.publicHint ?? 'No field evidence' }}
-                  </p>
-                  <span
-                    v-if="incomingTreeEdge(node.nodeId)"
-                    class="absolute -left-3 top-8 h-px w-3 border-t border-dashed border-amber-500/60"
-                  />
-                </div>
-              </template>
-
-              <div
-                v-if="treeNodesForStage(stage).length === 0"
-                class="rounded-2xl border border-dashed border-white/10 p-4 text-center"
-              >
-                <p class="text-xs text-stone-700">No released field node</p>
-              </div>
-            </div>
-          </section>
-        </div>
+          :nodes="activeTreeNodes"
+          :edges="activeTreeEdges"
+          :family="activeFamily"
+          :selected-species-key="selectedSpeciesKey"
+          @select="selectedSpeciesKey = $event"
+        />
 
         <div
           v-else
-          class="min-w-[40rem] rounded-[1.6rem] border border-dashed border-white/10 p-10 text-center"
+          class="mt-5 rounded-[1.6rem] border border-dashed border-white/10 p-10 text-center"
         >
           <h3 class="text-lg font-semibold text-stone-300">No safe tree projection yet</h3>
           <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-stone-600">
             This family will receive an evolution graph only after its server-authoritative content
             and privacy projection are released.
           </p>
-        </div>
-
-        <div class="mt-5 flex flex-wrap gap-2 text-[0.65rem] text-stone-500">
-          <span class="rounded-full border border-cyan-800/40 bg-cyan-950/20 px-3 py-1.5">
-            Solid cyan link: personally recorded route
-          </span>
-          <span class="rounded-full border border-white/10 bg-white/[0.025] px-3 py-1.5">
-            Anonymous node: species and route keys were removed by the server
-          </span>
         </div>
       </div>
     </section>
