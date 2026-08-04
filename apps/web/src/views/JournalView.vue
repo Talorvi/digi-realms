@@ -168,6 +168,10 @@ const tabs = computed(() => [
         v-if="activeTab === 'species'"
         :entries="species"
         :form-history="session.partnerFormHistory"
+        :research="session.speciesResearch"
+        :research-clues="session.researchClues"
+        :evolution-tree-nodes="session.evolutionTreeNodes"
+        :evolution-tree-edges="session.evolutionTreeEdges"
       />
       <TechniqueEncyclopedia
         v-else-if="activeTab === 'techniques'"
@@ -188,6 +192,9 @@ const tabs = computed(() => [
         :species="species"
         :techniques="techniques"
         :partners="session.partnerArchive"
+        :progression="session.accountProgression"
+        :achievements="session.achievements"
+        :mission-unlocks="session.missionUnlocks"
       />
     </div>
   </section>

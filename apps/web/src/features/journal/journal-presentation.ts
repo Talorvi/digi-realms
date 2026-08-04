@@ -1,5 +1,4 @@
 import type {
-  MyPartnerArchiveEntry,
   MySpeciesJournalEntry,
   MyTechniqueJournalEntry,
   SharedTechniqueSchool,
@@ -7,7 +6,6 @@ import type {
 
 export type JournalTab = 'species' | 'techniques' | 'partners' | 'player';
 export type JournalFamilyKey = 'pulseglass' | 'underbloom';
-export type JournalResearchState = 'recognized' | 'observed' | 'researched' | 'mastered';
 
 export interface JournalFamilyDefinition {
   readonly key: JournalFamilyKey;
@@ -19,21 +17,10 @@ export interface JournalFamilyDefinition {
 
 export interface JournalCreatureEntry extends MySpeciesJournalEntry {
   readonly family: JournalFamilyKey;
-  readonly researchState: JournalResearchState;
 }
 
 export interface JournalTechniqueEntry extends MyTechniqueJournalEntry {
   readonly school: SharedTechniqueSchool;
-}
-
-export interface JournalAchievement {
-  readonly key: string;
-  readonly title: string;
-  readonly description: string;
-  readonly category: string;
-  readonly progress: number;
-  readonly target: number;
-  readonly icon: string;
 }
 
 export const journalFamilies: readonly JournalFamilyDefinition[] = Object.freeze([
@@ -78,18 +65,10 @@ export function familyForSpecies(speciesKey: string): JournalFamilyKey {
   return underbloomPreviewKeys.has(speciesKey) ? 'underbloom' : 'pulseglass';
 }
 
-export function researchStateFor(entry: MySpeciesJournalEntry): JournalResearchState {
-  if (entry.formVisitCount >= 3 && entry.discoveredRouteCount >= 2) return 'mastered';
-  if (entry.formVisitCount >= 2 && entry.discoveredRouteCount >= 1) return 'researched';
-  if (entry.raisedPartnerCount > 0 || entry.currentPartnerCount > 0) return 'observed';
-  return 'recognized';
-}
-
 export function toJournalCreature(entry: MySpeciesJournalEntry): JournalCreatureEntry {
   return Object.freeze({
     ...entry,
     family: familyForSpecies(entry.speciesKey),
-    researchState: researchStateFor(entry),
   });
 }
 
@@ -124,77 +103,6 @@ export function formatKey(value: string | null): string {
 export function stageIndex(stage: string): number {
   const index = journalStageOrder.findIndex((candidate) => candidate === stage);
   return index === -1 ? journalStageOrder.length : index;
-}
-
-export function journalAchievements(input: {
-  readonly species: readonly JournalCreatureEntry[];
-  readonly techniques: readonly JournalTechniqueEntry[];
-  readonly partners: readonly MyPartnerArchiveEntry[];
-}): readonly JournalAchievement[] {
-  const masteredSpecies = input.species.filter(
-    (entry) => entry.researchState === 'mastered',
-  ).length;
-  const routes = input.species.reduce((total, entry) => total + entry.discoveredRouteCount, 0);
-  const equipped = input.techniques.filter((entry) => entry.currentlyEquipped).length;
-  const battles = input.partners.reduce((total, entry) => total + entry.practiceBattleCount, 0);
-  const highestLevel = input.partners.reduce((highest, entry) => Math.max(highest, entry.level), 0);
-
-  return Object.freeze([
-    {
-      key: 'first-observation',
-      title: 'First Observation',
-      description: 'Register the first creature in the field journal.',
-      category: 'Research',
-      progress: Math.min(input.species.length, 1),
-      target: 1,
-      icon: '◌',
-    },
-    {
-      key: 'branch-reader',
-      title: 'Branch Reader',
-      description: 'Document five evolution routes across your partners.',
-      category: 'Evolution',
-      progress: Math.min(routes, 5),
-      target: 5,
-      icon: '⌁',
-    },
-    {
-      key: 'field-master',
-      title: 'Field Master',
-      description: 'Raise one species to the mastered research state.',
-      category: 'Research',
-      progress: Math.min(masteredSpecies, 1),
-      target: 1,
-      icon: '✦',
-    },
-    {
-      key: 'prepared-partner',
-      title: 'Prepared Partner',
-      description: 'Equip a complete set of four techniques.',
-      category: 'Techniques',
-      progress: Math.min(equipped, 4),
-      target: 4,
-      icon: '◇',
-    },
-    {
-      key: 'practice-notes',
-      title: 'Practice Notes',
-      description: 'Record ten practice battles in companion histories.',
-      category: 'Combat',
-      progress: Math.min(battles, 10),
-      target: 10,
-      icon: '⚔',
-    },
-    {
-      key: 'seasoned-companion',
-      title: 'Seasoned Companion',
-      description: 'Raise a companion to level five.',
-      category: 'Companions',
-      progress: Math.min(highestLevel, 5),
-      target: 5,
-      icon: '▲',
-    },
-  ]);
 }
 
 export const techniqueSchoolCopy: Readonly<

@@ -25,6 +25,9 @@ import type {
   HealthEventType,
   InteractWithEnvironmentInput,
   MyActivePartner,
+  MyAccountProgression,
+  MyAccountProgressionEvent,
+  MyAchievement,
   MyDailyRoutine,
   MyCareCall,
   MyCareMistakeEvent,
@@ -34,6 +37,14 @@ import type {
   MyCombatLoadout,
   MyCombatLoadoutStatus,
   MyEvolutionDecision,
+  MyEvolutionTreeEdge,
+  MyEvolutionTreeNode,
+  MyExpeditionPreparationOption,
+  MyExpeditionRegionOption,
+  MyExpeditionRun,
+  MyExpeditionTimelineEvent,
+  MyExpeditionWallet,
+  MyExpeditionWeatherForecast,
   MyHearthloomReadiness,
   MyLegacyRecord,
   MyLifecycleEvent,
@@ -64,6 +75,7 @@ import type {
   MyPartnerPersonality,
   MyPartnerBattleRecord,
   MyPartnerVPetStatus,
+  MyMissionUnlock,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
@@ -76,6 +88,8 @@ import type {
   MyTeamBattleEvent,
   MyProgressionEvent,
   MySpeciesJournalEntry,
+  MySpeciesResearch,
+  MyResearchClue,
   MyTechniqueJournalEntry,
   MyTechniqueLibraryEntry,
   MyUltimateReadiness,
@@ -83,6 +97,7 @@ import type {
   MyRandomEventChoice,
   MyRandomEventOutcome,
   PersonalityDevelopmentState,
+  AccountProgressionSourceKind,
   MyPlayerProfile,
   MyPollenCinderlynReadiness,
   MyPollenRookieRoute,
@@ -119,6 +134,7 @@ import type {
   RandomEventResolutionSource,
   RandomEventOutcomeOperator,
   RookieRouteResonanceState,
+  SpeciesResearchState,
   RegisterPlayerInput,
   RemoveTerrariumDecorationInput,
   RespondTeamBattleChallengeInput,
@@ -131,6 +147,8 @@ import type {
   StartRichPracticeBattleInput,
   StartTeamPracticeBattleInput,
   StartHealthTreatmentInput,
+  CraftExpeditionItemInput,
+  StartExpeditionInput,
   StartInjuryTreatmentInput,
   InjuryBodyRegion,
   InjuryEventType,
@@ -244,6 +262,20 @@ export interface FoundationClientSnapshot {
   readonly legacyRecords: readonly MyLegacyRecord[];
   readonly partnerProgression: MyPartnerProgression | null;
   readonly progressionEvents: readonly MyProgressionEvent[];
+  readonly accountProgression: MyAccountProgression | null;
+  readonly accountProgressionEvents: readonly MyAccountProgressionEvent[];
+  readonly speciesResearch: readonly MySpeciesResearch[];
+  readonly researchClues: readonly MyResearchClue[];
+  readonly missionUnlocks: readonly MyMissionUnlock[];
+  readonly achievements: readonly MyAchievement[];
+  readonly expeditionPreparationOptions: readonly MyExpeditionPreparationOption[];
+  readonly expeditionRegionOptions: readonly MyExpeditionRegionOption[];
+  readonly expeditionWeatherForecast: readonly MyExpeditionWeatherForecast[];
+  readonly expeditionRuns: readonly MyExpeditionRun[];
+  readonly expeditionTimelineEvents: readonly MyExpeditionTimelineEvent[];
+  readonly expeditionWallet: MyExpeditionWallet | null;
+  readonly evolutionTreeNodes: readonly MyEvolutionTreeNode[];
+  readonly evolutionTreeEdges: readonly MyEvolutionTreeEdge[];
   readonly speciesJournal: readonly MySpeciesJournalEntry[];
   readonly techniqueJournal: readonly MyTechniqueJournalEntry[];
   readonly partnerArchive: readonly MyPartnerArchiveEntry[];
@@ -1267,6 +1299,224 @@ interface MyProgressionEventRowLike {
   readonly occurredAt: { toISOString(): string };
 }
 
+interface MyAccountProgressionRowLike {
+  readonly playerId: { toString(): string };
+  readonly revision: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly title: string;
+  readonly currentLevelMinimumExperience: number;
+  readonly nextLevel: number | undefined;
+  readonly nextLevelMinimumExperience: number | undefined;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | undefined;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyAccountProgressionEventRowLike {
+  readonly id: string;
+  readonly sourceKind: string;
+  readonly sourceRef: string;
+  readonly experienceDelta: number;
+  readonly experienceBefore: number;
+  readonly experienceAfter: number;
+  readonly levelBefore: number;
+  readonly levelAfter: number;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MySpeciesResearchRowLike {
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly state: string;
+  readonly points: number;
+  readonly nextState: string | undefined;
+  readonly nextStateThreshold: number | undefined;
+  readonly pointsToNextState: number | undefined;
+  readonly formCount: number;
+  readonly observationCount: number;
+  readonly clueCount: number;
+  readonly battleCount: number;
+  readonly missionCount: number;
+  readonly firstRecognizedAt: { toISOString(): string };
+  readonly lastAdvancedAt: { toISOString(): string };
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyResearchClueRowLike {
+  readonly id: string;
+  readonly petId: { toString(): string };
+  readonly speciesKey: string;
+  readonly speciesDisplayName: string;
+  readonly clueKey: string;
+  readonly text: string;
+  readonly formSequence: number;
+  readonly occurredAt: { toISOString(): string };
+}
+
+interface MyMissionUnlockRowLike {
+  readonly unlockKey: string;
+  readonly missionKey: string;
+  readonly unlockType: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly sourceRef: string;
+  readonly unlockedAt: { toISOString(): string };
+}
+
+interface MyAchievementRowLike {
+  readonly achievementKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: string;
+  readonly progress: number;
+  readonly target: number;
+  readonly unlocked: boolean;
+  readonly unlockedAt: { toISOString(): string } | undefined;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyExpeditionRegionOptionRowLike {
+  readonly optionId: string;
+  readonly regionKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly difficulty: string;
+  readonly durationMinutes: number;
+  readonly durationDisplayName: string;
+  readonly eventCount: number;
+  readonly baseCurrencyReward: number;
+  readonly basePartnerExperienceReward: number;
+}
+
+interface MyExpeditionPreparationOptionRowLike {
+  readonly itemKey: string;
+  readonly itemKind: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly quantity: number;
+  readonly durability: number | undefined;
+  readonly maxDurability: number | undefined;
+  readonly organicMatterCost: number;
+  readonly mineralFragmentsCost: number;
+  readonly salvagedComponentsCost: number;
+  readonly medicinalSamplesCost: number;
+  readonly livingCulturesCost: number;
+  readonly anomalousResidueCost: number;
+  readonly effectSummary: string;
+}
+
+interface MyExpeditionWeatherForecastRowLike {
+  readonly forecastId: string;
+  readonly regionKey: string;
+  readonly regionDisplayName: string;
+  readonly periodIndex: number;
+  readonly current: boolean;
+  readonly weatherKey: string;
+  readonly weatherDisplayName: string;
+  readonly weatherSummary: string;
+  readonly severity: string;
+  readonly riskSummary: string;
+  readonly resourceSummary: string;
+  readonly startsAt: { toISOString(): string };
+  readonly endsAt: { toISOString(): string };
+}
+
+interface MyExpeditionRunRowLike {
+  readonly runId: string;
+  readonly petId: { toString(): string };
+  readonly petDisplayName: string;
+  readonly speciesKey: string;
+  readonly speciesDisplayName: string;
+  readonly regionKey: string;
+  readonly regionDisplayName: string;
+  readonly durationMinutes: number;
+  readonly status: string;
+  readonly fieldRationsPacked: boolean;
+  readonly medicalKitPacked: boolean;
+  readonly equipmentKey: string | undefined;
+  readonly departureWeatherKey: string | undefined;
+  readonly departureWeatherDisplayName: string | undefined;
+  readonly departureWeatherSummary: string | undefined;
+  readonly departureWeatherSeverity: string | undefined;
+  readonly eventCount: number;
+  readonly revealedEventCount: number;
+  readonly conditionOutcomeCount: number;
+  readonly injuryOutcomeCount: number;
+  readonly mitigatedRiskCount: number;
+  readonly currencyReward: number | undefined;
+  readonly partnerExperienceReward: number | undefined;
+  readonly organicMatterReward: number | undefined;
+  readonly mineralFragmentsReward: number | undefined;
+  readonly salvagedComponentsReward: number | undefined;
+  readonly medicinalSamplesReward: number | undefined;
+  readonly livingCulturesReward: number | undefined;
+  readonly anomalousResidueReward: number | undefined;
+  readonly startedAt: { toISOString(): string };
+  readonly endsAt: { toISOString(): string };
+  readonly completedAt: { toISOString(): string } | undefined;
+  readonly rewardsAwardedAt: { toISOString(): string } | undefined;
+}
+
+interface MyExpeditionTimelineEventRowLike {
+  readonly eventId: string;
+  readonly runId: string;
+  readonly ordinal: number;
+  readonly revealAt: { toISOString(): string };
+  readonly revealed: boolean;
+  readonly revealedAt: { toISOString(): string } | undefined;
+  readonly tone: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly currencyReward: number | undefined;
+  readonly materialKind: string | undefined;
+  readonly materialAmount: number | undefined;
+  readonly partnerExperienceReward: number | undefined;
+  readonly hazardKind: string | undefined;
+  readonly adverseOutcome: string | undefined;
+  readonly mitigationKey: string | undefined;
+  readonly weatherKey: string | undefined;
+  readonly weatherDisplayName: string | undefined;
+  readonly weatherSummary: string | undefined;
+  readonly weatherSeverity: string | undefined;
+  readonly consequenceKey: string | undefined;
+  readonly consequenceDisplayName: string | undefined;
+  readonly consequenceSummary: string | undefined;
+}
+
+interface MyExpeditionWalletRowLike {
+  readonly playerId: { toString(): string };
+  readonly revision: number;
+  readonly currency: number;
+  readonly organicMatter: number;
+  readonly mineralFragments: number;
+  readonly salvagedComponents: number;
+  readonly medicinalSamples: number;
+  readonly livingCultures: number;
+  readonly anomalousResidue: number;
+  readonly updatedAt: { toISOString(): string };
+}
+
+interface MyEvolutionTreeNodeRowLike {
+  readonly lineKey: string;
+  readonly nodeId: string;
+  readonly speciesKey: string | undefined;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly visibility: string;
+  readonly researchState: string | undefined;
+}
+
+interface MyEvolutionTreeEdgeRowLike {
+  readonly lineKey: string;
+  readonly edgeId: string;
+  readonly sourceNodeId: string;
+  readonly targetNodeId: string;
+  readonly routeKey: string | undefined;
+  readonly status: string;
+  readonly publicHint: string | undefined;
+}
+
 interface MySpeciesJournalRowLike {
   readonly speciesKey: string;
   readonly displayName: string;
@@ -1279,6 +1529,10 @@ interface MySpeciesJournalRowLike {
   readonly currentPartnerCount: number;
   readonly discoveredRouteCount: number;
   readonly latestRouteKey: string | undefined;
+  readonly researchState: string;
+  readonly researchPoints: number;
+  readonly nextResearchState: string | undefined;
+  readonly pointsToNextResearchState: number | undefined;
 }
 
 interface MyTechniqueJournalRowLike {
@@ -1421,6 +1675,20 @@ export class FoundationSpacetimeClient {
   #legacyRecords: readonly MyLegacyRecord[] = Object.freeze([]);
   #partnerProgression: MyPartnerProgression | null = null;
   #progressionEvents: readonly MyProgressionEvent[] = Object.freeze([]);
+  #accountProgression: MyAccountProgression | null = null;
+  #accountProgressionEvents: readonly MyAccountProgressionEvent[] = Object.freeze([]);
+  #speciesResearch: readonly MySpeciesResearch[] = Object.freeze([]);
+  #researchClues: readonly MyResearchClue[] = Object.freeze([]);
+  #missionUnlocks: readonly MyMissionUnlock[] = Object.freeze([]);
+  #achievements: readonly MyAchievement[] = Object.freeze([]);
+  #expeditionPreparationOptions: readonly MyExpeditionPreparationOption[] = Object.freeze([]);
+  #expeditionRegionOptions: readonly MyExpeditionRegionOption[] = Object.freeze([]);
+  #expeditionWeatherForecast: readonly MyExpeditionWeatherForecast[] = Object.freeze([]);
+  #expeditionRuns: readonly MyExpeditionRun[] = Object.freeze([]);
+  #expeditionTimelineEvents: readonly MyExpeditionTimelineEvent[] = Object.freeze([]);
+  #expeditionWallet: MyExpeditionWallet | null = null;
+  #evolutionTreeNodes: readonly MyEvolutionTreeNode[] = Object.freeze([]);
+  #evolutionTreeEdges: readonly MyEvolutionTreeEdge[] = Object.freeze([]);
   #speciesJournal: readonly MySpeciesJournalEntry[] = Object.freeze([]);
   #techniqueJournal: readonly MyTechniqueJournalEntry[] = Object.freeze([]);
   #partnerArchive: readonly MyPartnerArchiveEntry[] = Object.freeze([]);
@@ -1525,6 +1793,32 @@ export class FoundationSpacetimeClient {
       throw new Error('SpaceTimeDB connection is not ready');
     }
     await this.#connection.reducers.hatchEgg({ eggId: Uuid.parse(input.eggId) });
+  }
+
+  public async startExpedition(input: StartExpeditionInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.startExpedition({
+      commandId: input.commandId,
+      petId: Uuid.parse(input.petId),
+      regionKey: input.regionKey,
+      durationMinutes: input.durationMinutes,
+      fieldRationsPacked: input.fieldRationsPacked,
+      medicalKitPacked: input.medicalKitPacked,
+      equipmentKey: input.equipmentKey ?? '',
+    });
+  }
+
+  public async craftExpeditionItem(input: CraftExpeditionItemInput): Promise<void> {
+    if (!this.#connection || this.#state !== 'ready') {
+      throw new Error('SpaceTimeDB connection is not ready');
+    }
+    await this.#connection.reducers.craftExpeditionItem({
+      commandId: input.commandId,
+      itemKey: input.itemKey,
+      quantity: input.quantity,
+    });
   }
 
   public async selectPartner(input: SelectPartnerInput): Promise<void> {
@@ -2470,6 +2764,156 @@ export class FoundationSpacetimeClient {
       );
       this.#emitSnapshot();
     });
+    connection.db.myAccountProgression.onInsert((_context, row) =>
+      this.#setAccountProgression(row),
+    );
+    connection.db.myAccountProgression.onUpdate((_context, _oldRow, row) =>
+      this.#setAccountProgression(row),
+    );
+    connection.db.myAccountProgression.onDelete(() => {
+      this.#accountProgression = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myAccountProgressionEvents.onInsert((_context, row) =>
+      this.#upsertAccountProgressionEvent(row),
+    );
+    connection.db.myAccountProgressionEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertAccountProgressionEvent(row),
+    );
+    connection.db.myAccountProgressionEvents.onDelete((_context, row) => {
+      this.#accountProgressionEvents = Object.freeze(
+        this.#accountProgressionEvents.filter((event) => event.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.mySpeciesResearch.onInsert((_context, row) => this.#upsertSpeciesResearch(row));
+    connection.db.mySpeciesResearch.onUpdate((_context, _oldRow, row) =>
+      this.#upsertSpeciesResearch(row),
+    );
+    connection.db.mySpeciesResearch.onDelete((_context, row) => {
+      this.#speciesResearch = Object.freeze(
+        this.#speciesResearch.filter((entry) => entry.speciesKey !== row.speciesKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myResearchClues.onInsert((_context, row) => this.#upsertResearchClue(row));
+    connection.db.myResearchClues.onUpdate((_context, _oldRow, row) =>
+      this.#upsertResearchClue(row),
+    );
+    connection.db.myResearchClues.onDelete((_context, row) => {
+      this.#researchClues = Object.freeze(
+        this.#researchClues.filter((entry) => entry.id !== row.id),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myMissionUnlocks.onInsert((_context, row) => this.#upsertMissionUnlock(row));
+    connection.db.myMissionUnlocks.onUpdate((_context, _oldRow, row) =>
+      this.#upsertMissionUnlock(row),
+    );
+    connection.db.myMissionUnlocks.onDelete((_context, row) => {
+      this.#missionUnlocks = Object.freeze(
+        this.#missionUnlocks.filter((entry) => entry.unlockKey !== row.unlockKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myAchievements.onInsert((_context, row) => this.#upsertAchievement(row));
+    connection.db.myAchievements.onUpdate((_context, _oldRow, row) => this.#upsertAchievement(row));
+    connection.db.myAchievements.onDelete((_context, row) => {
+      this.#achievements = Object.freeze(
+        this.#achievements.filter((entry) => entry.achievementKey !== row.achievementKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionPreparationOptions.onInsert((_context, row) =>
+      this.#upsertExpeditionPreparationOption(row),
+    );
+    connection.db.myExpeditionPreparationOptions.onUpdate((_context, _oldRow, row) =>
+      this.#upsertExpeditionPreparationOption(row),
+    );
+    connection.db.myExpeditionPreparationOptions.onDelete((_context, row) => {
+      this.#expeditionPreparationOptions = Object.freeze(
+        this.#expeditionPreparationOptions.filter((entry) => entry.itemKey !== row.itemKey),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionRegionOptions.onInsert((_context, row) =>
+      this.#upsertExpeditionRegionOption(row),
+    );
+    connection.db.myExpeditionRegionOptions.onUpdate((_context, _oldRow, row) =>
+      this.#upsertExpeditionRegionOption(row),
+    );
+    connection.db.myExpeditionRegionOptions.onDelete((_context, row) => {
+      this.#expeditionRegionOptions = Object.freeze(
+        this.#expeditionRegionOptions.filter((entry) => entry.optionId !== row.optionId),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionWeatherForecast.onInsert((_context, row) =>
+      this.#upsertExpeditionWeatherForecast(row),
+    );
+    connection.db.myExpeditionWeatherForecast.onUpdate((_context, _oldRow, row) =>
+      this.#upsertExpeditionWeatherForecast(row),
+    );
+    connection.db.myExpeditionWeatherForecast.onDelete((_context, row) => {
+      this.#expeditionWeatherForecast = Object.freeze(
+        this.#expeditionWeatherForecast.filter((entry) => entry.forecastId !== row.forecastId),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionRuns.onInsert((_context, row) => this.#upsertExpeditionRun(row));
+    connection.db.myExpeditionRuns.onUpdate((_context, _oldRow, row) =>
+      this.#upsertExpeditionRun(row),
+    );
+    connection.db.myExpeditionRuns.onDelete((_context, row) => {
+      this.#expeditionRuns = Object.freeze(
+        this.#expeditionRuns.filter((entry) => entry.runId !== row.runId),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionTimelineEvents.onInsert((_context, row) =>
+      this.#upsertExpeditionTimelineEvent(row),
+    );
+    connection.db.myExpeditionTimelineEvents.onUpdate((_context, _oldRow, row) =>
+      this.#upsertExpeditionTimelineEvent(row),
+    );
+    connection.db.myExpeditionTimelineEvents.onDelete((_context, row) => {
+      this.#expeditionTimelineEvents = Object.freeze(
+        this.#expeditionTimelineEvents.filter((entry) => entry.eventId !== row.eventId),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myExpeditionWallet.onInsert((_context, row) => this.#setExpeditionWallet(row));
+    connection.db.myExpeditionWallet.onUpdate((_context, _oldRow, row) =>
+      this.#setExpeditionWallet(row),
+    );
+    connection.db.myExpeditionWallet.onDelete(() => {
+      this.#expeditionWallet = null;
+      this.#emitSnapshot();
+    });
+    connection.db.myEvolutionTreeNodes.onInsert((_context, row) =>
+      this.#upsertEvolutionTreeNode(row),
+    );
+    connection.db.myEvolutionTreeNodes.onUpdate((_context, _oldRow, row) =>
+      this.#upsertEvolutionTreeNode(row),
+    );
+    connection.db.myEvolutionTreeNodes.onDelete((_context, row) => {
+      this.#evolutionTreeNodes = Object.freeze(
+        this.#evolutionTreeNodes.filter((entry) => entry.nodeId !== row.nodeId),
+      );
+      this.#emitSnapshot();
+    });
+    connection.db.myEvolutionTreeEdges.onInsert((_context, row) =>
+      this.#upsertEvolutionTreeEdge(row),
+    );
+    connection.db.myEvolutionTreeEdges.onUpdate((_context, _oldRow, row) =>
+      this.#upsertEvolutionTreeEdge(row),
+    );
+    connection.db.myEvolutionTreeEdges.onDelete((_context, row) => {
+      this.#evolutionTreeEdges = Object.freeze(
+        this.#evolutionTreeEdges.filter((entry) => entry.edgeId !== row.edgeId),
+      );
+      this.#emitSnapshot();
+    });
     connection.db.mySpeciesJournal.onInsert((_context, row) => this.#upsertSpeciesJournal(row));
     connection.db.mySpeciesJournal.onUpdate((_context, _oldRow, row) =>
       this.#upsertSpeciesJournal(row),
@@ -2793,6 +3237,89 @@ export class FoundationSpacetimeClient {
             .map((event) => this.#mapProgressionEvent(event))
             .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
         );
+        const accountProgression = connection.db.myAccountProgression.iter().next().value;
+        this.#accountProgression = accountProgression
+          ? this.#mapAccountProgression(accountProgression)
+          : null;
+        this.#accountProgressionEvents = Object.freeze(
+          Array.from(connection.db.myAccountProgressionEvents.iter())
+            .map((event) => this.#mapAccountProgressionEvent(event))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
+        this.#speciesResearch = Object.freeze(
+          Array.from(connection.db.mySpeciesResearch.iter())
+            .map((entry) => this.#mapSpeciesResearch(entry))
+            .sort((left, right) => left.firstRecognizedAt.localeCompare(right.firstRecognizedAt)),
+        );
+        this.#researchClues = Object.freeze(
+          Array.from(connection.db.myResearchClues.iter())
+            .map((entry) => this.#mapResearchClue(entry))
+            .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+        );
+        this.#missionUnlocks = Object.freeze(
+          Array.from(connection.db.myMissionUnlocks.iter())
+            .map((entry) => this.#mapMissionUnlock(entry))
+            .sort((left, right) => left.unlockedAt.localeCompare(right.unlockedAt)),
+        );
+        this.#achievements = Object.freeze(
+          Array.from(connection.db.myAchievements.iter())
+            .map((entry) => this.#mapAchievement(entry))
+            .sort((left, right) => left.achievementKey.localeCompare(right.achievementKey)),
+        );
+        this.#expeditionPreparationOptions = Object.freeze(
+          Array.from(connection.db.myExpeditionPreparationOptions.iter())
+            .map((entry) => this.#mapExpeditionPreparationOption(entry))
+            .sort(
+              (left, right) =>
+                left.itemKind.localeCompare(right.itemKind) ||
+                left.displayName.localeCompare(right.displayName),
+            ),
+        );
+        this.#expeditionRegionOptions = Object.freeze(
+          Array.from(connection.db.myExpeditionRegionOptions.iter())
+            .map((entry) => this.#mapExpeditionRegionOption(entry))
+            .sort(
+              (left, right) =>
+                left.displayName.localeCompare(right.displayName) ||
+                left.durationMinutes - right.durationMinutes,
+            ),
+        );
+        this.#expeditionWeatherForecast = Object.freeze(
+          Array.from(connection.db.myExpeditionWeatherForecast.iter())
+            .map((entry) => this.#mapExpeditionWeatherForecast(entry))
+            .sort(
+              (left, right) =>
+                left.regionDisplayName.localeCompare(right.regionDisplayName) ||
+                left.periodIndex - right.periodIndex,
+            ),
+        );
+        this.#expeditionRuns = Object.freeze(
+          Array.from(connection.db.myExpeditionRuns.iter())
+            .map((entry) => this.#mapExpeditionRun(entry))
+            .sort((left, right) => right.startedAt.localeCompare(left.startedAt)),
+        );
+        this.#expeditionTimelineEvents = Object.freeze(
+          Array.from(connection.db.myExpeditionTimelineEvents.iter())
+            .map((entry) => this.#mapExpeditionTimelineEvent(entry))
+            .sort(
+              (left, right) =>
+                left.runId.localeCompare(right.runId) || left.ordinal - right.ordinal,
+            ),
+        );
+        const expeditionWallet = connection.db.myExpeditionWallet.iter().next().value;
+        this.#expeditionWallet = expeditionWallet
+          ? this.#mapExpeditionWallet(expeditionWallet)
+          : null;
+        this.#evolutionTreeNodes = Object.freeze(
+          Array.from(connection.db.myEvolutionTreeNodes.iter()).map((entry) =>
+            this.#mapEvolutionTreeNode(entry),
+          ),
+        );
+        this.#evolutionTreeEdges = Object.freeze(
+          Array.from(connection.db.myEvolutionTreeEdges.iter()).map((entry) =>
+            this.#mapEvolutionTreeEdge(entry),
+          ),
+        );
         this.#speciesJournal = Object.freeze(
           Array.from(connection.db.mySpeciesJournal.iter())
             .map((entry) => this.#mapSpeciesJournal(entry))
@@ -2898,6 +3425,20 @@ export class FoundationSpacetimeClient {
         'SELECT * FROM my_legacy_records',
         'SELECT * FROM my_partner_progression',
         'SELECT * FROM my_progression_events',
+        'SELECT * FROM my_account_progression',
+        'SELECT * FROM my_account_progression_events',
+        'SELECT * FROM my_species_research',
+        'SELECT * FROM my_research_clues',
+        'SELECT * FROM my_mission_unlocks',
+        'SELECT * FROM my_achievements',
+        'SELECT * FROM my_expedition_preparation_options',
+        'SELECT * FROM my_expedition_region_options',
+        'SELECT * FROM my_expedition_weather_forecast',
+        'SELECT * FROM my_expedition_runs',
+        'SELECT * FROM my_expedition_timeline_events',
+        'SELECT * FROM my_expedition_wallet',
+        'SELECT * FROM my_evolution_tree_nodes',
+        'SELECT * FROM my_evolution_tree_edges',
         'SELECT * FROM my_species_journal',
         'SELECT * FROM my_technique_journal',
         'SELECT * FROM my_partner_archive',
@@ -2931,14 +3472,18 @@ export class FoundationSpacetimeClient {
   }
 
   #mapProgressionEvent(row: MyProgressionEventRowLike): MyProgressionEvent {
-    if (row.sourceKind !== 'practice_battle' && row.sourceKind !== 'legacy_egg') {
+    if (
+      row.sourceKind !== 'practice_battle' &&
+      row.sourceKind !== 'legacy_egg' &&
+      row.sourceKind !== 'expedition'
+    ) {
       throw new Error(`Unsupported progression source kind: ${row.sourceKind}`);
     }
     return Object.freeze({
       id: row.id,
       petId: row.petId.toString() as PetId,
       sourceKind: row.sourceKind,
-      sourceRef: row.sourceRef as PracticeBattleId,
+      sourceRef: row.sourceRef,
       rewardKey: row.rewardKey,
       rewardDisplayName: row.rewardDisplayName,
       experienceDelta: row.experienceDelta,
@@ -2962,6 +3507,526 @@ export class FoundationSpacetimeClient {
     this.#emitSnapshot();
   }
 
+  #mapAccountProgression(row: MyAccountProgressionRowLike): MyAccountProgression {
+    return Object.freeze({
+      playerId: row.playerId.toString() as PlayerId,
+      revision: row.revision,
+      experience: row.experience,
+      level: row.level,
+      title: row.title,
+      currentLevelMinimumExperience: row.currentLevelMinimumExperience,
+      nextLevel: row.nextLevel ?? null,
+      nextLevelMinimumExperience: row.nextLevelMinimumExperience ?? null,
+      experienceIntoLevel: row.experienceIntoLevel,
+      experienceForNextLevel: row.experienceForNextLevel ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #setAccountProgression(row: MyAccountProgressionRowLike): void {
+    this.#accountProgression = this.#mapAccountProgression(row);
+    this.#emitSnapshot();
+  }
+
+  #mapAccountProgressionEvent(row: MyAccountProgressionEventRowLike): MyAccountProgressionEvent {
+    const sourceKinds: readonly AccountProgressionSourceKind[] = [
+      'hatch',
+      'evolution',
+      'technique_unlock',
+      'practice_battle',
+      'rich_practice_battle',
+      'team_battle',
+      'journal_observation',
+      'research_clue',
+    ];
+    if (!sourceKinds.includes(row.sourceKind as AccountProgressionSourceKind)) {
+      throw new Error(`Unsupported account progression source kind: ${row.sourceKind}`);
+    }
+    return Object.freeze({
+      id: row.id,
+      sourceKind: row.sourceKind as AccountProgressionSourceKind,
+      sourceRef: row.sourceRef,
+      experienceDelta: row.experienceDelta,
+      experienceBefore: row.experienceBefore,
+      experienceAfter: row.experienceAfter,
+      levelBefore: row.levelBefore,
+      levelAfter: row.levelAfter,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertAccountProgressionEvent(row: MyAccountProgressionEventRowLike): void {
+    const event = this.#mapAccountProgressionEvent(row);
+    this.#accountProgressionEvents = Object.freeze(
+      [
+        ...this.#accountProgressionEvents.filter((candidate) => candidate.id !== event.id),
+        event,
+      ].sort((left, right) => left.occurredAt.localeCompare(right.occurredAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #researchState(value: string): SpeciesResearchState {
+    if (!['recognized', 'observed', 'researched', 'mastered'].includes(value)) {
+      throw new Error(`Unsupported species research state: ${value}`);
+    }
+    return value as SpeciesResearchState;
+  }
+
+  #mapSpeciesResearch(row: MySpeciesResearchRowLike): MySpeciesResearch {
+    return Object.freeze({
+      speciesKey: row.speciesKey,
+      displayName: row.displayName,
+      state: this.#researchState(row.state),
+      points: row.points,
+      nextState: row.nextState ? this.#researchState(row.nextState) : null,
+      nextStateThreshold: row.nextStateThreshold ?? null,
+      pointsToNextState: row.pointsToNextState ?? null,
+      formCount: row.formCount,
+      observationCount: row.observationCount,
+      clueCount: row.clueCount,
+      battleCount: row.battleCount,
+      missionCount: row.missionCount,
+      firstRecognizedAt: row.firstRecognizedAt.toISOString(),
+      lastAdvancedAt: row.lastAdvancedAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #upsertSpeciesResearch(row: MySpeciesResearchRowLike): void {
+    const entry = this.#mapSpeciesResearch(row);
+    this.#speciesResearch = Object.freeze(
+      [
+        ...this.#speciesResearch.filter((candidate) => candidate.speciesKey !== entry.speciesKey),
+        entry,
+      ].sort((left, right) => left.firstRecognizedAt.localeCompare(right.firstRecognizedAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapResearchClue(row: MyResearchClueRowLike): MyResearchClue {
+    return Object.freeze({
+      id: row.id,
+      petId: row.petId.toString() as PetId,
+      speciesKey: row.speciesKey,
+      speciesDisplayName: row.speciesDisplayName,
+      clueKey: row.clueKey,
+      text: row.text,
+      formSequence: row.formSequence,
+      occurredAt: row.occurredAt.toISOString(),
+    });
+  }
+
+  #upsertResearchClue(row: MyResearchClueRowLike): void {
+    const entry = this.#mapResearchClue(row);
+    this.#researchClues = Object.freeze(
+      [...this.#researchClues.filter((candidate) => candidate.id !== entry.id), entry].sort(
+        (left, right) => left.occurredAt.localeCompare(right.occurredAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapMissionUnlock(row: MyMissionUnlockRowLike): MyMissionUnlock {
+    return Object.freeze({
+      unlockKey: row.unlockKey,
+      missionKey: row.missionKey,
+      unlockType: row.unlockType,
+      displayName: row.displayName,
+      summary: row.summary,
+      sourceRef: row.sourceRef,
+      unlockedAt: row.unlockedAt.toISOString(),
+    });
+  }
+
+  #upsertMissionUnlock(row: MyMissionUnlockRowLike): void {
+    const entry = this.#mapMissionUnlock(row);
+    this.#missionUnlocks = Object.freeze(
+      [
+        ...this.#missionUnlocks.filter((candidate) => candidate.unlockKey !== entry.unlockKey),
+        entry,
+      ].sort((left, right) => left.unlockedAt.localeCompare(right.unlockedAt)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapAchievement(row: MyAchievementRowLike): MyAchievement {
+    return Object.freeze({
+      achievementKey: row.achievementKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      category: row.category,
+      progress: row.progress,
+      target: row.target,
+      unlocked: row.unlocked,
+      unlockedAt: row.unlockedAt?.toISOString() ?? null,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #upsertAchievement(row: MyAchievementRowLike): void {
+    const entry = this.#mapAchievement(row);
+    this.#achievements = Object.freeze(
+      [
+        ...this.#achievements.filter(
+          (candidate) => candidate.achievementKey !== entry.achievementKey,
+        ),
+        entry,
+      ].sort((left, right) => left.achievementKey.localeCompare(right.achievementKey)),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionPreparationOption(
+    row: MyExpeditionPreparationOptionRowLike,
+  ): MyExpeditionPreparationOption {
+    if (!['provision', 'equipment'].includes(row.itemKind)) {
+      throw new Error(`Unsupported expedition preparation item kind: ${row.itemKind}`);
+    }
+    if (
+      ![
+        'provision.field_rations',
+        'provision.medical_kit',
+        'equipment.weather_cloak',
+        'equipment.climbing_harness',
+        'equipment.sample_case',
+      ].includes(row.itemKey)
+    ) {
+      throw new Error(`Unsupported expedition preparation item: ${row.itemKey}`);
+    }
+    return Object.freeze({
+      itemKey: row.itemKey as MyExpeditionPreparationOption['itemKey'],
+      itemKind: row.itemKind as MyExpeditionPreparationOption['itemKind'],
+      displayName: row.displayName,
+      summary: row.summary,
+      quantity: row.quantity,
+      durability: row.durability ?? null,
+      maxDurability: row.maxDurability ?? null,
+      organicMatterCost: row.organicMatterCost,
+      mineralFragmentsCost: row.mineralFragmentsCost,
+      salvagedComponentsCost: row.salvagedComponentsCost,
+      medicinalSamplesCost: row.medicinalSamplesCost,
+      livingCulturesCost: row.livingCulturesCost,
+      anomalousResidueCost: row.anomalousResidueCost,
+      effectSummary: row.effectSummary,
+    });
+  }
+
+  #upsertExpeditionPreparationOption(row: MyExpeditionPreparationOptionRowLike): void {
+    const entry = this.#mapExpeditionPreparationOption(row);
+    this.#expeditionPreparationOptions = Object.freeze(
+      [
+        ...this.#expeditionPreparationOptions.filter(
+          (candidate) => candidate.itemKey !== entry.itemKey,
+        ),
+        entry,
+      ].sort(
+        (left, right) =>
+          left.itemKind.localeCompare(right.itemKind) ||
+          left.displayName.localeCompare(right.displayName),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionRegionOption(row: MyExpeditionRegionOptionRowLike): MyExpeditionRegionOption {
+    if (!['gentle', 'standard', 'demanding'].includes(row.difficulty)) {
+      throw new Error(`Unsupported expedition difficulty: ${row.difficulty}`);
+    }
+    return Object.freeze({
+      optionId: row.optionId,
+      regionKey: row.regionKey,
+      displayName: row.displayName,
+      summary: row.summary,
+      difficulty: row.difficulty as MyExpeditionRegionOption['difficulty'],
+      durationMinutes: row.durationMinutes,
+      durationDisplayName: row.durationDisplayName,
+      eventCount: row.eventCount,
+      baseCurrencyReward: row.baseCurrencyReward,
+      basePartnerExperienceReward: row.basePartnerExperienceReward,
+    });
+  }
+
+  #upsertExpeditionRegionOption(row: MyExpeditionRegionOptionRowLike): void {
+    const entry = this.#mapExpeditionRegionOption(row);
+    this.#expeditionRegionOptions = Object.freeze(
+      [
+        ...this.#expeditionRegionOptions.filter(
+          (candidate) => candidate.optionId !== entry.optionId,
+        ),
+        entry,
+      ].sort(
+        (left, right) =>
+          left.displayName.localeCompare(right.displayName) ||
+          left.durationMinutes - right.durationMinutes,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionWeatherForecast(
+    row: MyExpeditionWeatherForecastRowLike,
+  ): MyExpeditionWeatherForecast {
+    const weatherKeys = [
+      'weather.clear_skies',
+      'weather.soft_rain',
+      'weather.heavy_rain',
+      'weather.low_fog',
+      'weather.strong_wind',
+      'weather.dry_heat',
+      'weather.cold_snap',
+      'weather.thunderstorm',
+    ] as const;
+    const severities = ['calm', 'mild', 'harsh', 'severe'] as const;
+    if (!weatherKeys.includes(row.weatherKey as (typeof weatherKeys)[number])) {
+      throw new Error(`Unsupported expedition weather: ${row.weatherKey}`);
+    }
+    if (!severities.includes(row.severity as (typeof severities)[number])) {
+      throw new Error(`Unsupported expedition weather severity: ${row.severity}`);
+    }
+    return Object.freeze({
+      forecastId: row.forecastId,
+      regionKey: row.regionKey,
+      regionDisplayName: row.regionDisplayName,
+      periodIndex: row.periodIndex,
+      current: row.current,
+      weatherKey: row.weatherKey as MyExpeditionWeatherForecast['weatherKey'],
+      weatherDisplayName: row.weatherDisplayName,
+      weatherSummary: row.weatherSummary,
+      severity: row.severity as MyExpeditionWeatherForecast['severity'],
+      riskSummary: row.riskSummary,
+      resourceSummary: row.resourceSummary,
+      startsAt: row.startsAt.toISOString(),
+      endsAt: row.endsAt.toISOString(),
+    });
+  }
+
+  #upsertExpeditionWeatherForecast(row: MyExpeditionWeatherForecastRowLike): void {
+    const entry = this.#mapExpeditionWeatherForecast(row);
+    this.#expeditionWeatherForecast = Object.freeze(
+      [
+        ...this.#expeditionWeatherForecast.filter(
+          (candidate) => candidate.forecastId !== entry.forecastId,
+        ),
+        entry,
+      ].sort(
+        (left, right) =>
+          left.regionDisplayName.localeCompare(right.regionDisplayName) ||
+          left.periodIndex - right.periodIndex,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionRun(row: MyExpeditionRunRowLike): MyExpeditionRun {
+    if (!['active', 'completed'].includes(row.status)) {
+      throw new Error(`Unsupported expedition run status: ${row.status}`);
+    }
+    return Object.freeze({
+      runId: row.runId as MyExpeditionRun['runId'],
+      petId: row.petId.toString() as PetId,
+      petDisplayName: row.petDisplayName,
+      speciesKey: row.speciesKey,
+      speciesDisplayName: row.speciesDisplayName,
+      regionKey: row.regionKey,
+      regionDisplayName: row.regionDisplayName,
+      durationMinutes: row.durationMinutes,
+      status: row.status as MyExpeditionRun['status'],
+      fieldRationsPacked: row.fieldRationsPacked,
+      medicalKitPacked: row.medicalKitPacked,
+      equipmentKey: (row.equipmentKey as MyExpeditionRun['equipmentKey'] | undefined) ?? null,
+      departureWeatherKey:
+        (row.departureWeatherKey as MyExpeditionRun['departureWeatherKey'] | undefined) ?? null,
+      departureWeatherDisplayName: row.departureWeatherDisplayName ?? null,
+      departureWeatherSummary: row.departureWeatherSummary ?? null,
+      departureWeatherSeverity:
+        (row.departureWeatherSeverity as MyExpeditionRun['departureWeatherSeverity'] | undefined) ??
+        null,
+      eventCount: row.eventCount,
+      revealedEventCount: row.revealedEventCount,
+      conditionOutcomeCount: row.conditionOutcomeCount,
+      injuryOutcomeCount: row.injuryOutcomeCount,
+      mitigatedRiskCount: row.mitigatedRiskCount,
+      currencyReward: row.currencyReward ?? null,
+      partnerExperienceReward: row.partnerExperienceReward ?? null,
+      organicMatterReward: row.organicMatterReward ?? null,
+      mineralFragmentsReward: row.mineralFragmentsReward ?? null,
+      salvagedComponentsReward: row.salvagedComponentsReward ?? null,
+      medicinalSamplesReward: row.medicinalSamplesReward ?? null,
+      livingCulturesReward: row.livingCulturesReward ?? null,
+      anomalousResidueReward: row.anomalousResidueReward ?? null,
+      startedAt: row.startedAt.toISOString(),
+      endsAt: row.endsAt.toISOString(),
+      completedAt: row.completedAt?.toISOString() ?? null,
+      rewardsAwardedAt: row.rewardsAwardedAt?.toISOString() ?? null,
+    });
+  }
+
+  #upsertExpeditionRun(row: MyExpeditionRunRowLike): void {
+    const entry = this.#mapExpeditionRun(row);
+    this.#expeditionRuns = Object.freeze(
+      [...this.#expeditionRuns.filter((candidate) => candidate.runId !== entry.runId), entry].sort(
+        (left, right) => right.startedAt.localeCompare(left.startedAt),
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionTimelineEvent(row: MyExpeditionTimelineEventRowLike): MyExpeditionTimelineEvent {
+    if (!['pending', 'positive', 'negative', 'neutral'].includes(row.tone)) {
+      throw new Error(`Unsupported expedition event tone: ${row.tone}`);
+    }
+    if (
+      row.materialKind !== undefined &&
+      ![
+        'organic_matter',
+        'mineral_fragments',
+        'salvaged_components',
+        'medicinal_samples',
+        'living_cultures',
+        'anomalous_residue',
+      ].includes(row.materialKind)
+    ) {
+      throw new Error(`Unsupported expedition material kind: ${row.materialKind}`);
+    }
+    if (
+      row.hazardKind !== undefined &&
+      !['terrain', 'weather', 'exertion', 'contamination'].includes(row.hazardKind)
+    ) {
+      throw new Error(`Unsupported expedition hazard kind: ${row.hazardKind}`);
+    }
+    if (
+      row.adverseOutcome !== undefined &&
+      !['none', 'condition', 'injury'].includes(row.adverseOutcome)
+    ) {
+      throw new Error(`Unsupported expedition adverse outcome: ${row.adverseOutcome}`);
+    }
+    if (
+      row.mitigationKey !== undefined &&
+      ![
+        'provision.field_rations',
+        'provision.medical_kit',
+        'equipment.weather_cloak',
+        'equipment.climbing_harness',
+        'equipment.sample_case',
+      ].includes(row.mitigationKey)
+    ) {
+      throw new Error(`Unsupported expedition mitigation: ${row.mitigationKey}`);
+    }
+    return Object.freeze({
+      eventId: row.eventId,
+      runId: row.runId as MyExpeditionTimelineEvent['runId'],
+      ordinal: row.ordinal,
+      revealAt: row.revealAt.toISOString(),
+      revealed: row.revealed,
+      revealedAt: row.revealedAt?.toISOString() ?? null,
+      tone: row.tone as MyExpeditionTimelineEvent['tone'],
+      title: row.title,
+      summary: row.summary,
+      currencyReward: row.currencyReward ?? null,
+      materialKind:
+        (row.materialKind as MyExpeditionTimelineEvent['materialKind'] | undefined) ?? null,
+      materialAmount: row.materialAmount ?? null,
+      partnerExperienceReward: row.partnerExperienceReward ?? null,
+      hazardKind: (row.hazardKind as MyExpeditionTimelineEvent['hazardKind'] | undefined) ?? null,
+      adverseOutcome:
+        (row.adverseOutcome as MyExpeditionTimelineEvent['adverseOutcome'] | undefined) ?? null,
+      mitigationKey:
+        (row.mitigationKey as MyExpeditionTimelineEvent['mitigationKey'] | undefined) ?? null,
+      weatherKey: (row.weatherKey as MyExpeditionTimelineEvent['weatherKey'] | undefined) ?? null,
+      weatherDisplayName: row.weatherDisplayName ?? null,
+      weatherSummary: row.weatherSummary ?? null,
+      weatherSeverity:
+        (row.weatherSeverity as MyExpeditionTimelineEvent['weatherSeverity'] | undefined) ?? null,
+      consequenceKey: row.consequenceKey ?? null,
+      consequenceDisplayName: row.consequenceDisplayName ?? null,
+      consequenceSummary: row.consequenceSummary ?? null,
+    });
+  }
+
+  #upsertExpeditionTimelineEvent(row: MyExpeditionTimelineEventRowLike): void {
+    const entry = this.#mapExpeditionTimelineEvent(row);
+    this.#expeditionTimelineEvents = Object.freeze(
+      [
+        ...this.#expeditionTimelineEvents.filter(
+          (candidate) => candidate.eventId !== entry.eventId,
+        ),
+        entry,
+      ].sort(
+        (left, right) => left.runId.localeCompare(right.runId) || left.ordinal - right.ordinal,
+      ),
+    );
+    this.#emitSnapshot();
+  }
+
+  #mapExpeditionWallet(row: MyExpeditionWalletRowLike): MyExpeditionWallet {
+    return Object.freeze({
+      playerId: row.playerId.toString() as PlayerId,
+      revision: row.revision,
+      currency: row.currency,
+      organicMatter: row.organicMatter,
+      mineralFragments: row.mineralFragments,
+      salvagedComponents: row.salvagedComponents,
+      medicinalSamples: row.medicinalSamples,
+      livingCultures: row.livingCultures,
+      anomalousResidue: row.anomalousResidue,
+      updatedAt: row.updatedAt.toISOString(),
+    });
+  }
+
+  #setExpeditionWallet(row: MyExpeditionWalletRowLike): void {
+    this.#expeditionWallet = this.#mapExpeditionWallet(row);
+    this.#emitSnapshot();
+  }
+
+  #mapEvolutionTreeNode(row: MyEvolutionTreeNodeRowLike): MyEvolutionTreeNode {
+    if (!['discovered', 'hinted', 'unknown'].includes(row.visibility)) {
+      throw new Error(`Unsupported evolution tree node visibility: ${row.visibility}`);
+    }
+    return Object.freeze({
+      lineKey: row.lineKey,
+      nodeId: row.nodeId,
+      speciesKey: row.speciesKey ?? null,
+      displayName: row.displayName,
+      stage: row.stage,
+      visibility: row.visibility as MyEvolutionTreeNode['visibility'],
+      researchState: row.researchState ? this.#researchState(row.researchState) : null,
+    });
+  }
+
+  #upsertEvolutionTreeNode(row: MyEvolutionTreeNodeRowLike): void {
+    const entry = this.#mapEvolutionTreeNode(row);
+    this.#evolutionTreeNodes = Object.freeze([
+      ...this.#evolutionTreeNodes.filter((candidate) => candidate.nodeId !== entry.nodeId),
+      entry,
+    ]);
+    this.#emitSnapshot();
+  }
+
+  #mapEvolutionTreeEdge(row: MyEvolutionTreeEdgeRowLike): MyEvolutionTreeEdge {
+    if (!['discovered', 'hinted', 'unknown'].includes(row.status)) {
+      throw new Error(`Unsupported evolution tree edge status: ${row.status}`);
+    }
+    return Object.freeze({
+      lineKey: row.lineKey,
+      edgeId: row.edgeId,
+      sourceNodeId: row.sourceNodeId,
+      targetNodeId: row.targetNodeId,
+      routeKey: row.routeKey ?? null,
+      status: row.status as MyEvolutionTreeEdge['status'],
+      publicHint: row.publicHint ?? null,
+    });
+  }
+
+  #upsertEvolutionTreeEdge(row: MyEvolutionTreeEdgeRowLike): void {
+    const entry = this.#mapEvolutionTreeEdge(row);
+    this.#evolutionTreeEdges = Object.freeze([
+      ...this.#evolutionTreeEdges.filter((candidate) => candidate.edgeId !== entry.edgeId),
+      entry,
+    ]);
+    this.#emitSnapshot();
+  }
+
   #mapSpeciesJournal(row: MySpeciesJournalRowLike): MySpeciesJournalEntry {
     if (!['hatched', 'evolved'].includes(row.discoveryState)) {
       throw new Error(`Unsupported species discovery state: ${row.discoveryState}`);
@@ -2978,6 +4043,10 @@ export class FoundationSpacetimeClient {
       currentPartnerCount: row.currentPartnerCount,
       discoveredRouteCount: row.discoveredRouteCount,
       latestRouteKey: row.latestRouteKey ?? null,
+      researchState: this.#researchState(row.researchState),
+      researchPoints: row.researchPoints,
+      nextResearchState: row.nextResearchState ? this.#researchState(row.nextResearchState) : null,
+      pointsToNextResearchState: row.pointsToNextResearchState ?? null,
     });
   }
 
@@ -5515,6 +6584,20 @@ export class FoundationSpacetimeClient {
         legacyRecords: this.#legacyRecords,
         partnerProgression: this.#partnerProgression,
         progressionEvents: this.#progressionEvents,
+        accountProgression: this.#accountProgression,
+        accountProgressionEvents: this.#accountProgressionEvents,
+        speciesResearch: this.#speciesResearch,
+        researchClues: this.#researchClues,
+        missionUnlocks: this.#missionUnlocks,
+        achievements: this.#achievements,
+        expeditionPreparationOptions: this.#expeditionPreparationOptions,
+        expeditionRegionOptions: this.#expeditionRegionOptions,
+        expeditionWeatherForecast: this.#expeditionWeatherForecast,
+        expeditionRuns: this.#expeditionRuns,
+        expeditionTimelineEvents: this.#expeditionTimelineEvents,
+        expeditionWallet: this.#expeditionWallet,
+        evolutionTreeNodes: this.#evolutionTreeNodes,
+        evolutionTreeEdges: this.#evolutionTreeEdges,
         speciesJournal: this.#speciesJournal,
         techniqueJournal: this.#techniqueJournal,
         partnerArchive: this.#partnerArchive,

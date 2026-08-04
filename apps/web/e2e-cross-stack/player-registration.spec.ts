@@ -405,6 +405,17 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId('species-journal-entry-species.rampartusk')).toContainText(
     'Rampartusk',
   );
+  await page.getByRole('button', { name: 'Evolution tree' }).click();
+  await expect(page.getByTestId('evolution-tree')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('species.mirebit');
+  await expect(page.locator('body')).not.toContainText('route.pollen.mirebit');
+  await expect(page.getByText('Unknown Rookie form').first()).toBeVisible();
+  await page.getByRole('button', { name: /Underbloom Covenant/ }).click();
+  await expect(page.getByTestId('evolution-tree')).toBeVisible();
+  await expect(page.getByText('Unknown Fresh form')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Sporeling');
+  await expect(page.locator('body')).not.toContainText('species.sporeling');
+  await expect(page.locator('body')).not.toContainText('route.sporeling.hyphlet');
   await page.getByTestId('journal-tab-techniques').click();
   await expect(page.getByTestId('technique-journal').locator('article')).toHaveCount(7);
   await expect(
@@ -424,6 +435,15 @@ test('registers a private player and restores the same identity after reload', a
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Rampartusk');
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('Level 3');
   await expect(page.getByTestId(`partner-archive-entry-${petId}`)).toContainText('300 XP');
+  await page.getByTestId('journal-tab-player').click();
+  await expect(page.getByTestId('account-progression')).toContainText('Account level');
+  await expect(page.getByTestId('account-progression')).toContainText('XP');
+  await expect(page.getByTestId('achievement-achievement.journal.first_hatch')).toContainText(
+    'First Observation',
+  );
+  await expect(page.getByTestId('mission-unlock-unlock.journal.field_notes')).toContainText(
+    'Field Notes',
+  );
   await page.reload();
   await page.getByTestId('journal-tab-partners').click();
   await expect(page.getByTestId('partner-archive').locator('article')).toHaveCount(1);

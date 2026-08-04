@@ -246,6 +246,25 @@ replacements = {
     "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 150;": "const TRAINING_STOP_FUTURE_TOLERANCE_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 1000;": "const TRAINING_STOP_MAX_TRANSPORT_DELAY_MILLISECONDS = 10_000; // fast-test Maincloud transport tolerance",
     "responseWindowSeconds: definition.responseWindowSeconds,": "responseWindowSeconds: definition.shape === 'timed_choice' ? 1 : definition.responseWindowSeconds, // fast-test expiry window",
+    "    ensurePlayerExpeditionWallet(ctx, inserted);\n    ensurePlayerExpeditionSupply(ctx, inserted);": """    const expeditionWallet = ensurePlayerExpeditionWallet(ctx, inserted);
+    if (inserted.username.startsWith('expedition_')) {
+      ctx.db.playerExpeditionWallet.playerId.update({
+        ...expeditionWallet,
+        currency: 500,
+        organicMatter: 20,
+        mineralFragments: 20,
+        salvagedComponents: 20,
+        medicinalSamples: 20,
+        livingCultures: 20,
+        anomalousResidue: 20,
+        updatedAt: ctx.timestamp,
+      });
+    }
+    ensurePlayerExpeditionSupply(ctx, inserted); // fast-test preparation crafting budget""",
+    "new Date(startedAtMilliseconds + duration.durationMinutes * 60_000),": "new Date(\n        startedAtMilliseconds +\n          (currentPlayer.username.startsWith('expedition_')\n            ? 16_000\n            : duration.durationMinutes * 60_000),\n      ), // fast-test expedition completion clock",
+    "new Date(startedAtMilliseconds + generatedEvent.revealOffsetMilliseconds),": "new Date(\n          startedAtMilliseconds +\n            Math.max(\n              1_000,\n              Math.round(\n                generatedEvent.revealOffsetMilliseconds *\n                  (currentPlayer.username.startsWith('expedition_') ? 0.002 : 1),\n              ),\n            ),\n        ), // fast-test expedition event clock",
+    "adverseOutcome: generatedEvent.adverseOutcome,": "adverseOutcome:\n          currentPlayer.username.startsWith('expedition_') && generatedEvent.tone === 'negative'\n            ? 'condition'\n            : generatedEvent.adverseOutcome, // fast-test revealed consequence",
+    "mitigationKey: generatedEvent.mitigationKey ?? undefined,": "mitigationKey:\n          currentPlayer.username.startsWith('expedition_') && generatedEvent.tone === 'negative'\n            ? undefined\n            : generatedEvent.mitigationKey ?? undefined, // fast-test consequence is not marked mitigated",
     "const lifecycle = createCareCallLifecycle(definition, formSequence, scheduleStartedAt);": "const lifecycle = createCareCallLifecycle({ ...definition, availableAfterSeconds: definition.availableAfterSeconds === 0 ? 0 : 1 }, formSequence, scheduleStartedAt); // fast-test care-call schedule",
     "{ ...definition, key: callKey },\n      formSequence,\n      depletedAt,": "{ ...definition, key: callKey, graceSeconds: currentPlayer.username.startsWith('care_') ? 2 : definition.graceSeconds, repeatAfterSeconds: currentPlayer.username.startsWith('care_') ? 1 : definition.repeatAfterSeconds },\n      formSequence,\n      depletedAt, // fast-test recurring offline care calls",
     "pollenCinderlynPolicy.minimumStageElapsedSeconds - growthSecondsDelta,": "1, // fast-test Rookie maturity override",

@@ -33,6 +33,139 @@ export const CareEvidenceEvent = __t.object("CareEvidenceEvent", {
 });
 export type CareEvidenceEvent = __Infer<typeof CareEvidenceEvent>;
 
+export const ExpeditionEventWeather = __t.object("ExpeditionEventWeather", {
+  eventId: __t.string(),
+  runId: __t.string(),
+  playerId: __t.uuid(),
+  regionKey: __t.string(),
+  weatherKey: __t.string(),
+  weatherDisplayName: __t.string(),
+  weatherSummary: __t.string(),
+  severity: __t.string(),
+  windowStartedAt: __t.timestamp(),
+  windowEndsAt: __t.timestamp(),
+});
+export type ExpeditionEventWeather = __Infer<typeof ExpeditionEventWeather>;
+
+export const ExpeditionRegionWeatherState = __t.object("ExpeditionRegionWeatherState", {
+  regionKey: __t.string(),
+  weatherKey: __t.string(),
+  weatherDisplayName: __t.string(),
+  weatherSummary: __t.string(),
+  severity: __t.string(),
+  windowSequence: __t.u32(),
+  windowStartedAt: __t.timestamp(),
+  windowEndsAt: __t.timestamp(),
+  revision: __t.u32(),
+  updatedAt: __t.timestamp(),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type ExpeditionRegionWeatherState = __Infer<typeof ExpeditionRegionWeatherState>;
+
+export const ExpeditionRun = __t.object("ExpeditionRun", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  petDisplayName: __t.string(),
+  speciesKey: __t.string(),
+  speciesDisplayName: __t.string(),
+  regionKey: __t.string(),
+  regionDisplayName: __t.string(),
+  durationMinutes: __t.u16(),
+  status: __t.string(),
+  fieldRationsPacked: __t.bool(),
+  medicalKitPacked: __t.bool(),
+  equipmentKey: __t.option(__t.string()),
+  eventCount: __t.u16(),
+  revealedEventCount: __t.u16(),
+  positiveEventCount: __t.u16(),
+  negativeEventCount: __t.u16(),
+  neutralEventCount: __t.u16(),
+  conditionOutcomeCount: __t.u16(),
+  injuryOutcomeCount: __t.u16(),
+  mitigatedRiskCount: __t.u16(),
+  currencyReward: __t.u32(),
+  partnerExperienceReward: __t.u32(),
+  organicMatterReward: __t.u32(),
+  mineralFragmentsReward: __t.u32(),
+  salvagedComponentsReward: __t.u32(),
+  medicinalSamplesReward: __t.u32(),
+  livingCulturesReward: __t.u32(),
+  anomalousResidueReward: __t.u32(),
+  startedAt: __t.timestamp(),
+  endsAt: __t.timestamp(),
+  completedAt: __t.option(__t.timestamp()),
+  rewardsAwardedAt: __t.option(__t.timestamp()),
+  contentRelease: __t.string(),
+  rulesetVersion: __t.string(),
+});
+export type ExpeditionRun = __Infer<typeof ExpeditionRun>;
+
+export const ExpeditionRunWeather = __t.object("ExpeditionRunWeather", {
+  runId: __t.string(),
+  playerId: __t.uuid(),
+  regionKey: __t.string(),
+  weatherKey: __t.string(),
+  weatherDisplayName: __t.string(),
+  weatherSummary: __t.string(),
+  severity: __t.string(),
+  windowStartedAt: __t.timestamp(),
+  windowEndsAt: __t.timestamp(),
+});
+export type ExpeditionRunWeather = __Infer<typeof ExpeditionRunWeather>;
+
+export const ExpeditionSchedule = __t.object("ExpeditionSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  runId: __t.string(),
+  playerId: __t.uuid(),
+  eventId: __t.option(__t.string()),
+  kind: __t.string(),
+  scheduledFor: __t.timestamp(),
+});
+export type ExpeditionSchedule = __Infer<typeof ExpeditionSchedule>;
+
+export const ExpeditionTimelineEvent = __t.object("ExpeditionTimelineEvent", {
+  id: __t.string(),
+  runId: __t.string(),
+  playerId: __t.uuid(),
+  petId: __t.uuid(),
+  ordinal: __t.u16(),
+  eventKey: __t.string(),
+  tone: __t.string(),
+  title: __t.string(),
+  summary: __t.string(),
+  currencyReward: __t.u32(),
+  materialKind: __t.option(__t.string()),
+  materialAmount: __t.u16(),
+  partnerExperienceReward: __t.u16(),
+  hazardKind: __t.option(__t.string()),
+  rawRiskChancePermille: __t.u16(),
+  riskChancePermille: __t.u16(),
+  riskRollPermille: __t.u16(),
+  adverseOutcome: __t.string(),
+  mitigationKey: __t.option(__t.string()),
+  consequenceAppliedAt: __t.option(__t.timestamp()),
+  consequenceKey: __t.option(__t.string()),
+  consequenceDisplayName: __t.option(__t.string()),
+  consequenceSummary: __t.option(__t.string()),
+  revealAt: __t.timestamp(),
+  revealedAt: __t.option(__t.timestamp()),
+});
+export type ExpeditionTimelineEvent = __Infer<typeof ExpeditionTimelineEvent>;
+
+export const ExpeditionWeatherSchedule = __t.object("ExpeditionWeatherSchedule", {
+  scheduledId: __t.u64(),
+  scheduledAt: __t.scheduleAt(),
+  scheduleKey: __t.string(),
+  regionKey: __t.string(),
+  expectedWindowSequence: __t.u32(),
+  scheduledFor: __t.timestamp(),
+});
+export type ExpeditionWeatherSchedule = __Infer<typeof ExpeditionWeatherSchedule>;
+
 export const ModuleInfo = __t.object("ModuleInfo", {
   id: __t.u8(),
   moduleName: __t.string(),
@@ -42,6 +175,56 @@ export const ModuleInfo = __t.object("ModuleInfo", {
   lastPingRequestId: __t.string(),
 });
 export type ModuleInfo = __Infer<typeof ModuleInfo>;
+
+export const MyAccountProgression = __t.object("MyAccountProgression", {});
+export type MyAccountProgression = __Infer<typeof MyAccountProgression>;
+
+export const MyAccountProgressionEventRow = __t.object("MyAccountProgressionEventRow", {
+  id: __t.string(),
+  sourceKind: __t.string(),
+  sourceRef: __t.string(),
+  experienceDelta: __t.u32(),
+  experienceBefore: __t.u32(),
+  experienceAfter: __t.u32(),
+  levelBefore: __t.u16(),
+  levelAfter: __t.u16(),
+  occurredAt: __t.timestamp(),
+});
+export type MyAccountProgressionEventRow = __Infer<typeof MyAccountProgressionEventRow>;
+
+export const MyAccountProgressionEvents = __t.object("MyAccountProgressionEvents", {});
+export type MyAccountProgressionEvents = __Infer<typeof MyAccountProgressionEvents>;
+
+export const MyAccountProgressionRow = __t.object("MyAccountProgressionRow", {
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+  title: __t.string(),
+  currentLevelMinimumExperience: __t.u32(),
+  nextLevel: __t.option(__t.u16()),
+  nextLevelMinimumExperience: __t.option(__t.u32()),
+  experienceIntoLevel: __t.u32(),
+  experienceForNextLevel: __t.option(__t.u32()),
+  updatedAt: __t.timestamp(),
+});
+export type MyAccountProgressionRow = __Infer<typeof MyAccountProgressionRow>;
+
+export const MyAchievementRow = __t.object("MyAchievementRow", {
+  achievementKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  category: __t.string(),
+  progress: __t.u32(),
+  target: __t.u32(),
+  unlocked: __t.bool(),
+  unlockedAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+});
+export type MyAchievementRow = __Infer<typeof MyAchievementRow>;
+
+export const MyAchievements = __t.object("MyAchievements", {});
+export type MyAchievements = __Infer<typeof MyAchievements>;
 
 export const MyActivePartner = __t.object("MyActivePartner", {});
 export type MyActivePartner = __Infer<typeof MyActivePartner>;
@@ -246,6 +429,179 @@ export type MyEvolutionDecisionRow = __Infer<typeof MyEvolutionDecisionRow>;
 export const MyEvolutionDecisions = __t.object("MyEvolutionDecisions", {});
 export type MyEvolutionDecisions = __Infer<typeof MyEvolutionDecisions>;
 
+export const MyEvolutionTreeEdgeRow = __t.object("MyEvolutionTreeEdgeRow", {
+  lineKey: __t.string(),
+  edgeId: __t.string(),
+  sourceNodeId: __t.string(),
+  targetNodeId: __t.string(),
+  routeKey: __t.option(__t.string()),
+  status: __t.string(),
+  publicHint: __t.option(__t.string()),
+});
+export type MyEvolutionTreeEdgeRow = __Infer<typeof MyEvolutionTreeEdgeRow>;
+
+export const MyEvolutionTreeEdges = __t.object("MyEvolutionTreeEdges", {});
+export type MyEvolutionTreeEdges = __Infer<typeof MyEvolutionTreeEdges>;
+
+export const MyEvolutionTreeNodeRow = __t.object("MyEvolutionTreeNodeRow", {
+  lineKey: __t.string(),
+  nodeId: __t.string(),
+  speciesKey: __t.option(__t.string()),
+  displayName: __t.string(),
+  stage: __t.string(),
+  visibility: __t.string(),
+  researchState: __t.option(__t.string()),
+});
+export type MyEvolutionTreeNodeRow = __Infer<typeof MyEvolutionTreeNodeRow>;
+
+export const MyEvolutionTreeNodes = __t.object("MyEvolutionTreeNodes", {});
+export type MyEvolutionTreeNodes = __Infer<typeof MyEvolutionTreeNodes>;
+
+export const MyExpeditionPreparationOptionRow = __t.object("MyExpeditionPreparationOptionRow", {
+  itemKey: __t.string(),
+  itemKind: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  quantity: __t.u16(),
+  durability: __t.option(__t.u16()),
+  maxDurability: __t.option(__t.u16()),
+  organicMatterCost: __t.u16(),
+  mineralFragmentsCost: __t.u16(),
+  salvagedComponentsCost: __t.u16(),
+  medicinalSamplesCost: __t.u16(),
+  livingCulturesCost: __t.u16(),
+  anomalousResidueCost: __t.u16(),
+  effectSummary: __t.string(),
+});
+export type MyExpeditionPreparationOptionRow = __Infer<typeof MyExpeditionPreparationOptionRow>;
+
+export const MyExpeditionPreparationOptions = __t.object("MyExpeditionPreparationOptions", {});
+export type MyExpeditionPreparationOptions = __Infer<typeof MyExpeditionPreparationOptions>;
+
+export const MyExpeditionRegionOptionRow = __t.object("MyExpeditionRegionOptionRow", {
+  optionId: __t.string(),
+  regionKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  difficulty: __t.string(),
+  durationMinutes: __t.u16(),
+  durationDisplayName: __t.string(),
+  eventCount: __t.u16(),
+  baseCurrencyReward: __t.u32(),
+  basePartnerExperienceReward: __t.u32(),
+});
+export type MyExpeditionRegionOptionRow = __Infer<typeof MyExpeditionRegionOptionRow>;
+
+export const MyExpeditionRegionOptions = __t.object("MyExpeditionRegionOptions", {});
+export type MyExpeditionRegionOptions = __Infer<typeof MyExpeditionRegionOptions>;
+
+export const MyExpeditionRunRow = __t.object("MyExpeditionRunRow", {
+  runId: __t.string(),
+  petId: __t.uuid(),
+  petDisplayName: __t.string(),
+  speciesKey: __t.string(),
+  speciesDisplayName: __t.string(),
+  regionKey: __t.string(),
+  regionDisplayName: __t.string(),
+  durationMinutes: __t.u16(),
+  status: __t.string(),
+  fieldRationsPacked: __t.bool(),
+  medicalKitPacked: __t.bool(),
+  equipmentKey: __t.option(__t.string()),
+  departureWeatherKey: __t.option(__t.string()),
+  departureWeatherDisplayName: __t.option(__t.string()),
+  departureWeatherSummary: __t.option(__t.string()),
+  departureWeatherSeverity: __t.option(__t.string()),
+  eventCount: __t.u16(),
+  revealedEventCount: __t.u16(),
+  conditionOutcomeCount: __t.u16(),
+  injuryOutcomeCount: __t.u16(),
+  mitigatedRiskCount: __t.u16(),
+  currencyReward: __t.option(__t.u32()),
+  partnerExperienceReward: __t.option(__t.u32()),
+  organicMatterReward: __t.option(__t.u32()),
+  mineralFragmentsReward: __t.option(__t.u32()),
+  salvagedComponentsReward: __t.option(__t.u32()),
+  medicinalSamplesReward: __t.option(__t.u32()),
+  livingCulturesReward: __t.option(__t.u32()),
+  anomalousResidueReward: __t.option(__t.u32()),
+  startedAt: __t.timestamp(),
+  endsAt: __t.timestamp(),
+  completedAt: __t.option(__t.timestamp()),
+  rewardsAwardedAt: __t.option(__t.timestamp()),
+});
+export type MyExpeditionRunRow = __Infer<typeof MyExpeditionRunRow>;
+
+export const MyExpeditionRuns = __t.object("MyExpeditionRuns", {});
+export type MyExpeditionRuns = __Infer<typeof MyExpeditionRuns>;
+
+export const MyExpeditionTimelineEventRow = __t.object("MyExpeditionTimelineEventRow", {
+  eventId: __t.string(),
+  runId: __t.string(),
+  ordinal: __t.u16(),
+  revealAt: __t.timestamp(),
+  revealed: __t.bool(),
+  revealedAt: __t.option(__t.timestamp()),
+  tone: __t.string(),
+  title: __t.string(),
+  summary: __t.string(),
+  currencyReward: __t.option(__t.u32()),
+  materialKind: __t.option(__t.string()),
+  materialAmount: __t.option(__t.u16()),
+  partnerExperienceReward: __t.option(__t.u16()),
+  hazardKind: __t.option(__t.string()),
+  adverseOutcome: __t.option(__t.string()),
+  mitigationKey: __t.option(__t.string()),
+  weatherKey: __t.option(__t.string()),
+  weatherDisplayName: __t.option(__t.string()),
+  weatherSummary: __t.option(__t.string()),
+  weatherSeverity: __t.option(__t.string()),
+  consequenceKey: __t.option(__t.string()),
+  consequenceDisplayName: __t.option(__t.string()),
+  consequenceSummary: __t.option(__t.string()),
+});
+export type MyExpeditionTimelineEventRow = __Infer<typeof MyExpeditionTimelineEventRow>;
+
+export const MyExpeditionTimelineEvents = __t.object("MyExpeditionTimelineEvents", {});
+export type MyExpeditionTimelineEvents = __Infer<typeof MyExpeditionTimelineEvents>;
+
+export const MyExpeditionWallet = __t.object("MyExpeditionWallet", {});
+export type MyExpeditionWallet = __Infer<typeof MyExpeditionWallet>;
+
+export const MyExpeditionWalletRow = __t.object("MyExpeditionWalletRow", {
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  currency: __t.u32(),
+  organicMatter: __t.u32(),
+  mineralFragments: __t.u32(),
+  salvagedComponents: __t.u32(),
+  medicinalSamples: __t.u32(),
+  livingCultures: __t.u32(),
+  anomalousResidue: __t.u32(),
+  updatedAt: __t.timestamp(),
+});
+export type MyExpeditionWalletRow = __Infer<typeof MyExpeditionWalletRow>;
+
+export const MyExpeditionWeatherForecast = __t.object("MyExpeditionWeatherForecast", {});
+export type MyExpeditionWeatherForecast = __Infer<typeof MyExpeditionWeatherForecast>;
+
+export const MyExpeditionWeatherForecastRow = __t.object("MyExpeditionWeatherForecastRow", {
+  forecastId: __t.string(),
+  regionKey: __t.string(),
+  regionDisplayName: __t.string(),
+  periodIndex: __t.u16(),
+  current: __t.bool(),
+  weatherKey: __t.string(),
+  weatherDisplayName: __t.string(),
+  weatherSummary: __t.string(),
+  severity: __t.string(),
+  riskSummary: __t.string(),
+  resourceSummary: __t.string(),
+  startsAt: __t.timestamp(),
+  endsAt: __t.timestamp(),
+});
+export type MyExpeditionWeatherForecastRow = __Infer<typeof MyExpeditionWeatherForecastRow>;
+
 export const MyHealthCallRow = __t.object("MyHealthCallRow", {
   id: __t.string(),
   petId: __t.uuid(),
@@ -445,6 +801,20 @@ export type MyLifecycleEventRow = __Infer<typeof MyLifecycleEventRow>;
 
 export const MyLifecycleEvents = __t.object("MyLifecycleEvents", {});
 export type MyLifecycleEvents = __Infer<typeof MyLifecycleEvents>;
+
+export const MyMissionUnlockRow = __t.object("MyMissionUnlockRow", {
+  unlockKey: __t.string(),
+  missionKey: __t.string(),
+  unlockType: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  sourceRef: __t.string(),
+  unlockedAt: __t.timestamp(),
+});
+export type MyMissionUnlockRow = __Infer<typeof MyMissionUnlockRow>;
+
+export const MyMissionUnlocks = __t.object("MyMissionUnlocks", {});
+export type MyMissionUnlocks = __Infer<typeof MyMissionUnlocks>;
 
 export const MyOwnedEggRow = __t.object("MyOwnedEggRow", {
   eggId: __t.uuid(),
@@ -1097,6 +1467,21 @@ export const MyRandomEventRow = __t.object("MyRandomEventRow", {
 });
 export type MyRandomEventRow = __Infer<typeof MyRandomEventRow>;
 
+export const MyResearchClueRow = __t.object("MyResearchClueRow", {
+  id: __t.string(),
+  petId: __t.uuid(),
+  speciesKey: __t.string(),
+  speciesDisplayName: __t.string(),
+  clueKey: __t.string(),
+  text: __t.string(),
+  formSequence: __t.u16(),
+  occurredAt: __t.timestamp(),
+});
+export type MyResearchClueRow = __Infer<typeof MyResearchClueRow>;
+
+export const MyResearchClues = __t.object("MyResearchClues", {});
+export type MyResearchClues = __Infer<typeof MyResearchClues>;
+
 export const MyRichPracticeBattleEventRow = __t.object("MyRichPracticeBattleEventRow", {
   id: __t.string(),
   battleId: __t.string(),
@@ -1201,8 +1586,34 @@ export const MySpeciesJournalRow = __t.object("MySpeciesJournalRow", {
   currentPartnerCount: __t.u32(),
   discoveredRouteCount: __t.u16(),
   latestRouteKey: __t.option(__t.string()),
+  researchState: __t.string(),
+  researchPoints: __t.u32(),
+  nextResearchState: __t.option(__t.string()),
+  pointsToNextResearchState: __t.option(__t.u32()),
 });
 export type MySpeciesJournalRow = __Infer<typeof MySpeciesJournalRow>;
+
+export const MySpeciesResearch = __t.object("MySpeciesResearch", {});
+export type MySpeciesResearch = __Infer<typeof MySpeciesResearch>;
+
+export const MySpeciesResearchRow = __t.object("MySpeciesResearchRow", {
+  speciesKey: __t.string(),
+  displayName: __t.string(),
+  state: __t.string(),
+  points: __t.u32(),
+  nextState: __t.option(__t.string()),
+  nextStateThreshold: __t.option(__t.u32()),
+  pointsToNextState: __t.option(__t.u32()),
+  formCount: __t.u32(),
+  observationCount: __t.u32(),
+  clueCount: __t.u32(),
+  battleCount: __t.u32(),
+  missionCount: __t.u32(),
+  firstRecognizedAt: __t.timestamp(),
+  lastAdvancedAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+});
+export type MySpeciesResearchRow = __Infer<typeof MySpeciesResearchRow>;
 
 export const MyTeamBattleChallengeRow = __t.object("MyTeamBattleChallengeRow", {
   id: __t.string(),
@@ -2428,6 +2839,44 @@ export const Player = __t.object("Player", {
 });
 export type Player = __Infer<typeof Player>;
 
+export const PlayerAccountProgression = __t.object("PlayerAccountProgression", {
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  experience: __t.u32(),
+  level: __t.u16(),
+  title: __t.string(),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerAccountProgression = __Infer<typeof PlayerAccountProgression>;
+
+export const PlayerAccountProgressionEvent = __t.object("PlayerAccountProgressionEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  sourceKind: __t.string(),
+  sourceRef: __t.string(),
+  experienceDelta: __t.u32(),
+  experienceBefore: __t.u32(),
+  experienceAfter: __t.u32(),
+  levelBefore: __t.u16(),
+  levelAfter: __t.u16(),
+  occurredAt: __t.timestamp(),
+});
+export type PlayerAccountProgressionEvent = __Infer<typeof PlayerAccountProgressionEvent>;
+
+export const PlayerAchievement = __t.object("PlayerAchievement", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  achievementKey: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  category: __t.string(),
+  progress: __t.u32(),
+  target: __t.u32(),
+  unlockedAt: __t.option(__t.timestamp()),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerAchievement = __Infer<typeof PlayerAchievement>;
+
 export const PlayerDailyRoutine = __t.object("PlayerDailyRoutine", {
   playerId: __t.uuid(),
   timezone: __t.string(),
@@ -2444,6 +2893,42 @@ export const PlayerDailyRoutine = __t.object("PlayerDailyRoutine", {
   rulesetVersion: __t.string(),
 });
 export type PlayerDailyRoutine = __Infer<typeof PlayerDailyRoutine>;
+
+export const PlayerExpeditionEquipment = __t.object("PlayerExpeditionEquipment", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  equipmentKey: __t.string(),
+  displayName: __t.string(),
+  durability: __t.u16(),
+  maxDurability: __t.u16(),
+  acquiredAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerExpeditionEquipment = __Infer<typeof PlayerExpeditionEquipment>;
+
+export const PlayerExpeditionSupply = __t.object("PlayerExpeditionSupply", {
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  fieldRations: __t.u16(),
+  medicalKits: __t.u16(),
+  starterGrantAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerExpeditionSupply = __Infer<typeof PlayerExpeditionSupply>;
+
+export const PlayerExpeditionWallet = __t.object("PlayerExpeditionWallet", {
+  playerId: __t.uuid(),
+  revision: __t.u32(),
+  currency: __t.u32(),
+  organicMatter: __t.u32(),
+  mineralFragments: __t.u32(),
+  salvagedComponents: __t.u32(),
+  medicinalSamples: __t.u32(),
+  livingCultures: __t.u32(),
+  anomalousResidue: __t.u32(),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerExpeditionWallet = __Infer<typeof PlayerExpeditionWallet>;
 
 export const PlayerLibraryMilestoneGrant = __t.object("PlayerLibraryMilestoneGrant", {
   id: __t.string(),
@@ -2467,6 +2952,51 @@ export const PlayerLibraryRewardClaim = __t.object("PlayerLibraryRewardClaim", {
   rulesetVersion: __t.string(),
 });
 export type PlayerLibraryRewardClaim = __Infer<typeof PlayerLibraryRewardClaim>;
+
+export const PlayerMissionUnlock = __t.object("PlayerMissionUnlock", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  missionKey: __t.string(),
+  unlockKey: __t.string(),
+  unlockType: __t.string(),
+  displayName: __t.string(),
+  summary: __t.string(),
+  sourceRef: __t.string(),
+  unlockedAt: __t.timestamp(),
+});
+export type PlayerMissionUnlock = __Infer<typeof PlayerMissionUnlock>;
+
+export const PlayerSpeciesResearch = __t.object("PlayerSpeciesResearch", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  speciesKey: __t.string(),
+  points: __t.u32(),
+  state: __t.string(),
+  formCount: __t.u32(),
+  observationCount: __t.u32(),
+  clueCount: __t.u32(),
+  battleCount: __t.u32(),
+  missionCount: __t.u32(),
+  firstRecognizedAt: __t.timestamp(),
+  lastAdvancedAt: __t.timestamp(),
+  updatedAt: __t.timestamp(),
+});
+export type PlayerSpeciesResearch = __Infer<typeof PlayerSpeciesResearch>;
+
+export const PlayerSpeciesResearchEvent = __t.object("PlayerSpeciesResearchEvent", {
+  id: __t.string(),
+  playerId: __t.uuid(),
+  speciesKey: __t.string(),
+  sourceKind: __t.string(),
+  sourceRef: __t.string(),
+  pointsDelta: __t.u32(),
+  pointsBefore: __t.u32(),
+  pointsAfter: __t.u32(),
+  stateBefore: __t.string(),
+  stateAfter: __t.string(),
+  occurredAt: __t.timestamp(),
+});
+export type PlayerSpeciesResearchEvent = __Infer<typeof PlayerSpeciesResearchEvent>;
 
 export const PlayerTechniqueUnlock = __t.object("PlayerTechniqueUnlock", {
   id: __t.string(),

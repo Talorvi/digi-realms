@@ -1,31 +1,27 @@
 <script setup lang="ts">
-import type { MyPartnerArchiveEntry, MyPlayerProfile } from '@digital-realms/contracts';
+import type {
+  MyAccountProgression,
+  MyAchievement,
+  MyMissionUnlock,
+  MyPartnerArchiveEntry,
+  MyPlayerProfile,
+} from '@digital-realms/contracts';
 import { computed } from 'vue';
 
-import {
-  journalAchievements,
-  type JournalCreatureEntry,
-  type JournalTechniqueEntry,
-} from '../journal-presentation';
+import type { JournalCreatureEntry, JournalTechniqueEntry } from '../journal-presentation';
 
 const props = defineProps<{
   player: MyPlayerProfile | null;
   species: readonly JournalCreatureEntry[];
   techniques: readonly JournalTechniqueEntry[];
   partners: readonly MyPartnerArchiveEntry[];
+  progression: MyAccountProgression | null;
+  achievements: readonly MyAchievement[];
+  missionUnlocks: readonly MyMissionUnlock[];
 }>();
 
-const achievements = computed(() =>
-  journalAchievements({
-    species: props.species,
-    techniques: props.techniques,
-    partners: props.partners,
-  }),
-);
-
 const unlockedAchievements = computed(
-  () =>
-    achievements.value.filter((achievement) => achievement.progress >= achievement.target).length,
+  () => props.achievements.filter((achievement) => achievement.unlocked).length,
 );
 
 const routeCount = computed(() =>
@@ -33,19 +29,14 @@ const routeCount = computed(() =>
 );
 
 const schoolCount = computed(() => new Set(props.techniques.map((entry) => entry.school)).size);
-const totalPartnerLevels = computed(() =>
-  props.partners.reduce((total, partner) => total + partner.level, 0),
-);
-
-const journalPoints = computed(
-  () =>
-    props.species.length * 30 +
-    props.techniques.length * 12 +
-    routeCount.value * 18 +
-    totalPartnerLevels.value * 5,
-);
-const journalRank = computed(() => Math.max(1, Math.floor(journalPoints.value / 180) + 1));
-const rankProgress = computed(() => journalPoints.value % 180);
+const accountLevel = computed(() => props.progression?.level ?? 1);
+const accountTitle = computed(() => props.progression?.title ?? 'Observer');
+const rankProgress = computed(() => props.progression?.experienceIntoLevel ?? 0);
+const rankTarget = computed(() => props.progression?.experienceForNextLevel ?? null);
+const rankProgressPercent = computed(() => {
+  if (rankTarget.value === null) return 100;
+  return Math.min(100, (rankProgress.value / Math.max(1, rankTarget.value)) * 100);
+});
 const initials = computed(() =>
   (props.player?.displayName ?? 'Field Researcher')
     .split(/\s+/)
@@ -61,6 +52,17 @@ const joinedLabel = computed(() => {
     new Date(props.player.createdAt),
   );
 });
+
+function achievementIcon(category: string): string {
+  const icons: Readonly<Record<string, string>> = Object.freeze({
+    Research: '◌',
+    Evolution: '⌁',
+    Techniques: '◇',
+    Combat: '⚔',
+    Account: '✦',
+  });
+  return icons[category] ?? '▲';
+}
 </script>
 
 <template>
@@ -90,7 +92,7 @@ const joinedLabel = computed(() => {
             <p class="mt-1 text-sm text-stone-400">@{{ player?.username ?? 'unregistered' }}</p>
             <div class="mt-4 flex flex-wrap gap-2 text-xs text-stone-400">
               <span class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
-                Journal rank {{ journalRank }}
+                Account level {{ accountLevel }}
               </span>
               <span class="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5">
                 Joined {{ joinedLabel }}
@@ -102,25 +104,31 @@ const joinedLabel = computed(() => {
           </div>
         </div>
 
-        <div class="rounded-[1.7rem] border border-white/10 bg-black/25 p-5 backdrop-blur">
+        <div
+          class="rounded-[1.7rem] border border-white/10 bg-black/25 p-5 backdrop-blur"
+          data-testid="account-progression"
+        >
           <div class="flex items-end justify-between gap-4">
             <div>
-              <p class="text-[0.65rem] uppercase tracking-[0.18em] text-stone-500">
-                Journal standing
+              <p class="text-[0.65rem] uppercase tracking-[0.18em] text-stone-500">Account level</p>
+              <p class="mt-1 text-2xl font-semibold text-stone-100">
+                {{ accountTitle }} · {{ accountLevel }}
               </p>
-              <p class="mt-1 text-2xl font-semibold text-stone-100">Naturalist {{ journalRank }}</p>
             </div>
-            <span class="text-xs text-stone-500">{{ rankProgress }} / 180</span>
+            <span class="text-xs text-stone-500"> {{ progression?.experience ?? 0 }} XP </span>
           </div>
           <div class="mt-4 h-2 overflow-hidden rounded-full bg-white/8">
             <div
               class="h-full rounded-full bg-gradient-to-r from-amber-500 to-cyan-500"
-              :style="{ width: `${Math.max(4, (rankProgress / 180) * 100)}%` }"
+              :style="{ width: `${Math.max(4, rankProgressPercent)}%` }"
             />
           </div>
           <p class="mt-3 text-xs leading-5 text-stone-500">
-            This rank is calculated locally from the current archive. Persistent player progression
-            will replace it when the backend contract is introduced.
+            <template v-if="rankTarget !== null">
+              {{ rankProgress }} / {{ rankTarget }} XP toward account level
+              {{ progression?.nextLevel }}.
+            </template>
+            <template v-else>Maximum account level reached.</template>
           </p>
         </div>
       </div>
@@ -156,18 +164,19 @@ const joinedLabel = computed(() => {
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300/70">Milestones</p>
         <h2 class="mt-2 text-2xl font-semibold text-stone-100">Achievements</h2>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-400">
-          Visual achievement previews derived from existing journal records. No reward or completion
-          state is persisted yet.
+          Server-authoritative milestones persist on the account and are reconstructed from the
+          immutable gameplay history during migration.
         </p>
       </header>
 
       <div class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <article
           v-for="achievement in achievements"
-          :key="achievement.key"
+          :key="achievement.achievementKey"
+          :data-testid="`achievement-${achievement.achievementKey}`"
           class="rounded-[1.5rem] border p-4"
           :class="
-            achievement.progress >= achievement.target
+            achievement.unlocked
               ? 'border-amber-700/40 bg-amber-950/15'
               : 'border-white/10 bg-white/[0.025]'
           "
@@ -176,19 +185,19 @@ const joinedLabel = computed(() => {
             <div
               class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border text-xl"
               :class="
-                achievement.progress >= achievement.target
+                achievement.unlocked
                   ? 'border-amber-500/35 bg-amber-950/30 text-amber-200'
                   : 'border-white/10 bg-black/20 text-stone-600'
               "
             >
-              {{ achievement.icon }}
+              {{ achievementIcon(achievement.category) }}
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-[0.62rem] uppercase tracking-[0.16em] text-stone-600">
                 {{ achievement.category }}
               </p>
-              <h3 class="mt-1 font-semibold text-stone-100">{{ achievement.title }}</h3>
-              <p class="mt-1 text-xs leading-5 text-stone-500">{{ achievement.description }}</p>
+              <h3 class="mt-1 font-semibold text-stone-100">{{ achievement.displayName }}</h3>
+              <p class="mt-1 text-xs leading-5 text-stone-500">{{ achievement.summary }}</p>
             </div>
           </div>
           <div class="mt-4 flex items-center gap-3">
@@ -206,6 +215,35 @@ const joinedLabel = computed(() => {
           </div>
         </article>
       </div>
+    </section>
+
+    <section class="rounded-[2rem] border border-white/10 bg-black/20 p-3 sm:p-5">
+      <header class="border-b border-white/10 pb-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300/70">
+          Mission research
+        </p>
+        <h2 class="mt-2 text-2xl font-semibold text-stone-100">Unlocked studies</h2>
+      </header>
+      <div v-if="missionUnlocks.length > 0" class="mt-5 grid gap-3 md:grid-cols-2">
+        <article
+          v-for="unlock in missionUnlocks"
+          :key="unlock.unlockKey"
+          :data-testid="`mission-unlock-${unlock.unlockKey}`"
+          class="rounded-[1.5rem] border border-cyan-800/30 bg-cyan-950/15 p-4"
+        >
+          <p class="text-[0.62rem] uppercase tracking-[0.16em] text-cyan-400/65">
+            {{ unlock.unlockType.replaceAll('_', ' ') }}
+          </p>
+          <h3 class="mt-2 font-semibold text-stone-100">{{ unlock.displayName }}</h3>
+          <p class="mt-2 text-xs leading-5 text-stone-500">{{ unlock.summary }}</p>
+        </article>
+      </div>
+      <p
+        v-else
+        class="mt-5 rounded-2xl border border-dashed border-white/10 p-5 text-sm text-stone-500"
+      >
+        Complete the first field objectives to unlock persistent research studies.
+      </p>
     </section>
   </div>
 </template>

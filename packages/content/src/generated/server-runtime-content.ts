@@ -314,6 +314,811 @@ export const pulseglassRandomEventCatalog = deepFreeze({
   ]
 } as const) satisfies RandomEventCatalog;
 
+export const serverEvolutionLineCatalogs = deepFreeze([
+  {
+    "lineKey": "line.pulseglass",
+    "displayName": "Pulseglass Family",
+    "nodes": [
+      {
+        "key": "egg.pulseglass.first_signal",
+        "displayName": "Pulseglass Egg",
+        "stage": "Egg",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.blinkseed",
+        "displayName": "Blinkseed",
+        "stage": "Fresh",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.pollen",
+        "displayName": "Pollen",
+        "stage": "In-Training",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.cinderlyn",
+        "displayName": "Cinderlyn",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.mirebit",
+        "displayName": "Mirebit",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.rampartusk",
+        "displayName": "Rampartusk",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.gravemaw",
+        "displayName": "Gravemaw",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.veilwing",
+        "displayName": "Veilwing",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.kilnkin",
+        "displayName": "Kilnkin",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.patchmire",
+        "displayName": "Patchmire",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.skyribbon",
+        "displayName": "Skyribbon",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.tidecoil",
+        "displayName": "Tidecoil",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.bastiora",
+        "displayName": "Bastiora",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.kernox",
+        "displayName": "Kernox",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.hearthloom",
+        "displayName": "Hearthloom",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.auralith_sovereign",
+        "displayName": "Auralith Sovereign",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.kinetarch",
+        "displayName": "Kinetarch",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.havenwake",
+        "displayName": "Havenwake",
+        "stage": "Mega",
+        "launchAvailability": "future"
+      }
+    ],
+    "routes": [
+      {
+        "key": "route.pulseglass_first_signal.blinkseed",
+        "from": "egg.pulseglass.first_signal",
+        "to": "species.blinkseed",
+        "availability": "launch"
+      },
+      {
+        "key": "route.blinkseed.pollen",
+        "from": "species.blinkseed",
+        "to": "species.pollen",
+        "availability": "launch"
+      },
+      {
+        "key": "route.pollen.cinderlyn",
+        "from": "species.pollen",
+        "to": "species.cinderlyn",
+        "availability": "launch"
+      },
+      {
+        "key": "route.pollen.mirebit",
+        "from": "species.pollen",
+        "to": "species.mirebit",
+        "availability": "launch"
+      },
+      {
+        "key": "route.cinderlyn.rampartusk",
+        "from": "species.cinderlyn",
+        "to": "species.rampartusk",
+        "availability": "launch"
+      },
+      {
+        "key": "route.cinderlyn.gravemaw",
+        "from": "species.cinderlyn",
+        "to": "species.gravemaw",
+        "availability": "launch"
+      },
+      {
+        "key": "route.cinderlyn.veilwing",
+        "from": "species.cinderlyn",
+        "to": "species.veilwing",
+        "availability": "launch"
+      },
+      {
+        "key": "route.cinderlyn.kilnkin",
+        "from": "species.cinderlyn",
+        "to": "species.kilnkin",
+        "availability": "launch"
+      },
+      {
+        "key": "route.cinderlyn.patchmire",
+        "from": "species.cinderlyn",
+        "to": "species.patchmire",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mirebit.veilwing",
+        "from": "species.mirebit",
+        "to": "species.veilwing",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mirebit.kilnkin",
+        "from": "species.mirebit",
+        "to": "species.kilnkin",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mirebit.skyribbon",
+        "from": "species.mirebit",
+        "to": "species.skyribbon",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mirebit.tidecoil",
+        "from": "species.mirebit",
+        "to": "species.tidecoil",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mirebit.patchmire",
+        "from": "species.mirebit",
+        "to": "species.patchmire",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rampartusk.bastiora",
+        "from": "species.rampartusk",
+        "to": "species.bastiora",
+        "availability": "launch"
+      },
+      {
+        "key": "route.veilwing.bastiora",
+        "from": "species.veilwing",
+        "to": "species.bastiora",
+        "availability": "launch"
+      },
+      {
+        "key": "route.skyribbon.bastiora",
+        "from": "species.skyribbon",
+        "to": "species.bastiora",
+        "availability": "launch"
+      },
+      {
+        "key": "route.gravemaw.kernox",
+        "from": "species.gravemaw",
+        "to": "species.kernox",
+        "availability": "launch"
+      },
+      {
+        "key": "route.kilnkin.kernox",
+        "from": "species.kilnkin",
+        "to": "species.kernox",
+        "availability": "launch"
+      },
+      {
+        "key": "route.tidecoil.kernox",
+        "from": "species.tidecoil",
+        "to": "species.kernox",
+        "availability": "launch"
+      },
+      {
+        "key": "route.patchmire.hearthloom",
+        "from": "species.patchmire",
+        "to": "species.hearthloom",
+        "availability": "launch"
+      },
+      {
+        "key": "route.bastiora.auralith_sovereign",
+        "from": "species.bastiora",
+        "to": "species.auralith_sovereign",
+        "availability": "launch"
+      },
+      {
+        "key": "route.kernox.kinetarch",
+        "from": "species.kernox",
+        "to": "species.kinetarch",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hearthloom.havenwake",
+        "from": "species.hearthloom",
+        "to": "species.havenwake",
+        "availability": "future"
+      }
+    ]
+  },
+  {
+    "lineKey": "line.underbloom_covenant",
+    "displayName": "Underbloom Covenant",
+    "nodes": [
+      {
+        "key": "egg.underbloom_covenant.first_spore",
+        "displayName": "Underbloom Egg",
+        "stage": "Egg",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.sporeling",
+        "displayName": "Sporeling",
+        "stage": "Fresh",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.hyphlet",
+        "displayName": "Hyphlet",
+        "stage": "In-Training",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.mosscap",
+        "displayName": "Mosscap",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.rootkin",
+        "displayName": "Rootkin",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.puffskip",
+        "displayName": "Puffskip",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.plasmire",
+        "displayName": "Plasmire",
+        "stage": "Rookie",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.bracketusk",
+        "displayName": "Bracketusk",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.lichenback",
+        "displayName": "Lichenback",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.rhizohart",
+        "displayName": "Rhizohart",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.orchidwisp",
+        "displayName": "Orchidwisp",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.sporehorn",
+        "displayName": "Sporehorn",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.stinkmaw",
+        "displayName": "Stinkmaw",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.mazeplasmod",
+        "displayName": "Mazeplasmod",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.rotward",
+        "displayName": "Rotward",
+        "stage": "Champion",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.canopyweaver",
+        "displayName": "Canopyweaver",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.lichen_citadel",
+        "displayName": "Lichen Citadel",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.orchid_pact",
+        "displayName": "Orchid Pact",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.spore_tempest",
+        "displayName": "Spore Tempest",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.labyrinth_sage",
+        "displayName": "Labyrinth Sage",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.molder_regent",
+        "displayName": "Molder Regent",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.mycoforger",
+        "displayName": "Mycoforger",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.hollow_nursery",
+        "displayName": "Hollow Nursery",
+        "stage": "Ultimate",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.worldroot_concord",
+        "displayName": "Worldroot Concord",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.walking_biome",
+        "displayName": "Walking Biome",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.thousandpath_oracle",
+        "displayName": "Thousandpath Oracle",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.pale_renewal",
+        "displayName": "Pale Renewal",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.storm_of_seeds",
+        "displayName": "Storm of Seeds",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      },
+      {
+        "key": "species.crown_beneath_soil",
+        "displayName": "Crown Beneath Soil",
+        "stage": "Mega",
+        "launchAvailability": "available"
+      }
+    ],
+    "routes": [
+      {
+        "key": "route.first_spore.sporeling",
+        "from": "egg.underbloom_covenant.first_spore",
+        "to": "species.sporeling",
+        "availability": "launch"
+      },
+      {
+        "key": "route.sporeling.hyphlet",
+        "from": "species.sporeling",
+        "to": "species.hyphlet",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hyphlet.mosscap",
+        "from": "species.hyphlet",
+        "to": "species.mosscap",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hyphlet.rootkin",
+        "from": "species.hyphlet",
+        "to": "species.rootkin",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hyphlet.puffskip",
+        "from": "species.hyphlet",
+        "to": "species.puffskip",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hyphlet.plasmire",
+        "from": "species.hyphlet",
+        "to": "species.plasmire",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mosscap.bracketusk",
+        "from": "species.mosscap",
+        "to": "species.bracketusk",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rootkin.bracketusk",
+        "from": "species.rootkin",
+        "to": "species.bracketusk",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mosscap.lichenback",
+        "from": "species.mosscap",
+        "to": "species.lichenback",
+        "availability": "launch"
+      },
+      {
+        "key": "route.plasmire.lichenback",
+        "from": "species.plasmire",
+        "to": "species.lichenback",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rootkin.rhizohart",
+        "from": "species.rootkin",
+        "to": "species.rhizohart",
+        "availability": "launch"
+      },
+      {
+        "key": "route.puffskip.rhizohart",
+        "from": "species.puffskip",
+        "to": "species.rhizohart",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rootkin.orchidwisp",
+        "from": "species.rootkin",
+        "to": "species.orchidwisp",
+        "availability": "launch"
+      },
+      {
+        "key": "route.puffskip.orchidwisp",
+        "from": "species.puffskip",
+        "to": "species.orchidwisp",
+        "availability": "launch"
+      },
+      {
+        "key": "route.plasmire.orchidwisp",
+        "from": "species.plasmire",
+        "to": "species.orchidwisp",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mosscap.sporehorn",
+        "from": "species.mosscap",
+        "to": "species.sporehorn",
+        "availability": "launch"
+      },
+      {
+        "key": "route.puffskip.sporehorn",
+        "from": "species.puffskip",
+        "to": "species.sporehorn",
+        "availability": "launch"
+      },
+      {
+        "key": "route.puffskip.stinkmaw",
+        "from": "species.puffskip",
+        "to": "species.stinkmaw",
+        "availability": "launch"
+      },
+      {
+        "key": "route.plasmire.stinkmaw",
+        "from": "species.plasmire",
+        "to": "species.stinkmaw",
+        "availability": "launch"
+      },
+      {
+        "key": "route.plasmire.mazeplasmod",
+        "from": "species.plasmire",
+        "to": "species.mazeplasmod",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rootkin.mazeplasmod",
+        "from": "species.rootkin",
+        "to": "species.mazeplasmod",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mosscap.rotward",
+        "from": "species.mosscap",
+        "to": "species.rotward",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rootkin.rotward",
+        "from": "species.rootkin",
+        "to": "species.rotward",
+        "availability": "launch"
+      },
+      {
+        "key": "route.puffskip.rotward",
+        "from": "species.puffskip",
+        "to": "species.rotward",
+        "availability": "launch"
+      },
+      {
+        "key": "route.plasmire.rotward",
+        "from": "species.plasmire",
+        "to": "species.rotward",
+        "availability": "launch"
+      },
+      {
+        "key": "route.bracketusk.canopyweaver",
+        "from": "species.bracketusk",
+        "to": "species.canopyweaver",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rhizohart.canopyweaver",
+        "from": "species.rhizohart",
+        "to": "species.canopyweaver",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mazeplasmod.canopyweaver",
+        "from": "species.mazeplasmod",
+        "to": "species.canopyweaver",
+        "availability": "launch"
+      },
+      {
+        "key": "route.lichenback.lichen_citadel",
+        "from": "species.lichenback",
+        "to": "species.lichen_citadel",
+        "availability": "launch"
+      },
+      {
+        "key": "route.bracketusk.lichen_citadel",
+        "from": "species.bracketusk",
+        "to": "species.lichen_citadel",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rhizohart.orchid_pact",
+        "from": "species.rhizohart",
+        "to": "species.orchid_pact",
+        "availability": "launch"
+      },
+      {
+        "key": "route.orchidwisp.orchid_pact",
+        "from": "species.orchidwisp",
+        "to": "species.orchid_pact",
+        "availability": "launch"
+      },
+      {
+        "key": "route.sporehorn.spore_tempest",
+        "from": "species.sporehorn",
+        "to": "species.spore_tempest",
+        "availability": "launch"
+      },
+      {
+        "key": "route.stinkmaw.spore_tempest",
+        "from": "species.stinkmaw",
+        "to": "species.spore_tempest",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mazeplasmod.labyrinth_sage",
+        "from": "species.mazeplasmod",
+        "to": "species.labyrinth_sage",
+        "availability": "launch"
+      },
+      {
+        "key": "route.orchidwisp.labyrinth_sage",
+        "from": "species.orchidwisp",
+        "to": "species.labyrinth_sage",
+        "availability": "launch"
+      },
+      {
+        "key": "route.stinkmaw.molder_regent",
+        "from": "species.stinkmaw",
+        "to": "species.molder_regent",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rotward.molder_regent",
+        "from": "species.rotward",
+        "to": "species.molder_regent",
+        "availability": "launch"
+      },
+      {
+        "key": "route.bracketusk.mycoforger",
+        "from": "species.bracketusk",
+        "to": "species.mycoforger",
+        "availability": "launch"
+      },
+      {
+        "key": "route.sporehorn.mycoforger",
+        "from": "species.sporehorn",
+        "to": "species.mycoforger",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rotward.mycoforger",
+        "from": "species.rotward",
+        "to": "species.mycoforger",
+        "availability": "launch"
+      },
+      {
+        "key": "route.lichenback.hollow_nursery",
+        "from": "species.lichenback",
+        "to": "species.hollow_nursery",
+        "availability": "launch"
+      },
+      {
+        "key": "route.orchidwisp.hollow_nursery",
+        "from": "species.orchidwisp",
+        "to": "species.hollow_nursery",
+        "availability": "launch"
+      },
+      {
+        "key": "route.rotward.hollow_nursery",
+        "from": "species.rotward",
+        "to": "species.hollow_nursery",
+        "availability": "launch"
+      },
+      {
+        "key": "route.canopyweaver.worldroot_concord",
+        "from": "species.canopyweaver",
+        "to": "species.worldroot_concord",
+        "availability": "launch"
+      },
+      {
+        "key": "route.orchid_pact.worldroot_concord",
+        "from": "species.orchid_pact",
+        "to": "species.worldroot_concord",
+        "availability": "launch"
+      },
+      {
+        "key": "route.labyrinth_sage.worldroot_concord",
+        "from": "species.labyrinth_sage",
+        "to": "species.worldroot_concord",
+        "availability": "launch"
+      },
+      {
+        "key": "route.lichen_citadel.walking_biome",
+        "from": "species.lichen_citadel",
+        "to": "species.walking_biome",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hollow_nursery.walking_biome",
+        "from": "species.hollow_nursery",
+        "to": "species.walking_biome",
+        "availability": "launch"
+      },
+      {
+        "key": "route.canopyweaver.thousandpath_oracle",
+        "from": "species.canopyweaver",
+        "to": "species.thousandpath_oracle",
+        "availability": "launch"
+      },
+      {
+        "key": "route.labyrinth_sage.thousandpath_oracle",
+        "from": "species.labyrinth_sage",
+        "to": "species.thousandpath_oracle",
+        "availability": "launch"
+      },
+      {
+        "key": "route.orchid_pact.pale_renewal",
+        "from": "species.orchid_pact",
+        "to": "species.pale_renewal",
+        "availability": "launch"
+      },
+      {
+        "key": "route.spore_tempest.pale_renewal",
+        "from": "species.spore_tempest",
+        "to": "species.pale_renewal",
+        "availability": "launch"
+      },
+      {
+        "key": "route.molder_regent.pale_renewal",
+        "from": "species.molder_regent",
+        "to": "species.pale_renewal",
+        "availability": "launch"
+      },
+      {
+        "key": "route.hollow_nursery.pale_renewal",
+        "from": "species.hollow_nursery",
+        "to": "species.pale_renewal",
+        "availability": "launch"
+      },
+      {
+        "key": "route.spore_tempest.storm_of_seeds",
+        "from": "species.spore_tempest",
+        "to": "species.storm_of_seeds",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mycoforger.storm_of_seeds",
+        "from": "species.mycoforger",
+        "to": "species.storm_of_seeds",
+        "availability": "launch"
+      },
+      {
+        "key": "route.lichen_citadel.crown_beneath_soil",
+        "from": "species.lichen_citadel",
+        "to": "species.crown_beneath_soil",
+        "availability": "launch"
+      },
+      {
+        "key": "route.molder_regent.crown_beneath_soil",
+        "from": "species.molder_regent",
+        "to": "species.crown_beneath_soil",
+        "availability": "launch"
+      },
+      {
+        "key": "route.mycoforger.crown_beneath_soil",
+        "from": "species.mycoforger",
+        "to": "species.crown_beneath_soil",
+        "availability": "launch"
+      }
+    ]
+  }
+] as const);
+
 export const pulseglassCareCallRuleset = deepFreeze({
   "schemaVersion": "1.0.0",
   "rulesetKey": "care_calls.pulseglass.foundation",

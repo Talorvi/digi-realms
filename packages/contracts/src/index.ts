@@ -16,6 +16,7 @@ export type RichPracticeBattleId = Identifier<'RichPracticeBattleId'>;
 export type TeamBattleId = Identifier<'TeamBattleId'>;
 export type RandomEventInstanceId = Identifier<'RandomEventInstanceId'>;
 export type TrainingSessionId = Identifier<'TrainingSessionId'>;
+export type ExpeditionRunId = Identifier<'ExpeditionRunId'>;
 export type ContentReleaseVersion = Brand<string, 'ContentReleaseVersion'>;
 export type RulesetVersion = Brand<string, 'RulesetVersion'>;
 
@@ -1170,7 +1171,7 @@ export interface MyPartnerProgression {
 export interface MyProgressionEvent {
   readonly id: string;
   readonly petId: PetId;
-  readonly sourceKind: 'practice_battle' | 'legacy_egg';
+  readonly sourceKind: 'practice_battle' | 'legacy_egg' | 'expedition';
   readonly sourceRef: string;
   readonly rewardKey: string;
   readonly rewardDisplayName: string;
@@ -1185,6 +1186,281 @@ export interface MyProgressionEvent {
 }
 
 export type SpeciesJournalDiscoveryState = 'hatched' | 'evolved';
+export type SpeciesResearchState = 'recognized' | 'observed' | 'researched' | 'mastered';
+
+export type AccountProgressionSourceKind =
+  | 'hatch'
+  | 'evolution'
+  | 'technique_unlock'
+  | 'practice_battle'
+  | 'rich_practice_battle'
+  | 'team_battle'
+  | 'journal_observation'
+  | 'research_clue';
+
+export interface MyAccountProgression {
+  readonly playerId: PlayerId;
+  readonly revision: number;
+  readonly experience: number;
+  readonly level: number;
+  readonly title: string;
+  readonly currentLevelMinimumExperience: number;
+  readonly nextLevel: number | null;
+  readonly nextLevelMinimumExperience: number | null;
+  readonly experienceIntoLevel: number;
+  readonly experienceForNextLevel: number | null;
+  readonly updatedAt: string;
+}
+
+export interface MyAccountProgressionEvent {
+  readonly id: string;
+  readonly sourceKind: AccountProgressionSourceKind;
+  readonly sourceRef: string;
+  readonly experienceDelta: number;
+  readonly experienceBefore: number;
+  readonly experienceAfter: number;
+  readonly levelBefore: number;
+  readonly levelAfter: number;
+  readonly occurredAt: string;
+}
+
+export interface MySpeciesResearch {
+  readonly speciesKey: string;
+  readonly displayName: string;
+  readonly state: SpeciesResearchState;
+  readonly points: number;
+  readonly nextState: SpeciesResearchState | null;
+  readonly nextStateThreshold: number | null;
+  readonly pointsToNextState: number | null;
+  readonly formCount: number;
+  readonly observationCount: number;
+  readonly clueCount: number;
+  readonly battleCount: number;
+  readonly missionCount: number;
+  readonly firstRecognizedAt: string;
+  readonly lastAdvancedAt: string;
+  readonly updatedAt: string;
+}
+
+export interface MyResearchClue {
+  readonly id: string;
+  readonly petId: PetId;
+  readonly speciesKey: string;
+  readonly speciesDisplayName: string;
+  readonly clueKey: string;
+  readonly text: string;
+  readonly formSequence: number;
+  readonly occurredAt: string;
+}
+
+export interface MyMissionUnlock {
+  readonly unlockKey: string;
+  readonly missionKey: string;
+  readonly unlockType: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly sourceRef: string;
+  readonly unlockedAt: string;
+}
+
+export interface MyAchievement {
+  readonly achievementKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: string;
+  readonly progress: number;
+  readonly target: number;
+  readonly unlocked: boolean;
+  readonly unlockedAt: string | null;
+  readonly updatedAt: string;
+}
+
+export type ExpeditionDifficulty = 'gentle' | 'standard' | 'demanding';
+export type ExpeditionRunStatus = 'active' | 'completed';
+export type ExpeditionEventTone = 'pending' | 'positive' | 'negative' | 'neutral';
+export type ExpeditionHazardKind = 'terrain' | 'weather' | 'exertion' | 'contamination';
+export type ExpeditionAdverseOutcome = 'none' | 'condition' | 'injury';
+export type ExpeditionWeatherKey =
+  | 'weather.clear_skies'
+  | 'weather.soft_rain'
+  | 'weather.heavy_rain'
+  | 'weather.low_fog'
+  | 'weather.strong_wind'
+  | 'weather.dry_heat'
+  | 'weather.cold_snap'
+  | 'weather.thunderstorm';
+export type ExpeditionWeatherSeverity = 'calm' | 'mild' | 'harsh' | 'severe';
+export type ExpeditionMaterialKind =
+  | 'organic_matter'
+  | 'mineral_fragments'
+  | 'salvaged_components'
+  | 'medicinal_samples'
+  | 'living_cultures'
+  | 'anomalous_residue';
+export type ExpeditionProvisionKey = 'provision.field_rations' | 'provision.medical_kit';
+export type ExpeditionEquipmentKey =
+  'equipment.weather_cloak' | 'equipment.climbing_harness' | 'equipment.sample_case';
+export type ExpeditionPreparationItemKind = 'provision' | 'equipment';
+
+export interface StartExpeditionInput {
+  readonly commandId: CommandId;
+  readonly petId: PetId;
+  readonly regionKey: string;
+  readonly durationMinutes: number;
+  readonly fieldRationsPacked: boolean;
+  readonly medicalKitPacked: boolean;
+  readonly equipmentKey: ExpeditionEquipmentKey | null;
+}
+
+export interface CraftExpeditionItemInput {
+  readonly commandId: CommandId;
+  readonly itemKey: ExpeditionProvisionKey | ExpeditionEquipmentKey;
+  readonly quantity: number;
+}
+
+export interface MyExpeditionRegionOption {
+  readonly optionId: string;
+  readonly regionKey: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly difficulty: ExpeditionDifficulty;
+  readonly durationMinutes: number;
+  readonly durationDisplayName: string;
+  readonly eventCount: number;
+  readonly baseCurrencyReward: number;
+  readonly basePartnerExperienceReward: number;
+}
+
+export interface MyExpeditionPreparationOption {
+  readonly itemKey: ExpeditionProvisionKey | ExpeditionEquipmentKey;
+  readonly itemKind: ExpeditionPreparationItemKind;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly quantity: number;
+  readonly durability: number | null;
+  readonly maxDurability: number | null;
+  readonly organicMatterCost: number;
+  readonly mineralFragmentsCost: number;
+  readonly salvagedComponentsCost: number;
+  readonly medicinalSamplesCost: number;
+  readonly livingCulturesCost: number;
+  readonly anomalousResidueCost: number;
+  readonly effectSummary: string;
+}
+
+export interface MyExpeditionWeatherForecast {
+  readonly forecastId: string;
+  readonly regionKey: string;
+  readonly regionDisplayName: string;
+  readonly periodIndex: number;
+  readonly current: boolean;
+  readonly weatherKey: ExpeditionWeatherKey;
+  readonly weatherDisplayName: string;
+  readonly weatherSummary: string;
+  readonly severity: ExpeditionWeatherSeverity;
+  readonly riskSummary: string;
+  readonly resourceSummary: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+}
+
+export interface MyExpeditionRun {
+  readonly runId: ExpeditionRunId;
+  readonly petId: PetId;
+  readonly petDisplayName: string;
+  readonly speciesKey: string;
+  readonly speciesDisplayName: string;
+  readonly regionKey: string;
+  readonly regionDisplayName: string;
+  readonly durationMinutes: number;
+  readonly status: ExpeditionRunStatus;
+  readonly fieldRationsPacked: boolean;
+  readonly medicalKitPacked: boolean;
+  readonly equipmentKey: ExpeditionEquipmentKey | null;
+  readonly departureWeatherKey: ExpeditionWeatherKey | null;
+  readonly departureWeatherDisplayName: string | null;
+  readonly departureWeatherSummary: string | null;
+  readonly departureWeatherSeverity: ExpeditionWeatherSeverity | null;
+  readonly eventCount: number;
+  readonly revealedEventCount: number;
+  readonly conditionOutcomeCount: number;
+  readonly injuryOutcomeCount: number;
+  readonly mitigatedRiskCount: number;
+  readonly currencyReward: number | null;
+  readonly partnerExperienceReward: number | null;
+  readonly organicMatterReward: number | null;
+  readonly mineralFragmentsReward: number | null;
+  readonly salvagedComponentsReward: number | null;
+  readonly medicinalSamplesReward: number | null;
+  readonly livingCulturesReward: number | null;
+  readonly anomalousResidueReward: number | null;
+  readonly startedAt: string;
+  readonly endsAt: string;
+  readonly completedAt: string | null;
+  readonly rewardsAwardedAt: string | null;
+}
+
+export interface MyExpeditionTimelineEvent {
+  readonly eventId: string;
+  readonly runId: ExpeditionRunId;
+  readonly ordinal: number;
+  readonly revealAt: string;
+  readonly revealed: boolean;
+  readonly revealedAt: string | null;
+  readonly tone: ExpeditionEventTone;
+  readonly title: string;
+  readonly summary: string;
+  readonly currencyReward: number | null;
+  readonly materialKind: ExpeditionMaterialKind | null;
+  readonly materialAmount: number | null;
+  readonly partnerExperienceReward: number | null;
+  readonly hazardKind: ExpeditionHazardKind | null;
+  readonly adverseOutcome: ExpeditionAdverseOutcome | null;
+  readonly mitigationKey: ExpeditionProvisionKey | ExpeditionEquipmentKey | null;
+  readonly weatherKey: ExpeditionWeatherKey | null;
+  readonly weatherDisplayName: string | null;
+  readonly weatherSummary: string | null;
+  readonly weatherSeverity: ExpeditionWeatherSeverity | null;
+  readonly consequenceKey: string | null;
+  readonly consequenceDisplayName: string | null;
+  readonly consequenceSummary: string | null;
+}
+
+export interface MyExpeditionWallet {
+  readonly playerId: PlayerId;
+  readonly revision: number;
+  readonly currency: number;
+  readonly organicMatter: number;
+  readonly mineralFragments: number;
+  readonly salvagedComponents: number;
+  readonly medicinalSamples: number;
+  readonly livingCultures: number;
+  readonly anomalousResidue: number;
+  readonly updatedAt: string;
+}
+
+export type EvolutionTreeNodeVisibility = 'discovered' | 'hinted' | 'unknown';
+export type EvolutionTreeEdgeStatus = 'discovered' | 'hinted' | 'unknown';
+
+export interface MyEvolutionTreeNode {
+  readonly lineKey: string;
+  readonly nodeId: string;
+  readonly speciesKey: string | null;
+  readonly displayName: string;
+  readonly stage: string;
+  readonly visibility: EvolutionTreeNodeVisibility;
+  readonly researchState: SpeciesResearchState | null;
+}
+
+export interface MyEvolutionTreeEdge {
+  readonly lineKey: string;
+  readonly edgeId: string;
+  readonly sourceNodeId: string;
+  readonly targetNodeId: string;
+  readonly routeKey: string | null;
+  readonly status: EvolutionTreeEdgeStatus;
+  readonly publicHint: string | null;
+}
 
 export interface MySpeciesJournalEntry {
   readonly speciesKey: string;
@@ -1198,6 +1474,10 @@ export interface MySpeciesJournalEntry {
   readonly currentPartnerCount: number;
   readonly discoveredRouteCount: number;
   readonly latestRouteKey: string | null;
+  readonly researchState: SpeciesResearchState;
+  readonly researchPoints: number;
+  readonly nextResearchState: SpeciesResearchState | null;
+  readonly pointsToNextResearchState: number | null;
 }
 
 export interface MyTechniqueJournalEntry {

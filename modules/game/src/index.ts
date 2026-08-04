@@ -68,6 +68,7 @@ import {
   pulseglassSanitationRuleset,
   pulseglassPersonalityRuleset,
   pulseglassRandomEventCatalog,
+  serverEvolutionLineCatalogs,
   veilwingBastioraPolicy,
   veilwingBastioraRequirementSet,
 } from '@digital-realms/content/generated/server';
@@ -116,6 +117,35 @@ import {
   buildTechniqueJournal,
 } from '@digital-realms/domain/collection';
 import { DomainInvariantError } from '@digital-realms/domain/common';
+import {
+  applyAccountExperience,
+  applySpeciesResearchEvidence,
+  buildSafeEvolutionTree,
+  resolveAccountProgression,
+  resolveSpeciesResearchState,
+  SPECIES_RESEARCH_THRESHOLDS,
+  type SpeciesResearchEvidenceKind,
+  type SpeciesResearchState,
+} from '@digital-realms/domain/journal';
+import {
+  EXPEDITION_EQUIPMENT,
+  EXPEDITION_DURATION_PROFILES,
+  EXPEDITION_PROVISIONS,
+  EXPEDITION_REGIONS,
+  EXPEDITION_WEATHER_FORECAST_PERIODS,
+  expeditionWeatherAt,
+  expeditionWeatherForecast,
+  expeditionWeatherResourceSummary,
+  expeditionWeatherRiskSummary,
+  generateExpeditionTimeline,
+  requireExpeditionDuration,
+  requireExpeditionEquipment,
+  requireExpeditionProvision,
+  requireExpeditionRegion,
+  type ExpeditionEquipmentKey,
+  type ExpeditionMaterialKind,
+  type ExpeditionProvisionKey,
+} from '@digital-realms/domain/expeditions';
 import {
   applyHealthCondition,
   assertPersistentHealthActionAllowed,
@@ -271,9 +301,181 @@ import {
 } from '@digital-realms/domain/identity';
 
 const MODULE_NAME = 'digital-realms-game';
-const MODULE_VERSION = '0.70.0-combat-mass-reciprocal-terrain-impact';
-const SCHEMA_VERSION = 49;
+const MODULE_VERSION = '0.74.0-regional-weather-fronts';
+const SCHEMA_VERSION = 53;
 const HIGHER_EVOLUTION_MINIMUM_CURRENT_FORM_BATTLES = higherEvolutionMinimumCurrentFormBattles;
+
+const ACCOUNT_EXPERIENCE_REWARDS = Object.freeze({
+  hatch: 100,
+  evolution: 200,
+  technique_unlock: 15,
+  practice_battle: 50,
+  rich_practice_battle: 60,
+  team_battle: 75,
+  journal_observation: 20,
+  research_clue: 35,
+} as const);
+
+type AccountExperienceSourceKind = keyof typeof ACCOUNT_EXPERIENCE_REWARDS;
+
+interface JournalAchievementDefinition {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly category: string;
+  readonly target: number;
+  readonly metric:
+    | 'hatched_forms'
+    | 'evolved_forms'
+    | 'journal_observations'
+    | 'research_clues'
+    | 'techniques'
+    | 'practice_battles'
+    | 'discovered_routes'
+    | 'researched_species'
+    | 'mastered_species'
+    | 'account_level';
+}
+
+const JOURNAL_ACHIEVEMENTS: readonly JournalAchievementDefinition[] = Object.freeze([
+  Object.freeze({
+    key: 'achievement.journal.first_hatch',
+    displayName: 'First Observation',
+    summary: 'Hatch the first companion and open a permanent field record.',
+    category: 'Research',
+    target: 1,
+    metric: 'hatched_forms',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.first_evolution',
+    displayName: 'Changing Form',
+    summary: 'Record the first evolution in the account archive.',
+    category: 'Evolution',
+    target: 1,
+    metric: 'evolved_forms',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.field_observer',
+    displayName: 'Field Observer',
+    summary: 'Preserve a journal observation from an encounter.',
+    category: 'Research',
+    target: 1,
+    metric: 'journal_observations',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.clue_seeker',
+    displayName: 'Clue Seeker',
+    summary: 'Recover the first persistent research clue.',
+    category: 'Research',
+    target: 1,
+    metric: 'research_clues',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.technique_student',
+    displayName: 'Technique Student',
+    summary: 'Unlock five techniques on the player account.',
+    category: 'Techniques',
+    target: 5,
+    metric: 'techniques',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.practice_notes',
+    displayName: 'Practice Notes',
+    summary: 'Complete ten practice battles across companion histories.',
+    category: 'Combat',
+    target: 10,
+    metric: 'practice_battles',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.branch_reader',
+    displayName: 'Branch Reader',
+    summary: 'Document five distinct evolution routes.',
+    category: 'Evolution',
+    target: 5,
+    metric: 'discovered_routes',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.species_researcher',
+    displayName: 'Species Researcher',
+    summary: 'Advance one species record to Researched.',
+    category: 'Research',
+    target: 1,
+    metric: 'researched_species',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.species_master',
+    displayName: 'Field Master',
+    summary: 'Advance one species record to Mastered.',
+    category: 'Research',
+    target: 1,
+    metric: 'mastered_species',
+  }),
+  Object.freeze({
+    key: 'achievement.journal.account_level_five',
+    displayName: 'Established Naturalist',
+    summary: 'Reach account level five.',
+    category: 'Account',
+    target: 5,
+    metric: 'account_level',
+  }),
+]);
+
+interface JournalMissionUnlockDefinition {
+  readonly missionKey: string;
+  readonly unlockKey: string;
+  readonly unlockType: string;
+  readonly displayName: string;
+  readonly summary: string;
+  readonly condition:
+    | 'first_hatch'
+    | 'first_evolution'
+    | 'first_practice_battle'
+    | 'first_research_clue'
+    | 'first_researched_species';
+}
+
+const JOURNAL_MISSION_UNLOCKS: readonly JournalMissionUnlockDefinition[] = Object.freeze([
+  Object.freeze({
+    missionKey: 'mission.research.first_field_notes',
+    unlockKey: 'unlock.journal.field_notes',
+    unlockType: 'journal_section',
+    displayName: 'Field Notes',
+    summary: 'Unlocks persistent observation notes for discovered species.',
+    condition: 'first_hatch',
+  }),
+  Object.freeze({
+    missionKey: 'mission.research.evolutionary_threads',
+    unlockKey: 'unlock.journal.evolutionary_threads',
+    unlockType: 'research_mission',
+    displayName: 'Evolutionary Threads',
+    summary: 'Unlocks research tasks focused on personally observed evolution branches.',
+    condition: 'first_evolution',
+  }),
+  Object.freeze({
+    missionKey: 'mission.research.combat_observation',
+    unlockKey: 'unlock.journal.combat_observation',
+    unlockType: 'research_mission',
+    displayName: 'Combat Observation',
+    summary: 'Unlocks research tasks that advance through authoritative battle records.',
+    condition: 'first_practice_battle',
+  }),
+  Object.freeze({
+    missionKey: 'mission.research.anomaly_archive',
+    unlockKey: 'unlock.journal.anomaly_archive',
+    unlockType: 'research_mission',
+    displayName: 'Anomaly Archive',
+    summary: 'Unlocks research tasks connected to unusual encounter clues.',
+    condition: 'first_research_clue',
+  }),
+  Object.freeze({
+    missionKey: 'mission.research.mastery_study',
+    unlockKey: 'unlock.journal.mastery_study',
+    unlockType: 'research_mission',
+    displayName: 'Mastery Study',
+    summary: 'Unlocks advanced species mastery objectives.',
+    condition: 'first_researched_species',
+  }),
+]);
 
 function maximumConditionHeartsForPet(currentPet: Pick<StoredPet, 'speciesKey' | 'stage'>): number {
   const speciesOverride = pulseglassCareRuleset.conditionHeartProfiles.speciesOverrides.find(
@@ -495,6 +697,294 @@ const player = table(
     createdAt: t.timestamp(),
     updatedAt: t.timestamp(),
     lastSeenAt: t.timestamp(),
+  },
+);
+
+const playerAccountProgression = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    revision: t.u32(),
+    experience: t.u32(),
+    level: t.u16(),
+    title: t.string(),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const playerAccountProgressionEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    sourceKind: t.string(),
+    sourceRef: t.string(),
+    experienceDelta: t.u32(),
+    experienceBefore: t.u32(),
+    experienceAfter: t.u32(),
+    levelBefore: t.u16(),
+    levelAfter: t.u16(),
+    occurredAt: t.timestamp(),
+  },
+);
+
+const playerSpeciesResearch = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    speciesKey: t.string(),
+    points: t.u32(),
+    state: t.string(),
+    formCount: t.u32(),
+    observationCount: t.u32(),
+    clueCount: t.u32(),
+    battleCount: t.u32(),
+    missionCount: t.u32(),
+    firstRecognizedAt: t.timestamp(),
+    lastAdvancedAt: t.timestamp(),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const playerSpeciesResearchEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    speciesKey: t.string(),
+    sourceKind: t.string(),
+    sourceRef: t.string(),
+    pointsDelta: t.u32(),
+    pointsBefore: t.u32(),
+    pointsAfter: t.u32(),
+    stateBefore: t.string(),
+    stateAfter: t.string(),
+    occurredAt: t.timestamp(),
+  },
+);
+
+const playerMissionUnlock = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    missionKey: t.string(),
+    unlockKey: t.string(),
+    unlockType: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    sourceRef: t.string(),
+    unlockedAt: t.timestamp(),
+  },
+);
+
+const playerAchievement = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    achievementKey: t.string(),
+    displayName: t.string(),
+    summary: t.string(),
+    category: t.string(),
+    progress: t.u32(),
+    target: t.u32(),
+    unlockedAt: t.option(t.timestamp()),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const playerExpeditionWallet = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    revision: t.u32(),
+    currency: t.u32(),
+    organicMatter: t.u32(),
+    mineralFragments: t.u32(),
+    salvagedComponents: t.u32(),
+    medicinalSamples: t.u32(),
+    livingCultures: t.u32(),
+    anomalousResidue: t.u32(),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const playerExpeditionSupply = table(
+  {},
+  {
+    playerId: t.uuid().primaryKey(),
+    revision: t.u32(),
+    fieldRations: t.u16(),
+    medicalKits: t.u16(),
+    starterGrantAt: t.timestamp(),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const playerExpeditionEquipment = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    equipmentKey: t.string(),
+    displayName: t.string(),
+    durability: t.u16(),
+    maxDurability: t.u16(),
+    acquiredAt: t.timestamp(),
+    updatedAt: t.timestamp(),
+  },
+);
+
+const expeditionRegionWeatherState = table(
+  {},
+  {
+    regionKey: t.string().primaryKey(),
+    weatherKey: t.string(),
+    weatherDisplayName: t.string(),
+    weatherSummary: t.string(),
+    severity: t.string(),
+    windowSequence: t.u32(),
+    windowStartedAt: t.timestamp(),
+    windowEndsAt: t.timestamp(),
+    revision: t.u32(),
+    updatedAt: t.timestamp(),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const expeditionWeatherSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledExpeditionWeather },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    regionKey: t.string().index('hash'),
+    expectedWindowSequence: t.u32(),
+    scheduledFor: t.timestamp(),
+  },
+);
+
+const expeditionRun = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    petDisplayName: t.string(),
+    speciesKey: t.string(),
+    speciesDisplayName: t.string(),
+    regionKey: t.string(),
+    regionDisplayName: t.string(),
+    durationMinutes: t.u16(),
+    status: t.string(),
+    fieldRationsPacked: t.bool(),
+    medicalKitPacked: t.bool(),
+    equipmentKey: t.option(t.string()),
+    eventCount: t.u16(),
+    revealedEventCount: t.u16(),
+    positiveEventCount: t.u16(),
+    negativeEventCount: t.u16(),
+    neutralEventCount: t.u16(),
+    conditionOutcomeCount: t.u16(),
+    injuryOutcomeCount: t.u16(),
+    mitigatedRiskCount: t.u16(),
+    currencyReward: t.u32(),
+    partnerExperienceReward: t.u32(),
+    organicMatterReward: t.u32(),
+    mineralFragmentsReward: t.u32(),
+    salvagedComponentsReward: t.u32(),
+    medicinalSamplesReward: t.u32(),
+    livingCulturesReward: t.u32(),
+    anomalousResidueReward: t.u32(),
+    startedAt: t.timestamp(),
+    endsAt: t.timestamp(),
+    completedAt: t.option(t.timestamp()),
+    rewardsAwardedAt: t.option(t.timestamp()),
+    contentRelease: t.string(),
+    rulesetVersion: t.string(),
+  },
+);
+
+const expeditionRunWeather = table(
+  {},
+  {
+    runId: t.string().primaryKey(),
+    playerId: t.uuid().index('hash'),
+    regionKey: t.string(),
+    weatherKey: t.string(),
+    weatherDisplayName: t.string(),
+    weatherSummary: t.string(),
+    severity: t.string(),
+    windowStartedAt: t.timestamp(),
+    windowEndsAt: t.timestamp(),
+  },
+);
+
+const expeditionTimelineEvent = table(
+  {},
+  {
+    id: t.string().primaryKey(),
+    runId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    petId: t.uuid().index('hash'),
+    ordinal: t.u16(),
+    eventKey: t.string(),
+    tone: t.string(),
+    title: t.string(),
+    summary: t.string(),
+    currencyReward: t.u32(),
+    materialKind: t.option(t.string()),
+    materialAmount: t.u16(),
+    partnerExperienceReward: t.u16(),
+    hazardKind: t.option(t.string()),
+    rawRiskChancePermille: t.u16(),
+    riskChancePermille: t.u16(),
+    riskRollPermille: t.u16(),
+    adverseOutcome: t.string(),
+    mitigationKey: t.option(t.string()),
+    consequenceAppliedAt: t.option(t.timestamp()),
+    consequenceKey: t.option(t.string()),
+    consequenceDisplayName: t.option(t.string()),
+    consequenceSummary: t.option(t.string()),
+    revealAt: t.timestamp(),
+    revealedAt: t.option(t.timestamp()),
+  },
+);
+
+const expeditionEventWeather = table(
+  {},
+  {
+    eventId: t.string().primaryKey(),
+    runId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    regionKey: t.string(),
+    weatherKey: t.string(),
+    weatherDisplayName: t.string(),
+    weatherSummary: t.string(),
+    severity: t.string(),
+    windowStartedAt: t.timestamp(),
+    windowEndsAt: t.timestamp(),
+  },
+);
+
+const expeditionSchedule = table(
+  // SpaceTimeDB scheduled tables require a lazy self-reference before reducer inference exists.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  { scheduled: (): any => resolveScheduledExpedition },
+  {
+    scheduledId: t.u64().primaryKey().autoInc(),
+    scheduledAt: t.scheduleAt(),
+    scheduleKey: t.string().unique(),
+    runId: t.string().index('hash'),
+    playerId: t.uuid().index('hash'),
+    eventId: t.option(t.string()),
+    kind: t.string(),
+    scheduledFor: t.timestamp(),
   },
 );
 
@@ -3135,6 +3625,224 @@ const myProgressionEventRow = t.row('MyProgressionEventRow', {
   occurredAt: t.timestamp(),
 });
 
+const myAccountProgressionRow = t.row('MyAccountProgressionRow', {
+  playerId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  experience: t.u32(),
+  level: t.u16(),
+  title: t.string(),
+  currentLevelMinimumExperience: t.u32(),
+  nextLevel: t.option(t.u16()),
+  nextLevelMinimumExperience: t.option(t.u32()),
+  experienceIntoLevel: t.u32(),
+  experienceForNextLevel: t.option(t.u32()),
+  updatedAt: t.timestamp(),
+});
+
+const myAccountProgressionEventRow = t.row('MyAccountProgressionEventRow', {
+  id: t.string().primaryKey(),
+  sourceKind: t.string(),
+  sourceRef: t.string(),
+  experienceDelta: t.u32(),
+  experienceBefore: t.u32(),
+  experienceAfter: t.u32(),
+  levelBefore: t.u16(),
+  levelAfter: t.u16(),
+  occurredAt: t.timestamp(),
+});
+
+const mySpeciesResearchRow = t.row('MySpeciesResearchRow', {
+  speciesKey: t.string().primaryKey(),
+  displayName: t.string(),
+  state: t.string(),
+  points: t.u32(),
+  nextState: t.option(t.string()),
+  nextStateThreshold: t.option(t.u32()),
+  pointsToNextState: t.option(t.u32()),
+  formCount: t.u32(),
+  observationCount: t.u32(),
+  clueCount: t.u32(),
+  battleCount: t.u32(),
+  missionCount: t.u32(),
+  firstRecognizedAt: t.timestamp(),
+  lastAdvancedAt: t.timestamp(),
+  updatedAt: t.timestamp(),
+});
+
+const myResearchClueRow = t.row('MyResearchClueRow', {
+  id: t.string().primaryKey(),
+  petId: t.uuid(),
+  speciesKey: t.string(),
+  speciesDisplayName: t.string(),
+  clueKey: t.string(),
+  text: t.string(),
+  formSequence: t.u16(),
+  occurredAt: t.timestamp(),
+});
+
+const myMissionUnlockRow = t.row('MyMissionUnlockRow', {
+  unlockKey: t.string().primaryKey(),
+  missionKey: t.string(),
+  unlockType: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  sourceRef: t.string(),
+  unlockedAt: t.timestamp(),
+});
+
+const myAchievementRow = t.row('MyAchievementRow', {
+  achievementKey: t.string().primaryKey(),
+  displayName: t.string(),
+  summary: t.string(),
+  category: t.string(),
+  progress: t.u32(),
+  target: t.u32(),
+  unlocked: t.bool(),
+  unlockedAt: t.option(t.timestamp()),
+  updatedAt: t.timestamp(),
+});
+
+const myExpeditionRegionOptionRow = t.row('MyExpeditionRegionOptionRow', {
+  optionId: t.string().primaryKey(),
+  regionKey: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  difficulty: t.string(),
+  durationMinutes: t.u16(),
+  durationDisplayName: t.string(),
+  eventCount: t.u16(),
+  baseCurrencyReward: t.u32(),
+  basePartnerExperienceReward: t.u32(),
+});
+
+const myExpeditionPreparationOptionRow = t.row('MyExpeditionPreparationOptionRow', {
+  itemKey: t.string().primaryKey(),
+  itemKind: t.string(),
+  displayName: t.string(),
+  summary: t.string(),
+  quantity: t.u16(),
+  durability: t.option(t.u16()),
+  maxDurability: t.option(t.u16()),
+  organicMatterCost: t.u16(),
+  mineralFragmentsCost: t.u16(),
+  salvagedComponentsCost: t.u16(),
+  medicinalSamplesCost: t.u16(),
+  livingCulturesCost: t.u16(),
+  anomalousResidueCost: t.u16(),
+  effectSummary: t.string(),
+});
+
+const myExpeditionWeatherForecastRow = t.row('MyExpeditionWeatherForecastRow', {
+  forecastId: t.string().primaryKey(),
+  regionKey: t.string(),
+  regionDisplayName: t.string(),
+  periodIndex: t.u16(),
+  current: t.bool(),
+  weatherKey: t.string(),
+  weatherDisplayName: t.string(),
+  weatherSummary: t.string(),
+  severity: t.string(),
+  riskSummary: t.string(),
+  resourceSummary: t.string(),
+  startsAt: t.timestamp(),
+  endsAt: t.timestamp(),
+});
+
+const myExpeditionRunRow = t.row('MyExpeditionRunRow', {
+  runId: t.string().primaryKey(),
+  petId: t.uuid(),
+  petDisplayName: t.string(),
+  speciesKey: t.string(),
+  speciesDisplayName: t.string(),
+  regionKey: t.string(),
+  regionDisplayName: t.string(),
+  durationMinutes: t.u16(),
+  status: t.string(),
+  fieldRationsPacked: t.bool(),
+  medicalKitPacked: t.bool(),
+  equipmentKey: t.option(t.string()),
+  departureWeatherKey: t.option(t.string()),
+  departureWeatherDisplayName: t.option(t.string()),
+  departureWeatherSummary: t.option(t.string()),
+  departureWeatherSeverity: t.option(t.string()),
+  eventCount: t.u16(),
+  revealedEventCount: t.u16(),
+  conditionOutcomeCount: t.u16(),
+  injuryOutcomeCount: t.u16(),
+  mitigatedRiskCount: t.u16(),
+  currencyReward: t.option(t.u32()),
+  partnerExperienceReward: t.option(t.u32()),
+  organicMatterReward: t.option(t.u32()),
+  mineralFragmentsReward: t.option(t.u32()),
+  salvagedComponentsReward: t.option(t.u32()),
+  medicinalSamplesReward: t.option(t.u32()),
+  livingCulturesReward: t.option(t.u32()),
+  anomalousResidueReward: t.option(t.u32()),
+  startedAt: t.timestamp(),
+  endsAt: t.timestamp(),
+  completedAt: t.option(t.timestamp()),
+  rewardsAwardedAt: t.option(t.timestamp()),
+});
+
+const myExpeditionTimelineEventRow = t.row('MyExpeditionTimelineEventRow', {
+  eventId: t.string().primaryKey(),
+  runId: t.string(),
+  ordinal: t.u16(),
+  revealAt: t.timestamp(),
+  revealed: t.bool(),
+  revealedAt: t.option(t.timestamp()),
+  tone: t.string(),
+  title: t.string(),
+  summary: t.string(),
+  currencyReward: t.option(t.u32()),
+  materialKind: t.option(t.string()),
+  materialAmount: t.option(t.u16()),
+  partnerExperienceReward: t.option(t.u16()),
+  hazardKind: t.option(t.string()),
+  adverseOutcome: t.option(t.string()),
+  mitigationKey: t.option(t.string()),
+  weatherKey: t.option(t.string()),
+  weatherDisplayName: t.option(t.string()),
+  weatherSummary: t.option(t.string()),
+  weatherSeverity: t.option(t.string()),
+  consequenceKey: t.option(t.string()),
+  consequenceDisplayName: t.option(t.string()),
+  consequenceSummary: t.option(t.string()),
+});
+
+const myExpeditionWalletRow = t.row('MyExpeditionWalletRow', {
+  playerId: t.uuid().primaryKey(),
+  revision: t.u32(),
+  currency: t.u32(),
+  organicMatter: t.u32(),
+  mineralFragments: t.u32(),
+  salvagedComponents: t.u32(),
+  medicinalSamples: t.u32(),
+  livingCultures: t.u32(),
+  anomalousResidue: t.u32(),
+  updatedAt: t.timestamp(),
+});
+
+const myEvolutionTreeNodeRow = t.row('MyEvolutionTreeNodeRow', {
+  lineKey: t.string(),
+  nodeId: t.string().primaryKey(),
+  speciesKey: t.option(t.string()),
+  displayName: t.string(),
+  stage: t.string(),
+  visibility: t.string(),
+  researchState: t.option(t.string()),
+});
+
+const myEvolutionTreeEdgeRow = t.row('MyEvolutionTreeEdgeRow', {
+  lineKey: t.string(),
+  edgeId: t.string().primaryKey(),
+  sourceNodeId: t.string(),
+  targetNodeId: t.string(),
+  routeKey: t.option(t.string()),
+  status: t.string(),
+  publicHint: t.option(t.string()),
+});
+
 const mySpeciesJournalRow = t.row('MySpeciesJournalRow', {
   speciesKey: t.string().primaryKey(),
   displayName: t.string(),
@@ -3147,6 +3855,10 @@ const mySpeciesJournalRow = t.row('MySpeciesJournalRow', {
   currentPartnerCount: t.u32(),
   discoveredRouteCount: t.u16(),
   latestRouteKey: t.option(t.string()),
+  researchState: t.string(),
+  researchPoints: t.u32(),
+  nextResearchState: t.option(t.string()),
+  pointsToNextResearchState: t.option(t.u32()),
 });
 
 const myTechniqueJournalRow = t.row('MyTechniqueJournalRow', {
@@ -3258,6 +3970,22 @@ const spacetimedb = schema({
     },
   ),
   player,
+  playerAccountProgression,
+  playerAccountProgressionEvent,
+  playerSpeciesResearch,
+  playerSpeciesResearchEvent,
+  playerMissionUnlock,
+  playerAchievement,
+  playerExpeditionWallet,
+  playerExpeditionSupply,
+  playerExpeditionEquipment,
+  expeditionRegionWeatherState,
+  expeditionWeatherSchedule,
+  expeditionRun,
+  expeditionRunWeather,
+  expeditionTimelineEvent,
+  expeditionEventWeather,
+  expeditionSchedule,
   starterSelection,
   ownedEgg,
   pet,
@@ -3352,11 +4080,13 @@ export const init = spacetimedb.init((ctx) => {
     pingCount: 0,
     lastPingRequestId: '',
   });
+  ensureExpeditionWeatherStates(ctx);
 });
 
 export const developmentPing = spacetimedb.reducer(
   { requestId: t.string() },
   (ctx, { requestId }) => {
+    ensureExpeditionWeatherStates(ctx);
     const current = ctx.db.moduleInfo.id.find(1);
     if (!current) {
       throw new Error('module_info foundation row is missing');
@@ -3380,6 +4110,33 @@ function reducerError(code: string, message: string): never {
 type GameReducerContext = Parameters<typeof developmentPing>[0];
 type GameDatabase = GameReducerContext['db'];
 type StoredPlayer = NonNullable<ReturnType<GameReducerContext['db']['player']['identity']['find']>>;
+type StoredPlayerAccountProgression = NonNullable<
+  ReturnType<GameReducerContext['db']['playerAccountProgression']['playerId']['find']>
+>;
+type StoredPlayerSpeciesResearch = NonNullable<
+  ReturnType<GameReducerContext['db']['playerSpeciesResearch']['id']['find']>
+>;
+type StoredPlayerExpeditionSupply = NonNullable<
+  ReturnType<GameReducerContext['db']['playerExpeditionSupply']['playerId']['find']>
+>;
+type StoredPlayerExpeditionEquipment = NonNullable<
+  ReturnType<GameReducerContext['db']['playerExpeditionEquipment']['id']['find']>
+>;
+type StoredExpeditionRegionWeatherState = NonNullable<
+  ReturnType<GameReducerContext['db']['expeditionRegionWeatherState']['regionKey']['find']>
+>;
+type StoredExpeditionWeatherSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['expeditionWeatherSchedule']['scheduledId']['find']>
+>;
+type StoredExpeditionRun = NonNullable<
+  ReturnType<GameReducerContext['db']['expeditionRun']['id']['find']>
+>;
+type StoredExpeditionTimelineEvent = NonNullable<
+  ReturnType<GameReducerContext['db']['expeditionTimelineEvent']['id']['find']>
+>;
+type StoredExpeditionSchedule = NonNullable<
+  ReturnType<GameReducerContext['db']['expeditionSchedule']['scheduledId']['find']>
+>;
 type StoredPet = NonNullable<ReturnType<GameReducerContext['db']['pet']['id']['find']>>;
 type StoredTrainingSession = NonNullable<
   ReturnType<GameReducerContext['db']['trainingSession']['id']['find']>
@@ -3495,6 +4252,1288 @@ type StoredPartnerEvolutionEvidenceState = NonNullable<
 
 function timestampFromOptionalMilliseconds(value: number | null): Timestamp | undefined {
   return value === null ? undefined : Timestamp.fromDate(new Date(value));
+}
+
+function playerSpeciesResearchId(currentPlayer: StoredPlayer, speciesKey: string): string {
+  return `${currentPlayer.id.toString()}:${speciesKey}`;
+}
+
+function ensurePlayerAccountProgression(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): StoredPlayerAccountProgression {
+  const existing = ctx.db.playerAccountProgression.playerId.find(currentPlayer.id);
+  if (existing) return existing;
+  const progress = resolveAccountProgression(0);
+  return ctx.db.playerAccountProgression.insert({
+    playerId: currentPlayer.id,
+    revision: 0,
+    experience: 0,
+    level: progress.level,
+    title: progress.title,
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function awardAccountExperience(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  sourceKind: AccountExperienceSourceKind,
+  sourceRef: string,
+  occurredAt: Timestamp,
+): void {
+  const eventId = `${currentPlayer.id.toString()}:account-xp:${sourceKind}:${sourceRef}`;
+  if (ctx.db.playerAccountProgressionEvent.id.find(eventId)) return;
+  const current = ensurePlayerAccountProgression(ctx, currentPlayer);
+  const application = applyAccountExperience(
+    current.experience,
+    ACCOUNT_EXPERIENCE_REWARDS[sourceKind],
+  );
+  ctx.db.playerAccountProgression.playerId.update({
+    ...current,
+    revision: current.revision + 1,
+    experience: application.after.experience,
+    level: application.after.level,
+    title: application.after.title,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.playerAccountProgressionEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    sourceKind,
+    sourceRef,
+    experienceDelta: application.experienceDelta,
+    experienceBefore: application.before.experience,
+    experienceAfter: application.after.experience,
+    levelBefore: application.before.level,
+    levelAfter: application.after.level,
+    occurredAt,
+  });
+}
+
+function incrementResearchEvidenceCounters(
+  current: Pick<
+    StoredPlayerSpeciesResearch,
+    'formCount' | 'observationCount' | 'clueCount' | 'battleCount' | 'missionCount'
+  >,
+  evidenceKind: SpeciesResearchEvidenceKind,
+) {
+  return Object.freeze({
+    formCount:
+      current.formCount +
+      (evidenceKind === 'hatch' || evidenceKind === 'evolution' || evidenceKind === 'form_revisit'
+        ? 1
+        : 0),
+    observationCount: current.observationCount + (evidenceKind === 'journal_observation' ? 1 : 0),
+    clueCount: current.clueCount + (evidenceKind === 'research_clue' ? 1 : 0),
+    battleCount: current.battleCount + (evidenceKind === 'practice_battle' ? 1 : 0),
+    missionCount: current.missionCount + (evidenceKind === 'mission_unlock' ? 1 : 0),
+  });
+}
+
+function recordSpeciesResearchEvidence(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  speciesKey: string,
+  evidenceKind: SpeciesResearchEvidenceKind,
+  sourceRef: string,
+  occurredAt: Timestamp,
+): void {
+  const eventId = `${currentPlayer.id.toString()}:species-research:${speciesKey}:${evidenceKind}:${sourceRef}`;
+  if (ctx.db.playerSpeciesResearchEvent.id.find(eventId)) return;
+  const id = playerSpeciesResearchId(currentPlayer, speciesKey);
+  const existing = ctx.db.playerSpeciesResearch.id.find(id);
+  const currentPoints = existing?.points ?? 0;
+  const application = applySpeciesResearchEvidence(
+    { points: currentPoints, state: resolveSpeciesResearchState(currentPoints) },
+    evidenceKind,
+  );
+  const counters = incrementResearchEvidenceCounters(
+    existing ?? {
+      formCount: 0,
+      observationCount: 0,
+      clueCount: 0,
+      battleCount: 0,
+      missionCount: 0,
+    },
+    evidenceKind,
+  );
+  if (existing) {
+    ctx.db.playerSpeciesResearch.id.update({
+      ...existing,
+      points: application.after.points,
+      state: application.after.state,
+      ...counters,
+      lastAdvancedAt: application.stateAdvanced ? occurredAt : existing.lastAdvancedAt,
+      updatedAt: ctx.timestamp,
+    });
+  } else {
+    ctx.db.playerSpeciesResearch.insert({
+      id,
+      playerId: currentPlayer.id,
+      speciesKey,
+      points: application.after.points,
+      state: application.after.state,
+      ...counters,
+      firstRecognizedAt: occurredAt,
+      lastAdvancedAt: occurredAt,
+      updatedAt: ctx.timestamp,
+    });
+  }
+  ctx.db.playerSpeciesResearchEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    speciesKey,
+    sourceKind: evidenceKind,
+    sourceRef,
+    pointsDelta: application.pointsDelta,
+    pointsBefore: application.before.points,
+    pointsAfter: application.after.points,
+    stateBefore: application.before.state,
+    stateAfter: application.after.state,
+    occurredAt,
+  });
+}
+
+function speciesKeyForPetFormSequence(
+  forms: Iterable<StoredPetFormHistory>,
+  formSequence: number,
+): string | null {
+  return Array.from(forms).find((entry) => entry.sequence === formSequence)?.speciesKey ?? null;
+}
+
+interface JournalAccountMetrics {
+  readonly hatchedForms: number;
+  readonly evolvedForms: number;
+  readonly journalObservations: number;
+  readonly researchClues: number;
+  readonly techniques: number;
+  readonly practiceBattles: number;
+  readonly discoveredRoutes: number;
+  readonly researchedSpecies: number;
+  readonly masteredSpecies: number;
+  readonly accountLevel: number;
+}
+
+function journalAccountMetrics(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): JournalAccountMetrics {
+  const forms = Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id));
+  const research = Array.from(ctx.db.playerSpeciesResearch.playerId.filter(currentPlayer.id));
+  const teamBattleIds = new Set(
+    Array.from(ctx.db.teamBattleParticipant.playerId.filter(currentPlayer.id)).map(
+      (participant) => participant.battleId,
+    ),
+  );
+  const account = ensurePlayerAccountProgression(ctx, currentPlayer);
+  return Object.freeze({
+    hatchedForms: forms.filter((form) => form.sequence === 0).length,
+    evolvedForms: forms.filter((form) => form.sequence > 0).length,
+    journalObservations: iterableCount(
+      ctx.db.partnerJournalObservation.playerId.filter(currentPlayer.id),
+    ),
+    researchClues: iterableCount(ctx.db.partnerResearchClue.playerId.filter(currentPlayer.id)),
+    techniques: iterableCount(ctx.db.playerTechniqueUnlock.playerId.filter(currentPlayer.id)),
+    practiceBattles:
+      iterableCount(ctx.db.practiceBattle.playerId.filter(currentPlayer.id)) +
+      iterableCount(ctx.db.richPracticeBattle.playerId.filter(currentPlayer.id)) +
+      teamBattleIds.size,
+    discoveredRoutes: new Set(
+      forms.flatMap((form) => (form.enteredViaRouteKey ? [form.enteredViaRouteKey] : [])),
+    ).size,
+    researchedSpecies: research.filter(
+      (entry) => entry.state === 'researched' || entry.state === 'mastered',
+    ).length,
+    masteredSpecies: research.filter((entry) => entry.state === 'mastered').length,
+    accountLevel: account.level,
+  });
+}
+
+function achievementProgress(
+  definition: JournalAchievementDefinition,
+  metrics: JournalAccountMetrics,
+): number {
+  switch (definition.metric) {
+    case 'hatched_forms':
+      return metrics.hatchedForms;
+    case 'evolved_forms':
+      return metrics.evolvedForms;
+    case 'journal_observations':
+      return metrics.journalObservations;
+    case 'research_clues':
+      return metrics.researchClues;
+    case 'techniques':
+      return metrics.techniques;
+    case 'practice_battles':
+      return metrics.practiceBattles;
+    case 'discovered_routes':
+      return metrics.discoveredRoutes;
+    case 'researched_species':
+      return metrics.researchedSpecies;
+    case 'mastered_species':
+      return metrics.masteredSpecies;
+    case 'account_level':
+      return metrics.accountLevel;
+  }
+}
+
+function reconcilePlayerAchievements(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  metrics: JournalAccountMetrics,
+): void {
+  for (const definition of JOURNAL_ACHIEVEMENTS) {
+    const id = `${currentPlayer.id.toString()}:${definition.key}`;
+    const existing = ctx.db.playerAchievement.id.find(id);
+    const progress = Math.min(achievementProgress(definition, metrics), definition.target);
+    const unlocked = progress >= definition.target;
+    if (!existing) {
+      ctx.db.playerAchievement.insert({
+        id,
+        playerId: currentPlayer.id,
+        achievementKey: definition.key,
+        displayName: definition.displayName,
+        summary: definition.summary,
+        category: definition.category,
+        progress,
+        target: definition.target,
+        unlockedAt: unlocked ? ctx.timestamp : undefined,
+        updatedAt: ctx.timestamp,
+      });
+      continue;
+    }
+    if (
+      existing.progress === progress &&
+      existing.target === definition.target &&
+      (existing.unlockedAt !== undefined) === unlocked
+    ) {
+      continue;
+    }
+    ctx.db.playerAchievement.id.update({
+      ...existing,
+      displayName: definition.displayName,
+      summary: definition.summary,
+      category: definition.category,
+      progress,
+      target: definition.target,
+      unlockedAt: existing.unlockedAt ?? (unlocked ? ctx.timestamp : undefined),
+      updatedAt: ctx.timestamp,
+    });
+  }
+}
+
+function missionConditionMet(
+  definition: JournalMissionUnlockDefinition,
+  metrics: JournalAccountMetrics,
+): boolean {
+  switch (definition.condition) {
+    case 'first_hatch':
+      return metrics.hatchedForms > 0;
+    case 'first_evolution':
+      return metrics.evolvedForms > 0;
+    case 'first_practice_battle':
+      return metrics.practiceBattles > 0;
+    case 'first_research_clue':
+      return metrics.researchClues > 0;
+    case 'first_researched_species':
+      return metrics.researchedSpecies > 0;
+  }
+}
+
+function missionSourceSpeciesKey(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  definition: JournalMissionUnlockDefinition,
+): string | null {
+  const forms = Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)).sort(
+    (left, right) => Number(left.enteredAt.toMillis() - right.enteredAt.toMillis()),
+  );
+  if (definition.condition === 'first_hatch')
+    return forms.find((form) => form.sequence === 0)?.speciesKey ?? null;
+  if (definition.condition === 'first_evolution')
+    return forms.find((form) => form.sequence > 0)?.speciesKey ?? null;
+  if (definition.condition === 'first_practice_battle') {
+    return (
+      Array.from(ctx.db.practiceBattle.playerId.filter(currentPlayer.id)).sort((left, right) =>
+        Number(left.createdAt.toMillis() - right.createdAt.toMillis()),
+      )[0]?.playerSpeciesKey ?? null
+    );
+  }
+  if (definition.condition === 'first_research_clue') {
+    const clue = Array.from(ctx.db.partnerResearchClue.playerId.filter(currentPlayer.id)).sort(
+      (left, right) => Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()),
+    )[0];
+    return clue
+      ? speciesKeyForPetFormSequence(
+          ctx.db.petFormHistory.petId.filter(clue.petId),
+          clue.formSequence,
+        )
+      : null;
+  }
+  return (
+    Array.from(ctx.db.playerSpeciesResearch.playerId.filter(currentPlayer.id)).find(
+      (entry) => entry.state === 'researched' || entry.state === 'mastered',
+    )?.speciesKey ?? null
+  );
+}
+
+function reconcilePlayerMissionUnlocks(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  metrics: JournalAccountMetrics,
+): void {
+  for (const definition of JOURNAL_MISSION_UNLOCKS) {
+    if (!missionConditionMet(definition, metrics)) continue;
+    const id = `${currentPlayer.id.toString()}:${definition.unlockKey}`;
+    if (ctx.db.playerMissionUnlock.id.find(id)) continue;
+    ctx.db.playerMissionUnlock.insert({
+      id,
+      playerId: currentPlayer.id,
+      missionKey: definition.missionKey,
+      unlockKey: definition.unlockKey,
+      unlockType: definition.unlockType,
+      displayName: definition.displayName,
+      summary: definition.summary,
+      sourceRef: definition.condition,
+      unlockedAt: ctx.timestamp,
+    });
+    const speciesKey = missionSourceSpeciesKey(ctx, currentPlayer, definition);
+    if (speciesKey) {
+      recordSpeciesResearchEvidence(
+        ctx,
+        currentPlayer,
+        speciesKey,
+        'mission_unlock',
+        definition.unlockKey,
+        ctx.timestamp,
+      );
+    }
+  }
+}
+
+interface JournalReconciliationSource {
+  readonly occurredAt: Timestamp;
+  readonly sortKey: string;
+  readonly apply: () => void;
+}
+
+function reconcilePlayerJournalState(ctx: GameReducerContext, currentPlayer: StoredPlayer): void {
+  ensurePlayerAccountProgression(ctx, currentPlayer);
+  const sources: JournalReconciliationSource[] = [];
+  const forms = Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)).sort(
+    (left, right) =>
+      Number(left.enteredAt.toMillis() - right.enteredAt.toMillis()) ||
+      left.id.localeCompare(right.id),
+  );
+  const seenSpecies = new Set<string>();
+  for (const form of forms) {
+    const evidenceKind: SpeciesResearchEvidenceKind = seenSpecies.has(form.speciesKey)
+      ? 'form_revisit'
+      : form.sequence === 0
+        ? 'hatch'
+        : 'evolution';
+    seenSpecies.add(form.speciesKey);
+    sources.push({
+      occurredAt: form.enteredAt,
+      sortKey: `form:${form.id}`,
+      apply: () => {
+        recordSpeciesResearchEvidence(
+          ctx,
+          currentPlayer,
+          form.speciesKey,
+          evidenceKind,
+          form.id,
+          form.enteredAt,
+        );
+        awardAccountExperience(
+          ctx,
+          currentPlayer,
+          form.sequence === 0 ? 'hatch' : 'evolution',
+          form.id,
+          form.enteredAt,
+        );
+      },
+    });
+  }
+  for (const unlock of ctx.db.playerTechniqueUnlock.playerId.filter(currentPlayer.id)) {
+    sources.push({
+      occurredAt: unlock.unlockedAt,
+      sortKey: `technique:${unlock.id}`,
+      apply: () =>
+        awardAccountExperience(
+          ctx,
+          currentPlayer,
+          'technique_unlock',
+          unlock.id,
+          unlock.unlockedAt,
+        ),
+    });
+  }
+  for (const battle of ctx.db.practiceBattle.playerId.filter(currentPlayer.id)) {
+    sources.push({
+      occurredAt: battle.createdAt,
+      sortKey: `practice:${battle.id}`,
+      apply: () => {
+        awardAccountExperience(ctx, currentPlayer, 'practice_battle', battle.id, battle.createdAt);
+        recordSpeciesResearchEvidence(
+          ctx,
+          currentPlayer,
+          battle.playerSpeciesKey,
+          'practice_battle',
+          battle.id,
+          battle.createdAt,
+        );
+      },
+    });
+  }
+  for (const battle of ctx.db.richPracticeBattle.playerId.filter(currentPlayer.id)) {
+    sources.push({
+      occurredAt: battle.createdAt,
+      sortKey: `rich-practice:${battle.id}`,
+      apply: () => {
+        awardAccountExperience(
+          ctx,
+          currentPlayer,
+          'rich_practice_battle',
+          battle.id,
+          battle.createdAt,
+        );
+        recordSpeciesResearchEvidence(
+          ctx,
+          currentPlayer,
+          battle.playerSpeciesKey,
+          'practice_battle',
+          `rich:${battle.id}`,
+          battle.createdAt,
+        );
+      },
+    });
+  }
+  for (const participant of ctx.db.teamBattleParticipant.playerId.filter(currentPlayer.id)) {
+    const battle = ctx.db.teamBattle.id.find(participant.battleId);
+    if (!battle) continue;
+    sources.push({
+      occurredAt: battle.createdAt,
+      sortKey: `team:${battle.id}`,
+      apply: () => {
+        awardAccountExperience(ctx, currentPlayer, 'team_battle', battle.id, battle.createdAt);
+        const speciesKeys = new Set(
+          Array.from(ctx.db.teamBattleCombatant.battleId.filter(battle.id)).flatMap((combatant) => {
+            if (!combatant.petId) return [];
+            const pet = ctx.db.pet.id.find(combatant.petId);
+            return pet?.playerId.toString() === currentPlayer.id.toString()
+              ? [combatant.speciesKey]
+              : [];
+          }),
+        );
+        for (const speciesKey of speciesKeys) {
+          recordSpeciesResearchEvidence(
+            ctx,
+            currentPlayer,
+            speciesKey,
+            'practice_battle',
+            `team:${battle.id}:${speciesKey}`,
+            battle.createdAt,
+          );
+        }
+      },
+    });
+  }
+  for (const observation of ctx.db.partnerJournalObservation.playerId.filter(currentPlayer.id)) {
+    const speciesKey = speciesKeyForPetFormSequence(
+      ctx.db.petFormHistory.petId.filter(observation.petId),
+      observation.formSequence,
+    );
+    if (!speciesKey) continue;
+    sources.push({
+      occurredAt: observation.occurredAt,
+      sortKey: `observation:${observation.id}`,
+      apply: () => {
+        awardAccountExperience(
+          ctx,
+          currentPlayer,
+          'journal_observation',
+          observation.id,
+          observation.occurredAt,
+        );
+        recordSpeciesResearchEvidence(
+          ctx,
+          currentPlayer,
+          speciesKey,
+          'journal_observation',
+          observation.id,
+          observation.occurredAt,
+        );
+      },
+    });
+  }
+  for (const clue of ctx.db.partnerResearchClue.playerId.filter(currentPlayer.id)) {
+    const speciesKey = speciesKeyForPetFormSequence(
+      ctx.db.petFormHistory.petId.filter(clue.petId),
+      clue.formSequence,
+    );
+    if (!speciesKey) continue;
+    sources.push({
+      occurredAt: clue.occurredAt,
+      sortKey: `clue:${clue.id}`,
+      apply: () => {
+        awardAccountExperience(ctx, currentPlayer, 'research_clue', clue.id, clue.occurredAt);
+        recordSpeciesResearchEvidence(
+          ctx,
+          currentPlayer,
+          speciesKey,
+          'research_clue',
+          clue.id,
+          clue.occurredAt,
+        );
+      },
+    });
+  }
+  sources
+    .sort(
+      (left, right) =>
+        Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()) ||
+        left.sortKey.localeCompare(right.sortKey),
+    )
+    .forEach((source) => source.apply());
+
+  let metrics = journalAccountMetrics(ctx, currentPlayer);
+  reconcilePlayerMissionUnlocks(ctx, currentPlayer, metrics);
+  metrics = journalAccountMetrics(ctx, currentPlayer);
+  reconcilePlayerAchievements(ctx, currentPlayer, metrics);
+}
+
+function nextResearchProgress(points: number): Readonly<{
+  nextState: Exclude<SpeciesResearchState, 'recognized'> | null;
+  threshold: number | null;
+  pointsToNext: number | null;
+}> {
+  const state = resolveSpeciesResearchState(points);
+  if (state === 'recognized') {
+    return Object.freeze({
+      nextState: 'observed',
+      threshold: SPECIES_RESEARCH_THRESHOLDS.observed,
+      pointsToNext: Math.max(0, SPECIES_RESEARCH_THRESHOLDS.observed - points),
+    });
+  }
+  if (state === 'observed') {
+    return Object.freeze({
+      nextState: 'researched',
+      threshold: SPECIES_RESEARCH_THRESHOLDS.researched,
+      pointsToNext: Math.max(0, SPECIES_RESEARCH_THRESHOLDS.researched - points),
+    });
+  }
+  if (state === 'researched') {
+    return Object.freeze({
+      nextState: 'mastered',
+      threshold: SPECIES_RESEARCH_THRESHOLDS.mastered,
+      pointsToNext: Math.max(0, SPECIES_RESEARCH_THRESHOLDS.mastered - points),
+    });
+  }
+  return Object.freeze({ nextState: null, threshold: null, pointsToNext: null });
+}
+
+function safeEvolutionTreesForPlayer(input: {
+  readonly forms: readonly StoredPetFormHistory[];
+  readonly research: readonly Pick<StoredPlayerSpeciesResearch, 'speciesKey' | 'state'>[];
+}) {
+  const forms = input.forms;
+  const discoveredSpeciesKeys = new Set(forms.map((form) => form.speciesKey));
+  const discoveredRouteKeys = new Set(
+    forms.flatMap((form) => (form.enteredViaRouteKey ? [form.enteredViaRouteKey] : [])),
+  );
+  const researchBySpecies = new Map(
+    input.research.map((entry) => [entry.speciesKey, entry.state as SpeciesResearchState]),
+  );
+  return serverEvolutionLineCatalogs.map((line) => {
+    const displayNameByKey = new Map<string, string>(
+      line.nodes.map((node) => [node.key, node.displayName]),
+    );
+    const tree = buildSafeEvolutionTree({
+      graphKey: line.lineKey,
+      nodes: line.nodes.map((node) => ({ speciesKey: node.key, stage: node.stage })),
+      edges: line.routes.map((route) => ({
+        routeKey: route.key,
+        sourceSpeciesKey: route.from,
+        targetSpeciesKey: route.to,
+      })),
+      discoveredSpeciesKeys,
+      discoveredRouteKeys,
+      displayNameForDiscoveredSpecies: (speciesKey) =>
+        displayNameByKey.get(speciesKey) ?? speciesPublicDisplayName(speciesKey),
+      researchStateForDiscoveredSpecies: (speciesKey) =>
+        researchBySpecies.get(speciesKey) ?? 'recognized',
+    });
+    return Object.freeze({ lineKey: line.lineKey, ...tree });
+  });
+}
+
+const EXPEDITION_CONTENT_RELEASE = 'expeditions-weather-1';
+const EXPEDITION_RULESET_VERSION = 'expeditions-weather-1';
+const EXPEDITION_WEATHER_CONTENT_RELEASE = 'expeditions-weather-1';
+const EXPEDITION_WEATHER_RULESET_VERSION = 'expeditions-weather-1';
+
+function expeditionWeatherScheduleKey(regionKey: string, windowSequence: number): string {
+  return `expedition-weather:${regionKey}:${windowSequence}`;
+}
+
+function persistExpeditionWeatherSchedule(
+  ctx: GameReducerContext,
+  state: StoredExpeditionRegionWeatherState,
+): void {
+  const scheduleKey = expeditionWeatherScheduleKey(state.regionKey, state.windowSequence);
+  if (ctx.db.expeditionWeatherSchedule.scheduleKey.find(scheduleKey)) return;
+  ctx.db.expeditionWeatherSchedule.insert({
+    scheduledId: 0n,
+    scheduledAt: ScheduleAt.time(state.windowEndsAt.microsSinceUnixEpoch),
+    scheduleKey,
+    regionKey: state.regionKey,
+    expectedWindowSequence: state.windowSequence,
+    scheduledFor: state.windowEndsAt,
+  });
+}
+
+function ensureExpeditionRegionWeatherState(
+  ctx: GameReducerContext,
+  regionKey: string,
+): StoredExpeditionRegionWeatherState {
+  const window = expeditionWeatherAt(regionKey, Number(ctx.timestamp.toMillis()));
+  const existing = ctx.db.expeditionRegionWeatherState.regionKey.find(regionKey);
+  const row = {
+    regionKey,
+    weatherKey: window.weather.key,
+    weatherDisplayName: window.weather.displayName,
+    weatherSummary: window.weather.summary,
+    severity: window.weather.severity,
+    windowSequence: window.sequence,
+    windowStartedAt: Timestamp.fromDate(new Date(window.startsAtMilliseconds)),
+    windowEndsAt: Timestamp.fromDate(new Date(window.endsAtMilliseconds)),
+    revision:
+      existing && existing.windowSequence === window.sequence
+        ? existing.revision
+        : (existing?.revision ?? 0) + 1,
+    updatedAt:
+      existing && existing.windowSequence === window.sequence ? existing.updatedAt : ctx.timestamp,
+    contentRelease: EXPEDITION_WEATHER_CONTENT_RELEASE,
+    rulesetVersion: EXPEDITION_WEATHER_RULESET_VERSION,
+  };
+  const state = existing
+    ? existing.windowSequence === window.sequence &&
+      existing.weatherKey === window.weather.key &&
+      existing.contentRelease === EXPEDITION_WEATHER_CONTENT_RELEASE &&
+      existing.rulesetVersion === EXPEDITION_WEATHER_RULESET_VERSION
+      ? existing
+      : ctx.db.expeditionRegionWeatherState.regionKey.update(row)
+    : ctx.db.expeditionRegionWeatherState.insert(row);
+  persistExpeditionWeatherSchedule(ctx, state);
+  return state;
+}
+
+function ensureExpeditionWeatherStates(ctx: GameReducerContext): void {
+  for (const region of EXPEDITION_REGIONS) {
+    ensureExpeditionRegionWeatherState(ctx, region.key);
+  }
+}
+
+function resolveAutomaticExpeditionWeatherSchedule(
+  ctx: GameReducerContext,
+  row: StoredExpeditionWeatherSchedule,
+): void {
+  const persisted = ctx.db.expeditionWeatherSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.regionKey !== row.regionKey ||
+    persisted.expectedWindowSequence !== row.expectedWindowSequence ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  if (Number(ctx.timestamp.toMillis()) < Number(row.scheduledFor.toMillis())) return;
+  ensureExpeditionRegionWeatherState(ctx, row.regionKey);
+}
+
+function activeExpeditionForPet(
+  ctx: GameReducerContext,
+  petId: StoredPet['id'],
+): StoredExpeditionRun | null {
+  return (
+    Array.from(ctx.db.expeditionRun.petId.filter(petId)).find((run) => run.status === 'active') ??
+    null
+  );
+}
+
+function activeExpeditionForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): StoredExpeditionRun | null {
+  return (
+    Array.from(ctx.db.expeditionRun.playerId.filter(currentPlayer.id)).find(
+      (run) => run.status === 'active',
+    ) ?? null
+  );
+}
+
+function assertPartnerNotOnExpedition(ctx: GameReducerContext, currentPet: StoredPet): void {
+  if (activeExpeditionForPet(ctx, currentPet.id)) {
+    reducerError(
+      'expedition.partner_unavailable',
+      'This partner is currently away on an expedition',
+    );
+  }
+}
+
+function freezePartnerForExpedition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+): StoredPet {
+  let materializedPet = currentPet;
+  const elapsed = Number(ctx.timestamp.toMillis() - currentPet.lastStateAt.toMillis());
+  if (elapsed > 0) {
+    materializedPet = persistCurrentCare(
+      ctx,
+      currentPet,
+      calculateCurrentCare(ctx, currentPet, ctx.timestamp),
+      1,
+    );
+  }
+  setPartnerLifecycleRate(ctx, currentPlayer, materializedPet, 0, 'expedition_departure');
+  preparePartnerCareCalls(ctx, currentPlayer, materializedPet, 'migration_backfill');
+  reconcileRandomEventExpiry(ctx, currentPlayer, materializedPet);
+  deletePartnerCareCallSchedules(ctx, materializedPet);
+  deletePartnerWasteSchedule(ctx, materializedPet);
+  deletePartnerWasteAgeSchedules(ctx, materializedPet);
+  const rest = ensurePartnerRestState(ctx, currentPlayer, materializedPet);
+  ctx.db.partnerRestState.petId.update({ ...rest, updatedAt: ctx.timestamp });
+  deletePartnerRestSchedule(ctx, materializedPet);
+  pausePartnerEvolutionWindow(ctx, currentPlayer, materializedPet);
+
+  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, materializedPet);
+  const frozen = beginPartnerFreeze(
+    {
+      frozenAt: freeze.frozenAt ? Number(freeze.frozenAt.toMillis()) : null,
+      accumulatedFrozenMilliseconds: Number(freeze.accumulatedFrozenMilliseconds),
+    },
+    Number(ctx.timestamp.toMillis()),
+  );
+  ctx.db.partnerTimeFreeze.petId.update({
+    ...freeze,
+    frozenAt: frozen.frozenAt === null ? undefined : Timestamp.fromDate(new Date(frozen.frozenAt)),
+    accumulatedFrozenMilliseconds: BigInt(frozen.accumulatedFrozenMilliseconds),
+    updatedAt: ctx.timestamp,
+  });
+  return ctx.db.pet.id.update({
+    ...materializedPet,
+    lastStateAt: ctx.timestamp,
+    stateRevision: materializedPet.stateRevision + 1,
+  });
+}
+
+function resumePartnerAfterExpedition(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  returnedAt: Timestamp,
+): StoredPet {
+  const freeze = ensurePartnerTimeFreeze(ctx, currentPlayer, currentPet);
+  const resumed = endPartnerFreeze(
+    {
+      frozenAt: freeze.frozenAt ? Number(freeze.frozenAt.toMillis()) : null,
+      accumulatedFrozenMilliseconds: Number(freeze.accumulatedFrozenMilliseconds),
+    },
+    Number(returnedAt.toMillis()),
+  );
+  shiftPartnerFrozenTimers(ctx, currentPet, resumed.frozenDurationMilliseconds, {
+    shiftHealthAndInjury: false,
+  });
+  ctx.db.partnerTimeFreeze.petId.update({
+    ...freeze,
+    frozenAt: undefined,
+    accumulatedFrozenMilliseconds: BigInt(resumed.snapshot.accumulatedFrozenMilliseconds),
+    updatedAt: ctx.timestamp,
+  });
+  const resumedPet = ctx.db.pet.id.update({
+    ...currentPet,
+    lastStateAt: ctx.timestamp,
+    stateRevision: currentPet.stateRevision + 1,
+  });
+  const digestive = ensurePartnerDigestiveState(ctx, currentPlayer, resumedPet);
+  const previousRest = ensurePartnerRestState(ctx, currentPlayer, resumedPet);
+  ctx.db.partnerRestState.petId.update({ ...previousRest, updatedAt: ctx.timestamp });
+  setPartnerLifecycleRate(
+    ctx,
+    currentPlayer,
+    resumedPet,
+    derivePartnerTerrariumSnapshot(
+      resumedPet,
+      ctx.db.partnerTerrariumState.petId.find(resumedPet.id) ?? undefined,
+    ).biologicalAgeRateMilli,
+    'expedition_return',
+  );
+  resumePartnerEvolutionWindow(ctx, currentPlayer, resumedPet);
+  reconcilePartnerRestState(ctx, currentPlayer, resumedPet, 'expedition_return');
+  for (const call of careCallsForCurrentForm(ctx, resumedPet)) {
+    persistPartnerCareCallSchedule(ctx, currentPlayer, resumedPet, call);
+  }
+  schedulePendingPartnerWaste(ctx, currentPlayer, resumedPet, digestive);
+  for (const item of activeWasteItemsFromDb(ctx.db, resumedPet)) {
+    scheduleNextWasteAgeTransition(ctx, item);
+  }
+  return resumedPet;
+}
+
+function ensurePlayerExpeditionWallet(ctx: GameReducerContext, currentPlayer: StoredPlayer) {
+  const existing = ctx.db.playerExpeditionWallet.playerId.find(currentPlayer.id);
+  if (existing) return existing;
+  return ctx.db.playerExpeditionWallet.insert({
+    playerId: currentPlayer.id,
+    revision: 0,
+    currency: 0,
+    organicMatter: 0,
+    mineralFragments: 0,
+    salvagedComponents: 0,
+    medicinalSamples: 0,
+    livingCultures: 0,
+    anomalousResidue: 0,
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function ensurePlayerExpeditionSupply(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+): StoredPlayerExpeditionSupply {
+  const existing = ctx.db.playerExpeditionSupply.playerId.find(currentPlayer.id);
+  if (existing) return existing;
+  return ctx.db.playerExpeditionSupply.insert({
+    playerId: currentPlayer.id,
+    revision: 0,
+    fieldRations: 1,
+    medicalKits: 1,
+    starterGrantAt: ctx.timestamp,
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function expeditionEquipmentId(
+  currentPlayer: StoredPlayer,
+  equipmentKey: ExpeditionEquipmentKey,
+): string {
+  return `${currentPlayer.id.toString()}:${equipmentKey}`;
+}
+
+function expeditionEquipmentForPlayer(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  equipmentKey: ExpeditionEquipmentKey,
+): StoredPlayerExpeditionEquipment | null {
+  return (
+    ctx.db.playerExpeditionEquipment.id.find(expeditionEquipmentId(currentPlayer, equipmentKey)) ??
+    null
+  );
+}
+
+function expeditionWalletMaterialAmount(
+  wallet: ReturnType<typeof ensurePlayerExpeditionWallet>,
+  materialKind: ExpeditionMaterialKind,
+): number {
+  switch (materialKind) {
+    case 'organic_matter':
+      return wallet.organicMatter;
+    case 'mineral_fragments':
+      return wallet.mineralFragments;
+    case 'salvaged_components':
+      return wallet.salvagedComponents;
+    case 'medicinal_samples':
+      return wallet.medicinalSamples;
+    case 'living_cultures':
+      return wallet.livingCultures;
+    case 'anomalous_residue':
+      return wallet.anomalousResidue;
+  }
+}
+
+function spendExpeditionMaterials(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  costs: readonly { readonly materialKind: ExpeditionMaterialKind; readonly amount: number }[],
+  multiplier: number,
+): void {
+  if (!Number.isInteger(multiplier) || multiplier <= 0) {
+    reducerError('expedition.crafting.quantity_invalid', 'Crafting quantity must be positive');
+  }
+  const wallet = ensurePlayerExpeditionWallet(ctx, currentPlayer);
+  for (const cost of costs) {
+    const required = cost.amount * multiplier;
+    if (expeditionWalletMaterialAmount(wallet, cost.materialKind) < required) {
+      reducerError(
+        'expedition.crafting.materials_missing',
+        'The expedition stores do not contain enough materials for this preparation item',
+      );
+    }
+  }
+  const costFor = (materialKind: ExpeditionMaterialKind) =>
+    costs
+      .filter((cost) => cost.materialKind === materialKind)
+      .reduce((total, cost) => total + cost.amount * multiplier, 0);
+  ctx.db.playerExpeditionWallet.playerId.update({
+    ...wallet,
+    revision: wallet.revision + 1,
+    organicMatter: wallet.organicMatter - costFor('organic_matter'),
+    mineralFragments: wallet.mineralFragments - costFor('mineral_fragments'),
+    salvagedComponents: wallet.salvagedComponents - costFor('salvaged_components'),
+    medicinalSamples: wallet.medicinalSamples - costFor('medicinal_samples'),
+    livingCultures: wallet.livingCultures - costFor('living_cultures'),
+    anomalousResidue: wallet.anomalousResidue - costFor('anomalous_residue'),
+    updatedAt: ctx.timestamp,
+  });
+}
+
+function materialCostForView(
+  costs: readonly { readonly materialKind: ExpeditionMaterialKind; readonly amount: number }[],
+  materialKind: ExpeditionMaterialKind,
+): number {
+  return costs
+    .filter((cost) => cost.materialKind === materialKind)
+    .reduce((total, cost) => total + cost.amount, 0);
+}
+
+function expeditionPreparationEffectSummary(itemKey: string): string {
+  const provision = EXPEDITION_PROVISIONS.find((candidate) => candidate.key === itemKey);
+  if (provision?.key === 'provision.field_rations') {
+    return 'Fewer setbacks, lower general risk, and +10% partner XP.';
+  }
+  if (provision?.key === 'provision.medical_kit') {
+    return 'Strongly reduces health-condition and injury risk.';
+  }
+  const equipment = EXPEDITION_EQUIPMENT.find((candidate) => candidate.key === itemKey);
+  if (equipment?.key === 'equipment.weather_cloak') {
+    return 'Major protection against weather hazards. Uses 1 durability.';
+  }
+  if (equipment?.key === 'equipment.climbing_harness') {
+    return 'Major protection against unstable terrain. Uses 1 durability.';
+  }
+  if (equipment?.key === 'equipment.sample_case') {
+    return '50% chance for +1 material from each recovered sample. Uses 1 durability.';
+  }
+  return 'Expedition preparation item.';
+}
+
+function expeditionMaterialRewardsForRun(
+  run: StoredExpeditionRun,
+): Readonly<Record<ExpeditionMaterialKind, number>> {
+  return Object.freeze({
+    organic_matter: run.organicMatterReward,
+    mineral_fragments: run.mineralFragmentsReward,
+    salvaged_components: run.salvagedComponentsReward,
+    medicinal_samples: run.medicinalSamplesReward,
+    living_cultures: run.livingCulturesReward,
+    anomalous_residue: run.anomalousResidueReward,
+  });
+}
+
+function awardExpeditionPartnerExperience(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  run: StoredExpeditionRun,
+): void {
+  const eventId = `${run.id}:partner-progression`;
+  if (ctx.db.partnerProgressionEvent.id.find(eventId)) return;
+  const current = ensurePartnerProgressionState(ctx, currentPlayer, currentPet);
+  const before = resolvePartnerProgression(current.experience, pulseglassProgressionRuleset.levels);
+  let after: ReturnType<typeof applyPartnerExperience>;
+  try {
+    after = applyPartnerExperience({
+      currentExperience: current.experience,
+      experienceDelta: run.partnerExperienceReward,
+      levels: pulseglassProgressionRuleset.levels,
+    });
+  } catch (error) {
+    if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+    throw error;
+  }
+  const nextRevision = current.revision + 1;
+  ctx.db.partnerProgressionState.petId.update({
+    ...current,
+    revision: nextRevision,
+    experience: after.experience,
+    level: after.level,
+    updatedAt: ctx.timestamp,
+  });
+  ctx.db.partnerProgressionEvent.insert({
+    id: eventId,
+    playerId: currentPlayer.id,
+    petId: currentPet.id,
+    sourceKind: 'expedition',
+    sourceRef: run.id,
+    rewardKey: `expedition.duration.${run.durationMinutes}`,
+    rewardDisplayName: `${run.regionDisplayName} expedition`,
+    experienceDelta: run.partnerExperienceReward,
+    experienceBefore: before.experience,
+    experienceAfter: after.experience,
+    levelBefore: before.level,
+    levelAfter: after.level,
+    revisionBefore: current.revision,
+    revisionAfter: nextRevision,
+    occurredAt: ctx.timestamp,
+    contentRelease: EXPEDITION_CONTENT_RELEASE,
+    rulesetVersion: EXPEDITION_RULESET_VERSION,
+  });
+  for (const unlock of resolveNewTechniqueUnlocks(
+    currentPet.speciesKey,
+    before.level,
+    after.level,
+    pulseglassProgressionRuleset.techniqueUnlocks,
+  )) {
+    learnProgressionTechnique(ctx, currentPlayer, currentPet, unlock, 'level_unlock', eventId);
+  }
+}
+
+interface ExpeditionAppliedConsequence {
+  readonly key: string;
+  readonly displayName: string;
+  readonly summary: string;
+}
+
+function applyExpeditionHealthConsequence(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  event: StoredExpeditionTimelineEvent,
+): ExpeditionAppliedConsequence | null {
+  const definition = pulseglassHealthRuleset.conditions.find(
+    (condition) =>
+      condition.key === 'health_condition.signal_strain' &&
+      condition.trigger.eligibleStages.some((stage) => stage === currentPet.stage),
+  );
+  if (!definition) return null;
+  const current = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+  const before = healthSnapshotFromRow(current);
+  if (before.status !== 'healthy') return null;
+  const after = applyHealthCondition(before, definition, Number(ctx.timestamp.toMillis()));
+  persistPartnerHealthSnapshot(ctx, current, after);
+  recordPartnerHealthEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${event.id}:health-condition`,
+    event.id,
+    'condition_started',
+    before,
+    after,
+    'expedition',
+    event.id,
+  );
+  const callDefinition = pulseglassHealthRuleset.careCall;
+  const callId = `${event.id}:health-call`;
+  if (!ctx.db.partnerHealthCall.id.find(callId)) {
+    ctx.db.partnerHealthCall.insert({
+      id: callId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      conditionKey: definition.key,
+      status: 'offered',
+      displayName: callDefinition.displayName,
+      summary: callDefinition.summary,
+      createdAt: ctx.timestamp,
+      graceDeadline: ctx.timestamp,
+      canGenerateCareMistake: false,
+      resolvedAt: undefined,
+      resolutionCommandId: undefined,
+      treatmentKey: undefined,
+      source: 'expedition',
+      contentRelease: pulseglassHealthRuleset.contentRelease,
+      rulesetVersion: pulseglassHealthRuleset.rulesetVersion,
+    });
+  }
+  recordPartnerConditionEpisode(ctx, currentPlayer, currentPet, event.id);
+  return Object.freeze({
+    key: definition.key,
+    displayName: definition.displayName,
+    summary: definition.symptomSummary,
+  });
+}
+
+function applyExpeditionInjuryConsequence(
+  ctx: GameReducerContext,
+  currentPlayer: StoredPlayer,
+  currentPet: StoredPet,
+  event: StoredExpeditionTimelineEvent,
+): ExpeditionAppliedConsequence | null {
+  const current = reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
+  const before = injurySnapshotFromRow(current);
+  if (before.status !== 'healthy') return null;
+  let selection: ReturnType<typeof injurySelectionForPet>;
+  try {
+    selection = injurySelectionForPet(currentPet, event.id, event.riskRollPermille);
+  } catch {
+    return applyExpeditionHealthConsequence(ctx, currentPlayer, currentPet, event);
+  }
+  const after = applyPartnerInjury(
+    before,
+    selection.injury,
+    selection.bodyRegion,
+    'expedition',
+    event.id,
+    false,
+    Number(ctx.timestamp.toMillis()),
+  );
+  persistPartnerInjurySnapshot(ctx, current, after);
+  recordPartnerInjuryEvent(
+    ctx,
+    currentPlayer,
+    currentPet,
+    `${event.id}:injury-started`,
+    'injury_started',
+    before,
+    after,
+    'expedition',
+    event.id,
+  );
+  const callDefinition = pulseglassInjuryRuleset.careCall;
+  const callId = `${event.id}:injury-call`;
+  if (!ctx.db.partnerInjuryCall.id.find(callId)) {
+    ctx.db.partnerInjuryCall.insert({
+      id: callId,
+      playerId: currentPlayer.id,
+      petId: currentPet.id,
+      injuryKey: selection.injury.key,
+      status: 'offered',
+      displayName: callDefinition.displayName,
+      summary: callDefinition.summary,
+      createdAt: ctx.timestamp,
+      graceDeadline: ctx.timestamp,
+      canGenerateCareMistake: false,
+      resolvedAt: undefined,
+      resolutionCommandId: undefined,
+      treatmentKey: undefined,
+      source: 'expedition',
+      contentRelease: pulseglassInjuryRuleset.contentRelease,
+      rulesetVersion: pulseglassInjuryRuleset.rulesetVersion,
+    });
+  }
+  recordPartnerInjuryEpisode(ctx, currentPlayer, currentPet, event.id);
+  return Object.freeze({
+    key: selection.injury.key,
+    displayName: selection.injury.displayName,
+    summary: selection.injury.symptomSummary,
+  });
+}
+
+function applyExpeditionEventConsequence(
+  ctx: GameReducerContext,
+  event: StoredExpeditionTimelineEvent,
+): ExpeditionAppliedConsequence | null {
+  if (event.adverseOutcome === 'none') return null;
+  const currentPlayer = ctx.db.player.id.find(event.playerId);
+  const currentPet = ctx.db.pet.id.find(event.petId);
+  if (!currentPlayer || !currentPet) return null;
+  if (event.adverseOutcome === 'injury') {
+    return applyExpeditionInjuryConsequence(ctx, currentPlayer, currentPet, event);
+  }
+  return applyExpeditionHealthConsequence(ctx, currentPlayer, currentPet, event);
+}
+
+function revealExpeditionEvent(
+  ctx: GameReducerContext,
+  run: StoredExpeditionRun,
+  event: StoredExpeditionTimelineEvent,
+): StoredExpeditionRun {
+  if (event.revealedAt) return run;
+  const consequence = event.consequenceAppliedAt
+    ? null
+    : applyExpeditionEventConsequence(ctx, event);
+  const currentEvent = ctx.db.expeditionTimelineEvent.id.update({
+    ...event,
+    consequenceAppliedAt:
+      event.adverseOutcome === 'none' ? undefined : (event.consequenceAppliedAt ?? ctx.timestamp),
+    consequenceKey: consequence?.key ?? event.consequenceKey,
+    consequenceDisplayName: consequence?.displayName ?? event.consequenceDisplayName,
+    consequenceSummary: consequence?.summary ?? event.consequenceSummary,
+    revealedAt: event.revealAt,
+  });
+  void currentEvent;
+  return ctx.db.expeditionRun.id.update({
+    ...run,
+    revealedEventCount: Math.min(run.eventCount, run.revealedEventCount + 1),
+  });
+}
+
+function completeExpeditionRun(
+  ctx: GameReducerContext,
+  run: StoredExpeditionRun,
+): StoredExpeditionRun {
+  if (run.status !== 'active') return run;
+  let currentRun = run;
+  for (const event of Array.from(ctx.db.expeditionTimelineEvent.runId.filter(run.id)).sort(
+    (left, right) => left.ordinal - right.ordinal,
+  )) {
+    currentRun = revealExpeditionEvent(ctx, currentRun, event);
+  }
+  const currentPlayer = ctx.db.player.id.find(run.playerId);
+  const currentPet = ctx.db.pet.id.find(run.petId);
+  if (!currentPlayer || !currentPet) return currentRun;
+  const resumedPet = resumePartnerAfterExpedition(
+    ctx,
+    currentPlayer,
+    currentPet,
+    currentRun.endsAt,
+  );
+  const wallet = ensurePlayerExpeditionWallet(ctx, currentPlayer);
+  const rewards = expeditionMaterialRewardsForRun(currentRun);
+  ctx.db.playerExpeditionWallet.playerId.update({
+    ...wallet,
+    revision: wallet.revision + 1,
+    currency: wallet.currency + currentRun.currencyReward,
+    organicMatter: wallet.organicMatter + rewards.organic_matter,
+    mineralFragments: wallet.mineralFragments + rewards.mineral_fragments,
+    salvagedComponents: wallet.salvagedComponents + rewards.salvaged_components,
+    medicinalSamples: wallet.medicinalSamples + rewards.medicinal_samples,
+    livingCultures: wallet.livingCultures + rewards.living_cultures,
+    anomalousResidue: wallet.anomalousResidue + rewards.anomalous_residue,
+    updatedAt: ctx.timestamp,
+  });
+  awardExpeditionPartnerExperience(ctx, currentPlayer, resumedPet, currentRun);
+  return ctx.db.expeditionRun.id.update({
+    ...currentRun,
+    status: 'completed',
+    revealedEventCount: currentRun.eventCount,
+    completedAt: currentRun.endsAt,
+    rewardsAwardedAt: ctx.timestamp,
+  });
+}
+
+function resolveAutomaticExpeditionSchedule(
+  ctx: GameReducerContext,
+  row: StoredExpeditionSchedule,
+): void {
+  const persisted = ctx.db.expeditionSchedule.scheduleKey.find(row.scheduleKey);
+  if (
+    !persisted ||
+    persisted.scheduledId !== row.scheduledId ||
+    persisted.runId !== row.runId ||
+    persisted.kind !== row.kind ||
+    persisted.scheduledFor.toMillis() !== row.scheduledFor.toMillis()
+  ) {
+    return;
+  }
+  if (Number(ctx.timestamp.toMillis()) < Number(row.scheduledFor.toMillis())) return;
+  const run = ctx.db.expeditionRun.id.find(row.runId);
+  if (!run || run.playerId.toString() !== row.playerId.toString() || run.status !== 'active')
+    return;
+  if (row.kind === 'event') {
+    if (!row.eventId) return;
+    const event = ctx.db.expeditionTimelineEvent.id.find(row.eventId);
+    if (!event || event.runId !== run.id) return;
+    revealExpeditionEvent(ctx, run, event);
+    return;
+  }
+  if (row.kind === 'complete') {
+    completeExpeditionRun(ctx, run);
+  }
 }
 
 function partnerMortalitySnapshotFromRow(
@@ -4616,6 +6655,7 @@ function requireActivePet(ctx: GameReducerContext, currentPlayer: StoredPlayer):
         : 'The selected partner is resting in the library',
     );
   }
+  assertPartnerNotOnExpedition(ctx, currentPet);
   assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
   reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'interactive_command');
   reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
@@ -4788,45 +6828,48 @@ function shiftPartnerFrozenTimers(
   ctx: GameReducerContext,
   currentPet: StoredPet,
   frozenDurationMilliseconds: number,
+  options: { readonly shiftHealthAndInjury?: boolean } = {},
 ): void {
   if (frozenDurationMilliseconds <= 0) return;
-  const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
-  if (health) {
-    ctx.db.partnerHealthState.petId.update({
-      ...health,
-      conditionStartedAt: shiftTimestamp(health.conditionStartedAt, frozenDurationMilliseconds),
-      treatmentStartedAt: shiftTimestamp(health.treatmentStartedAt, frozenDurationMilliseconds),
-      recoveryReadyAt: shiftTimestamp(health.recoveryReadyAt, frozenDurationMilliseconds),
-      updatedAt: ctx.timestamp,
-    });
-  }
-  for (const call of ctx.db.partnerHealthCall.petId.filter(currentPet.id)) {
-    if (call.status !== 'offered') continue;
-    ctx.db.partnerHealthCall.id.update({
-      ...call,
-      createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
-      graceDeadline:
-        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
-    });
-  }
-  const injury = ctx.db.partnerInjuryState.petId.find(currentPet.id);
-  if (injury) {
-    ctx.db.partnerInjuryState.petId.update({
-      ...injury,
-      startedAt: shiftTimestamp(injury.startedAt, frozenDurationMilliseconds),
-      treatmentStartedAt: shiftTimestamp(injury.treatmentStartedAt, frozenDurationMilliseconds),
-      recoveryReadyAt: shiftTimestamp(injury.recoveryReadyAt, frozenDurationMilliseconds),
-      updatedAt: ctx.timestamp,
-    });
-  }
-  for (const call of ctx.db.partnerInjuryCall.petId.filter(currentPet.id)) {
-    if (call.status !== 'offered') continue;
-    ctx.db.partnerInjuryCall.id.update({
-      ...call,
-      createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
-      graceDeadline:
-        shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
-    });
+  if (options.shiftHealthAndInjury !== false) {
+    const health = ctx.db.partnerHealthState.petId.find(currentPet.id);
+    if (health) {
+      ctx.db.partnerHealthState.petId.update({
+        ...health,
+        conditionStartedAt: shiftTimestamp(health.conditionStartedAt, frozenDurationMilliseconds),
+        treatmentStartedAt: shiftTimestamp(health.treatmentStartedAt, frozenDurationMilliseconds),
+        recoveryReadyAt: shiftTimestamp(health.recoveryReadyAt, frozenDurationMilliseconds),
+        updatedAt: ctx.timestamp,
+      });
+    }
+    for (const call of ctx.db.partnerHealthCall.petId.filter(currentPet.id)) {
+      if (call.status !== 'offered') continue;
+      ctx.db.partnerHealthCall.id.update({
+        ...call,
+        createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
+        graceDeadline:
+          shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+      });
+    }
+    const injury = ctx.db.partnerInjuryState.petId.find(currentPet.id);
+    if (injury) {
+      ctx.db.partnerInjuryState.petId.update({
+        ...injury,
+        startedAt: shiftTimestamp(injury.startedAt, frozenDurationMilliseconds),
+        treatmentStartedAt: shiftTimestamp(injury.treatmentStartedAt, frozenDurationMilliseconds),
+        recoveryReadyAt: shiftTimestamp(injury.recoveryReadyAt, frozenDurationMilliseconds),
+        updatedAt: ctx.timestamp,
+      });
+    }
+    for (const call of ctx.db.partnerInjuryCall.petId.filter(currentPet.id)) {
+      if (call.status !== 'offered') continue;
+      ctx.db.partnerInjuryCall.id.update({
+        ...call,
+        createdAt: shiftTimestamp(call.createdAt, frozenDurationMilliseconds) ?? call.createdAt,
+        graceDeadline:
+          shiftTimestamp(call.graceDeadline, frozenDurationMilliseconds) ?? call.graceDeadline,
+      });
+    }
   }
   const digestive = ctx.db.partnerDigestiveState.petId.find(currentPet.id);
   if (digestive) {
@@ -5602,6 +7645,7 @@ function recordProcessedCommand(
     resultRef,
     processedAt: ctx.timestamp,
   });
+  reconcilePlayerJournalState(ctx, currentPlayer);
 }
 
 type ContentCombatProfile = (typeof pulseglassCombatRuleset.combatantProfiles)[number];
@@ -6949,10 +8993,10 @@ function pvpPairCooldownEligible(
   );
 }
 
-function injurySelectionForPvp(
+function injurySelectionForPet(
   currentPet: StoredPet,
-  battleId: string,
-  seed: number,
+  sourceRef: string,
+  seed: string | number,
 ): {
   readonly injury: (typeof pulseglassInjuryRuleset.injuries)[number];
   readonly bodyRegion: InjuryBodyRegion;
@@ -6972,7 +9016,7 @@ function injurySelectionForPvp(
   if (candidates.length === 0) {
     throw new Error(`injury.definition_missing: no compatible injury for ${currentPet.speciesKey}`);
   }
-  const selectionSalt = `${battleId}:${seed}:${currentPet.id.toString()}:${pulseglassInjuryRuleset.rulesetVersion}`;
+  const selectionSalt = `${sourceRef}:${String(seed)}:${currentPet.id.toString()}:${pulseglassInjuryRuleset.rulesetVersion}`;
   const selected = candidates[deterministicIndex(`${selectionSalt}:injury`, candidates.length)];
   if (!selected) throw new Error('injury.selection_missing: injury selection failed');
   const bodyRegion =
@@ -7029,7 +9073,7 @@ function resolvePostPvpInjuryForPet(
     rules: pulseglassInjuryRuleset.pvp,
   });
   const selection = roll.injuryApplied
-    ? injurySelectionForPvp(input.currentPet, input.battleId, input.seed)
+    ? injurySelectionForPet(input.currentPet, input.battleId, input.seed)
     : null;
   ctx.db.partnerPvpInjuryRoll.insert({
     id: rollId,
@@ -7372,7 +9416,7 @@ function recordPartnerHealthEvent(
   eventType: 'condition_started' | 'treatment_started' | 'recovered',
   before: PartnerHealthSnapshot,
   after: PartnerHealthSnapshot,
-  sourceKind: 'training' | 'treatment' | 'elapsed_recovery',
+  sourceKind: 'training' | 'treatment' | 'elapsed_recovery' | 'expedition',
   sourceActionKey: string | null,
 ): void {
   if (ctx.db.partnerHealthEvent.id.find(id)) return;
@@ -9663,6 +11707,7 @@ function requireOwnedRaisingPet(
       'Return the partner to a raising slot before changing its terrarium',
     );
   }
+  assertPartnerNotOnExpedition(ctx, currentPet);
   assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
   return currentPet;
 }
@@ -13040,6 +15085,7 @@ function applyAutomaticEvolutionTransition(
   );
   ensurePartnerEvolutionClock(ctx, currentPlayer, evolvedPet, 'evolution');
   refreshPartnerLifecycleRateAfterEvolution(ctx, currentPlayer, evolvedPet);
+  reconcilePlayerJournalState(ctx, updatedPlayer);
   return evolvedPet;
 }
 
@@ -13984,6 +16030,20 @@ export const resolveScheduledWasteAge = spacetimedb.reducer(
   },
 );
 
+export const resolveScheduledExpedition = spacetimedb.reducer(
+  { arg: expeditionSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticExpeditionSchedule(ctx, arg);
+  },
+);
+
+export const resolveScheduledExpeditionWeather = spacetimedb.reducer(
+  { arg: expeditionWeatherSchedule.rowType },
+  (ctx, { arg }) => {
+    resolveAutomaticExpeditionWeatherSchedule(ctx, arg);
+  },
+);
+
 function normalizeRegistration(input: {
   readonly username: string;
   readonly displayName: string;
@@ -14046,6 +16106,9 @@ export const registerPlayer = spacetimedb.reducer(
       lastSeenAt: ctx.timestamp,
     });
     ensurePlayerDailyRoutine(ctx, inserted);
+    ensurePlayerExpeditionWallet(ctx, inserted);
+    ensurePlayerExpeditionSupply(ctx, inserted);
+    reconcilePlayerJournalState(ctx, inserted);
   },
 );
 
@@ -14404,6 +16467,7 @@ export const acknowledgeEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { e
     updatedAt: ctx.timestamp,
     lastSeenAt: ctx.timestamp,
   });
+  reconcilePlayerJournalState(ctx, ctx.db.player.id.find(currentPlayer.id) ?? currentPlayer);
 });
 
 export const myEggs = spacetimedb.view(
@@ -14611,6 +16675,7 @@ export const hatchEgg = spacetimedb.reducer({ eggId: t.uuid() }, (ctx, { eggId }
     updatedAt: ctx.timestamp,
     lastSeenAt: ctx.timestamp,
   });
+  reconcilePlayerJournalState(ctx, ctx.db.player.id.find(currentPlayer.id) ?? currentPlayer);
 });
 
 export const myActivePartner = spacetimedb.view(
@@ -16753,6 +18818,456 @@ export const myProgressionEvents = spacetimedb.view(
   },
 );
 
+export const myAccountProgression = spacetimedb.view(
+  { name: 'my_account_progression', public: true },
+  t.array(myAccountProgressionRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const state = ctx.db.playerAccountProgression.playerId.find(currentPlayer.id);
+    if (!state) return [];
+    const progress = resolveAccountProgression(state.experience);
+    return [
+      {
+        playerId: currentPlayer.id,
+        revision: state.revision,
+        experience: progress.experience,
+        level: progress.level,
+        title: progress.title,
+        currentLevelMinimumExperience: progress.currentLevelMinimumExperience,
+        nextLevel: progress.nextLevel ?? undefined,
+        nextLevelMinimumExperience: progress.nextLevelMinimumExperience ?? undefined,
+        experienceIntoLevel: progress.experienceIntoLevel,
+        experienceForNextLevel: progress.experienceForNextLevel ?? undefined,
+        updatedAt: state.updatedAt,
+      },
+    ];
+  },
+);
+
+export const myAccountProgressionEvents = spacetimedb.view(
+  { name: 'my_account_progression_events', public: true },
+  t.array(myAccountProgressionEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.playerAccountProgressionEvent.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((event) => ({
+        id: event.id,
+        sourceKind: event.sourceKind,
+        sourceRef: event.sourceRef,
+        experienceDelta: event.experienceDelta,
+        experienceBefore: event.experienceBefore,
+        experienceAfter: event.experienceAfter,
+        levelBefore: event.levelBefore,
+        levelAfter: event.levelAfter,
+        occurredAt: event.occurredAt,
+      }));
+  },
+);
+
+export const mySpeciesResearch = spacetimedb.view(
+  { name: 'my_species_research', public: true },
+  t.array(mySpeciesResearchRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.playerSpeciesResearch.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(left.firstRecognizedAt.toMillis() - right.firstRecognizedAt.toMillis()) ||
+          left.speciesKey.localeCompare(right.speciesKey),
+      )
+      .map((entry) => {
+        const next = nextResearchProgress(entry.points);
+        return {
+          speciesKey: entry.speciesKey,
+          displayName: speciesPublicDisplayName(entry.speciesKey),
+          state: entry.state,
+          points: entry.points,
+          nextState: next.nextState ?? undefined,
+          nextStateThreshold: next.threshold ?? undefined,
+          pointsToNextState: next.pointsToNext ?? undefined,
+          formCount: entry.formCount,
+          observationCount: entry.observationCount,
+          clueCount: entry.clueCount,
+          battleCount: entry.battleCount,
+          missionCount: entry.missionCount,
+          firstRecognizedAt: entry.firstRecognizedAt,
+          lastAdvancedAt: entry.lastAdvancedAt,
+          updatedAt: entry.updatedAt,
+        };
+      });
+  },
+);
+
+export const myResearchClues = spacetimedb.view(
+  { name: 'my_research_clues', public: true },
+  t.array(myResearchClueRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.partnerResearchClue.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(left.occurredAt.toMillis() - right.occurredAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .flatMap((clue) => {
+        const speciesKey = speciesKeyForPetFormSequence(
+          ctx.db.petFormHistory.petId.filter(clue.petId),
+          clue.formSequence,
+        );
+        if (!speciesKey) return [];
+        return [
+          {
+            id: clue.id,
+            petId: clue.petId,
+            speciesKey,
+            speciesDisplayName: speciesPublicDisplayName(speciesKey),
+            clueKey: clue.clueKey,
+            text: clue.text,
+            formSequence: clue.formSequence,
+            occurredAt: clue.occurredAt,
+          },
+        ];
+      });
+  },
+);
+
+export const myMissionUnlocks = spacetimedb.view(
+  { name: 'my_mission_unlocks', public: true },
+  t.array(myMissionUnlockRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.playerMissionUnlock.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(left.unlockedAt.toMillis() - right.unlockedAt.toMillis()) ||
+          left.unlockKey.localeCompare(right.unlockKey),
+      )
+      .map((unlock) => ({
+        unlockKey: unlock.unlockKey,
+        missionKey: unlock.missionKey,
+        unlockType: unlock.unlockType,
+        displayName: unlock.displayName,
+        summary: unlock.summary,
+        sourceRef: unlock.sourceRef,
+        unlockedAt: unlock.unlockedAt,
+      }));
+  },
+);
+
+export const myAchievements = spacetimedb.view(
+  { name: 'my_achievements', public: true },
+  t.array(myAchievementRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.playerAchievement.playerId.filter(currentPlayer.id))
+      .sort((left, right) => left.achievementKey.localeCompare(right.achievementKey))
+      .map((achievement) => ({
+        achievementKey: achievement.achievementKey,
+        displayName: achievement.displayName,
+        summary: achievement.summary,
+        category: achievement.category,
+        progress: achievement.progress,
+        target: achievement.target,
+        unlocked: achievement.unlockedAt !== undefined,
+        unlockedAt: achievement.unlockedAt,
+        updatedAt: achievement.updatedAt,
+      }));
+  },
+);
+
+export const myExpeditionRegionOptions = spacetimedb.view(
+  { name: 'my_expedition_region_options', public: true },
+  t.array(myExpeditionRegionOptionRow),
+  (ctx) => {
+    if (!ctx.db.player.identity.find(ctx.sender)) return [];
+    return EXPEDITION_REGIONS.flatMap((region) =>
+      EXPEDITION_DURATION_PROFILES.map((duration) => ({
+        optionId: `${region.key}:${duration.durationMinutes}`,
+        regionKey: region.key,
+        displayName: region.displayName,
+        summary: region.summary,
+        difficulty: region.difficulty,
+        durationMinutes: duration.durationMinutes,
+        durationDisplayName: duration.displayName,
+        eventCount: duration.eventCount,
+        baseCurrencyReward: duration.baseCurrencyReward,
+        basePartnerExperienceReward: duration.basePartnerExperienceReward,
+      })),
+    );
+  },
+);
+
+export const myExpeditionPreparationOptions = spacetimedb.view(
+  { name: 'my_expedition_preparation_options', public: true },
+  t.array(myExpeditionPreparationOptionRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const supply = ctx.db.playerExpeditionSupply.playerId.find(currentPlayer.id);
+    const provisionRows = EXPEDITION_PROVISIONS.map((provision) => ({
+      itemKey: provision.key,
+      itemKind: 'provision',
+      displayName: provision.displayName,
+      summary: provision.summary,
+      quantity:
+        provision.key === 'provision.field_rations'
+          ? (supply?.fieldRations ?? 0)
+          : (supply?.medicalKits ?? 0),
+      durability: undefined,
+      maxDurability: undefined,
+      organicMatterCost: materialCostForView(provision.costs, 'organic_matter'),
+      mineralFragmentsCost: materialCostForView(provision.costs, 'mineral_fragments'),
+      salvagedComponentsCost: materialCostForView(provision.costs, 'salvaged_components'),
+      medicinalSamplesCost: materialCostForView(provision.costs, 'medicinal_samples'),
+      livingCulturesCost: materialCostForView(provision.costs, 'living_cultures'),
+      anomalousResidueCost: materialCostForView(provision.costs, 'anomalous_residue'),
+      effectSummary: expeditionPreparationEffectSummary(provision.key),
+    }));
+    const equipmentRows = EXPEDITION_EQUIPMENT.map((equipment) => {
+      const owned = ctx.db.playerExpeditionEquipment.id.find(
+        expeditionEquipmentId(currentPlayer, equipment.key),
+      );
+      const activeCosts = owned ? equipment.repairCosts : equipment.costs;
+      return {
+        itemKey: equipment.key,
+        itemKind: 'equipment',
+        displayName: equipment.displayName,
+        summary: equipment.summary,
+        quantity: owned ? 1 : 0,
+        durability: owned?.durability,
+        maxDurability: equipment.maxDurability,
+        organicMatterCost: materialCostForView(activeCosts, 'organic_matter'),
+        mineralFragmentsCost: materialCostForView(activeCosts, 'mineral_fragments'),
+        salvagedComponentsCost: materialCostForView(activeCosts, 'salvaged_components'),
+        medicinalSamplesCost: materialCostForView(activeCosts, 'medicinal_samples'),
+        livingCulturesCost: materialCostForView(activeCosts, 'living_cultures'),
+        anomalousResidueCost: materialCostForView(activeCosts, 'anomalous_residue'),
+        effectSummary: expeditionPreparationEffectSummary(equipment.key),
+      };
+    });
+    return [...provisionRows, ...equipmentRows];
+  },
+);
+
+export const myExpeditionWeatherForecast = spacetimedb.view(
+  { name: 'my_expedition_weather_forecast', public: true },
+  t.array(myExpeditionWeatherForecastRow),
+  (ctx) => {
+    if (!ctx.db.player.identity.find(ctx.sender)) return [];
+    return EXPEDITION_REGIONS.flatMap((region) => {
+      const state = ctx.db.expeditionRegionWeatherState.regionKey.find(region.key);
+      const atMilliseconds = state ? Number(state.windowStartedAt.toMillis()) : 0;
+      return expeditionWeatherForecast({
+        regionKey: region.key,
+        atMilliseconds,
+        periods: EXPEDITION_WEATHER_FORECAST_PERIODS,
+      }).map((window, periodIndex) => ({
+        forecastId: `${region.key}:${window.sequence}`,
+        regionKey: region.key,
+        regionDisplayName: region.displayName,
+        periodIndex,
+        current: periodIndex === 0,
+        weatherKey: window.weather.key,
+        weatherDisplayName: window.weather.displayName,
+        weatherSummary: window.weather.summary,
+        severity: window.weather.severity,
+        riskSummary: expeditionWeatherRiskSummary(window.weather),
+        resourceSummary: expeditionWeatherResourceSummary(window.weather),
+        startsAt: Timestamp.fromDate(new Date(window.startsAtMilliseconds)),
+        endsAt: Timestamp.fromDate(new Date(window.endsAtMilliseconds)),
+      }));
+    });
+  },
+);
+
+export const myExpeditionRuns = spacetimedb.view(
+  { name: 'my_expedition_runs', public: true },
+  t.array(myExpeditionRunRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.expeditionRun.playerId.filter(currentPlayer.id))
+      .sort(
+        (left, right) =>
+          Number(right.startedAt.toMillis() - left.startedAt.toMillis()) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((run) => {
+        const completed = run.status === 'completed';
+        const weather = ctx.db.expeditionRunWeather.runId.find(run.id);
+        const revealedEvents = completed
+          ? []
+          : Array.from(ctx.db.expeditionTimelineEvent.runId.filter(run.id)).filter(
+              (event) => event.revealedAt !== undefined,
+            );
+        return {
+          runId: run.id,
+          petId: run.petId,
+          petDisplayName: run.petDisplayName,
+          speciesKey: run.speciesKey,
+          speciesDisplayName: run.speciesDisplayName,
+          regionKey: run.regionKey,
+          regionDisplayName: run.regionDisplayName,
+          durationMinutes: run.durationMinutes,
+          status: run.status,
+          fieldRationsPacked: run.fieldRationsPacked,
+          medicalKitPacked: run.medicalKitPacked,
+          equipmentKey: run.equipmentKey,
+          departureWeatherKey: weather?.weatherKey,
+          departureWeatherDisplayName: weather?.weatherDisplayName,
+          departureWeatherSummary: weather?.weatherSummary,
+          departureWeatherSeverity: weather?.severity,
+          eventCount: run.eventCount,
+          revealedEventCount: run.revealedEventCount,
+          conditionOutcomeCount: completed
+            ? run.conditionOutcomeCount
+            : revealedEvents.filter((event) => event.adverseOutcome === 'condition').length,
+          injuryOutcomeCount: completed
+            ? run.injuryOutcomeCount
+            : revealedEvents.filter((event) => event.adverseOutcome === 'injury').length,
+          mitigatedRiskCount: completed
+            ? run.mitigatedRiskCount
+            : revealedEvents.filter((event) => event.mitigationKey !== undefined).length,
+          currencyReward: completed ? run.currencyReward : undefined,
+          partnerExperienceReward: completed ? run.partnerExperienceReward : undefined,
+          organicMatterReward: completed ? run.organicMatterReward : undefined,
+          mineralFragmentsReward: completed ? run.mineralFragmentsReward : undefined,
+          salvagedComponentsReward: completed ? run.salvagedComponentsReward : undefined,
+          medicinalSamplesReward: completed ? run.medicinalSamplesReward : undefined,
+          livingCulturesReward: completed ? run.livingCulturesReward : undefined,
+          anomalousResidueReward: completed ? run.anomalousResidueReward : undefined,
+          startedAt: run.startedAt,
+          endsAt: run.endsAt,
+          completedAt: run.completedAt,
+          rewardsAwardedAt: run.rewardsAwardedAt,
+        };
+      });
+  },
+);
+
+export const myExpeditionTimelineEvents = spacetimedb.view(
+  { name: 'my_expedition_timeline_events', public: true },
+  t.array(myExpeditionTimelineEventRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return Array.from(ctx.db.expeditionTimelineEvent.playerId.filter(currentPlayer.id))
+      .sort((left, right) => left.runId.localeCompare(right.runId) || left.ordinal - right.ordinal)
+      .map((event) => {
+        const revealed = event.revealedAt !== undefined;
+        const weather = ctx.db.expeditionEventWeather.eventId.find(event.id);
+        return {
+          eventId: event.id,
+          runId: event.runId,
+          ordinal: event.ordinal,
+          revealAt: event.revealAt,
+          revealed,
+          revealedAt: event.revealedAt,
+          tone: revealed ? event.tone : 'pending',
+          title: revealed ? event.title : 'Unresolved route event',
+          summary: revealed
+            ? event.summary
+            : 'The team has not reached this part of the route yet.',
+          currencyReward: revealed ? event.currencyReward : undefined,
+          materialKind: revealed ? event.materialKind : undefined,
+          materialAmount: revealed ? event.materialAmount : undefined,
+          partnerExperienceReward: revealed ? event.partnerExperienceReward : undefined,
+          hazardKind: revealed ? event.hazardKind : undefined,
+          adverseOutcome: revealed ? event.adverseOutcome : undefined,
+          mitigationKey: revealed ? event.mitigationKey : undefined,
+          weatherKey: weather?.weatherKey,
+          weatherDisplayName: weather?.weatherDisplayName,
+          weatherSummary: weather?.weatherSummary,
+          weatherSeverity: weather?.severity,
+          consequenceKey: revealed ? event.consequenceKey : undefined,
+          consequenceDisplayName: revealed ? event.consequenceDisplayName : undefined,
+          consequenceSummary: revealed ? event.consequenceSummary : undefined,
+        };
+      });
+  },
+);
+
+export const myExpeditionWallet = spacetimedb.view(
+  { name: 'my_expedition_wallet', public: true },
+  t.array(myExpeditionWalletRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    const wallet = ctx.db.playerExpeditionWallet.playerId.find(currentPlayer.id);
+    return [
+      {
+        playerId: currentPlayer.id,
+        revision: wallet?.revision ?? 0,
+        currency: wallet?.currency ?? 0,
+        organicMatter: wallet?.organicMatter ?? 0,
+        mineralFragments: wallet?.mineralFragments ?? 0,
+        salvagedComponents: wallet?.salvagedComponents ?? 0,
+        medicinalSamples: wallet?.medicinalSamples ?? 0,
+        livingCultures: wallet?.livingCultures ?? 0,
+        anomalousResidue: wallet?.anomalousResidue ?? 0,
+        updatedAt: wallet?.updatedAt ?? currentPlayer.createdAt,
+      },
+    ];
+  },
+);
+
+export const myEvolutionTreeNodes = spacetimedb.view(
+  { name: 'my_evolution_tree_nodes', public: true },
+  t.array(myEvolutionTreeNodeRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return safeEvolutionTreesForPlayer({
+      forms: Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)),
+      research: Array.from(ctx.db.playerSpeciesResearch.playerId.filter(currentPlayer.id)),
+    }).flatMap((line) =>
+      line.nodes.map((node) => ({
+        lineKey: line.lineKey,
+        nodeId: node.nodeId,
+        speciesKey: node.speciesKey ?? undefined,
+        displayName: node.displayName,
+        stage: node.stage,
+        visibility: node.visibility,
+        researchState: node.researchState ?? undefined,
+      })),
+    );
+  },
+);
+
+export const myEvolutionTreeEdges = spacetimedb.view(
+  { name: 'my_evolution_tree_edges', public: true },
+  t.array(myEvolutionTreeEdgeRow),
+  (ctx) => {
+    const currentPlayer = ctx.db.player.identity.find(ctx.sender);
+    if (!currentPlayer) return [];
+    return safeEvolutionTreesForPlayer({
+      forms: Array.from(ctx.db.petFormHistory.playerId.filter(currentPlayer.id)),
+      research: Array.from(ctx.db.playerSpeciesResearch.playerId.filter(currentPlayer.id)),
+    }).flatMap((line) =>
+      line.edges.map((edge) => ({
+        lineKey: line.lineKey,
+        edgeId: edge.edgeId,
+        sourceNodeId: edge.sourceNodeId,
+        targetNodeId: edge.targetNodeId,
+        routeKey: edge.routeKey ?? undefined,
+        status: edge.status,
+        publicHint: edge.publicHint ?? undefined,
+      })),
+    );
+  },
+);
+
 export const mySpeciesJournal = spacetimedb.view(
   { name: 'my_species_journal', public: true },
   t.array(mySpeciesJournalRow),
@@ -16781,19 +19296,31 @@ export const mySpeciesJournal = spacetimedb.view(
         active: currentPet.status === 'active',
       })),
     );
-    return entries.map((entry) => ({
-      speciesKey: entry.speciesKey,
-      displayName: speciesPublicDisplayName(entry.speciesKey),
-      stage: entry.stage,
-      discoveryState: entry.discoveryState,
-      firstDiscoveredAt: Timestamp.fromDate(new Date(entry.firstDiscoveredAt)),
-      lastDiscoveredAt: Timestamp.fromDate(new Date(entry.lastDiscoveredAt)),
-      formVisitCount: entry.formVisitCount,
-      raisedPartnerCount: entry.raisedPartnerCount,
-      currentPartnerCount: entry.currentPartnerCount,
-      discoveredRouteCount: entry.discoveredRouteKeys.length,
-      latestRouteKey: entry.discoveredRouteKeys.at(-1),
-    }));
+    return entries.map((entry) => {
+      const research = ctx.db.playerSpeciesResearch.id.find(
+        playerSpeciesResearchId(currentPlayer, entry.speciesKey),
+      );
+      const researchPoints = research?.points ?? SPECIES_RESEARCH_THRESHOLDS.recognized;
+      const researchState = research?.state ?? resolveSpeciesResearchState(researchPoints);
+      const next = nextResearchProgress(researchPoints);
+      return {
+        speciesKey: entry.speciesKey,
+        displayName: speciesPublicDisplayName(entry.speciesKey),
+        stage: entry.stage,
+        discoveryState: entry.discoveryState,
+        firstDiscoveredAt: Timestamp.fromDate(new Date(entry.firstDiscoveredAt)),
+        lastDiscoveredAt: Timestamp.fromDate(new Date(entry.lastDiscoveredAt)),
+        formVisitCount: entry.formVisitCount,
+        raisedPartnerCount: entry.raisedPartnerCount,
+        currentPartnerCount: entry.currentPartnerCount,
+        discoveredRouteCount: entry.discoveredRouteKeys.length,
+        latestRouteKey: entry.discoveredRouteKeys.at(-1),
+        researchState,
+        researchPoints,
+        nextResearchState: next.nextState ?? undefined,
+        pointsToNextResearchState: next.pointsToNext ?? undefined,
+      };
+    });
   },
 );
 
@@ -17113,6 +19640,7 @@ export const selectPartner = spacetimedb.reducer(
     if (currentPet.status === 'deceased') {
       reducerError('partner.deceased', 'A deceased partner remains in the Memorial');
     }
+    assertPartnerNotOnExpedition(ctx, currentPet);
     assertPartnerLifecycleActionAllowed(ctx, currentPlayer, currentPet);
     if (currentPet.status !== 'active') {
       reducerError('partner.resting', 'Move the partner into a raising slot before selecting it');
@@ -17188,6 +19716,7 @@ export const setPartnerLibraryState = spacetimedb.reducer(
     if (!currentPet || currentPet.playerId.toString() !== currentPlayer.id.toString()) {
       reducerError('partner.not_found', 'The requested partner does not belong to this player');
     }
+    assertPartnerNotOnExpedition(ctx, currentPet);
     const targetStatus = desiredState === 'raising' ? 'active' : 'resting';
     if (currentPet.status === targetStatus) {
       recordProcessedCommand(
@@ -17390,9 +19919,12 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
       schemaVersion: SCHEMA_VERSION,
     });
   }
+  ensureExpeditionWeatherStates(ctx);
   const currentPlayer = ctx.db.player.identity.find(ctx.sender);
   if (!currentPlayer) return;
   ensurePlayerDailyRoutine(ctx, currentPlayer);
+  ensurePlayerExpeditionWallet(ctx, currentPlayer);
+  ensurePlayerExpeditionSupply(ctx, currentPlayer);
   activatePendingDailyRoutineIfDue(ctx, currentPlayer);
   ensureAutomaticLibraryMilestones(ctx, currentPlayer);
   const pets = Array.from(ctx.db.pet.playerId.filter(currentPlayer.id));
@@ -17418,7 +19950,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
       continue;
     }
     reconcilePartnerInjuryState(ctx, currentPlayer, refreshedPet);
-    if (refreshedPet.status === 'active') {
+    if (refreshedPet.status === 'active' && !activeExpeditionForPet(ctx, refreshedPet.id)) {
       reconcilePartnerRestState(ctx, currentPlayer, refreshedPet, 'client_connected');
       schedulePendingPartnerWaste(ctx, currentPlayer, refreshedPet, digestive);
       for (const item of activeWasteItemsFromDb(ctx.db, refreshedPet)) {
@@ -17436,6 +19968,7 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
       materializeOwnedSharedTechniquesForPartner(ctx, currentPlayer, currentPet);
     }
   }
+  reconcilePlayerJournalState(ctx, currentPlayer);
 
   const selection = ctx.db.activePartner.playerId.find(currentPlayer.id);
   let currentPet = selection ? ctx.db.pet.id.find(selection.petId) : undefined;
@@ -17464,6 +19997,14 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     currentPet = fallback;
   }
   if (!currentPet) return;
+
+  if (activeExpeditionForPet(ctx, currentPet.id)) {
+    ctx.db.player.id.update({
+      ...currentPlayer,
+      lastSeenAt: ctx.timestamp,
+    });
+    return;
+  }
 
   const lifecycle = reconcilePartnerLifecycleState(
     ctx,
@@ -17501,6 +20042,366 @@ export const onClientConnected = spacetimedb.clientConnected((ctx) => {
     lastSeenAt: ctx.timestamp,
   });
 });
+
+export const craftExpeditionItem = spacetimedb.reducer(
+  { commandId: t.string(), itemKey: t.string(), quantity: t.u16() },
+  (ctx, { commandId, itemKey, quantity }) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'craft_expedition_item');
+    if (command.duplicate) return;
+    if (quantity < 1 || quantity > 10) {
+      reducerError('expedition.crafting.quantity_invalid', 'Craft between 1 and 10 items at once');
+    }
+    const provision = EXPEDITION_PROVISIONS.find((candidate) => candidate.key === itemKey);
+    if (provision) {
+      const supply = ensurePlayerExpeditionSupply(ctx, currentPlayer);
+      const currentQuantity =
+        provision.key === 'provision.field_rations' ? supply.fieldRations : supply.medicalKits;
+      if (currentQuantity + quantity > 0xffff) {
+        reducerError(
+          'expedition.crafting.storage_full',
+          'The expedition supply storage cannot hold more of this item',
+        );
+      }
+      spendExpeditionMaterials(ctx, currentPlayer, provision.costs, quantity);
+      ctx.db.playerExpeditionSupply.playerId.update({
+        ...supply,
+        revision: supply.revision + 1,
+        fieldRations:
+          provision.key === 'provision.field_rations'
+            ? supply.fieldRations + quantity
+            : supply.fieldRations,
+        medicalKits:
+          provision.key === 'provision.medical_kit'
+            ? supply.medicalKits + quantity
+            : supply.medicalKits,
+        updatedAt: ctx.timestamp,
+      });
+      recordProcessedCommand(
+        ctx,
+        currentPlayer,
+        command.key,
+        commandId,
+        'craft_expedition_item',
+        provision.key,
+      );
+      return;
+    }
+    const equipment = EXPEDITION_EQUIPMENT.find((candidate) => candidate.key === itemKey);
+    if (!equipment) {
+      reducerError(
+        'expedition.crafting.item_unknown',
+        'The requested preparation item is unavailable',
+      );
+      return;
+    }
+    if (quantity !== 1) {
+      reducerError(
+        'expedition.crafting.equipment_quantity_invalid',
+        'Equipment is crafted or repaired one durability point at a time',
+      );
+    }
+    const existing = expeditionEquipmentForPlayer(ctx, currentPlayer, equipment.key);
+    if (existing && existing.durability === existing.maxDurability) {
+      reducerError(
+        'expedition.equipment.full_durability',
+        'This equipment is already fully repaired',
+      );
+    }
+    spendExpeditionMaterials(
+      ctx,
+      currentPlayer,
+      existing ? equipment.repairCosts : equipment.costs,
+      1,
+    );
+    if (existing) {
+      ctx.db.playerExpeditionEquipment.id.update({
+        ...existing,
+        durability: Math.min(existing.maxDurability, existing.durability + 1),
+        updatedAt: ctx.timestamp,
+      });
+    } else {
+      ctx.db.playerExpeditionEquipment.insert({
+        id: expeditionEquipmentId(currentPlayer, equipment.key),
+        playerId: currentPlayer.id,
+        equipmentKey: equipment.key,
+        displayName: equipment.displayName,
+        durability: equipment.maxDurability,
+        maxDurability: equipment.maxDurability,
+        acquiredAt: ctx.timestamp,
+        updatedAt: ctx.timestamp,
+      });
+    }
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'craft_expedition_item',
+      equipment.key,
+    );
+  },
+);
+
+export const startExpedition = spacetimedb.reducer(
+  {
+    commandId: t.string(),
+    petId: t.uuid(),
+    regionKey: t.string(),
+    durationMinutes: t.u16(),
+    fieldRationsPacked: t.bool(),
+    medicalKitPacked: t.bool(),
+    equipmentKey: t.string(),
+  },
+  (
+    ctx,
+    {
+      commandId,
+      petId,
+      regionKey,
+      durationMinutes,
+      fieldRationsPacked,
+      medicalKitPacked,
+      equipmentKey,
+    },
+  ) => {
+    const currentPlayer = requirePlayer(ctx);
+    const command = commandAlreadyProcessed(ctx, currentPlayer, commandId, 'start_expedition');
+    if (command.duplicate) return;
+    if (activeExpeditionForPlayer(ctx, currentPlayer)) {
+      reducerError(
+        'expedition.capacity_reached',
+        'The current Expedition Lodge supports one active expedition at a time',
+      );
+    }
+    const currentPet = requireOwnedRaisingPet(ctx, currentPlayer, petId);
+    const rest = reconcilePartnerRestState(ctx, currentPlayer, currentPet, 'interactive_command');
+    if (rest.state !== 'awake') {
+      reducerError('expedition.partner_asleep', 'Wake this partner before starting an expedition');
+    }
+    const health = reconcilePartnerHealthState(ctx, currentPlayer, currentPet);
+    if (health.status !== 'healthy') {
+      reducerError(
+        'expedition.partner_unhealthy',
+        'Complete the recommended recovery before starting an expedition',
+      );
+    }
+    const injury = reconcilePartnerInjuryState(ctx, currentPlayer, currentPet);
+    if (injury.status !== 'healthy') {
+      reducerError(
+        'expedition.partner_injured',
+        'Treat the current injury before starting an expedition',
+      );
+    }
+    if (reconcileActiveTrainingSession(ctx, currentPet)) {
+      reducerError(
+        'expedition.partner_training',
+        'Complete or abandon the active training session before starting an expedition',
+      );
+    }
+
+    let region: ReturnType<typeof requireExpeditionRegion>;
+    let duration: ReturnType<typeof requireExpeditionDuration>;
+    try {
+      region = requireExpeditionRegion(regionKey);
+      duration = requireExpeditionDuration(durationMinutes);
+    } catch (error) {
+      if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+      throw error;
+    }
+
+    const supply = ensurePlayerExpeditionSupply(ctx, currentPlayer);
+    if (fieldRationsPacked && supply.fieldRations < 1) {
+      reducerError('expedition.provision.rations_missing', 'No field rations remain in storage');
+    }
+    if (medicalKitPacked && supply.medicalKits < 1) {
+      reducerError('expedition.provision.medical_kit_missing', 'No field medical kit remains');
+    }
+    const normalizedEquipmentKey = equipmentKey.trim();
+    const equipment = (() => {
+      try {
+        return normalizedEquipmentKey ? requireExpeditionEquipment(normalizedEquipmentKey) : null;
+      } catch (error) {
+        if (error instanceof DomainInvariantError) reducerError(error.code, error.message);
+        throw error;
+      }
+    })();
+    const ownedEquipment = equipment
+      ? expeditionEquipmentForPlayer(ctx, currentPlayer, equipment.key)
+      : null;
+    if (equipment && (!ownedEquipment || ownedEquipment.durability < 1)) {
+      reducerError(
+        'expedition.equipment.unavailable',
+        'Craft or repair this equipment before packing it',
+      );
+    }
+    if (fieldRationsPacked || medicalKitPacked) {
+      ctx.db.playerExpeditionSupply.playerId.update({
+        ...supply,
+        revision: supply.revision + 1,
+        fieldRations: supply.fieldRations - (fieldRationsPacked ? 1 : 0),
+        medicalKits: supply.medicalKits - (medicalKitPacked ? 1 : 0),
+        updatedAt: ctx.timestamp,
+      });
+    }
+    if (ownedEquipment) {
+      ctx.db.playerExpeditionEquipment.id.update({
+        ...ownedEquipment,
+        durability: ownedEquipment.durability - 1,
+        updatedAt: ctx.timestamp,
+      });
+    }
+    const provisionKeys: ExpeditionProvisionKey[] = [];
+    if (fieldRationsPacked)
+      provisionKeys.push(requireExpeditionProvision('provision.field_rations').key);
+    if (medicalKitPacked)
+      provisionKeys.push(requireExpeditionProvision('provision.medical_kit').key);
+
+    const expeditionPet = freezePartnerForExpedition(ctx, currentPlayer, currentPet);
+    ensureExpeditionRegionWeatherState(ctx, region.key);
+
+    const runId = `${command.key}:expedition`;
+    const startedAtMilliseconds = Number(ctx.timestamp.toMillis());
+    const endsAt = Timestamp.fromDate(
+      new Date(startedAtMilliseconds + duration.durationMinutes * 60_000),
+    );
+    const timeline = generateExpeditionTimeline({
+      seed: `${runId}:${ctx.timestamp.microsSinceUnixEpoch.toString()}:${expeditionPet.speciesKey}`,
+      regionKey: region.key,
+      durationMinutes: duration.durationMinutes,
+      preparation: {
+        provisionKeys,
+        equipmentKey: equipment?.key ?? null,
+      },
+      startedAtMilliseconds,
+    });
+    const materialRewards = timeline.materialRewards;
+    const insertedRun = ctx.db.expeditionRun.insert({
+      id: runId,
+      playerId: currentPlayer.id,
+      petId: expeditionPet.id,
+      petDisplayName: expeditionPet.nickname ?? speciesPublicDisplayName(expeditionPet.speciesKey),
+      speciesKey: expeditionPet.speciesKey,
+      speciesDisplayName: speciesPublicDisplayName(expeditionPet.speciesKey),
+      regionKey: region.key,
+      regionDisplayName: region.displayName,
+      durationMinutes: duration.durationMinutes,
+      status: 'active',
+      fieldRationsPacked,
+      medicalKitPacked,
+      equipmentKey: equipment?.key,
+      eventCount: timeline.events.length,
+      revealedEventCount: 0,
+      positiveEventCount: timeline.events.filter((event) => event.tone === 'positive').length,
+      negativeEventCount: timeline.events.filter((event) => event.tone === 'negative').length,
+      neutralEventCount: timeline.events.filter((event) => event.tone === 'neutral').length,
+      conditionOutcomeCount: timeline.conditionOutcomeCount,
+      injuryOutcomeCount: timeline.injuryOutcomeCount,
+      mitigatedRiskCount: timeline.mitigatedRiskCount,
+      currencyReward: timeline.totalCurrencyReward,
+      partnerExperienceReward: timeline.totalPartnerExperienceReward,
+      organicMatterReward: materialRewards.organic_matter,
+      mineralFragmentsReward: materialRewards.mineral_fragments,
+      salvagedComponentsReward: materialRewards.salvaged_components,
+      medicinalSamplesReward: materialRewards.medicinal_samples,
+      livingCulturesReward: materialRewards.living_cultures,
+      anomalousResidueReward: materialRewards.anomalous_residue,
+      startedAt: ctx.timestamp,
+      endsAt,
+      completedAt: undefined,
+      rewardsAwardedAt: undefined,
+      contentRelease: EXPEDITION_CONTENT_RELEASE,
+      rulesetVersion: EXPEDITION_RULESET_VERSION,
+    });
+    ctx.db.expeditionRunWeather.insert({
+      runId,
+      playerId: currentPlayer.id,
+      regionKey: region.key,
+      weatherKey: timeline.departureWeather.weather.key,
+      weatherDisplayName: timeline.departureWeather.weather.displayName,
+      weatherSummary: timeline.departureWeather.weather.summary,
+      severity: timeline.departureWeather.weather.severity,
+      windowStartedAt: Timestamp.fromDate(new Date(timeline.departureWeather.startsAtMilliseconds)),
+      windowEndsAt: Timestamp.fromDate(new Date(timeline.departureWeather.endsAtMilliseconds)),
+    });
+
+    for (const generatedEvent of timeline.events) {
+      const eventId = `${runId}:event:${generatedEvent.ordinal}`;
+      const revealAt = Timestamp.fromDate(
+        new Date(startedAtMilliseconds + generatedEvent.revealOffsetMilliseconds),
+      );
+      ctx.db.expeditionTimelineEvent.insert({
+        id: eventId,
+        runId,
+        playerId: currentPlayer.id,
+        petId: expeditionPet.id,
+        ordinal: generatedEvent.ordinal,
+        eventKey: generatedEvent.eventKey,
+        tone: generatedEvent.tone,
+        title: generatedEvent.title,
+        summary: generatedEvent.summary,
+        currencyReward: generatedEvent.currencyReward,
+        materialKind: generatedEvent.materialKind ?? undefined,
+        materialAmount: generatedEvent.materialAmount,
+        partnerExperienceReward: generatedEvent.partnerExperienceReward,
+        hazardKind: generatedEvent.hazardKind ?? undefined,
+        rawRiskChancePermille: generatedEvent.rawRiskChancePermille,
+        riskChancePermille: generatedEvent.riskChancePermille,
+        riskRollPermille: generatedEvent.riskRollPermille,
+        adverseOutcome: generatedEvent.adverseOutcome,
+        mitigationKey: generatedEvent.mitigationKey ?? undefined,
+        consequenceAppliedAt: undefined,
+        consequenceKey: undefined,
+        consequenceDisplayName: undefined,
+        consequenceSummary: undefined,
+        revealAt,
+        revealedAt: undefined,
+      });
+      ctx.db.expeditionEventWeather.insert({
+        eventId,
+        runId,
+        playerId: currentPlayer.id,
+        regionKey: region.key,
+        weatherKey: generatedEvent.weatherKey,
+        weatherDisplayName: generatedEvent.weatherDisplayName,
+        weatherSummary: generatedEvent.weatherSummary,
+        severity: generatedEvent.weatherSeverity,
+        windowStartedAt: Timestamp.fromDate(
+          new Date(generatedEvent.weatherWindowStartsAtMilliseconds),
+        ),
+        windowEndsAt: Timestamp.fromDate(new Date(generatedEvent.weatherWindowEndsAtMilliseconds)),
+      });
+      ctx.db.expeditionSchedule.insert({
+        scheduledId: 0n,
+        scheduledAt: ScheduleAt.time(revealAt.microsSinceUnixEpoch),
+        scheduleKey: `${eventId}:reveal`,
+        runId,
+        playerId: currentPlayer.id,
+        eventId,
+        kind: 'event',
+        scheduledFor: revealAt,
+      });
+    }
+    ctx.db.expeditionSchedule.insert({
+      scheduledId: 0n,
+      scheduledAt: ScheduleAt.time(endsAt.microsSinceUnixEpoch),
+      scheduleKey: `${runId}:complete`,
+      runId,
+      playerId: currentPlayer.id,
+      eventId: undefined,
+      kind: 'complete',
+      scheduledFor: endsAt,
+    });
+    recordProcessedCommand(
+      ctx,
+      currentPlayer,
+      command.key,
+      commandId,
+      'start_expedition',
+      insertedRun.id,
+    );
+  },
+);
 
 export const acknowledgeMortalityNotice = spacetimedb.reducer(
   { commandId: t.string(), petId: t.uuid() },

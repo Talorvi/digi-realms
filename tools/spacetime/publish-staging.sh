@@ -77,6 +77,12 @@ if "init" not in reducers:
 
 for table_name in (
     "player",
+    "player_account_progression",
+    "player_account_progression_event",
+    "player_species_research",
+    "player_species_research_event",
+    "player_mission_unlock",
+    "player_achievement",
     "starter_selection",
     "owned_egg",
     "pet",
@@ -154,6 +160,16 @@ for table_name in (
     "partner_waste_schedule",
     "partner_waste_age_schedule",
     "partner_sanitation_call",
+    "expedition_run",
+    "expedition_timeline_event",
+    "expedition_schedule",
+    "player_expedition_wallet",
+    "player_expedition_supply",
+    "player_expedition_equipment",
+    "expedition_region_weather_state",
+    "expedition_weather_schedule",
+    "expedition_run_weather",
+    "expedition_event_weather",
     "active_partner",
     "processed_command",
 ):
@@ -199,6 +215,8 @@ for reducer_name in (
     "claim_tutorial_companion_egg",
     "select_partner",
     "set_partner_library_state",
+    "craft_expedition_item",
+    "start_expedition",
 ):
     if reducer_name not in reducers:
         errors.append(f"published schema is missing reducer {reducer_name}")
@@ -265,6 +283,20 @@ for view_name in (
     "my_hearthloom_readiness",
     "my_partner_evolution_clocks",
     "my_evolution_decisions",
+    "my_account_progression",
+    "my_account_progression_events",
+    "my_species_research",
+    "my_research_clues",
+    "my_mission_unlocks",
+    "my_achievements",
+    "my_evolution_tree_nodes",
+    "my_evolution_tree_edges",
+    "my_expedition_region_options",
+    "my_expedition_preparation_options",
+    "my_expedition_runs",
+    "my_expedition_timeline_events",
+    "my_expedition_wallet",
+    "my_expedition_weather_forecast",
 ):
     view = views.get(view_name)
     if view is None:
@@ -284,7 +316,8 @@ print(
     "Published staging schema contains automatic Fresh-to-Mega evolution clocks, "
     "Hearthloom, shared techniques, rich combat, bounded team combat, PvP challenges, "
     "terrariums, moving training, daily rest, recurring Care Mistakes, sanitation, injuries, "
-    "universal healthy partner storage, biological aging, mortality rescue, Memorial records, and Legacy Eggs."
+    "universal healthy partner storage, biological aging, mortality rescue, Memorial records, "
+    "Legacy Eggs, persistent journal research, prepared live expeditions, and regional weather fronts."
 )
 PYSCHEMA
 
@@ -309,7 +342,7 @@ RESULT="$(spacetime sql \
 
 printf '%s\n' "$RESULT"
 grep -q 'digital-realms-game' <<<"$RESULT"
-grep -q '0.70.0-combat-mass-reciprocal-terrain-impact' <<<"$RESULT"
-grep -Eq '[|[:space:]]49[[:space:]]*\|' <<<"$RESULT"
+grep -q '0.74.0-regional-weather-fronts' <<<"$RESULT"
+grep -Eq '[|[:space:]]53[[:space:]]*\|' <<<"$RESULT"
 grep -q "$REQUEST_ID" <<<"$RESULT"
 printf 'Staging publish verified: server=%s database=%s\n' "$SERVER" "$DATABASE"

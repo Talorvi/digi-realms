@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { serverEvolutionLineCatalogs } from './generated/server-runtime-content.js';
 import { ContentValidationError } from './errors.js';
 import { parseCombatRuleset } from './combat.js';
 import {
@@ -48,6 +49,39 @@ const progression = `${root}content/progression`;
 const growthRuleset = `${pulseglass}/growth-ruleset.json`;
 
 describe('content registry', () => {
+  it('generates complete server-only evolution catalogs for every canonical family', () => {
+    expect(serverEvolutionLineCatalogs).toHaveLength(2);
+    expect(serverEvolutionLineCatalogs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          lineKey: 'line.pulseglass',
+          nodes: expect.arrayContaining([
+            expect.objectContaining({ key: 'species.havenwake', launchAvailability: 'future' }),
+          ]),
+          routes: expect.arrayContaining([
+            expect.objectContaining({
+              key: 'route.hearthloom.havenwake',
+              availability: 'future',
+            }),
+          ]),
+        }),
+        expect.objectContaining({
+          lineKey: 'line.underbloom_covenant',
+        }),
+      ]),
+    );
+    const pulseglassCatalog = serverEvolutionLineCatalogs.find(
+      (line) => line.lineKey === 'line.pulseglass',
+    );
+    const underbloomCatalog = serverEvolutionLineCatalogs.find(
+      (line) => line.lineKey === 'line.underbloom_covenant',
+    );
+    expect(pulseglassCatalog?.nodes).toHaveLength(18);
+    expect(pulseglassCatalog?.routes).toHaveLength(24);
+    expect(underbloomCatalog?.nodes).toHaveLength(29);
+    expect(underbloomCatalog?.routes).toHaveLength(60);
+  });
+
   it('loads the fixed 16-hour active and 8-hour rest routine', async () => {
     const ruleset = await loadRestRulesetFile(`${rest}/pulseglass-foundation-1.json`);
     expect(ruleset).toMatchObject({

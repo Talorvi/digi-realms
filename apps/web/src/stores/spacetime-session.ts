@@ -2,8 +2,13 @@ import type {
   AcknowledgeEggInput,
   ChooseStarterEggInput,
   CommandId,
+  ExpeditionEquipmentKey,
+  ExpeditionProvisionKey,
   HatchEggInput,
   MyActivePartner,
+  MyAccountProgression,
+  MyAccountProgressionEvent,
+  MyAchievement,
   MyDailyRoutine,
   MyCareCall,
   MyCareMistakeEvent,
@@ -12,6 +17,14 @@ import type {
   MyCombatLoadout,
   MyCombatLoadoutStatus,
   MyEvolutionDecision,
+  MyEvolutionTreeEdge,
+  MyEvolutionTreeNode,
+  MyExpeditionPreparationOption,
+  MyExpeditionRegionOption,
+  MyExpeditionRun,
+  MyExpeditionTimelineEvent,
+  MyExpeditionWallet,
+  MyExpeditionWeatherForecast,
   MyHearthloomReadiness,
   MyHealthCall,
   MyHealthEvent,
@@ -38,6 +51,7 @@ import type {
   MyPartnerPersonality,
   MyPartnerBattleRecord,
   MyPartnerVPetStatus,
+  MyMissionUnlock,
   MyPracticeBattle,
   MyPracticeBattleEvent,
   MyPracticeEncounter,
@@ -53,6 +67,8 @@ import type {
   MyPvpInjuryRoll,
   MySanitationCall,
   MySpeciesJournalEntry,
+  MySpeciesResearch,
+  MyResearchClue,
   MyTechniqueJournalEntry,
   MyTechniqueLibraryEntry,
   MyTrainingSession,
@@ -153,6 +169,22 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const legacyRecords = ref<readonly MyLegacyRecord[]>(Object.freeze([]));
   const partnerProgression = ref<MyPartnerProgression | null>(null);
   const progressionEvents = ref<readonly MyProgressionEvent[]>(Object.freeze([]));
+  const accountProgression = ref<MyAccountProgression | null>(null);
+  const accountProgressionEvents = ref<readonly MyAccountProgressionEvent[]>(Object.freeze([]));
+  const speciesResearch = ref<readonly MySpeciesResearch[]>(Object.freeze([]));
+  const researchClues = ref<readonly MyResearchClue[]>(Object.freeze([]));
+  const missionUnlocks = ref<readonly MyMissionUnlock[]>(Object.freeze([]));
+  const achievements = ref<readonly MyAchievement[]>(Object.freeze([]));
+  const expeditionPreparationOptions = ref<readonly MyExpeditionPreparationOption[]>(
+    Object.freeze([]),
+  );
+  const expeditionRegionOptions = ref<readonly MyExpeditionRegionOption[]>(Object.freeze([]));
+  const expeditionWeatherForecast = ref<readonly MyExpeditionWeatherForecast[]>(Object.freeze([]));
+  const expeditionRuns = ref<readonly MyExpeditionRun[]>(Object.freeze([]));
+  const expeditionTimelineEvents = ref<readonly MyExpeditionTimelineEvent[]>(Object.freeze([]));
+  const expeditionWallet = ref<MyExpeditionWallet | null>(null);
+  const evolutionTreeNodes = ref<readonly MyEvolutionTreeNode[]>(Object.freeze([]));
+  const evolutionTreeEdges = ref<readonly MyEvolutionTreeEdge[]>(Object.freeze([]));
   const speciesJournal = ref<readonly MySpeciesJournalEntry[]>(Object.freeze([]));
   const techniqueJournal = ref<readonly MyTechniqueJournalEntry[]>(Object.freeze([]));
   const partnerArchive = ref<readonly MyPartnerArchiveEntry[]>(Object.freeze([]));
@@ -175,6 +207,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
   const libraryCommandPending = ref(false);
   const mortalityCommandPending = ref(false);
   const routineCommandPending = ref(false);
+  const expeditionCommandPending = ref(false);
+  const expeditionCraftCommandPending = ref(false);
   const client = shallowRef<FoundationSpacetimeClient | null>(null);
 
   const isReady = computed(() => state.value === 'ready');
@@ -229,6 +263,19 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     return currentId
       ? (permanentWounds.value.find((entry) => entry.petId === currentId) ?? null)
       : null;
+  });
+  const activeExpedition = computed(
+    () => expeditionRuns.value.find((run) => run.status === 'active') ?? null,
+  );
+  const activeExpeditionEvents = computed<readonly MyExpeditionTimelineEvent[]>(() => {
+    const runId = activeExpedition.value?.runId;
+    return runId
+      ? Object.freeze(
+          expeditionTimelineEvents.value
+            .filter((event) => event.runId === runId)
+            .sort((left, right) => left.ordinal - right.ordinal),
+        )
+      : Object.freeze([]);
   });
 
   function acceptSnapshot(snapshot: FoundationClientSnapshot): void {
@@ -293,6 +340,20 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     legacyRecords.value = snapshot.legacyRecords;
     partnerProgression.value = snapshot.partnerProgression;
     progressionEvents.value = snapshot.progressionEvents;
+    accountProgression.value = snapshot.accountProgression;
+    accountProgressionEvents.value = snapshot.accountProgressionEvents;
+    speciesResearch.value = snapshot.speciesResearch;
+    researchClues.value = snapshot.researchClues;
+    missionUnlocks.value = snapshot.missionUnlocks;
+    achievements.value = snapshot.achievements;
+    expeditionPreparationOptions.value = snapshot.expeditionPreparationOptions;
+    expeditionRegionOptions.value = snapshot.expeditionRegionOptions;
+    expeditionWeatherForecast.value = snapshot.expeditionWeatherForecast;
+    expeditionRuns.value = snapshot.expeditionRuns;
+    expeditionTimelineEvents.value = snapshot.expeditionTimelineEvents;
+    expeditionWallet.value = snapshot.expeditionWallet;
+    evolutionTreeNodes.value = snapshot.evolutionTreeNodes;
+    evolutionTreeEdges.value = snapshot.evolutionTreeEdges;
     speciesJournal.value = snapshot.speciesJournal;
     techniqueJournal.value = snapshot.techniqueJournal;
     partnerArchive.value = snapshot.partnerArchive;
@@ -362,6 +423,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     healthCommandPending.value = false;
     injuryCommandPending.value = false;
     routineCommandPending.value = false;
+    expeditionCommandPending.value = false;
+    expeditionCraftCommandPending.value = false;
   }
 
   async function registerPlayer(input: RegisterPlayerInput): Promise<void> {
@@ -424,6 +487,65 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
       await client.value.hatchEgg(input);
     } finally {
       eggCommandPending.value = false;
+    }
+  }
+
+  async function startExpedition(
+    regionKey: string,
+    durationMinutes: number,
+    preparation: {
+      readonly fieldRationsPacked: boolean;
+      readonly medicalKitPacked: boolean;
+      readonly equipmentKey: ExpeditionEquipmentKey | null;
+    } = {
+      fieldRationsPacked: false,
+      medicalKitPacked: false,
+      equipmentKey: null,
+    },
+    petId = activePartner.value?.petId,
+  ): Promise<void> {
+    if (
+      !client.value ||
+      !isReady.value ||
+      !petId ||
+      !regionKey ||
+      expeditionCommandPending.value ||
+      activeExpedition.value
+    ) {
+      return;
+    }
+    expeditionCommandPending.value = true;
+    try {
+      await client.value.startExpedition({
+        commandId: crypto.randomUUID() as CommandId,
+        petId,
+        regionKey,
+        durationMinutes,
+        fieldRationsPacked: preparation.fieldRationsPacked,
+        medicalKitPacked: preparation.medicalKitPacked,
+        equipmentKey: preparation.equipmentKey,
+      });
+    } finally {
+      expeditionCommandPending.value = false;
+    }
+  }
+
+  async function craftExpeditionItem(
+    itemKey: ExpeditionProvisionKey | ExpeditionEquipmentKey,
+    quantity = 1,
+  ): Promise<void> {
+    if (!client.value || !isReady.value || expeditionCraftCommandPending.value || quantity < 1) {
+      return;
+    }
+    expeditionCraftCommandPending.value = true;
+    try {
+      await client.value.craftExpeditionItem({
+        commandId: crypto.randomUUID() as CommandId,
+        itemKey,
+        quantity,
+      });
+    } finally {
+      expeditionCraftCommandPending.value = false;
     }
   }
 
@@ -1052,6 +1174,22 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     legacyRecords,
     partnerProgression,
     progressionEvents,
+    accountProgression,
+    accountProgressionEvents,
+    speciesResearch,
+    researchClues,
+    missionUnlocks,
+    achievements,
+    expeditionPreparationOptions,
+    expeditionRegionOptions,
+    expeditionWeatherForecast,
+    expeditionRuns,
+    expeditionTimelineEvents,
+    expeditionWallet,
+    activeExpedition,
+    activeExpeditionEvents,
+    evolutionTreeNodes,
+    evolutionTreeEdges,
     speciesJournal,
     techniqueJournal,
     partnerArchive,
@@ -1074,6 +1212,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     libraryCommandPending,
     mortalityCommandPending,
     routineCommandPending,
+    expeditionCommandPending,
+    expeditionCraftCommandPending,
     isReady,
     isPinging,
     connect,
@@ -1084,6 +1224,8 @@ export const useSpacetimeSessionStore = defineStore('spacetime-session', () => {
     chooseStarterEgg,
     acknowledgeEgg,
     hatchEgg,
+    startExpedition,
+    craftExpeditionItem,
     claimTutorialCompanionEgg,
     selectPartner,
     setPartnerLibraryState,

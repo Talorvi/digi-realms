@@ -22,4 +22,8 @@ export default __t.row({
   currentPartnerCount: __t.u32().name("current_partner_count"),
   discoveredRouteCount: __t.u16().name("discovered_route_count"),
   latestRouteKey: __t.option(__t.string()).name("latest_route_key"),
+  researchState: __t.string().name("research_state"),
+  researchPoints: __t.u32().name("research_points"),
+  nextResearchState: __t.option(__t.string()).name("next_research_state"),
+  pointsToNextResearchState: __t.option(__t.u32()).name("points_to_next_research_state"),
 });

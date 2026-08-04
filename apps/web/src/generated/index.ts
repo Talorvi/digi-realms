@@ -41,6 +41,7 @@ import ChooseStarterEggReducer from "./choose_starter_egg_reducer";
 import ClaimTutorialCompanionEggReducer from "./claim_tutorial_companion_egg_reducer";
 import CleanPartnerReducer from "./clean_partner_reducer";
 import CompleteTrainingReducer from "./complete_training_reducer";
+import CraftExpeditionItemReducer from "./craft_expedition_item_reducer";
 import CreateTeamBattleChallengeReducer from "./create_team_battle_challenge_reducer";
 import DevelopmentPingReducer from "./development_ping_reducer";
 import DismissRandomEventReducer from "./dismiss_random_event_reducer";
@@ -58,6 +59,7 @@ import SelectPartnerReducer from "./select_partner_reducer";
 import SetPartnerLibraryStateReducer from "./set_partner_library_state_reducer";
 import SetTerrariumBackgroundReducer from "./set_terrarium_background_reducer";
 import SetTerrariumControlReducer from "./set_terrarium_control_reducer";
+import StartExpeditionReducer from "./start_expedition_reducer";
 import StartHealthTreatmentReducer from "./start_health_treatment_reducer";
 import StartInjuryTreatmentReducer from "./start_injury_treatment_reducer";
 import StartPracticeBattleReducer from "./start_practice_battle_reducer";
@@ -75,6 +77,9 @@ import WakePartnerReducer from "./wake_partner_reducer";
 
 // Import all table schema definitions
 import ModuleInfoRow from "./module_info_table";
+import MyAccountProgressionRow from "./my_account_progression_table";
+import MyAccountProgressionEventsRow from "./my_account_progression_events_table";
+import MyAchievementsRow from "./my_achievements_table";
 import MyActivePartnerRow from "./my_active_partner_table";
 import MyCareCallsRow from "./my_care_calls_table";
 import MyCareEvidenceSummaryRow from "./my_care_evidence_summary_table";
@@ -85,6 +90,14 @@ import MyCombatLoadoutStatusRow from "./my_combat_loadout_status_table";
 import MyDailyRoutineRow from "./my_daily_routine_table";
 import MyEggsRow from "./my_eggs_table";
 import MyEvolutionDecisionsRow from "./my_evolution_decisions_table";
+import MyEvolutionTreeEdgesRow from "./my_evolution_tree_edges_table";
+import MyEvolutionTreeNodesRow from "./my_evolution_tree_nodes_table";
+import MyExpeditionPreparationOptionsRow from "./my_expedition_preparation_options_table";
+import MyExpeditionRegionOptionsRow from "./my_expedition_region_options_table";
+import MyExpeditionRunsRow from "./my_expedition_runs_table";
+import MyExpeditionTimelineEventsRow from "./my_expedition_timeline_events_table";
+import MyExpeditionWalletRow from "./my_expedition_wallet_table";
+import MyExpeditionWeatherForecastRow from "./my_expedition_weather_forecast_table";
 import MyHealthCallsRow from "./my_health_calls_table";
 import MyHealthEventsRow from "./my_health_events_table";
 import MyHearthloomReadinessRow from "./my_hearthloom_readiness_table";
@@ -94,6 +107,7 @@ import MyKernoxReadinessRow from "./my_kernox_readiness_table";
 import MyKnownTechniquesRow from "./my_known_techniques_table";
 import MyLegacyRecordsRow from "./my_legacy_records_table";
 import MyLifecycleEventsRow from "./my_lifecycle_events_table";
+import MyMissionUnlocksRow from "./my_mission_unlocks_table";
 import MyPartnerArchiveRow from "./my_partner_archive_table";
 import MyPartnerBattleRecordRow from "./my_partner_battle_record_table";
 import MyPartnerBondRow from "./my_partner_bond_table";
@@ -124,11 +138,13 @@ import MyPvpInjuryRollsRow from "./my_pvp_injury_rolls_table";
 import MyRandomEventRow from "./my_random_event_table";
 import MyRandomEventChoicesRow from "./my_random_event_choices_table";
 import MyRandomEventOutcomesRow from "./my_random_event_outcomes_table";
+import MyResearchCluesRow from "./my_research_clues_table";
 import MyRichPracticeBattleEventsRow from "./my_rich_practice_battle_events_table";
 import MyRichPracticeBattlesRow from "./my_rich_practice_battles_table";
 import MyRichTechniqueCatalogRow from "./my_rich_technique_catalog_table";
 import MySanitationCallsRow from "./my_sanitation_calls_table";
 import MySpeciesJournalRow from "./my_species_journal_table";
+import MySpeciesResearchRow from "./my_species_research_table";
 import MyTeamBattleChallengesRow from "./my_team_battle_challenges_table";
 import MyTeamBattleCombatantsRow from "./my_team_battle_combatants_table";
 import MyTeamBattleEventsRow from "./my_team_battle_events_table";
@@ -153,6 +169,27 @@ const tablesSchema = __schema({
       { name: 'module_info_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, ModuleInfoRow),
+  myAccountProgression: __table({
+    name: 'my_account_progression',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyAccountProgressionRow),
+  myAccountProgressionEvents: __table({
+    name: 'my_account_progression_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyAccountProgressionEventsRow),
+  myAchievements: __table({
+    name: 'my_achievements',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyAchievementsRow),
   myActivePartner: __table({
     name: 'my_active_partner',
     indexes: [
@@ -223,6 +260,62 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyEvolutionDecisionsRow),
+  myEvolutionTreeEdges: __table({
+    name: 'my_evolution_tree_edges',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyEvolutionTreeEdgesRow),
+  myEvolutionTreeNodes: __table({
+    name: 'my_evolution_tree_nodes',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyEvolutionTreeNodesRow),
+  myExpeditionPreparationOptions: __table({
+    name: 'my_expedition_preparation_options',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionPreparationOptionsRow),
+  myExpeditionRegionOptions: __table({
+    name: 'my_expedition_region_options',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionRegionOptionsRow),
+  myExpeditionRuns: __table({
+    name: 'my_expedition_runs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionRunsRow),
+  myExpeditionTimelineEvents: __table({
+    name: 'my_expedition_timeline_events',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionTimelineEventsRow),
+  myExpeditionWallet: __table({
+    name: 'my_expedition_wallet',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionWalletRow),
+  myExpeditionWeatherForecast: __table({
+    name: 'my_expedition_weather_forecast',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyExpeditionWeatherForecastRow),
   myHealthCalls: __table({
     name: 'my_health_calls',
     indexes: [
@@ -286,6 +379,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyLifecycleEventsRow),
+  myMissionUnlocks: __table({
+    name: 'my_mission_unlocks',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyMissionUnlocksRow),
   myPartnerArchive: __table({
     name: 'my_partner_archive',
     indexes: [
@@ -496,6 +596,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MyRandomEventOutcomesRow),
+  myResearchClues: __table({
+    name: 'my_research_clues',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MyResearchCluesRow),
   myRichPracticeBattleEvents: __table({
     name: 'my_rich_practice_battle_events',
     indexes: [
@@ -531,6 +638,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, MySpeciesJournalRow),
+  mySpeciesResearch: __table({
+    name: 'my_species_research',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, MySpeciesResearchRow),
   myTeamBattleChallenges: __table({
     name: 'my_team_battle_challenges',
     indexes: [
@@ -598,6 +712,7 @@ const reducersSchema = __reducers(
   __reducerSchema("claim_tutorial_companion_egg", ClaimTutorialCompanionEggReducer),
   __reducerSchema("clean_partner", CleanPartnerReducer),
   __reducerSchema("complete_training", CompleteTrainingReducer),
+  __reducerSchema("craft_expedition_item", CraftExpeditionItemReducer),
   __reducerSchema("create_team_battle_challenge", CreateTeamBattleChallengeReducer),
   __reducerSchema("development_ping", DevelopmentPingReducer),
   __reducerSchema("dismiss_random_event", DismissRandomEventReducer),
@@ -615,6 +730,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_partner_library_state", SetPartnerLibraryStateReducer),
   __reducerSchema("set_terrarium_background", SetTerrariumBackgroundReducer),
   __reducerSchema("set_terrarium_control", SetTerrariumControlReducer),
+  __reducerSchema("start_expedition", StartExpeditionReducer),
   __reducerSchema("start_health_treatment", StartHealthTreatmentReducer),
   __reducerSchema("start_injury_treatment", StartInjuryTreatmentReducer),
   __reducerSchema("start_practice_battle", StartPracticeBattleReducer),

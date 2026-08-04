@@ -109,12 +109,12 @@ if [[ "${SPACETIME_WEB_SMOKE_SKIP_E2E:-0}" != "1" ]]; then
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.config.ts \
-    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|records an exhaustion care mistake while the player is offline'
+    --grep='connects through generated bindings|registers a private player|persists a terrarium background|resolves universal and origin-line events|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|records an exhaustion care mistake while the player is offline|starts a private expedition'
 
   PLAYWRIGHT_BASE_URL="$WEB_SERVER" \
     bash tools/playwright/run-e2e.sh \
     --config=playwright.cross-stack.mobile.config.ts \
-    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window'
+    --grep='registers a private player|persists a terrarium background|selects and preserves the positive Mirebit route|selects Patchmire from Cinderlyn|uses a fixed daily window|starts a private expedition'
 fi
 
 RESULT="$(spacetime sql \
@@ -1087,13 +1087,21 @@ HEALTH_CALL_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE
   'SELECT status, condition_key, treatment_key, can_generate_care_mistake, resolution_command_id FROM partner_health_call')"
 HEALTH_COMMAND_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
   "SELECT command_id, reducer_name FROM processed_command WHERE reducer_name = 'start_health_treatment'")"
+EXPEDITION_HEALTH_CONSEQUENCE_RESULT="$(spacetime sql --no-config --server "$DB_SERVER" "$DATABASE" \
+  'SELECT consequence_key FROM expedition_timeline_event')"
+EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES="$(grep -c '"health_condition.signal_strain"' <<<"$EXPEDITION_HEALTH_CONSEQUENCE_RESULT" || true)"
 printf '%s\n%s\n%s\n%s\n' \
   "$HEALTH_STATE_RESULT" \
   "$HEALTH_EVENT_RESULT" \
   "$HEALTH_CALL_RESULT" \
   "$HEALTH_COMMAND_RESULT"
-if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne "$GLOBAL_PARTNER_COUNT" ]]; then
-  printf '%s\n' 'Every verified library partner did not finish with a healthy persistent state.' >&2
+EXPECTED_HEALTHY_PARTNERS=$((GLOBAL_PARTNER_COUNT - EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES))
+if [[ "$(grep -cE '^[[:space:]]*"healthy"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne "$EXPECTED_HEALTHY_PARTNERS" ]]; then
+  printf '%s\n' 'Unexpected number of healthy partners after completed treatments and expedition consequences.' >&2
+  exit 1
+fi
+if [[ "$(grep -cE '^[[:space:]]*"condition"[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -ne "$EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES" ]]; then
+  printf '%s\n' 'Expedition consequences did not remain as the expected recoverable health conditions.' >&2
   exit 1
 fi
 
@@ -1154,18 +1162,26 @@ if [[ "$(grep -cE '\|[[:space:]]*3[[:space:]]*\|' <<<"$HEALTH_STATE_RESULT")" -n
   printf '%s\n' 'The seven complete health flows did not finish at health revision three.' >&2
   exit 1
 fi
-for event_type in condition_started treatment_started recovered; do
+if [[ "$(grep -c '"condition_started"' <<<"$HEALTH_EVENT_RESULT")" -ne $((7 + EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES)) ]]; then
+  printf '%s\n' 'Condition-started history does not include both treatment fixtures and expedition consequences.' >&2
+  exit 1
+fi
+for event_type in treatment_started recovered; do
   if [[ "$(grep -c "\"$event_type\"" <<<"$HEALTH_EVENT_RESULT")" -ne 7 ]]; then
     printf 'Expected exactly seven %s health events.\n' "$event_type" >&2
     exit 1
   fi
 done
-if [[ "$(grep -c '"health_condition.signal_strain"' <<<"$HEALTH_EVENT_RESULT")" -ne 21 ]]; then
+if [[ "$(grep -c '"health_condition.signal_strain"' <<<"$HEALTH_EVENT_RESULT")" -ne $((21 + EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES)) ]]; then
   printf '%s\n' 'Health event history did not retain Signal Strain across all complete flows.' >&2
   exit 1
 fi
 if [[ "$(grep -c '"resolved"' <<<"$HEALTH_CALL_RESULT")" -ne 7 ]]; then
   printf '%s\n' 'All health calls were not resolved by treatment.' >&2
+  exit 1
+fi
+if [[ "$(grep -c '"offered"' <<<"$HEALTH_CALL_RESULT")" -ne "$EXPECTED_EXPEDITION_HEALTH_CONSEQUENCES" ]]; then
+  printf '%s\n' 'Expedition health calls did not remain available for post-return treatment.' >&2
   exit 1
 fi
 if grep -q 'true' <<<"$HEALTH_CALL_RESULT"; then

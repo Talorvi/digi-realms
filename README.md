@@ -161,6 +161,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [Phase 61 deterministic replay test laboratory roadmap](docs/agent-implementation-roadmap-phase-61.md)
 - [Canonical content policy](docs/content-source-of-truth.md)
 - [Phase 62 continuous top-down auto-battle roadmap](docs/agent-implementation-roadmap-phase-62.md)
+- [Phase 63 persistent journal research roadmap](docs/agent-implementation-roadmap-phase-63.md)
+- [Phase 64 live expedition timeline roadmap](docs/agent-implementation-roadmap-phase-64.md)
+- [Phase 65 expedition preparation and field risk roadmap](docs/agent-implementation-roadmap-phase-65.md)
 - [Pulseglass art direction](content/evolution-lines/pulseglass/art-direction.md)
 - [G0 foundation-readiness gate](docs/gates/G0-foundation-readiness.md)
 - [G1 implementation-foundation gate](docs/gates/G1-implementation-foundation.md)
@@ -231,6 +234,10 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [G66 deterministic replay test laboratory](docs/gates/G66-deterministic-replay-test-lab.md)
 
 - [G67 continuous top-down auto-battle](docs/gates/G67-continuous-top-down-auto-battle.md)
+- [G68 persistent journal research](docs/gates/G68-persistent-journal-research.md)
+- [G69 live expedition timeline](docs/gates/G69-live-expedition-timeline.md)
+- [G70 expedition preparation and field risk](docs/gates/G70-expedition-preparation-and-field-risk.md)
+- [G71 regional weather fronts](docs/gates/G71-regional-weather-fronts.md)
 ## Status
 
 - [x] Legacy README and code structure reviewed
@@ -393,6 +400,9 @@ Trading, messaging, friends, live PvP, seasonal events, story campaigns, shops, 
 - [x] G63 battle sprites require only idle plus an optional action clip
 - [x] G64 role-aware utility AI and roster-sized authoritative battlefields are implemented
 - [x] G65 Pulseglass utility decisions have a deterministic role and mirror-balance baseline
+- [x] G69 schema-51 live expedition timelines and hidden future events verified on desktop and mobile
+- [x] G70 schema-52 expedition preparation and revealed field risk verified locally on desktop and mobile
+- [x] G71 schema-53 regional weather fronts verified locally on desktop and mobile
 - [x] Fungal atlas previews temporarily power non-canonical battle sprites through lazy runtime profiles
 - [x] Complete current-species combat matrix resolves below the 0.5% draw threshold
 - [x] Final healthy partner may enter Library and leave zero raising partners

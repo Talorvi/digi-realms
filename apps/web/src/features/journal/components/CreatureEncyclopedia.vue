@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import type { PartnerFormHistoryEntry } from '@digital-realms/contracts';
+import type {
+  MyEvolutionTreeEdge,
+  MyEvolutionTreeNode,
+  MyResearchClue,
+  MySpeciesResearch,
+  PartnerFormHistoryEntry,
+} from '@digital-realms/contracts';
 import { computed, ref, watch } from 'vue';
 
 import {
@@ -15,6 +21,10 @@ import CreaturePortrait from './CreaturePortrait.vue';
 const props = defineProps<{
   entries: readonly JournalCreatureEntry[];
   formHistory: readonly PartnerFormHistoryEntry[];
+  research: readonly MySpeciesResearch[];
+  researchClues: readonly MyResearchClue[];
+  evolutionTreeNodes: readonly MyEvolutionTreeNode[];
+  evolutionTreeEdges: readonly MyEvolutionTreeEdge[];
 }>();
 
 const activeFamily = ref<JournalFamilyKey>('pulseglass');
@@ -54,30 +64,44 @@ const familyCounts = computed(
     ) as Record<JournalFamilyKey, number>,
 );
 
-const knownPathPairs = computed(() => {
-  const histories = new Map<string, PartnerFormHistoryEntry[]>();
-  for (const entry of props.formHistory) {
-    const current = histories.get(entry.petId) ?? [];
-    current.push(entry);
-    histories.set(entry.petId, current);
-  }
-
-  const pairs = new Set<string>();
-  for (const entries of histories.values()) {
-    const ordered = [...entries].sort((left, right) => left.sequence - right.sequence);
-    for (let index = 1; index < ordered.length; index += 1) {
-      pairs.add(`${ordered[index - 1]!.speciesKey}->${ordered[index]!.speciesKey}`);
-    }
-  }
-  return pairs;
-});
-
 const selectedHistoryCount = computed(() =>
   selectedEntry.value
     ? props.formHistory.filter((history) => history.speciesKey === selectedEntry.value?.speciesKey)
         .length
     : 0,
 );
+
+const selectedResearch = computed(() =>
+  selectedEntry.value
+    ? (props.research.find((entry) => entry.speciesKey === selectedEntry.value?.speciesKey) ?? null)
+    : null,
+);
+
+const selectedResearchClues = computed(() =>
+  selectedEntry.value
+    ? props.researchClues.filter((entry) => entry.speciesKey === selectedEntry.value?.speciesKey)
+    : [],
+);
+
+const activeLineKey = computed(() =>
+  activeFamily.value === 'pulseglass' ? 'line.pulseglass' : 'line.underbloom_covenant',
+);
+
+const activeTreeNodes = computed(() =>
+  props.evolutionTreeNodes.filter((node) => node.lineKey === activeLineKey.value),
+);
+
+const activeTreeEdges = computed(() =>
+  props.evolutionTreeEdges.filter((edge) => edge.lineKey === activeLineKey.value),
+);
+
+function treeNodesForStage(stage: string): readonly MyEvolutionTreeNode[] {
+  return activeTreeNodes.value.filter((node) => node.stage === stage);
+}
+
+function incomingTreeEdge(nodeId: string): MyEvolutionTreeEdge | null {
+  return activeTreeEdges.value.find((edge) => edge.targetNodeId === nodeId) ?? null;
+}
 
 function selectFamily(family: JournalFamilyKey): void {
   activeFamily.value = family;
@@ -141,8 +165,8 @@ watch(
           </p>
           <h2 class="mt-2 text-2xl font-semibold text-stone-100">Creature encyclopedia</h2>
           <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-400">
-            Registered forms use authoritative discovery history. Research tiers are a local journal
-            presentation until dedicated research projections are introduced.
+            Discoveries, research tiers, clues, and personally observed branches are persisted by
+            the authoritative journal backend.
           </p>
         </div>
 
@@ -293,6 +317,44 @@ watch(
             </div>
           </div>
 
+          <div
+            v-if="selectedResearch"
+            class="mt-3 rounded-2xl border border-cyan-800/30 bg-cyan-950/15 p-4"
+          >
+            <div class="flex items-end justify-between gap-3">
+              <div>
+                <p class="text-[0.62rem] uppercase tracking-[0.16em] text-cyan-400/65">
+                  Research progress
+                </p>
+                <strong class="mt-1 block text-lg capitalize text-stone-100">
+                  {{ selectedResearch.state }}
+                </strong>
+              </div>
+              <span class="text-xs text-stone-500">{{ selectedResearch.points }} points</span>
+            </div>
+            <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/8">
+              <div
+                class="h-full rounded-full bg-cyan-500"
+                :style="{
+                  width: `${
+                    selectedResearch.nextStateThreshold
+                      ? Math.min(
+                          100,
+                          (selectedResearch.points / selectedResearch.nextStateThreshold) * 100,
+                        )
+                      : 100
+                  }%`,
+                }"
+              />
+            </div>
+            <p class="mt-2 text-[0.68rem] text-stone-500">
+              <template v-if="selectedResearch.nextState">
+                {{ selectedResearch.pointsToNextState }} points to {{ selectedResearch.nextState }}.
+              </template>
+              <template v-else>All research thresholds completed.</template>
+            </p>
+          </div>
+
           <div class="mt-5 space-y-4 text-sm leading-6 text-stone-400">
             <section>
               <h4 class="font-semibold text-stone-200">Observation</h4>
@@ -323,17 +385,33 @@ watch(
           <div
             class="mt-5 rounded-2xl border border-dashed border-amber-700/30 bg-amber-950/15 p-4"
           >
-            <p class="text-xs font-semibold text-amber-200">Next research clue</p>
-            <p class="mt-1 text-xs leading-5 text-amber-100/55">
-              Complete another observation, evolution, or mission-linked encounter to deepen this
-              record. Exact clue persistence will be added with the research backend.
+            <p class="text-xs font-semibold text-amber-200">Research clues</p>
+            <div v-if="selectedResearchClues.length > 0" class="mt-3 space-y-3">
+              <article
+                v-for="clue in selectedResearchClues"
+                :key="clue.id"
+                class="border-l border-amber-500/30 pl-3"
+              >
+                <p class="text-xs leading-5 text-amber-100/65">{{ clue.text }}</p>
+                <p class="mt-1 text-[0.62rem] text-amber-700">
+                  {{ new Date(clue.occurredAt).toLocaleDateString() }}
+                </p>
+              </article>
+            </div>
+            <p v-else class="mt-1 text-xs leading-5 text-amber-100/55">
+              Complete another observation, evolution, battle, or mission-linked encounter to
+              recover a persistent clue.
             </p>
           </div>
         </aside>
       </div>
 
       <div v-else class="mt-5 overflow-x-auto pb-3">
-        <div class="grid min-w-[980px] grid-cols-7 gap-3">
+        <div
+          v-if="activeTreeNodes.length > 0"
+          class="grid min-w-[980px] grid-cols-7 gap-3"
+          data-testid="evolution-tree"
+        >
           <section v-for="stage in journalStageOrder" :key="stage" class="relative">
             <header class="mb-3 border-b border-white/10 pb-2 text-center">
               <p class="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">
@@ -342,62 +420,86 @@ watch(
             </header>
 
             <div class="space-y-3">
-              <button
-                v-for="entry in props.entries.filter(
-                  (candidate) => candidate.family === activeFamily && candidate.stage === stage,
-                )"
-                :key="entry.speciesKey"
-                type="button"
-                class="relative w-full rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-left transition hover:border-cyan-700/60"
-                @click="selectedSpeciesKey = entry.speciesKey"
-              >
-                <CreaturePortrait
-                  compact
-                  :species-key="entry.speciesKey"
-                  :display-name="entry.displayName"
-                  :stage="entry.stage"
-                  :family="entry.family"
-                />
-                <p class="mt-2 truncate text-xs font-semibold text-stone-200">
-                  {{ entry.displayName }}
-                </p>
-                <p class="mt-0.5 text-[0.62rem] uppercase tracking-wider text-stone-600">
-                  {{ entry.researchState }}
-                </p>
-                <span
-                  v-if="
-                    props.entries.some(
-                      (previous) =>
-                        previous.family === activeFamily &&
-                        stageIndex(previous.stage) === stageIndex(entry.stage) - 1 &&
-                        knownPathPairs.has(`${previous.speciesKey}->${entry.speciesKey}`),
-                    )
+              <template v-for="node in treeNodesForStage(stage)" :key="node.nodeId">
+                <button
+                  v-if="node.speciesKey"
+                  type="button"
+                  :data-testid="`evolution-tree-node-${node.nodeId}`"
+                  class="relative w-full rounded-2xl border border-white/10 bg-white/[0.035] p-2 text-left transition hover:border-cyan-700/60"
+                  @click="selectedSpeciesKey = node.speciesKey"
+                >
+                  <CreaturePortrait
+                    compact
+                    :species-key="node.speciesKey"
+                    :display-name="node.displayName"
+                    :stage="node.stage"
+                    :family="activeFamily"
+                  />
+                  <p class="mt-2 truncate text-xs font-semibold text-stone-200">
+                    {{ node.displayName }}
+                  </p>
+                  <p class="mt-0.5 text-[0.62rem] uppercase tracking-wider text-stone-600">
+                    {{ node.researchState ?? 'recognized' }}
+                  </p>
+                  <span
+                    v-if="incomingTreeEdge(node.nodeId)"
+                    class="absolute -left-3 top-8 h-px w-3"
+                    :class="
+                      incomingTreeEdge(node.nodeId)?.status === 'discovered'
+                        ? 'bg-cyan-400/70'
+                        : 'border-t border-dashed border-amber-500/60'
+                    "
+                  />
+                </button>
+
+                <div
+                  v-else
+                  :data-testid="`evolution-tree-node-${node.nodeId}`"
+                  class="relative rounded-2xl border border-dashed p-2"
+                  :class="
+                    node.visibility === 'hinted'
+                      ? 'border-amber-700/30 bg-amber-950/10'
+                      : 'border-white/10'
                   "
-                  class="absolute -left-3 top-8 h-px w-3 bg-cyan-400/70"
-                />
-              </button>
+                >
+                  <CreaturePortrait
+                    compact
+                    obscured
+                    species-key="unknown"
+                    :display-name="node.displayName"
+                    :stage="node.stage"
+                    :family="activeFamily"
+                  />
+                  <p class="mt-2 text-xs font-medium text-stone-600">{{ node.displayName }}</p>
+                  <p class="mt-0.5 text-[0.62rem] text-stone-700">
+                    {{ incomingTreeEdge(node.nodeId)?.publicHint ?? 'No field evidence' }}
+                  </p>
+                  <span
+                    v-if="incomingTreeEdge(node.nodeId)"
+                    class="absolute -left-3 top-8 h-px w-3 border-t border-dashed border-amber-500/60"
+                  />
+                </div>
+              </template>
 
               <div
-                v-if="
-                  !props.entries.some(
-                    (entry) => entry.family === activeFamily && entry.stage === stage,
-                  )
-                "
-                class="rounded-2xl border border-dashed border-white/10 p-2"
+                v-if="treeNodesForStage(stage).length === 0"
+                class="rounded-2xl border border-dashed border-white/10 p-4 text-center"
               >
-                <CreaturePortrait
-                  compact
-                  obscured
-                  species-key="unknown"
-                  display-name="Unknown"
-                  :stage="stage"
-                  :family="activeFamily"
-                />
-                <p class="mt-2 text-xs font-medium text-stone-600">Uncatalogued</p>
-                <p class="mt-0.5 text-[0.62rem] text-stone-700">Find a clue</p>
+                <p class="text-xs text-stone-700">No released field node</p>
               </div>
             </div>
           </section>
+        </div>
+
+        <div
+          v-else
+          class="min-w-[40rem] rounded-[1.6rem] border border-dashed border-white/10 p-10 text-center"
+        >
+          <h3 class="text-lg font-semibold text-stone-300">No safe tree projection yet</h3>
+          <p class="mx-auto mt-2 max-w-xl text-sm leading-6 text-stone-600">
+            This family will receive an evolution graph only after its server-authoritative content
+            and privacy projection are released.
+          </p>
         </div>
 
         <div class="mt-5 flex flex-wrap gap-2 text-[0.65rem] text-stone-500">
@@ -405,7 +507,7 @@ watch(
             Solid cyan link: personally recorded route
           </span>
           <span class="rounded-full border border-white/10 bg-white/[0.025] px-3 py-1.5">
-            Anonymous node: no hidden data sent to this view
+            Anonymous node: species and route keys were removed by the server
           </span>
         </div>
       </div>
