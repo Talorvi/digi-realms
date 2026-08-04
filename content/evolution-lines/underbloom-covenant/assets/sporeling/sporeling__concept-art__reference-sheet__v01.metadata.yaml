@@ -1,0 +1,21 @@
+assetId: asset.sporeling.concept_art.reference_sheet.v01
+creatureStableKey: species.sporeling
+lineKey: line.underbloom_covenant
+purpose: concept-art
+viewOrState: reference-sheet
+revision: 1
+status: review
+provenance: project-owner-supplied-concept-sheet
+creator: null
+createdAt: 2026-08-05
+sourceRevision: 8d37976bd6bea4a0c5ea199f2cbb1bdc5c0e8017
+usageRights: project-owner-supplied-for-digital-realms-production
+intendedScreens: [concept-review]
+resolution: 192x136
+spoilerVisibility: internal
+file: sporeling__concept-art__reference-sheet__v01.webp
+derivedFrom: [../../manifest.json, ../../creatures/sporeling.md, ../../art-direction.md]
+approval: { approvedBy: null, approvedAt: null }
+notes:
+  - Lightweight WebP review reference derived from the owner-supplied concept sheet.
+  - Reference art does not override the canonical creature record.
